@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ترتيب · إدارة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#141317;--side:#1b1a1f;--card:#1f1e24;--line:#2c2b33;--mut:#8f8d99;--txt:#f1eff6;--blue:#4f6df5;--yel:#ffc928;--grn:#7be0a3;--red:#d8343a}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:Tajawal,system-ui,sans-serif;font-weight:700}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--side);border-inline-start:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh}
+aside h1{font:400 1.45rem Lalezar,Tajawal,sans-serif;margin:0 8px 18px;display:flex;align-items:center;gap:8px}aside h1 i{width:6px;height:6px;border-radius:50%;background:var(--mut);display:inline-block}
+nav{display:grid;gap:4px}nav button{all:unset;cursor:pointer;padding:10px 12px;border-radius:10px;color:#c9c7d3;font-size:.92rem}nav button.on{background:#2a2930;color:#fff}nav button:hover{background:#25242b}
+aside .me{position:absolute;bottom:16px;right:12px;left:12px;color:var(--mut);font-size:.8rem;display:flex;justify-content:space-between;align-items:center}
+aside .me button{all:unset;cursor:pointer;color:#ff8a8a}
+main{padding:22px;max-width:1200px;width:100%}
+h2{font:400 1.35rem Lalezar,Tajawal,sans-serif;margin:0 0 14px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat small{color:var(--mut);font-size:.78rem;display:block}.stat b{font:400 2rem Lalezar,Tajawal,sans-serif;display:block;margin-top:6px;text-align:left}.stat b.g{color:var(--grn)}
+.row2{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin-bottom:12px}
+.card h3{margin:0 0 12px;font-size:.98rem}
+.bars{display:flex;align-items:flex-end;gap:8px;height:150px}.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}.bars i{display:block;width:100%;background:var(--blue);border-radius:7px 7px 3px 3px;min-height:3px}.bars span{font-size:.7rem;color:var(--mut)}.bars em{font-style:normal;font-size:.72rem}
+.hb{display:grid;gap:9px}.hb div small{display:block;font-size:.8rem;margin-bottom:4px}.hb div p{margin:0;height:8px;border-radius:5px;background:#33323a;overflow:hidden}.hb div p i{display:block;height:100%;background:var(--yel);border-radius:5px;margin-inline-start:auto}
+.list{display:grid}.li{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line)}.li:first-child{border-top:0}
+.li .tx{flex:1;min-width:0;font-size:.88rem}.li .tx small{display:block;color:var(--mut);font-size:.75rem;margin-top:2px}.li img{width:44px;height:44px;border-radius:9px;object-fit:cover;background:#fff;border:1px solid #444}
+.b{all:unset;cursor:pointer;font-size:.78rem;padding:5px 10px;border-radius:9px;background:#34333b;white-space:nowrap}.b.r{background:var(--red)}.b.y{background:var(--yel);color:#16130f}.b:hover{filter:brightness(1.15)}.b[disabled]{opacity:.4;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.dr{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}.dr img{width:100%;aspect-ratio:1;object-fit:cover;background:#fff;display:block}.dr div{padding:7px 9px;font-size:.78rem;display:flex;justify-content:space-between;align-items:center;gap:6px}.dr div small{color:var(--mut)}
+input,textarea{background:#16151a;border:1px solid var(--line);border-radius:10px;color:#fff;padding:10px 12px;font:700 .92rem Tajawal;width:100%}
+.bar{display:flex;gap:8px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:.86rem}td,th{padding:9px 6px;border-top:1px solid var(--line);text-align:right}th{color:var(--mut);font-weight:700;font-size:.76rem;border-top:0}
+.pill{display:inline-block;font-size:.7rem;padding:1px 7px;border-radius:7px;background:#2c2b33;color:#c9c7d3;margin-inline-start:4px}
+.room{margin-bottom:10px}.room .hd{display:flex;gap:8px;align-items:center;margin-bottom:8px}.room .hd b{font-size:1rem}.room .ps{display:flex;flex-wrap:wrap;gap:6px}.room .ps span{background:#2a2930;border-radius:8px;padding:4px 8px;font-size:.8rem;display:flex;gap:6px;align-items:center}.room .ps span.off{opacity:.5}
+.chat{max-height:46vh;overflow:auto;display:grid;gap:6px;margin-bottom:10px}.chat div{font-size:.86rem;background:#1a191e;border-radius:9px;padding:7px 10px}.chat b{color:var(--yel)}.chat small{color:var(--mut);margin-inline-start:6px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.empty{color:var(--mut);text-align:center;padding:30px 0;font-size:.9rem}
+.login{min-height:100vh;display:grid;place-items:center}.login .card{width:min(360px,92vw);display:grid;gap:12px}.login h1{font:400 1.8rem Lalezar,Tajawal;margin:0;text-align:center}.login select{background:#16151a;border:1px solid var(--line);border-radius:10px;color:#fff;padding:10px;font:700 .95rem Tajawal}.login .err{color:#ff8a8a;font-size:.85rem;min-height:1em;text-align:center}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#fff;color:#16130f;padding:9px 16px;border-radius:12px;font-size:.9rem;display:none;z-index:9}.toast.on{display:block}
+@media (max-width:820px){.app{grid-template-columns:1fr}aside{position:static;height:auto;padding:12px}aside h1{margin-bottom:10px}nav{display:flex;overflow:auto}nav button{white-space:nowrap}aside .me{position:static;margin-top:8px}.cards{grid-template-columns:repeat(2,1fr)}.row2,.kv{grid-template-columns:1fr}main{padding:14px}}
+</style>
+</head>
+<body>
+<div id="root"></div><div class="toast" id="toast"></div>
+<script>
+const $ = s => document.querySelector(s), esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nn = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]), num = n => nn(Number(n || 0).toLocaleString('en-US'));
+const KEY = 'tarteeb-staff', auth = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && s.tok ? s : null; } catch { return null; } };
+const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2500); };
+const api = (p, o) => fetch('/api/admin/' + p, o ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-team': auth().tok }, body: JSON.stringify(o) } : { headers: { 'x-team': auth().tok } }).then(async r => { const j = await r.json().catch(() => ({})); if (r.status === 403) { localStorage.removeItem(KEY); loginUI(); throw 0; } if (!r.ok) { toast(j.err || 'صار خطأ'); throw 0; } return j; });
+const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'توّه' : m < 60 ? `قبل ${nn(m)} د` : m < 1440 ? `قبل ${nn(Math.floor(m / 60))} س` : `قبل ${nn(Math.floor(m / 1440))} يوم`; };
+const dur = s => s < 3600 ? `${nn(Math.floor(s / 60))} د` : s < 86400 ? `${nn(Math.floor(s / 3600))} س` : `${nn(Math.floor(s / 86400))} يوم`;
+let WS = null, S = { rooms: [], live: {}, stats: null, chat: [], members: [] }, TAB = 'home', NAMES = {};
+// ---------- الاتصال (نفس مكان التيم) ----------
+function connect(onMsg) {
+  WS = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  WS.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'staff') onMsg(m); };
+  WS.onclose = () => setTimeout(() => connect(onMsg), 2500);
+  WS.onopen = () => { const a = auth(); WS.send(JSON.stringify(a ? { t: 'staff', k: 'hello', tok: a.tok } : { t: 'staff', k: 'info' })); };
+}
+const ssend = o => WS && WS.readyState === 1 && WS.send(JSON.stringify({ t: 'staff', ...o }));
+function onStaff(m) {
+  if (m.k === 'info') { S.members = m.members; if (!auth()) loginUI(m.on); return; }
+  if (m.k === 'bad') { const e = $('#lerr'); if (e) e.textContent = m.msg; return; }
+  if (m.k === 'ok') { localStorage.setItem(KEY, JSON.stringify({ tok: m.tok, who: m.who })); return; }
+  if (m.k === 'expired') { localStorage.removeItem(KEY); ssend({ k: 'info' }); return; }
+  if (m.k === 'snap') { Object.assign(S, { rooms: m.rooms, live: m.live, stats: m.stats, chat: m.chat, members: m.members }); if (!$('.app')) shell(); else render(); return; }
+  if (m.k === 'rooms') { S.rooms = m.rooms; S.live = m.live; if (['home', 'rooms'].includes(TAB)) render(true); return; }
+  if (m.k === 'chat') { S.chat.push(m.msg); if (TAB === 'ann') render(); return; }
+  if (m.k === 'done') toast(m.msg);
+}
+function loginUI(on = true) {
+  $('#root').innerHTML = `<div class="login"><div class="card"><h1>ترتيب · إدارة</h1>${on === false ? '<div class="err">مكان التيم مو مفعّل (لازم TEAM_PIN بإعدادات السيرفر)</div>' : `
+    <select id="lw"><option value="">مين أنت؟</option>${(S.members || []).map(n => `<option>${esc(n)}</option>`).join('')}</select>
+    <input id="lp" type="password" inputmode="numeric" placeholder="الرمز السري" autocomplete="off"><button class="b y" id="lgo" style="text-align:center;padding:11px">دخول</button><div class="err" id="lerr"></div>`}</div></div>`;
+  const go = () => ssend({ k: 'login', who: $('#lw').value, pin: $('#lp').value });
+  if ($('#lgo')) { $('#lgo').onclick = go; $('#lp').onkeydown = e => { if (e.key === 'Enter') go(); }; }
+}
+const TABS = [['home', 'نظرة عامة'], ['gal', 'المعرض والتعليقات'], ['mural', 'الجدارية'], ['players', 'اللاعبين والنقاط'], ['rooms', 'الغرف الشغّالة'], ['ann', 'الإعلانات'], ['speed', 'السرعة']];
+function shell() {
+  $('#root').innerHTML = `<div class="app"><aside><h1>ترتيب <i></i> إدارة</h1><nav>${TABS.map(([k, n]) => `<button data-t="${k}">${n}</button>`).join('')}</nav><div class="me"><span>${esc(auth().who)}</span><button id="out">طلوع</button></div></aside><main id="main"></main></div>`;
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => { TAB = b.dataset.t; history.replaceState(0, '', '#' + TAB); render(); });
+  $('#out').onclick = () => { ssend({ k: 'bye' }); localStorage.removeItem(KEY); location.reload(); };
+  TAB = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : 'home'; render();
+}
+let busy = 0;
+async function render(soft) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB));
+  const M = $('#main'); if (!M) return; const my = ++busy;
+  if (TAB === 'rooms') return M.innerHTML = roomsHTML(), bindRooms();
+  if (TAB === 'ann') return M.innerHTML = annHTML(), bindAnn();
+  if (soft && TAB === 'home') { const L = S.live; const c = M.querySelectorAll('.stat b'); if (c.length) { c[0].textContent = nn(L.rooms || 0); c[1].textContent = nn(L.players || 0); } return; }
+  if (!soft) M.innerHTML = '<div class="empty">نحمّل…</div>';
+  try {
+    if (TAB === 'home') { const d = await api('overview'); if (my !== busy) return; NAMES = d.names || {}; M.innerHTML = homeHTML(d); bindCm(); }
+    if (TAB === 'gal') { const d = await api('gallery'); if (my !== busy) return; M.innerHTML = galHTML(d); bindCm(); bindArt(); }
+    if (TAB === 'mural') { const d = await api('mural'); if (my !== busy) return; M.innerHTML = muralHTML(d); bindMural(); }
+    if (TAB === 'players') { M.innerHTML = `<h2>اللاعبين والنقاط</h2><div class="bar"><input id="pq" placeholder="دوّر باسم اللاعب أو رقمه"></div><div class="card" id="pl"><div class="empty">نحمّل…</div></div>`; const q = $('#pq'); let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => players(q.value), 300); }; players(''); }
+    if (TAB === 'speed') { M.innerHTML = '<h2>السرعة</h2><div id="sp"></div>'; speed(); }
+  } catch {}
+}
+// ---------- نظرة عامة ----------
+const DAYN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+function homeHTML(d) {
+  const st = d.stats || { days: {}, games: {} }, L = d.live || {}, today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  const days = []; for (let i = 6; i >= 0; i--) { const t = new Date(Date.now() + 3 * 3600e3 - i * 864e5), k = t.toISOString().slice(0, 10); days.push({ n: DAYN[t.getUTCDay()], v: st.days[k] || 0 }); }
+  const mx = Math.max(1, ...days.map(x => x.v)), gs = Object.entries(st.games || {}).sort((a, b) => b[1] - a[1]).slice(0, 5), gm = Math.max(1, ...gs.map(g => g[1]));
+  const w = d.world || {}, inWorld = Object.values(w).reduce((a, b) => a + b, 0);
+  return `<h2>نظرة عامة</h2><div class="cards">
+    <div class="card stat"><small>غرف شغّالة</small><b>${nn(L.rooms || 0)}</b></div><div class="card stat"><small>أونلاين بالغرف</small><b>${nn(L.players || 0)}</b></div>
+    <div class="card stat"><small>جولات اليوم</small><b>${nn(st.days[today] || 0)}</b></div><div class="card stat"><small>بعالم ترتيب الحين</small><b class="g">${nn(inWorld)}</b></div></div>
+    <div class="row2"><div class="card"><h3>الجولات بالأسبوع</h3><div class="bars">${days.map(x => `<div><em>${nn(x.v)}</em><i style="height:${Math.round(x.v / mx * 100)}%"></i><span>${x.n}</span></div>`).join('')}</div></div>
+    <div class="card"><h3>أكثر الألعاب لعب</h3><div class="hb">${gs.length ? gs.map(([g, v]) => `<div><small>${esc(NAMES[g] || g)} · ${nn(v)}</small><p><i style="width:${Math.round(v / gm * 100)}%"></i></p></div>`).join('') : '<div class="empty">ما فيه جولات للحين</div>'}</div></div></div>
+    <div class="card"><h3>آخر التعليقات بالمعرض</h3>${cmList(d.comments)}</div>
+    <div class="cards" style="margin-top:12px;grid-template-columns:repeat(3,1fr)"><div class="card stat"><small>كل الحسابات</small><b>${num(d.users)}</b></div><div class="card stat"><small>أعلى عدد بنفس الوقت</small><b>${nn(st.peak || 0)}</b></div><div class="card stat"><small>كل الجولات</small><b>${num(st.total || 0)}</b></div></div>`;
+}
+const cmList = L => L && L.length ? `<div class="list">${L.map(c => `<div class="li" data-c="${esc(c.d)}|${c.i}|${esc(c.id)}"><img loading="lazy" src="/gal/${encodeURIComponent(c.d)}/${c.i}.img" alt=""><div class="tx">${esc(c.n)} على رسمة ${esc(c.art)}: «${esc(c.x)}»<small>${ago(c.t)}${c.ban ? ' · محظور' : ''}</small></div>
+  <button class="b" data-a="ok">خلّه</button><button class="b r" data-a="del">احذف</button><button class="b" data-a="ban" data-p="${esc(c.p)}" data-n="${esc(c.n)}"${c.ban ? ' disabled' : ''}>احظر المعلّق</button></div>`).join('')}</div>` : '<div class="empty">ما فيه تعليقات جديدة</div>';
+function bindCm() {
+  document.querySelectorAll('[data-c] .b').forEach(b => b.onclick = async () => {
+    const [d, i, id] = b.closest('[data-c]').dataset.c.split('|'), a = b.dataset.a;
+    if (a === 'ban' && !confirm(`تحظر ${b.dataset.n} من التعليق؟ تنحذف كل تعليقاته.`)) return;
+    try { if (a === 'ban') await api('ban', { p: b.dataset.p, n: b.dataset.n }); else await api(a === 'ok' ? 'cok' : 'cdel', { d, i: +i, id }); toast(a === 'ok' ? 'تمام، خليناه' : a === 'del' ? 'انحذف التعليق' : 'انحظر'); render(); } catch {}
+  });
+  document.querySelectorAll('[data-unban]').forEach(b => b.onclick = async () => { try { await api('ban', { p: b.dataset.unban, n: b.dataset.n, off: 1 }); toast('انفك الحظر'); render(); } catch {} });
+}
+// ---------- المعرض ----------
+function galHTML(d) {
+  const bans = Object.entries(d.bans || {});
+  return `<h2>المعرض والتعليقات</h2><div class="card" style="margin-bottom:12px"><h3>التعليقات (${nn(d.comments.length)})</h3>${cmList(d.comments)}</div>
+  ${bans.length ? `<div class="card" style="margin-bottom:12px"><h3>المحظورين من التعليق</h3><div class="list">${bans.map(([p, b]) => `<div class="li"><div class="tx">${esc(b.n || p)}<small>${ago(b.t)} · حظره ${esc(b.by)}</small></div><button class="b" data-unban="${esc(p)}" data-n="${esc(b.n)}">فك الحظر</button></div>`).join('')}</div></div>` : ''}
+  <div class="card"><h3>آخر الرسومات بالمعرض</h3><div class="grid">${d.drawings.map(x => `<div class="dr" data-d="${esc(x.d)}" data-i="${x.i}"><a href="/gallery.html${x.pid ? '?pid=' + encodeURIComponent(x.pid) : ''}" target="_blank"><img loading="lazy" src="/gal/${encodeURIComponent(x.d)}/${x.i}.img" alt=""></a><div><span>${esc(x.name)}<br><small>♥ ${nn(x.lk)} · ${nn(x.nc)} تعليق${x.best ? ' · فازت' : ''}</small></span><button class="b r" data-del>شيل</button></div></div>`).join('') || '<div class="empty">المعرض فاضي</div>'}</div></div>`;
+}
+function bindArt() { document.querySelectorAll('.dr [data-del]').forEach(b => b.onclick = async () => { const e = b.closest('.dr'); if (!confirm('تشيل الرسمة من المعرض؟ ما ترجع.')) return; try { await api('artdel', { d: e.dataset.d, i: +e.dataset.i }); toast('انشالت'); render(); } catch {} }); }
+// ---------- الجدارية ----------
+function muralHTML(M) {
+  const h = (M.hist || []).slice().reverse();
+  return `<h2>الجدارية</h2><div class="card">${h.length ? `<div class="grid">${h.map(x => `<div class="dr"><a href="/mural/${x.v}.img" target="_blank"><img loading="lazy" src="/mural/${x.v}.img" alt="" style="object-fit:contain"></a><div><span>النسخة ${nn(x.v)}${x.v === M.v ? ' <span class="pill">الحالية</span>' : ''}<br><small>${ago(x.t)} · ${esc((x.names || []).slice(0, 3).join('، '))}</small></span><button class="b r" data-mv="${x.v}">احذف</button></div></div>`).join('')}</div>` : '<div class="empty">ما فيه نسخ للحين</div>'}</div>`;
+}
+function bindMural() { document.querySelectorAll('[data-mv]').forEach(b => b.onclick = async () => { if (!confirm('تحذف هالنسخة؟ لو كانت الحالية ترجع الجدارية للنسخة اللي قبلها.')) return; try { await api('muraldel', { v: +b.dataset.mv }); toast('انحذفت'); render(); } catch {} }); }
+// ---------- اللاعبين ----------
+async function players(q) {
+  try { const d = await api('players?q=' + encodeURIComponent(q)); const el = $('#pl'); if (!el) return;
+    el.innerHTML = `<small style="color:var(--mut)">كل الحسابات: ${num(d.total)}</small><table><tr><th>اللاعب</th><th>المستوى</th><th>النقاط</th><th>الرصيد</th><th></th></tr>${d.list.map(u => `<tr data-pid="${esc(u.pid)}" data-n="${esc(u.n)}"><td>${esc(u.n)}${u.dc ? '<span class="pill">ديسكورد</span>' : ''}</td><td>${nn(u.lvl)}</td><td>${num(u.pts)}</td><td class="bal">${num(u.bal)}</td><td><button class="b" data-bal>عدّل الرصيد</button> <a class="b" href="/gallery.html?pid=${encodeURIComponent(u.pid)}" target="_blank">رسوماته</a></td></tr>`).join('')}</table>${d.list.length ? '' : '<div class="empty">ما لقينا أحد</div>'}`;
+    el.querySelectorAll('[data-bal]').forEach(b => b.onclick = async () => { const tr = b.closest('tr'), v = prompt(`كم تزيد أو تنقّص من رصيد ${tr.dataset.n}؟ (مثلاً 100 أو -50)`); if (!v) return; try { const r = await api('bal', { pid: tr.dataset.pid, d: +String(v).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)) }); tr.querySelector('.bal').textContent = num(r.bal); toast('تعدّل الرصيد'); } catch {} });
+  } catch {}
+}
+// ---------- الغرف ----------
+const PH = { lobby: 'لوبي', play: 'يلعبون', over: 'خلصت' };
+function roomsHTML() {
+  return `<h2>الغرف الشغّالة (${nn(S.rooms.length)})</h2>${S.rooms.length ? S.rooms.map(r => `<div class="card room" data-code="${r.code}"><div class="hd"><b>${r.code}</b><span class="pill">${esc(NAMES[r.game] || r.game)}</span><span class="pill">${PH[r.phase] || r.phase}</span>${r.team ? '<span class="pill">خاصة بالتيم</span>' : ''}${r.pass ? '<span class="pill">برمز</span>' : ''}<span style="flex:1"></span><small style="color:var(--mut)">${dur(Math.round(r.age / 1000))}</small><button class="b r" data-close>قفّل الغرفة</button></div>
+    <div class="ps">${r.players.map(p => `<span class="${p.on ? '' : 'off'}">${esc(p.n)}${p.host ? ' · الأونر' : ''}${p.bot ? '' : `<button class="b" data-kick="${p.id}">اطرد</button>`}</span>`).join('')}${r.specs.length ? `<span class="off">${nn(r.specs.length)} يتفرّجون</span>` : ''}</div></div>`).join('') : '<div class="card empty">ما فيه غرف الحين</div>'}`;
+}
+function bindRooms() { document.querySelectorAll('.room').forEach(e => { const code = e.dataset.code; e.querySelector('[data-close]').onclick = () => { if (confirm(`تقفّل غرفة ${code}؟ كل اللي فيها يطلعون.`)) ssend({ k: 'close', code }); }; e.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => ssend({ k: 'kick', code, id: b.dataset.kick })); }); }
+// ---------- الإعلانات ----------
+function annHTML() {
+  return `<h2>الإعلانات</h2><div class="card" style="margin-bottom:12px"><h3>إعلان يطلع لكل اللي بالموقع الحين</h3><div class="bar"><input id="an" maxlength="200" placeholder="مثلاً: بطولة أونو الساعة ٩ الليلة"><button class="b y" id="anGo" style="padding:10px 16px">أرسل</button></div></div>
+  <div class="card"><h3>دردشة التيم وسجل الإدارة</h3><div class="chat" id="ch">${S.chat.slice(-120).map(c => `<div><b>${esc(c.who)}</b><small>${ago(c.at)}</small><br>${esc(c.text)}</div>`).join('') || '<div class="empty">فاضي</div>'}</div><div class="bar"><input id="cm" maxlength="500" placeholder="اكتب للتيم…"><button class="b" id="cmGo" style="padding:10px 16px">أرسل</button></div></div>`;
+}
+function bindAnn() {
+  const c = $('#ch'); c.scrollTop = c.scrollHeight;
+  $('#anGo').onclick = () => { const t = $('#an').value.trim(); if (!t || !confirm('يطلع لكل اللي بالموقع، أكيد؟')) return; ssend({ k: 'announce', text: t }); $('#an').value = ''; };
+  const sc = () => { const t = $('#cm').value.trim(); if (!t) return; ssend({ k: 'chat', text: t }); $('#cm').value = ''; }; $('#cmGo').onclick = sc; $('#cm').onkeydown = e => { if (e.key === 'Enter') sc(); };
+}
+// ---------- السرعة ----------
+let spT = 0;
+async function speed() {
+  clearTimeout(spT); if (TAB !== 'speed') return; try { const d = await api('speed'); const el = $('#sp'); if (!el) return; const w = d.world || {};
+    const lagC = d.lag < 20 ? 'var(--grn)' : d.lag < 80 ? 'var(--yel)' : '#ff8a8a';
+    el.innerHTML = `<div class="kv"><div class="card stat"><small>تأخير السيرفر (معدّل)</small><b style="color:${lagC}">${nn(d.lag)} ms</b></div><div class="card stat"><small>أعلى تأخير قريب</small><b>${nn(d.lagMax)} ms</b></div><div class="card stat"><small>الذاكرة</small><b>${nn(d.rss)} MB</b></div>
+      <div class="card stat"><small>الاتصالات</small><b>${nn(d.sockets)}</b></div><div class="card stat"><small>الغرف</small><b>${nn(d.rooms)}</b></div><div class="card stat"><small>شغّال من</small><b>${dur(d.up)}</b></div></div>
+      <div class="card" style="margin-top:12px"><h3>عالم ترتيب الحين</h3>${Object.keys(w).length ? `<div class="hb">${Object.entries(w).map(([z, n]) => `<div><small>${esc({ plaza: 'الساحة', city: 'المدينة', homes: 'البيوت' }[z] || z)} · ${nn(n)}</small></div>`).join('')}</div>` : '<div class="empty">ما فيه أحد بالعالم</div>'}<p style="color:var(--mut);font-size:.8rem;margin:10px 0 0">التخزين: ${d.store === 'supabase' ? 'Supabase' : 'ملفات السيرفر'} · Node ${esc(d.node)} · الذاكرة المستخدمة ${nn(d.heap)}/${nn(d.heapMax)} MB</p></div>`;
+  } catch {} spT = setTimeout(speed, 3000);
+}
+if (auth()) $('#root').innerHTML = '<div class="login"><div class="empty">نحمّل…</div></div>';
+connect(onStaff);
+</script>
+</body>
+</html>

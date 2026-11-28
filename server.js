@@ -89,7 +89,7 @@ function apiRoute(req, res) {
       const G = GAMES.art.GALS, X = GAMES.art.GALX, dir = String(m.d || ''), i = +m.i, s = G[dir]; if (!s || !s.items.some(it => it.i === i)) return json(404, { err: 'الرسمة مو موجودة' });
       const me = PTS.pidOf(k), pu = PTS.pub(k), nm = String((pu && pu.n) || m.n || 'زائر').slice(0, 24), x = X[dir] || (X[dir] = {}), it = x[i] || (x[i] = { lk: [], cm: [] });
       if (u.pathname === '/api/glike') { const j = it.lk.indexOf(me); if (j > -1) it.lk.splice(j, 1); else if (it.lk.length < 5000) it.lk.push(me); }
-      else if (u.pathname === '/api/gcmt') { const t = String(m.x || '').replace(/\s+/g, ' ').trim().slice(0, 140); if (!t) return json(400, { err: 'اكتب شي' }); if (it.cm.filter(c => c.p === me && Date.now() - c.t < 30000).length >= 2) return json(429, { err: 'شوي شوي' }); it.cm.push({ id: crypto.randomBytes(4).toString('hex'), p: me, n: nm, x: t, t: Date.now() }); if (it.cm.length > 80) it.cm.shift(); }
+      else if (u.pathname === '/api/gcmt') { if (adm().banned(me)) return json(403, { err: 'ممنوع من التعليق' }); const t = String(m.x || '').replace(/\s+/g, ' ').trim().slice(0, 140); if (!t) return json(400, { err: 'اكتب شي' }); if (it.cm.filter(c => c.p === me && Date.now() - c.t < 30000).length >= 2) return json(429, { err: 'شوي شوي' }); it.cm.push({ id: crypto.randomBytes(4).toString('hex'), p: me, n: nm, x: t, t: Date.now() }); if (it.cm.length > 80) it.cm.shift(); }
       else { const art = s.items.find(q => q.i === i); it.cm = it.cm.filter(c => !(c.id === m.id && (c.p === me || (art && art.pid === me)))); } // يحذف تعليقه، وصاحب الرسمة يحذف أي تعليق
       STORE.put('galx:' + dir, x); return json(200, { lk: it.lk.length, liked: it.lk.includes(me), cm: it.cm.map(c => ({ id: c.id, n: c.n, x: c.x, t: c.t, mine: c.p === me })) });
     }
@@ -128,6 +128,7 @@ const server = http.createServer((req, res) => {
     const b = STORE.getFileLocal(`gal/${d}/${f}`); if (!b) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'Content-Type': f.endsWith('.tl') ? 'application/octet-stream' : (b[0] === 0xff ? 'image/jpeg' : b[0] === 0x89 ? 'image/png' : 'image/webp'), 'Cache-Control': 'public, max-age=86400' }); return res.end(b);
   }
+  if (req.url.startsWith('/api/admin/')) { if (!apiRate(String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim())) { res.writeHead(429); return res.end(); } return adm().handle(req, res).catch(e => { console.error('admin', e); try { res.writeHead(500); res.end(); } catch {} }); } // لوحة الإدارة
   if (req.url.startsWith('/api/rx/') || req.url.startsWith('/rx/')) { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(); if (!apiRate(ip)) { res.writeHead(429); return res.end(); } return RX.handle(req, res, ip).catch(e => { console.error('rx', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/')) return apiRoute(req, res);
   if (req.url.startsWith('/art/')) { // صور مرسم ترتيب: /art/<code>/<key>/<pid>/<tl|final|last>
@@ -138,7 +139,7 @@ const server = http.createServer((req, res) => {
   }
   if (req.url.startsWith('/auth/discord')) { const u = new URL(req.url, 'http://x'); if (u.pathname === '/auth/discord' || u.pathname === '/auth/discord/cb') return discordAuth(req, res, u); }
   let p = decodeURIComponent(req.url.split('?')[0]);
-  if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; // صفحة رفع الرياكشنات
+  if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; if (p === '/admin') p = '/admin.html'; // صفحة رفع الرياكشنات
   const f = path.normalize(path.join(PUB, p));
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   fs.stat(f, (se, st) => {
@@ -226,6 +227,7 @@ function getBody(f, st, tag, origin, ext, cb) {
 const wss = new WebSocketServer({ server, maxPayload: 3 * 1024 * 1024 }); // أكبر رسالة ١ ميغا (تسجيل الأصوات تحت ٤٠٠ كيلو)
 const rooms = new Map();
 let PTS = null, WORLD = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
+let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms })); // لوحة الإدارة (admin.js)
 let STAFF = null, RX = null; // مكان التيم (staff.js) — يتجهّز تحت قبل ما نستقبل اتصالات
 const COLORS = ['red', 'yellow', 'green', 'blue'];
 const AR = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق' };

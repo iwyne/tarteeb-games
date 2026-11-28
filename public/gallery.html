@@ -40,6 +40,19 @@
   .soc .cm{background:#1c1c24;border-radius:10px;padding:7px 10px;font-size:.9rem;display:flex;gap:8px;align-items:flex-start}.soc .cm b{color:#9aa0ff;white-space:nowrap}.soc .cm span{flex:1;word-break:break-word}
   .soc .cm button{padding:2px 8px;font-size:.78rem;background:transparent;color:#8b8b99}
   .ov button.on{background:#c2185b}
+  .art{max-width:520px;margin:0 auto}
+  .art .top{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 14px}.art .top h2{margin:0;font-size:1.5rem}
+  .art .top a{color:#e9e9f0;text-decoration:none;border:1px solid #3a3a48;border-radius:20px;padding:4px 14px;font-size:.85rem}
+  .hero{position:relative;border-radius:22px;overflow:hidden;cursor:pointer;background:#fff;aspect-ratio:1;border:1px solid #2a2a35}
+  .hero img{width:100%;height:100%;object-fit:cover;display:block}
+  .hero .cap{position:absolute;inset:auto 0 0 0;padding:40px 16px 14px;background:linear-gradient(transparent,#000c)}
+  .hero .cap b{display:block;font-size:1.15rem;margin-bottom:8px}.hero .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .hero .chips span{background:#ffffff26;backdrop-filter:blur(6px);border-radius:14px;padding:3px 10px;font-size:.78rem}
+  .stats{display:flex;justify-content:space-between;padding:18px 10px;font-size:.9rem;color:#c9c9d6}.stats b{color:#fff;font-size:1.15rem;margin-inline-end:4px}
+  .art h3{color:#9aa0ff;font-size:.95rem;margin:4px 2px 10px}
+  .agrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.agrid button{all:unset;cursor:pointer;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#fff;border:1px solid #2a2a35;position:relative}
+  .agrid img{width:100%;height:100%;object-fit:cover;display:block}.agrid button.best::after{content:'فازت';position:absolute;top:6px;right:6px;background:#f5c542;color:#16130f;font-size:.68rem;border-radius:8px;padding:1px 6px;font-weight:700}
+  .ov .who{color:#9aa0ff;text-decoration:none;font-size:.9rem}
   .prog{width:min(96vw,600px);height:4px;background:#333;border-radius:2px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:#9aa0ff}
 </style>
 </head>
@@ -63,7 +76,24 @@ function muralHTML() {
     ${h.length > 1 ? `<input type="range" id="muR" min="0" max="${h.length - 1}" value="${h.length - 1}">` : ''}<div class="who" id="muW">${muWho(last)}</div></section>`;
 }
 const muWho = x => `${new Date(x.t || Date.now()).toLocaleString('ar-SA-u-nu-arab', { dateStyle: 'medium', timeStyle: 'short' })}${x.names && x.names.length ? ' · رسموها: ' + x.names.map(esc).join('، ') : ''}${x.theme ? ' · ' + esc(x.theme) : ''}`;
+const PID = new URLSearchParams(location.search).get('pid');
+// صفحة الفنان (?pid=): أحلى رسمة فوق، أرقامه، وكل رسوماته
+function drawArtist() {
+  const mine = []; DATA.forEach((s, si) => s.items.forEach(it => { if (it.pid === PID) mine.push({ s, si, it }); }));
+  if (!mine.length) { $('#m').innerHTML = '<div class="empty">ما لقينا رسومات لهذا الفنان</div>'; return; }
+  const name = mine[0].it.name, lk = mine.reduce((a, x) => a + (x.it.lk || 0), 0), wins = mine.filter(x => x.it.best).length;
+  const top = mine.slice().sort((a, b) => (b.it.best - a.it.best) * 1000 + ((b.it.lk || 0) - (a.it.lk || 0)) + ((b.it.votes || 0) - (a.it.votes || 0)) * .01)[0];
+  const src = x => `/gal/${encodeURIComponent(x.s.d)}/${x.it.i}.img`;
+  document.title = `${name} · معرض مرسم ترتيب`; document.querySelector('header h1').textContent = 'معرض مرسم ترتيب';
+  $('#m').innerHTML = `<div class="art"><div class="top"><h2>${esc(name)}</h2><a href="/gallery.html">رجوع</a></div>
+    <div class="hero" id="hero"><img src="${src(top)}" alt=""><div class="cap"><b>أحلى رسمة: ${esc(top.s.theme || 'رسم حر')}</b><div class="chips">${top.it.lk ? `<span>♥ ${num(top.it.lk)}</span>` : ''}${top.it.best ? '<span>فازت بالتصويت</span>' : top.it.votes ? `<span>${num(top.it.votes)} صوت</span>` : ''}<span>شوف التسريع</span></div></div></div>
+    <div class="stats"><span><b>${num(mine.length)}</b>رسمة</span><span><b>${num(lk)}</b>لايك</span><span><b>${num(wins)}</b>فوز</span></div>
+    <h3>كل الرسمات</h3><div class="agrid">${mine.map((x, k) => `<button data-k="${k}" class="${x.it.best ? 'best' : ''}" title="${esc(x.s.theme || '')}"><img loading="lazy" src="${src(x)}" alt=""></button>`).join('')}</div></div>`;
+  $('#hero').onclick = () => open(top.s, top.it.i);
+  document.querySelectorAll('.agrid button').forEach(b => b.onclick = () => { const x = mine[+b.dataset.k]; open(x.s, x.it.i); });
+}
 function draw() {
+  if (PID) return drawArtist();
   const mu = muralHTML();
   if (!DATA.length && mu) { $('#m').innerHTML = mu; muBind(); return; }
   if (!DATA.length) { $('#m').innerHTML = '<div class="empty">المعرض فاضي، أول ما تخلص جولة رسم تنحفظ الرسومات هنا</div>'; return; }
@@ -76,7 +106,7 @@ function muBind() { const r = $('#muR'); if (!r) return; r.oninput = () => { con
 let tok = 0;
 async function open(s, i) {
   const it = s.items.find(x => x.i === i), my = ++tok;
-  const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `<b>${esc(it.name)}</b><canvas width="1200" height="900"></canvas><div class="prog"><i></i></div><div class="bar"><button id="gLk">♥ <span>٠</span></button><button id="gRe">أعد التسريع</button><button id="gImg">نزّل الصورة</button><button id="gX">سكّر</button></div>`;
+  const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `<b>${esc(it.name)}${it.pid && !PID ? ` <a class="who" href="?pid=${encodeURIComponent(it.pid)}">· كل رسوماته</a>` : ''}</b><canvas width="1200" height="900"></canvas><div class="prog"><i></i></div><div class="bar"><button id="gLk">♥ <span>٠</span></button><button id="gRe">أعد التسريع</button><button id="gImg">نزّل الصورة</button><button id="gX">سكّر</button></div>`;
   document.body.appendChild(o);
   const cv = o.querySelector('canvas'), cx = cv.getContext('2d'), bar = o.querySelector('.prog i');
   const close = () => { tok++; o.remove(); draw(); };

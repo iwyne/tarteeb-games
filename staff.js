@@ -108,5 +108,7 @@ module.exports = S => {
       return toAll({ k: 'rooms', rooms: roomsList(), live: live() });
     }
   }
-  return { handle, check, onStart, onClose: ws => subs.delete(ws) };
+  // سجل أفعال الإدارة يطلع بدردشة التيم
+  function log(who, text) { const msg = { who, text: '🛠 ' + clean(text, 300), at: Date.now() }; D.chat.push(msg); if (D.chat.length > 300) D.chat.splice(0, D.chat.length - 300); save(); toAll({ k: 'chat', msg }); }
+  return { handle, check, onStart, onClose: ws => subs.delete(ws), log, live, stats: () => D.stats, roomsList };
 };

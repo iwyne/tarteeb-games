@@ -164,5 +164,6 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
     }
     return null;
   }
-  return { act, close: leave, api, decoNow };
+  const counts = () => { const o = {}; for (const [z, m] of Z) o[z.startsWith('h:') ? 'homes' : z] = (o[z.startsWith('h:') ? 'homes' : z] || 0) + m.size; return o; };
+  return { act, close: leave, api, decoNow, counts };
 };
