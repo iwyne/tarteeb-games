@@ -41,7 +41,7 @@ export function fromName(s) {
 }
 
 // ---------- تحميل القالب ----------
-const URL_GLB = '/wchar/av.glb?v=2';
+const URL_GLB = '/wchar/av.glb?v=3';
 let TPL = null, LOADING = null, CAM = null;
 export const setCam = c => { CAM = c; };
 export function load() {

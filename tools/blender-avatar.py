@@ -181,7 +181,8 @@ def sleeve(s, r0, r1, z_end=None):
     return curve('sl', [(a, r0 / .05), (e, (r0 + r1) / 2 / .05), (b, r1 / .05)], .05, 6, False)
 def with_sleeves(name, body_o, r0, r1, m, z_end=None):
     PARTS[:] = [p for p in PARTS if p[0] is not body_o]
-    o = join([body_o] + [sleeve(s, r0, r1, z_end) for s in (-1, 1)], name); setmat(o, m)
+    nb = len(body_o.data.vertices)
+    o = join([body_o] + [sleeve(s, r0, r1, z_end) for s in (-1, 1)], name); setmat(o, m); o['nb'] = nb   # النقاط بعد nb = أكمام
     return part(o, None, None, True)
 MAIN, SEC, SHOE, GOLD = mat('main', '#f4f1ea', .75), mat('second', '#2b3245', .85), mat('shoe', '#3a2a22', .55), mat('k_gold', '#c9a227', .3, .9)
 th = robe('_t', .2, .31, .02, .014, MAIN); th = with_sleeves('thobe', th, .088, .085, MAIN)
@@ -340,7 +341,7 @@ for v in body.data.vertices:
     ws = [(n, 1 / (d + .01) ** 6) for d, n in ds]; tot = sum(w for _, w in ws)
     for n, w in ws: G[n].add([v.index], w / tot, 'REPLACE')
 def skirt_w(p):
-    k = min(.45, (.98 - p.z) / .55 * .45); sl = max(0, min(1, .5 + p.x / .22)); return [('pelvis', 1 - k), ('thigh_L', k * sl), ('thigh_R', k * (1 - sl))]
+    k = min(.62, (.98 - p.z) / .55 * .62); sl = max(0, min(1, .5 + p.x / .22)); return [('pelvis', 1 - k), ('thigh_L', k * sl), ('thigh_R', k * (1 - sl))]
 for o, bone, is_robe in PARTS:
     if o is body or o.name not in bpy.data.objects: continue
     gs = mkgroups(o)
@@ -352,7 +353,17 @@ for o, bone, is_robe in PARTS:
     bpy.ops.object.modifier_apply(modifier='dt'); gs = {n: o.vertex_groups[n] for n in SEG}
     for v in o.data.vertices:   # الأكمام: تتبع سلسلة الذراع بس (ما تنشق لما يرفع يده)
         p = o.matrix_world @ v.co
-        if abs(p.x) < .19 or p.z < .8 or o.name in ('cape', 'cape_in'): continue
+        nb = o.get('nb')
+        if nb is not None:   # جسم الثوب/الهودي: ما يتبع الذراع أبد (عشان ما يطلع جناح تحت الإبط)
+            if v.index < nb:
+                cur = {o.vertex_groups[g.group].name: g.weight for g in v.groups}; arm = sum(w for k, w in cur.items() if k.startswith(('upperarm', 'forearm', 'hand')))
+                if arm:
+                    vi = v.index
+                    for gi in [g.group for g in v.groups]: o.vertex_groups[gi].remove([vi])
+                    cur = {k: w for k, w in cur.items() if not k.startswith(('upperarm', 'forearm', 'hand'))}; cur['chest'] = cur.get('chest', 0) + arm
+                    for k, w in cur.items(): gs[k].add([vi], w, 'REPLACE')
+                continue
+        elif abs(p.x) < .19 or p.z < .8 or o.name in ('cape', 'cape_in'): continue
         sd = 'L' if p.x > 0 else 'R'; ua, fa = SEG['upperarm_' + sd], SEG['forearm_' + sd]
         du, dfa = seg_dist(p, *ua), seg_dist(p, *fa)
         if min(du, dfa) > .14: continue
@@ -421,15 +432,13 @@ def action(name, frames, fn):
 def gait(sw, bob, lean, armb):
     def f(t):
         a = math.sin(t * math.tau); c = math.cos(t * math.tau)
-        r = {'thigh_L': (a * sw, 0, 0), 'thigh_R': (-a * sw, 0, 0), 'shin_L': (-max(0, -c) * sw * 1.3, 0, 0), 'shin_R': (-max(0, c) * sw * 1.3, 0, 0),
-             'upperarm_L': (-a * sw * .8, 0, 0), 'upperarm_R': (a * sw * .8, 0, 0), 'forearm_L': (-armb, 0, 0), 'forearm_R': (-armb, 0, 0), 'spine': (lean, a * .06, 0), 'pelvis': (0, -a * .08, 0)}
+        r = {'thigh_L': (a * sw, 0, 0), 'thigh_R': (-a * sw, 0, 0), 'shin_L': (max(0, -c) * sw * 1.5 + .08, 0, 0), 'shin_R': (max(0, c) * sw * 1.5 + .08, 0, 0),
+             'upperarm_L': (-a * sw * .8, 0, .06), 'upperarm_R': (a * sw * .8, 0, -.06), 'forearm_L': (-armb, 0, 0), 'forearm_R': (-armb, 0, 0), 'spine': (-lean, a * .07, 0), 'chest': (0, -a * .05, 0), 'pelvis': (0, -a * .09, 0), 'head': (lean * .6, 0, 0)}
         return r, (0, 0, abs(math.cos(t * math.tau)) * bob)
     return f
 action('Idle', 48, lambda t: ({'spine': (math.sin(t * math.tau) * .02, 0, 0), 'upperarm_L': (0, 0, .05), 'upperarm_R': (0, 0, -.05), 'head': (0, math.sin(t * math.tau) * .05, 0)}, (0, 0, math.sin(t * math.tau) * .006)))
-action('Walk', 32, gait(.42, .025, .03, .15)); action('Jog', 24, gait(.75, .05, .1, .7)); action('Run', 18, gait(1.0, .07, .2, 1.2))
-action('Dance', 40, lambda t: ({'upperarm_L': (0, 0, 1.55 + math.sin(t * math.tau * 2) * .35), 'upperarm_R': (0, 0, -1.55 + math.sin(t * math.tau * 2) * .35), 'spine': (0, math.sin(t * math.tau) * .35, 0), 'head': (0, 0, math.sin(t * math.tau * 2) * .15),
-                                       'thigh_L': (math.sin(t * math.tau * 2) * .3, 0, 0), 'thigh_R': (-math.sin(t * math.tau * 2) * .3, 0, 0)}, (0, 0, abs(math.sin(t * math.tau * 2)) * .06)))
-action('Wave', 30, lambda t: ({'upperarm_R': (0, 0, -2.2), 'forearm_R': (0, math.sin(t * math.tau * 2) * .5, -.3), 'head': (0, 0, .08)}, None))
+action('Walk', 32, gait(.5, .03, .04, .25)); action('Jog', 24, gait(.75, .05, .1, .8)); action('Run', 18, gait(.95, .07, .18, 1.2))
+action('Dance', 40, lambda t: ({'upperarm_L': (0, 0, 1.0 + math.sin(t * math.tau * 2) * .25), 'upperarm_R': (0, 0, -1.0 + math.sin(t * math.tau * 2) * .25), 'forearm_L': (0, 0, .9 + math.sin(t * math.tau * 2 + 1) * .3), 'forearm_R': (0, 0, -.9 + math.sin(t * math.tau * 2 + 1) * .3), 'spine': (0, math.sin(t * math.tau) * .3, 0), 'head': (0, 0, math.sin(t * math.tau * 2) * .15), 'thigh_L': (-abs(math.sin(t * math.tau)) * .35, 0, 0), 'thigh_R': (-abs(math.cos(t * math.tau)) * .35, 0, 0), 'shin_L': (abs(math.sin(t * math.tau)) * .6, 0, 0), 'shin_R': (abs(math.cos(t * math.tau)) * .6, 0, 0)}, (0, 0, abs(math.sin(t * math.tau * 2)) * .05)))
 def aim_eulers(targets):   # نوجّه العظام لاتجاهات بفضاء الهيكل ونقرأ زواياها
     for p_ in pb: p_.rotation_euler = (0, 0, 0)
     C.view_layer.update(); out = {}
@@ -439,6 +448,10 @@ def aim_eulers(targets):   # نوجّه العظام لاتجاهات بفضاء
     for p_ in pb: p_.rotation_euler = (0, 0, 0)
     return out
 SAL = aim_eulers([('upperarm_R', (-.9, -.32, .12)), ('forearm_R', (.78, -.12, .62)), ('hand_R', (.75, -.2, .62))])
+WV1 = aim_eulers([('upperarm_R', (-.8, -.2, .5)), ('forearm_R', (-.45, -.15, .88)), ('hand_R', (-.45, -.15, .88))])
+WV2 = aim_eulers([('upperarm_R', (-.8, -.2, .5)), ('forearm_R', (.12, -.15, .98)), ('hand_R', (.12, -.15, .98))])
+def mixE(A, B, u): return {k: tuple(a + (b - a) * u for a, b in zip(A[k], B[k])) for k in A}
+action('Wave', 30, lambda t: (dict(mixE(WV1, WV2, .5 + .5 * math.sin(t * math.tau * 2)), head=(0, 0, .08)), None))
 action('Salute', 30, lambda t: (dict(SAL, head=(.04, 0, 0), chest=(-.02, 0, 0)), None))
 action('Sit', 20, lambda t: ({'thigh_L': (-1.5, 0, 0), 'thigh_R': (-1.5, 0, 0), 'shin_L': (1.5, 0, 0), 'shin_R': (1.5, 0, 0), 'upperarm_L': (-.5, 0, 0), 'upperarm_R': (-.5, 0, 0)}, (0, 0, -.5)))
 
