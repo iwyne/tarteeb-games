@@ -4,9 +4,9 @@
 const crypto = require('crypto');
 
 // الشكل (نفس public/wavatar.js): الحدود، واللي يحتاج غرض من الباس
-const AVLIM = { g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 6, hc: 10, bd: 4, ok: 8, oc: 12, o2: 10, lw: 2, sh: 3, sc: 8, hd: 8, hdc: 10, gl: 3, bg: 2, bgc: 10 };
+const AVLIM = { g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 7, hc: 10, bd: 4, ok: 9, oc: 12, o2: 10, lw: 2, sh: 4, sc: 8, hd: 9, hdc: 10, gl: 3, bg: 2, bgc: 10 };
 const AVDEF = { g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
-const AVNEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades' };
+const AVNEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer' };
 // الشكل القديم (قبل شخصيات بليندر) يتحوّل للجديد، نفس migrate بـ public/wavatar.js
 function avMigrate(l) {
   if (l.v === 2 || !Object.keys(l).length) return l;
@@ -51,7 +51,8 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
     for (const k in AVLIM) { let v = +l[k]; if (!(Number.isInteger(v) && v >= 0 && v < AVLIM[k])) v = AVDEF[k]; const n = AVNEED[k + ':' + v]; if (n && !ownsAv(u, n)) v = AVDEF[k]; o[k] = v; }
     return o;
   }
-  const zoneOf = z => z === 'plaza' || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
+  const CITY_H = 46; // نفس public/wcity.js
+  const zoneOf = z => z === 'plaza' || z === 'city' || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
   const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, x: w.x, z: w.z, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt });
   const cast = (zone, o, except) => { const m = Z.get(zone); if (!m) return; const s = JSON.stringify(o); for (const ws of m.keys()) if (ws !== except && ws.readyState === 1) ws.send(s); };
   function leave(ws) {
@@ -68,8 +69,9 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
     const look = cleanAv(m.look || (u && u.av && u.av.look), u);
     const lk = PTS.look({ uid: k && k.startsWith('d:') ? k.slice(2) : null, dev: k && k.startsWith('v:') ? k.slice(2) : null }) || {};
     const home = zone.startsWith('h:') ? zone.slice(2) : null;
-    const sx = home ? 0 : (Math.random() - .5) * 5, sz = home ? HOME_D / 2 - 1.5 : 26 + Math.random() * 2;
-    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: sx, z: sz, ry: Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, dirty: true, mv: 0 };
+    const fromCity = zone === 'plaza' && m.from === 'city';
+    const sx = home ? 0 : (Math.random() - .5) * 5, sz = home ? HOME_D / 2 - 1.5 : zone === 'city' ? CITY_H - 6 - Math.random() * 2 : fromCity ? -30 - Math.random() : 26 + Math.random() * 2;
+    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: sx, z: sz, ry: fromCity ? 0 : Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, dirty: true, mv: 0 };
     if (!Z.has(zone)) Z.set(zone, new Map());
     Z.get(zone).set(ws, w);
     const ps = [...Z.get(zone).values()].map(pubRec);
@@ -92,6 +94,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
       let x = +m.x, z = +m.z; if (!isFinite(x) || !isFinite(z)) return;
       const d = Math.hypot(x - w.x, z - w.z), max = 9 * dt + .6; if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; }
       if (w.zone === 'plaza') { const r = Math.hypot(x, z); if (r > PLAZA_R) { x *= PLAZA_R / r; z *= PLAZA_R / r; } }
+      else if (w.zone === 'city') { const L = CITY_H - 1.3; x = Math.max(-L, Math.min(L, x)); z = Math.max(-L, Math.min(L, z)); }
       else { x = Math.max(-HOME_W / 2 + .4, Math.min(HOME_W / 2 - .4, x)); z = Math.max(-HOME_D / 2 + .4, Math.min(HOME_D / 2 - .4, z)); }
       w.x = x; w.z = z; w.ry = +m.ry || 0; w.a = [0, 1, 2, 3, 4, 5, 6].includes(+m.a) ? +m.a : 0; w.dirty = true; return;
     }

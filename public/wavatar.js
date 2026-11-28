@@ -15,14 +15,16 @@ export const SHOEC = ['#3a2a22', '#f4f1ea', '#1a1a1f', '#e8362d', '#2a5bd7', '#c
 export const HDC = ['#1a1a1f', '#f4f1ea', '#e8362d', '#2a5bd7', '#1f9d55', '#ffc928', '#8a4fd6', '#ff7aa8', '#6b4a2e', '#5fd0c0'];
 export const OPTS = {
   g: ['ولد', 'بنت'], ey: ['عادية', 'مبسوط', 'نعسان'], br: ['عادية', 'حادة', 'عريضة'], mo: ['ابتسامة', 'ضحكة', 'مستغرب'],
-  hr: ['قصير', 'كيرلي', 'طويل', 'كعكة', 'مشوّك', 'بدون'], bd: ['بدون', 'سكسوكة', 'كاملة', 'شنب'],
-  ok: ['ثوب', 'ثوب + بشت', 'ثوب + فروة', 'عباية', 'هودي', 'تيشيرت', 'جاكيت', 'رياضي'], lw: ['بنطلون', 'شورت'], sh: ['نعال', 'جزمة رياضية', 'بوت'],
-  hd: ['شماغ أحمر', 'غترة بيضاء', 'شيلة', 'كاب', 'طاقية شتوية', 'تاج', 'سماعات', 'بدون'], gl: ['بدون', 'طبية', 'شمسية'], bg: ['بدون', 'شنطة ظهر']
+  hr: ['قصير', 'كيرلي', 'طويل', 'كعكة', 'مشوّك', 'بدون', 'طويل ناعم'], bd: ['بدون', 'سكسوكة', 'كاملة', 'شنب'],
+  ok: ['ثوب', 'ثوب + بشت', 'ثوب + فروة', 'عباية', 'هودي', 'تيشيرت', 'جاكيت', 'رياضي', 'زي القائدة'], lw: ['بنطلون', 'شورت'], sh: ['نعال', 'جزمة رياضية', 'بوت', 'بوت طويل'],
+  hd: ['شماغ أحمر', 'غترة بيضاء', 'شيلة', 'كاب', 'طاقية شتوية', 'تاج', 'سماعات', 'بدون', 'كاب ضابط'], gl: ['بدون', 'طبية', 'شمسية'], bg: ['بدون', 'شنطة ظهر']
 };
-export const LIM = { g: 2, sk: SKIN.length, ey: 3, ec: EYEC.length, br: 3, mo: 3, hr: 6, hc: HAIRC.length, bd: 4, ok: 8, oc: OCOL.length, o2: O2.length, lw: 2, sh: 3, sc: SHOEC.length, hd: 8, hdc: HDC.length, gl: 3, bg: 2, bgc: HDC.length };
+export const LIM = { g: 2, sk: SKIN.length, ey: 3, ec: EYEC.length, br: 3, mo: 3, hr: 7, hc: HAIRC.length, bd: 4, ok: 9, oc: OCOL.length, o2: O2.length, lw: 2, sh: 4, sc: SHOEC.length, hd: 9, hdc: HDC.length, gl: 3, bg: 2, bgc: HDC.length };
 export const DEF = { g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
 // اللي يحتاج غرض من الباس (نفس أسماء prog.js)
-export const NEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades' };
+export const NEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer' };
+// وش يفتح كل غرض (يطلع تحت القفل)
+export const HOW = { 'av:officer': 'ينفتح لما توصل رانك ماسي بأي لعبة' };
 // الشكل القديم (قبل بليندر) يتحوّل للجديد
 function migrate(l) {
   if (!l || l.v === 2) return l;
@@ -39,7 +41,7 @@ export function fromName(s) {
 }
 
 // ---------- تحميل القالب ----------
-const URL_GLB = '/wchar/av.glb?v=1';
+const URL_GLB = '/wchar/av.glb?v=2';
 let TPL = null, LOADING = null, CAM = null;
 export const setCam = c => { CAM = c; };
 export function load() {
@@ -105,12 +107,13 @@ const FACE = /^(eyes_|brow_|mouth_|glasses_)/;
 export function partsOf(L) {
   const P = ['b_base', 'headm', 'eyes_' + L.ey, 'brow_' + L.br, 'mouth_' + L.mo], k = L.ok;
   if (k <= 3) { if (k === 3) P.push('abaya'); else { P.push('thobe', 'thobe_collar'); if (k === 1) P.push('bisht', 'bisht_trim'); if (k === 2) P.push('farwa', 'farwa_fur'); } }
+  else if (k === 8) P.push('officer_jacket', 'officer_gold', 'officer_tie', 'cape', 'cape_in', 'sword', 'gloves', 'pants');
   else { P.push(['hoodie', 'tshirt', 'jacket', 'jersey'][k - 4]); if (k === 4) P.push('hoodie_hood'); if (k === 5 || k === 7) P.push('b_farm'); P.push(L.lw ? 'shorts' : 'pants'); if (L.lw) P.push('b_shin'); }
-  P.push(['sandals', 'sneakers', 'boots'][L.sh]); if (L.sh === 0) P.push('b_feet');
+  P.push(k === 8 ? 'boots_tall' : ['sandals', 'sneakers', 'boots', 'boots_tall'][L.sh]); if (L.sh === 0 && k !== 8) P.push('b_feet');
   const hd = L.hd;
-  if (hd > 2 && L.hr < 5) P.push('hair_' + ((hd === 3 || hd === 4) && (L.hr === 1 || L.hr === 4) ? 0 : L.hr));
+  if (hd > 2 && L.hr !== 5) P.push(L.hr === 6 ? 'hair_5' : 'hair_' + ((hd === 3 || hd === 4) && (L.hr === 1 || L.hr === 4) ? 0 : L.hr));
   if (!L.g && L.bd) P.push(...[[], ['beard_1'], ['beard_2', 'mus'], ['mus']][L.bd]);
-  if (hd <= 1) P.push('shmagh', 'agal'); else if (hd === 2) P.push('shayla'); else if (hd < 7) P.push(['cap', 'beanie', 'crown', 'headphones'][hd - 3]);
+  if (hd <= 1) P.push('shmagh', 'agal'); else if (hd === 2) P.push('shayla'); else if (hd < 7) P.push(['cap', 'beanie', 'crown', 'headphones'][hd - 3]); else if (hd === 8) P.push('officer_cap');
   if (L.gl) P.push('glasses_' + L.gl); if (L.bg) P.push('backpack');
   return P;
 }
@@ -124,8 +127,8 @@ function cls(part, mat) {
 function colorOf(c, L, fixed) {
   switch (c) {
     case 'skin': return SKIN[L.sk]; case 'hair': return HAIRC[L.hc]; case 'iris': return EYEC[L.ec];
-    case 'main': return L.ok === 3 && L.oc === 0 ? '#1a1a1f' : OCOL[L.oc];
-    case 'second': return O2[L.o2]; case 'shoe': return SHOEC[L.sc]; case 'hdc': return HDC[L.hdc]; case 'bag': return HDC[L.bgc];
+    case 'main': return (L.ok === 3 || L.ok === 8) && L.oc === 0 ? '#1a1a1f' : OCOL[L.oc];
+    case 'second': return L.ok === 8 && L.o2 === 0 ? '#4a5233' : O2[L.o2]; case 'shoe': return SHOEC[L.sc]; case 'hdc': return HDC[L.hdc]; case 'bag': return HDC[L.bgc];
     case 'shmagh': return '#ffffff';
   }
   return fixed;
@@ -144,7 +147,7 @@ function geoFor(L) {
   GEO.set(key, e); return e;
 }
 function cloneBones(o) { const b = o.clone(false); b.children.length = 0; for (const c of o.children) if (c.isBone) b.add(cloneBones(c)); return b; }
-const CLIP = ['Idle', 'Walk', 'Jog', 'Run', 'Dance', 'Wave', 'Sit'];
+const CLIP = ['Idle', 'Walk', 'Jog', 'Run', 'Dance', 'Wave', 'Sit'];  // زي القائدة: التحية عسكرية (Salute)
 const SCALE = 1.2; // نفس طول الشخصيات القديمة تقريباً
 
 export function build(L0) {
@@ -152,7 +155,7 @@ export function build(L0) {
   const ch = { root, look: L, head: null, set(a) { st.a = a; if (st.mx) play(a); }, update(dt) { tick(dt); } };
   const st = { a: 0, mx: null, act: null, acts: {}, acc: 0, lod: 0, ink: null, n: 0 };
   const play = a => {
-    const nm = CLIP[a] || 'Idle', act = st.acts[nm] || (st.acts[nm] = st.mx.clipAction(TPL.clips.find(c => c.name === nm)));
+    const nm = a === 5 && L.ok === 8 ? 'Salute' : CLIP[a] || 'Idle', act = st.acts[nm] || (st.acts[nm] = st.mx.clipAction(TPL.clips.find(c => c.name === nm)));
     if (st.act === act) return; act.reset().setEffectiveWeight(1).play(); if (st.act) st.act.crossFadeTo(act, .22, false); st.act = act;
   };
   const tick = dt => {

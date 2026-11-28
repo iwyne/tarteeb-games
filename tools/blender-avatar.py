@@ -277,6 +277,58 @@ glasses('glasses_1', False); glasses('glasses_2', True)
 bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((0, .2, 1.25)) @ Matrix.Diagonal((.3, .13, .36, 1))); bp = mesh_obj('backpack', bm)
 bv = bp.modifiers.new('bv', 'BEVEL'); bv.width = .04; bv.segments = 3; apply_mods(bp); part(bp, mat('k_bag', '#ff8a1f', .7), 'chest')
 
+# ===== زي القائدة (جائزة) =====
+BLKC, GOLDC = mat('k_off', '#17171c', .55), GOLD
+oj = robe('_oj', .215, .225, .86, .003, MAIN, [(1.535, .08), (1.5, .17), (1.45, .262), (1.36, .258), (1.2, .218), (1.08, .2), (.86, .232)])
+oj = with_sleeves('officer_jacket', oj, .09, .068, MAIN)
+d = []
+for i in range(4):
+    z_ = 1.36 - i * .075; K_ = [(1.45, .262), (1.36, .258), (1.2, .218), (1.08, .2)]
+    r_ = next(r0 + (r1 - r0) * (z0 - z_) / (z0 - z1) for (z0, r0), (z1, r1) in zip(K_, K_[1:]) if z1 <= z_ <= z0) * (.62 if z_ > 1.3 else .78)
+    for s_ in (-1, 1): bm = bmesh.new(); sphere(bm, .011, (s_ * .055, -(math.sqrt(max(0, r_ * r_ - (.055 * .62) ** 2)) + .006), z_), (1, .6, 1), 8); d.append(mesh_obj('b', bm))
+for s_ in (-1, 1):
+    bm = bmesh.new(); sphere(bm, .07, (s_ * .22, 0, 1.47), (1, 1.1, .3), 14); d.append(mesh_obj('ep', bm))
+    for k in range(7): a = (k / 6 - .5) * 2.2; d.append(curve('fr', [((s_ * (.22 + math.sin(a) * .06 * s_), math.cos(a) * -.06, 1.455), 1), ((s_ * (.23 + math.sin(a) * .07 * s_), math.cos(a) * -.07, 1.41), 1)], .006, 2))
+    bpy.ops.mesh.primitive_torus_add(major_radius=.07, minor_radius=.008, location=(s_ * .33, .03, 1.0)); o = C.object; o.rotation_euler = (0, s_ * .15, 0); apply_mods(o); d.append(o)
+part(join(d, 'officer_gold'), GOLDC, None)
+bpy.ops.mesh.primitive_cylinder_add(radius=.085, depth=.07, location=(0, -.012, 1.51)); col = C.object; col.scale = (1, 1.15, 1); apply_mods(col); setmat(col, WHT)
+tie = []
+for s_ in (-1, 1): bm = bmesh.new(); sphere(bm, .036, (s_ * .034, -.118, 1.475), (1, .5, .62), 10); tie.append(mesh_obj('t', bm))
+bm = bmesh.new(); sphere(bm, .014, (0, -.118, 1.475), (1, .7, 1), 8); tie.append(mesh_obj('t', bm))
+for s_ in (-1, 1): tie.append(curve('tt', [((s_ * .006, -.122, 1.465), 1), ((s_ * .034, -.135, 1.38), 1)], .012, 2))
+tj = join(tie, 'x'); setmat(tj, mat('k_tie', '#c8141e', .5)); part(join([col, tj], 'officer_tie'), None, 'chest')
+# العباءة: وجه أسود وبطانة حمرا، مفتوحة من قدام
+cp = robe('cape', .27, .34, .42, .01, mat('k_cape', '#141418', .6), [(1.5, .2), (1.46, .29), (1.36, .3), (1.15, .29), (.42, .34)], 10, 1.5)
+ci = robe('cape_in', .262, .332, .43, .01, mat('k_capein', '#8a1424', .6), [(1.5, .19), (1.46, .282), (1.36, .292), (1.15, .282), (.43, .332)], 10, 1.5)
+# سيف على اليسار
+sw = [curve('bl', [((.2, -.02, .95), 1), ((.235, .02, .45), 1)], .009, 1)]; setmat(sw[0], mat('k_steel', '#c9ccd2', .2, .9))
+h = [curve('hl', [((.19, -.035, 1.08), 1), ((.2, -.02, .96), 1)], .012, 2)]
+bpy.ops.mesh.primitive_torus_add(major_radius=.035, minor_radius=.007, location=(.2, -.022, .965)); o = C.object; o.rotation_euler = (math.pi / 2, 0, .1); apply_mods(o); h.append(o)
+hj = join(h, 'x'); setmat(hj, GOLDC); part(join(sw + [hj], 'sword'), None, 'pelvis')
+gl = []
+for s_ in (-1, 1): bm = bmesh.new(); sphere(bm, .05, (s_ * .345, .03, .865), (.62, 1.0, 1.2), 14); sphere(bm, .046, (s_ * .335, .02, .95), (1, 1, 1), 12); gl.append(mesh_obj('g', bm))
+part(join(gl, 'gloves'), BLKC, None)
+bt = []
+for s_ in (-1, 1):
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=.062, radius2=.072, depth=.4, matrix=Matrix.Translation((s_ * .12, .01, .3))); sphere(bm, .06, (s_ * .12, -.05, .05), (1, 1.8, .75), 16); bt.append(mesh_obj('b', bm))
+o = join(bt, 'boots_tall'); remesh(o, .006, 2); decimate(o, 900); part(o, SHOE, None)
+# كاب الضابط
+bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=32, radius1=.125, radius2=.128, depth=.06, matrix=Matrix.Translation((0, .008, HZ + .11)) @ Matrix.Diagonal((.96, 1.04, 1, 1)))
+bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=.17, radius2=.15, depth=.045, matrix=Matrix.Translation((0, .02, HZ + .16)) @ Matrix.Diagonal((1, 1.08, 1, 1)) @ Matrix.Rotation(.12, 4, 'X'))
+bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=.11, radius2=.11, depth=.008, matrix=Matrix.Translation((0, -.115, HZ + .085)) @ Matrix.Diagonal((1, .6, 1, 1)) @ Matrix.Rotation(-.35, 4, 'X'))
+o = mesh_obj('x', bm); setmat(o, mat('k_off'))
+bpy.ops.mesh.primitive_torus_add(major_radius=.126, minor_radius=.009, location=(0, .008, HZ + .105)); band = C.object; band.scale = (.96, 1.04, 1); apply_mods(band)
+bm = bmesh.new(); sphere(bm, .022, (0, -.13, HZ + .145), (1, .4, 1), 10); bg = mesh_obj('bd', bm); bj = join([band, bg], 'y'); setmat(bj, GOLDC)
+part(join([o, bj], 'officer_cap'), None, 'head')
+# شعر طويل ناعم لين الخصر
+bm = bmesh.new(); sphere(bm, .134, (0, .008, HZ + .025), (.96, 1.02, .93), 24)
+for i in range(9):
+    x = (i - 4) * .03; bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((x * 1.1, .085 + abs(x) * .3, HZ - .2)) @ Matrix.Diagonal((.045, .035, .42, 1)))
+for s_ in (-1, 1): bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((s_ * .12, -.02, HZ - .12)) @ Matrix.Diagonal((.03, .05, .26, 1)))
+o = mesh_obj('hair_5', bm); remesh(o, .007, 4)
+bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -.05 and v.co.z < HZ + .02 and abs(v.co.x) < .1], context='VERTS'); bm.to_mesh(o.data); bm.free(); decimate(o, 2000)
+part(o, mat('hair'), None)
+
 # ===== الأوزان =====
 # الجسم: أقرب عظمتين. اللبس: ينسخ أوزان الجسم من أقرب نقطة (data transfer). ذيل الثوب: خليط ناعم حوض/فخذين. القطع الصلبة: عظمة وحدة.
 def seg_dist(p, a, b):
@@ -300,7 +352,7 @@ for o, bone, is_robe in PARTS:
     bpy.ops.object.modifier_apply(modifier='dt'); gs = {n: o.vertex_groups[n] for n in SEG}
     for v in o.data.vertices:   # الأكمام: تتبع سلسلة الذراع بس (ما تنشق لما يرفع يده)
         p = o.matrix_world @ v.co
-        if abs(p.x) < .19 or p.z < .8: continue
+        if abs(p.x) < .19 or p.z < .8 or o.name in ('cape', 'cape_in'): continue
         sd = 'L' if p.x > 0 else 'R'; ua, fa = SEG['upperarm_' + sd], SEG['forearm_' + sd]
         du, dfa = seg_dist(p, *ua), seg_dist(p, *fa)
         if min(du, dfa) > .14: continue
@@ -311,6 +363,24 @@ for o, bone, is_robe in PARTS:
         vi = v.index; old = [g.group for g in v.groups]
         for gi in old: o.vertex_groups[gi].remove([vi])
         for k, w in ws.items(): gs[k].add([vi], w, 'REPLACE')
+    if o.name in ('cape', 'cape_in'):   # العباءة ما تتبع اليدين (تبقى على الكتوف)
+        for v in o.data.vertices:
+            vi = v.index; cur = {o.vertex_groups[g.group].name: g.weight for g in v.groups}
+            arm = sum(w for k, w in cur.items() if k.startswith(('upperarm', 'forearm', 'hand')))
+            if not arm: continue
+            for gi in [g.group for g in v.groups]: o.vertex_groups[gi].remove([vi])
+            cur = {k: w for k, w in cur.items() if not k.startswith(('upperarm', 'forearm', 'hand'))}; cur['chest'] = cur.get('chest', 0) + arm
+            for k, w in cur.items(): gs[k].add([vi], w, 'REPLACE')
+    if o.name == 'hair_5':   # الشعر الطويل: الفوق يتبع الراس والأطراف تتبع الصدر
+        for v in o.data.vertices:
+            p = o.matrix_world @ v.co; f = max(0, min(1, (p.z - (HZ - .17)) / .12)); vi = v.index
+            cur = {o.vertex_groups[g.group].name: g.weight for g in v.groups}
+            for gi in [g.group for g in v.groups]: o.vertex_groups[gi].remove([vi])
+            ws = {k: w * (1 - f) for k, w in cur.items() if k in ('chest', 'spine', 'neck')}; tot = sum(ws.values()) or 1
+            ws = {k: w / tot * (1 - f) for k, w in ws.items()}
+            if not ws: ws = {'chest': 1 - f}
+            ws['head'] = ws.get('head', 0) + f
+            for k, w in ws.items(): gs[k].add([vi], w, 'REPLACE')
     if is_robe:
         for v in o.data.vertices:
             p = o.matrix_world @ v.co
@@ -360,6 +430,16 @@ action('Walk', 32, gait(.42, .025, .03, .15)); action('Jog', 24, gait(.75, .05, 
 action('Dance', 40, lambda t: ({'upperarm_L': (0, 0, 1.55 + math.sin(t * math.tau * 2) * .35), 'upperarm_R': (0, 0, -1.55 + math.sin(t * math.tau * 2) * .35), 'spine': (0, math.sin(t * math.tau) * .35, 0), 'head': (0, 0, math.sin(t * math.tau * 2) * .15),
                                        'thigh_L': (math.sin(t * math.tau * 2) * .3, 0, 0), 'thigh_R': (-math.sin(t * math.tau * 2) * .3, 0, 0)}, (0, 0, abs(math.sin(t * math.tau * 2)) * .06)))
 action('Wave', 30, lambda t: ({'upperarm_R': (0, 0, -2.2), 'forearm_R': (0, math.sin(t * math.tau * 2) * .5, -.3), 'head': (0, 0, .08)}, None))
+def aim_eulers(targets):   # نوجّه العظام لاتجاهات بفضاء الهيكل ونقرأ زواياها
+    for p_ in pb: p_.rotation_euler = (0, 0, 0)
+    C.view_layer.update(); out = {}
+    for n, d in targets:
+        p_ = pb[n]; rest = p_.bone.matrix_local.to_3x3(); q = rest.col[1].rotation_difference(Vector(d).normalized())
+        p_.matrix = Matrix.Translation(p_.matrix.translation) @ (q.to_matrix() @ rest).to_4x4(); C.view_layer.update(); out[n] = tuple(p_.rotation_euler)
+    for p_ in pb: p_.rotation_euler = (0, 0, 0)
+    return out
+SAL = aim_eulers([('upperarm_R', (-.9, -.32, .12)), ('forearm_R', (.78, -.12, .62)), ('hand_R', (.75, -.2, .62))])
+action('Salute', 30, lambda t: (dict(SAL, head=(.04, 0, 0), chest=(-.02, 0, 0)), None))
 action('Sit', 20, lambda t: ({'thigh_L': (-1.5, 0, 0), 'thigh_R': (-1.5, 0, 0), 'shin_L': (1.5, 0, 0), 'shin_R': (1.5, 0, 0), 'upperarm_L': (-.5, 0, 0), 'upperarm_R': (-.5, 0, 0)}, (0, 0, -.5)))
 
 if RENDER:  # لقطة اختبار

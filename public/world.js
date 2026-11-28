@@ -2,6 +2,7 @@
 // موديول ES ينحمّل بس لما تضغط «عالم ترتيب» (openWorld بـ app.js). الشخصيات من haunt-chars.js، والسيرفر world.js (رسائل w*).
 import * as T from './vendor/three.module.min.js';
 import * as AV from './wavatar.js';
+import { buildCity, CITY_H, GATE } from './wcity.js';
 let HCm = null; const HC = () => HCm || (HCm = import('./haunt-chars.js'));
 
 const W = { ren: null, scene: null, cam: null, clock: new T.Clock(), raf: 0, open: false, me: null, P: new Map(), meta: null, zone: '', home: null, deco: 'none',
@@ -65,7 +66,7 @@ function ui() {
   const o = document.createElement('div'); o.id = 'wOv'; o.className = W.mob ? 'mob' : '';
   o.innerHTML = `<div class="wtags" id="wTags"></div>
     <div class="wtop"><button class="wb r" id="wExit">طلوع</button><span class="wzone" id="wZone">الساحة</span><span class="wsp"></span>
-      <button class="wb" id="wPlaza" hidden>الساحة</button><button class="wb" id="wHomeB">بيتي</button><button class="wb" id="wHomes">البيوت</button><button class="wb y" id="wLookB">شخصيتي</button><button class="wb" id="wLike" hidden>♥ ٠</button><button class="wb y" id="wEditB" hidden>زيّن</button></div>
+      <button class="wb" id="wPlaza" hidden>الساحة</button><button class="wb" id="wCityB">المدينة</button><button class="wb" id="wHomeB">بيتي</button><button class="wb" id="wHomes">البيوت</button><button class="wb y" id="wLookB">شخصيتي</button><button class="wb" id="wLike" hidden>♥ ٠</button><button class="wb y" id="wEditB" hidden>زيّن</button></div>
     <div class="wemo"><button class="wb" data-emo="4">رقصة</button><button class="wb" data-emo="5">تحية</button><button class="wb" data-emo="6">قعدة</button></div>
     <form class="wbot" id="wSay"><input id="wSayIn" maxlength="80" placeholder="قل شي…" autocomplete="off"><button class="wb y">قول</button></form>
     <div class="wstick" id="wStick"><i></i></div><button class="wb wrun" id="wRun">ركض</button>
@@ -76,6 +77,7 @@ function ui() {
   const $ = id => o.querySelector('#' + id);
   $('wExit').onclick = close;
   $('wPlaza').onclick = () => go('plaza');
+  $('wCityB').onclick = () => go('city');
   $('wHomeB').onclick = () => { if (!W.pid) return toast('العب جولة وحدة أول عشان يصير لك بيت'); go('h:' + W.pid); };
   $('wHomes').onclick = homesPanel;
   $('wLookB').onclick = lookPanel;
@@ -142,7 +144,7 @@ function label(text, col, w = 512, h = 128) {
   return ctex(w, h, (x) => { x.fillStyle = col; x.fillRect(0, 0, w, h); x.strokeStyle = '#16130f'; x.lineWidth = 12; x.strokeRect(6, 6, w - 12, h - 12); x.fillStyle = '#16130f'; x.font = `${Math.round(h * .52)}px Lalezar, Tajawal, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText(text, w / 2, h / 2 + 4); });
 }
 function buildPlaza() {
-  const sc = W.scene = new T.Scene(); W.colliders = []; W.portals = []; W.fireLights = []; W.waters = [];
+  const sc = W.scene = new T.Scene(); W.colliders = []; W.boxes = []; W.portals = []; W.fireLights = []; W.waters = [];
   const night = isNight(); sky(sc, night);
   // الأرض: رمل + دائرة حجر + ممرات
   const sand = ctex(512, 512, (x, w, h) => { x.fillStyle = '#e8cfa0'; x.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++) { x.fillStyle = Math.random() < .5 ? '#dcbf8c' : '#f2dcb2'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } });
@@ -196,6 +198,11 @@ function buildPlaza() {
   const sign = new T.Mesh(new T.PlaneGeometry(3.4, .85), new T.MeshBasicMaterial({ map: label('بيتي', '#ffc928', 384, 96) })); sign.position.set(0, 3.2, 2.03); hs.add(sign);
   sc.add(hs); W.colliders.push({ x: 13, z: -6, r: 2.9 });
   const dp = new T.Vector3(0, 0, 3).applyAxisAngle(new T.Vector3(0, 1, 0), -Math.PI / 3); W.homeDoor = { x: 13 + dp.x, z: -6 + dp.z };
+  // بوابة المدينة (فتحة السور الشمالية)
+  const cs = new T.Mesh(new T.PlaneGeometry(5, 1.2), new T.MeshBasicMaterial({ map: label('مدينة ترتيب', '#ffc928', 512, 112), side: T.DoubleSide })); cs.position.set(0, 4.4, -35.2); sc.add(cs);
+  for (const s of [-1, 1]) { const p = new T.Mesh(new T.CylinderGeometry(.9, 1.1, 5.6, 14), mud); p.position.set(s * 3.6, 2.8, -36); p.castShadow = true; sc.add(p); W.colliders.push({ x: s * 3.6, z: -36, r: 1.1 }); }
+  const lin = new T.Mesh(new T.BoxGeometry(8.4, 1, 1.4), mud); lin.position.set(0, 5.4, -36); sc.add(lin);
+  W.cityDoor = { x: 0, z: -33.6 };
   decorate(sc, 'plaza');
   return sc;
 }
@@ -302,24 +309,31 @@ function addPlayer(p) {
   W.P.set(p.id, o); setAnim(o, p.a || 0); return o;
 }
 function removePlayer(id) { const o = W.P.get(id); if (!o) return; W.scene.remove(o.g); o.tag.remove(); W.P.delete(id); }
+function buildCityScene() {
+  const sc = W.scene = new T.Scene(); W.colliders = []; W.boxes = []; W.portals = []; W.fireLights = []; W.waters = []; W.jet = null; W.board = null;
+  const night = isNight(); sky(sc, night);
+  sc.traverse(o => { if (o.isDirectionalLight) Object.assign(o.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52 }); });
+  buildCity(sc, { W, palm, fire, label, night });
+  return sc;
+}
 function setAnim(o, a) { if (o.anim === a) return; o.anim = a; o.ch.set(a); }
 const tmpV = new T.Vector3();
 
 // ---------- المناطق ----------
 async function go(zone) {
   if (W.edit) { stopPlace(); W.edit = null; }
-  panel(null); $w('wLoad').style.display = 'grid'; $w('wLoad').innerHTML = `عالم ترتيب<small>${zone === 'plaza' ? 'نروح الساحة…' : 'ندخل البيت…'}</small>`;
-  send({ t: 'wjoin', zone, name: (typeof myName === 'function' && myName()) || (typeof DC !== 'undefined' && DC && DC.n) || '', dev: DEV, dtok: (typeof DC !== 'undefined' && DC && DC.tok) || null, look: LS.get('tarteeb-wav') || AV.fromName((typeof myName === 'function' && myName()) || DEV) });
+  panel(null); $w('wLoad').style.display = 'grid'; $w('wLoad').innerHTML = `عالم ترتيب<small>${zone === 'plaza' ? 'نروح الساحة…' : zone === 'city' ? 'ندخل المدينة…' : 'ندخل البيت…'}</small>`;
+  send({ t: 'wjoin', zone, from: W.zone, name: (typeof myName === 'function' && myName()) || (typeof DC !== 'undefined' && DC && DC.n) || '', dev: DEV, dtok: (typeof DC !== 'undefined' && DC && DC.tok) || null, look: LS.get('tarteeb-wav') || AV.fromName((typeof myName === 'function' && myName()) || DEV) });
 }
 function onState(m) {
   for (const id of [...W.P.keys()]) removePlayer(id);
   W.zone = m.zone; W.me = m.you; W.deco = new URLSearchParams(location.search).get('deco') || m.deco; W.home = m.home; W.pid = m.pid || W.pid; W.bal = m.bal;
   if (W.scene) W.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-  if (m.zone === 'plaza') buildPlaza(); else buildHome();
+  if (m.zone === 'plaza') buildPlaza(); else if (m.zone === 'city') buildCityScene(); else buildHome();
   m.ps.forEach(addPlayer);
   const me = W.P.get(W.me); if (me) { W.yaw = me.g.rotation.y; }
-  $w('wZone').textContent = m.zone === 'plaza' ? 'الساحة' : 'بيت ' + m.home.n;
-  $w('wPlaza').hidden = m.zone === 'plaza';
+  $w('wZone').textContent = m.zone === 'plaza' ? 'الساحة' : m.zone === 'city' ? 'المدينة' : 'بيت ' + m.home.n;
+  $w('wPlaza').hidden = m.zone === 'plaza'; $w('wCityB').hidden = m.zone === 'city';
   $w('wHomeB').hidden = !!(m.home && m.home.mine);
   $w('wEditB').hidden = !(m.home && m.home.mine);
   const lk = $w('wLike'); lk.hidden = !m.home || m.home.mine; if (m.home) { lk.textContent = `♥ ${N(m.home.likes)}`; lk.classList.toggle('y', !!m.home.liked); }
@@ -342,11 +356,18 @@ function net(m) {
 // ---------- الحركة ----------
 function collide(x, z) {
   for (const c of W.colliders) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), r = c.r + .35; if (d < r && d > 1e-4) { x = c.x + dx / d * r; z = c.z + dz / d * r; } }
+  for (const b of W.boxes || []) { // البيوت والجدران (مستطيلات)
+    const r = .35; if (x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) {
+      const dl = x - (b.x0 - r), dr = b.x1 + r - x, dt = z - (b.z0 - r), db = b.z1 + r - z, m = Math.min(dl, dr, dt, db);
+      if (m === dl) x = b.x0 - r; else if (m === dr) x = b.x1 + r; else if (m === dt) z = b.z0 - r; else z = b.z1 + r;
+    }
+  }
   if (W.zone === 'plaza') { const r = Math.hypot(x, z), R = W.meta.plazaR; if (r > R) { x *= R / r; z *= R / r; } }
+  else if (W.zone === 'city') { const L = CITY_H - 1.3; x = Math.max(-L, Math.min(L, x)); z = Math.max(-L, Math.min(L, z)); }
   else { const hw = W.meta.homeW / 2 - .5, hd = W.meta.homeD / 2 - .5; x = Math.max(-hw, Math.min(hw, x)); z = Math.max(-hd, Math.min(hd, z)); for (const o of W.furnObjs.values()) { const dx = x - o.position.x, dz = z - o.position.z, d = Math.hypot(dx, dz), r = .6; if (d < r && d > 1e-4) { x = o.position.x + dx / d * r; z = o.position.z + dz / d * r; } } }
   return [x, z];
 }
-let nearPortal = null, nearDoor = false;
+let nearPortal = null, nearDoor = false, nearGate = '';
 function step(dt) {
   const me = W.P.get(W.me); if (!me) return;
   const k = W.keys; let ix = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0), iz = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0);
@@ -369,13 +390,18 @@ function step(dt) {
   if (W.zone === 'plaza') {
     let best = null; for (const p of W.portals) { const d = Math.hypot(p.x - me.g.position.x, p.z - me.g.position.z); if (d < 2.2 && (!best || d < best.d)) best = { ...p, d }; }
     const door = W.homeDoor && Math.hypot(W.homeDoor.x - me.g.position.x, W.homeDoor.z - me.g.position.z) < 2.2;
-    if ((best && best.g) !== (nearPortal && nearPortal.g) || door !== nearDoor) { nearPortal = best; nearDoor = door; prompt(); }
-  } else if (nearPortal || nearDoor) { nearPortal = null; nearDoor = false; prompt(); }
+    const gate = W.cityDoor && Math.hypot(W.cityDoor.x - me.g.position.x, W.cityDoor.z - me.g.position.z) < 3 ? 'city' : '';
+    if ((best && best.g) !== (nearPortal && nearPortal.g) || door !== nearDoor || gate !== nearGate) { nearPortal = best; nearDoor = door; nearGate = gate; prompt(); }
+  } else if (W.zone === 'city') {
+    const gate = Math.hypot(GATE.x - me.g.position.x, GATE.z - me.g.position.z) < 3.2 ? 'plaza' : '';
+    if (gate !== nearGate || nearPortal || nearDoor) { nearGate = gate; nearPortal = null; nearDoor = false; prompt(); }
+  } else if (nearPortal || nearDoor || nearGate) { nearPortal = null; nearDoor = false; nearGate = ''; prompt(); }
 }
 function prompt() {
   const p = $w('wPrompt');
   if (nearPortal) { p.innerHTML = `<b>${ES(gname(nearPortal.g))}</b><button class="wb y" id="wGo">سوّ غرفة والعب</button>`; p.classList.add('on'); $w('wGo').onclick = () => playGame(nearPortal.g); }
   else if (nearDoor) { p.innerHTML = `<b>بيتك</b><button class="wb y" id="wGo">ادخل</button>`; p.classList.add('on'); $w('wGo').onclick = () => $w('wHomeB').click(); }
+  else if (nearGate) { p.innerHTML = `<b>${nearGate === 'city' ? 'مدينة ترتيب' : 'الساحة'}</b><button class="wb y" id="wGo">${nearGate === 'city' ? 'ادخل المدينة' : 'ارجع للساحة'}</button>`; p.classList.add('on'); $w('wGo').onclick = () => go(nearGate); }
   else p.classList.remove('on');
 }
 function playGame(g) {
@@ -398,6 +424,16 @@ function camFollow(dt) {
   const me = W.P.get(W.me); if (!me) return;
   const t = me.g.position, D = W.edit ? Math.max(W.dist, 11) : W.dist, P = W.edit ? Math.max(W.pitch, .9) : W.pitch;
   const want = new T.Vector3(t.x - Math.sin(W.yaw) * Math.cos(P) * D, 1.5 + Math.sin(P) * D, t.z - Math.cos(W.yaw) * Math.cos(P) * D);
+  if (W.zone === 'city' && W.dist < 30) { // الكاميرا ما تدخل البيوت ولا تطلع برا السور
+    const L = CITY_H - .8, fx = t.x, fy = 1.5, fz = t.z; let k = 1;
+    for (let i = 1; i <= 14; i++) {
+      const u = i / 14, px = fx + (want.x - fx) * u, py = fy + (want.y - fy) * u, pz = fz + (want.z - fz) * u;
+      let hit = Math.abs(px) > L || Math.abs(pz) > L;
+      if (!hit) for (const b of W.boxes) if (py < (b.h || 99) && px > b.x0 - .3 && px < b.x1 + .3 && pz > b.z0 - .3 && pz < b.z1 + .3) { hit = true; break; }
+      if (hit) { k = Math.max(.12, (i - 1) / 14); break; }
+    }
+    if (k < 1) want.set(fx + (want.x - fx) * k, fy + (want.y - fy) * k, fz + (want.z - fz) * k);
+  }
   W.cam.position.lerp(want, Math.min(1, dt * 8)); W.cam.lookAt(t.x, 1.4, t.z);
 }
 function tags() {
@@ -433,9 +469,9 @@ async function lookPanel() {
   const draw = () => {
     panel(`<h3>شخصيتي</h3><div class="wopts" style="margin-bottom:8px">${TABS.map((t, i) => `<button data-tab="${i}" class="${i === tab ? 'on' : ''}">${t[0]}</button>`).join('')}</div>
       ${TABS[tab][1].map(([k, t, cols]) => `<div class="wrow"><span>${t}</span><div class="wopts">${(cols || AV.OPTS[k]).map((v, i) => cols ? `<button class="sw${L[k] === i ? ' on' : ''}" data-k="${k}" data-v="${i}" style="background:${v}"></button>` : `<button data-k="${k}" data-v="${i}" class="${L[k] === i ? 'on' : ''}${locked(k, i) ? ' lock' : ''}">${ES(v)}${locked(k, i) ? ' ●' : ''}</button>`).join('')}</div></div>`).join('')}
-      <small style="display:block;margin:6px 0 10px;opacity:.75">● ينفتح من باس الموسم</small><div class="wopts"><button id="wRnd">عشوائي</button><button class="on" id="wSaveLook">احفظ</button></div>`);
+      <small style="display:block;margin:6px 0 10px;opacity:.75">● ينفتح من باس الموسم أو الرانك (اضغط عليه تعرف وش شرطه)</small><div class="wopts"><button id="wRnd">عشوائي</button><button class="on" id="wSaveLook">احفظ</button></div>`);
     W.ui.querySelectorAll('#wPanel [data-tab]').forEach(b => b.onclick = () => { tab = +b.dataset.tab; draw(); });
-    W.ui.querySelectorAll('#wPanel [data-k]').forEach(b => b.onclick = () => { if (b.classList.contains('lock')) return toast('ينفتح من باس الموسم'); L[b.dataset.k] = +b.dataset.v; preview(); draw(); });
+    W.ui.querySelectorAll('#wPanel [data-k]').forEach(b => b.onclick = () => { if (b.classList.contains('lock')) return toast(AV.HOW[AV.NEED[b.dataset.k + ':' + b.dataset.v]] || 'ينفتح من باس الموسم'); L[b.dataset.k] = +b.dataset.v; preview(); draw(); });
     $w('wRnd').onclick = () => { for (const k in AV.LIM) { let v, n = 0; do { v = Math.floor(Math.random() * AV.LIM[k]); } while (locked(k, v) && ++n < 20); L[k] = locked(k, v) ? 0 : v; } if (L.g) { L.bd = 0; } preview(); draw(); };
     $w('wSaveLook').onclick = () => { LS.set('tarteeb-wav', L); send({ t: 'wlook', look: L }); panel(null); toast('انحفظت شخصيتك'); };
   };

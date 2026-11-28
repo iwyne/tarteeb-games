@@ -30,7 +30,7 @@ const PASS_R = (() => {
     25: ['fr:season', 'إطار الموسم'], 30: ['av:bisht', 'بشت لشخصيتك'], 35: ['tt:veteran', 'لقب «محارب قديم»'], 40: ['av:crown', 'تاج لشخصيتك'], 45: ['nc:cyan', 'اسم سماوي بالشات'], 50: ['fr:passmax', 'إطار نهاية الباس + لقب «أسطورة الموسم»'] };
   return Array.from({ length: PASS_LV }, (_, i) => { const l = i + 1; return big[l] ? { l, id: big[l][0], t: big[l][1], bal: 100 } : { l, bal: l % 2 ? 40 : 60, t: '' }; });
 })();
-const PASS_ITEMS = { 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'nc:purple': 'اسم بنفسجي', 'nc:cyan': 'اسم سماوي', 'fr:season': 'إطار الموسم', 'fr:passmax': 'إطار نهاية الباس', 'av:shmagh-red': 'شماغ أحمر', 'av:shades': 'نظارة شمسية', 'av:bisht': 'بشت', 'av:crown': 'تاج', 'fr:sdia': 'إطار ماسي الموسم', 'tt:slegend': 'أسطوري موسم' };
+const PASS_ITEMS = { 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'nc:purple': 'اسم بنفسجي', 'nc:cyan': 'اسم سماوي', 'fr:season': 'إطار الموسم', 'fr:passmax': 'إطار نهاية الباس', 'av:shmagh-red': 'شماغ أحمر', 'av:shades': 'نظارة شمسية', 'av:bisht': 'بشت', 'av:crown': 'تاج', 'fr:sdia': 'إطار ماسي الموسم', 'tt:slegend': 'أسطوري موسم', 'av:officer': 'زي القائدة (رانك ماسي)' };
 
 // ---------- المهام ----------
 const POP = ['uno', 'ludo', 'baloot', 'jackaroo', 'chess', 'outside', 'sus', 'bomb', 'flags', 'feud', 'fib', 'hive', 'rxg', 'draw', 'tartayb', 'liars'];
@@ -167,6 +167,7 @@ module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, gra
         if (opp) a.rc.e = Math.max(800, Math.round(a.rc.e + K * d / Math.max(1, Math.sqrt(opp))));
         a.rc.n++; if (a.won) a.rc.w++; a.rc.pk = Math.max(a.rc.pk || 0, a.rc.n >= PLACE ? a.rc.e : 0);
         const t1 = tierOf(a.rc.e, a.rc.n);
+        if (t1.i >= 4) { const rw = a.u.rw = a.u.rw || []; if (!rw.includes('av:officer')) { rw.push('av:officer'); res.get(a.k).unlock = 'av:officer'; } } // ماسي بأي لعبة: زي القائدة بعالم ترتيب
         res.get(a.k).rk = { g: G, de: a.rc.e - e0.get(a.k), e: a.rc.e, tier: tierName(t1), tid: t1.id, into: t1.into, up: t0.id !== t1.id && (t0.id === 'un' || t1.i > t0.i), down: t0.id !== 'un' && t1.i < t0.i, placed: t0.id === 'un' && t1.id !== 'un' };
       }
     }
