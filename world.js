@@ -1,0 +1,147 @@
+// ===== عالم ترتيب: ساحة ثري دي يمشي فيها الكل بشخصياتهم + بيت لكل لاعب يزيّنه =====
+// مو غرفة لعب: رسائل w* على نفس الويب سوكت. كل «منطقة» (الساحة plaza أو بيت h:<pid>) لها لاعبينها، والتيك ١٠ بالثانية يرسل المواقع لأهل المنطقة بس.
+// الشكل (look) نفس حقل الشخصيات (haunt-chars) + الإكسسوارات acc {hd,ey,bd}. البيت: أغراض {f,x,z,r} محفوظة بـ store (home:<pid>).
+const crypto = require('crypto');
+
+// الإكسسوارات: need = غرض من الباس/الموسم لازم يملكه
+const ACC = {
+  hd: [{ n: 'بدون' }, { n: 'شماغ أبيض' }, { n: 'كاب' }, { n: 'شماغ أحمر', need: 'av:shmagh-red' }, { n: 'تاج', need: 'av:crown' }, { n: 'طاقية شتوية', deco: 'winter' }],
+  ey: [{ n: 'بدون' }, { n: 'نظارة طبية' }, { n: 'نظارة شمسية', need: 'av:shades' }],
+  bd: [{ n: 'بدون' }, { n: 'بشت', need: 'av:bisht' }, { n: 'شنطة ظهر' }]
+};
+// أثاث البيت: f ملف بـ haunt/props أو شكل مبني (p:...)، c السعر (٠ = مجاني)، deco = يطلع بس بموسم معيّن، w نصف العرض للتصادم
+const FURN = [
+  ['rug', 'زولية سدو', 0, 'p:rug'], ['cush', 'مركّى مجلس', 0, 'p:cush'], ['tbl', 'طاولة خشب', 0, 'woodentable_01'], ['chair', 'كرسي خشب', 0, 'woodenchair_01'],
+  ['lamp', 'فانوس', 0, 'lantern_01'], ['plant', 'نخلة صغيرة', 0, 'p:palm'],
+  ['sofa', 'كنب', 300, 'sofa_01'], ['arm', 'كرسي فخم', 250, 'armchair_01'], ['tv', 'تلفزيون', 400, 'television_01'], ['shelf', 'مكتبة', 350, 'wooden_bookshelf_worn'],
+  ['books', 'مجموعة كتب', 120, 'book_encyclopedia_set_01'], ['chess', 'شطرنج', 200, 'chess_set'], ['chest', 'صندوق كنز', 500, 'treasure_chest'], ['clock', 'ساعة جدّي', 450, 'vintage_grandfather_clock_01'],
+  ['bed', 'سرير', 400, 'gothicbed_01'], ['cab', 'دولاب', 300, 'vintage_cabinet_01'], ['mirror', 'مراية', 250, 'ornate_mirror_01'], ['bust', 'تمثال', 600, 'marble_bust_01'],
+  ['heater', 'دفاية', 350, 'scandinavian_masonry_heater'], ['crate', 'صندوق خشب', 60, 'wooden_crate_01'], ['barrel', 'برميل', 60, 'barrel_01'], ['dallah', 'دلة وفناجين', 150, 'p:dallah'],
+  ['trophy', 'كأس رانكك', 0, 'p:trophy'], ['tent', 'خيمة كشتة', 500, 'p:tent', 'winter'], ['fire', 'شبّة نار', 300, 'p:fire', 'winter'], ['fanoos', 'فانوس رمضان', 300, 'p:fanoos', 'ramadan'],
+  ['flag', 'علم أخضر', 200, 'p:flag', 'national'], ['pump', 'قرعة هالوين', 200, 'p:pumpkin', 'halloween']
+].map(([id, n, c, f, deco]) => ({ id, n, c, f, deco: deco || null }));
+const FMAP = Object.fromEntries(FURN.map(x => [x.id, x]));
+const HOME_W = 16, HOME_D = 12, HOME_MAX = 60; // البيت ١٦×١٢ متر، حد ٦٠ غرض
+const PLAZA_R = 34; // نص قطر الساحة
+
+// الزينة حسب التاريخ (توقيت الرياض). رمضان ١٤٤٨ تقريباً ٨ فبراير – ٩ مارس ٢٠٢٧
+function decoNow(t = Date.now()) {
+  const d = new Date(t + 3 * 3600e3), m = d.getUTCMonth() + 1, day = d.getUTCDate(), y = d.getUTCFullYear(), md = m * 100 + day;
+  if (y === 2027 && md >= 205 && md <= 312) return 'ramadan';
+  if (md >= 916 && md <= 930) return 'national';
+  if (md >= 1020 && md <= 1102) return 'halloween';
+  if (m === 12 || m === 1 || m === 2) return 'winter';
+  return 'none';
+}
+
+module.exports = ({ send, PTS, ST, dCheck, cleanName, cleanLook }) => {
+  const Z = new Map(); // zone → Map(ws → rec)
+  const HOMES = {}; // pid → {items, likes, n}
+  const homeGet = async pid => { if (HOMES[pid]) return HOMES[pid]; const v = await ST.get('home:' + pid).catch(() => null); return HOMES[pid] = HOMES[pid] || v || { items: [], likes: [] }; };
+  const homeSave = pid => ST.put('home:' + pid, HOMES[pid]);
+  let nextId = 1;
+  const DECO = () => process.env.WORLD_DECO || decoNow();
+  const ownsAv = (u, id) => !!u && ((u.sp && u.sp.got || []).includes(id) || (u.rw || []).includes(id));
+  function cleanAcc(a, u) {
+    const o = {}; a = a || {};
+    for (const k in ACC) { let v = +a[k]; if (!(Number.isInteger(v) && v >= 0 && v < ACC[k].length)) v = 0; const it = ACC[k][v]; if ((it.need && !ownsAv(u, it.need)) || (it.deco && it.deco !== DECO())) v = 0; o[k] = v; }
+    return o;
+  }
+  const zoneOf = z => z === 'plaza' || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
+  const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, acc: w.acc, x: w.x, z: w.z, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt });
+  const cast = (zone, o, except) => { const m = Z.get(zone); if (!m) return; const s = JSON.stringify(o); for (const ws of m.keys()) if (ws !== except && ws.readyState === 1) ws.send(s); };
+  function leave(ws) {
+    const w = ws.w; if (!w) return; const m = Z.get(w.zone);
+    if (m) { m.delete(ws); if (!m.size) Z.delete(w.zone); }
+    cast(w.zone, { t: 'wdel', id: w.id }); ws.w = null;
+  }
+  const keyOfMsg = m => { const d = dCheck(m.dtok); return d ? 'd:' + d.id : m.dev ? 'v:' + String(m.dev).slice(0, 40) : null; };
+
+  async function join(ws, m) {
+    const k = keyOfMsg(m), u = k ? PTS.user(k) : null, zone = zoneOf(m.zone);
+    leave(ws);
+    const pid = k ? PTS.pidOf(k) : null;
+    const look = cleanLook(m.look) || cleanLook((u && u.av && u.av.look) || {}) || {};
+    const lk = PTS.look({ uid: k && k.startsWith('d:') ? k.slice(2) : null, dev: k && k.startsWith('v:') ? k.slice(2) : null }) || {};
+    const home = zone.startsWith('h:') ? zone.slice(2) : null;
+    const sx = home ? 0 : (Math.random() - .5) * 5, sz = home ? HOME_D / 2 - 1.5 : 26 + Math.random() * 2;
+    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, acc: cleanAcc(m.acc || (u && u.av && u.av.acc), u), x: sx, z: sz, ry: Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, dirty: true, mv: 0 };
+    if (!Z.has(zone)) Z.set(zone, new Map());
+    Z.get(zone).set(ws, w);
+    const ps = [...Z.get(zone).values()].map(pubRec);
+    let H = null;
+    if (home) {
+      const h = await homeGet(home), ok = PTS.byPid(home), ou = ok && PTS.user(ok);
+      const best = ok ? (PTS.pub(ok) || {}).best : null;
+      H = { owner: home, n: ou ? ou.n : 'بيت', mine: pid === home, items: h.items, likes: h.likes.length, liked: !!pid && h.likes.includes(pid), best, furn: pid === home && u ? (u.furn || []) : [] };
+    }
+    send(ws, { t: 'wst', you: w.id, zone, deco: DECO(), ps, home: H, bal: u ? u.bal || 0 : 0, pid });
+    cast(zone, { t: 'wadd', p: pubRec(w) }, ws);
+  }
+
+  function act(ws, m) {
+    if (m.t === 'wjoin') return join(ws, m).catch(e => console.error('wjoin', e));
+    const w = ws.w; if (!w) return;
+    const now = Date.now();
+    if (m.t === 'wmv') { // الحركة: ١٥ بالثانية كحد، والسرعة ما تتعدى ٩ م/ث
+      if (now - w.mv < 55) return; const dt = Math.min(1, (now - (w.mv || now)) / 1000) || .1; w.mv = now;
+      let x = +m.x, z = +m.z; if (!isFinite(x) || !isFinite(z)) return;
+      const d = Math.hypot(x - w.x, z - w.z), max = 9 * dt + .6; if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; }
+      if (w.zone === 'plaza') { const r = Math.hypot(x, z); if (r > PLAZA_R) { x *= PLAZA_R / r; z *= PLAZA_R / r; } }
+      else { x = Math.max(-HOME_W / 2 + .4, Math.min(HOME_W / 2 - .4, x)); z = Math.max(-HOME_D / 2 + .4, Math.min(HOME_D / 2 - .4, z)); }
+      w.x = x; w.z = z; w.ry = +m.ry || 0; w.a = [0, 1, 2, 3, 4, 5, 6].includes(+m.a) ? +m.a : 0; w.dirty = true; return;
+    }
+    if (m.t === 'wsay') { if (now - (w.say || 0) < 1200) return; w.say = now; const x = String(m.x || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (x) cast(w.zone, { t: 'wsay', id: w.id, x }); return; }
+    if (m.t === 'wlook') { if (now - (w.lk || 0) < 800) return; w.lk = now; const u = w.k && PTS.user(w.k); w.look = cleanLook(m.look) || w.look; w.acc = cleanAcc(m.acc, u); if (u) { u.av = { look: w.look, acc: w.acc }; PTS.saveUser(w.k); } cast(w.zone, { t: 'wlk', id: w.id, look: w.look, acc: w.acc }); return; }
+    if (m.t === 'whome') return homeEdit(ws, w, m).catch(e => console.error('whome', e));
+    if (m.t === 'wlike') return homeLike(ws, w).catch(() => {});
+    if (m.t === 'wleave') return leave(ws);
+  }
+  async function homeEdit(ws, w, m) {
+    if (!w.zone.startsWith('h:') || w.zone.slice(2) !== w.pid) return;
+    const h = await homeGet(w.pid), u = PTS.user(w.k); if (!u) return send(ws, { t: 'werr', x: 'العب جولة أول عشان يصير لك بيت' });
+    if (m.op === 'add') {
+      const f = FMAP[m.f]; if (!f) return;
+      if (f.c && !(u.furn || []).includes(f.id)) return send(ws, { t: 'werr', x: 'اشترِ الغرض أول' });
+      if (f.deco && f.deco !== DECO() && !(u.furn || []).includes(f.id)) return send(ws, { t: 'werr', x: 'هذا الغرض بموسمه بس' });
+      if (h.items.length >= HOME_MAX) return send(ws, { t: 'werr', x: 'البيت مليان' });
+      const x = Math.max(-HOME_W / 2 + .5, Math.min(HOME_W / 2 - .5, +m.x || 0)), z = Math.max(-HOME_D / 2 + .5, Math.min(HOME_D / 2 - .5, +m.z || 0));
+      h.items.push({ i: crypto.randomBytes(3).toString('hex'), f: f.id, x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, r: (Math.round(+m.r / (Math.PI / 4)) || 0) * Math.PI / 4 });
+    } else if (m.op === 'mv') { const it = h.items.find(q => q.i === m.i); if (!it) return; it.x = Math.max(-HOME_W / 2 + .5, Math.min(HOME_W / 2 - .5, +m.x || 0)); it.z = Math.max(-HOME_D / 2 + .5, Math.min(HOME_D / 2 - .5, +m.z || 0)); it.r = +m.r || 0; }
+    else if (m.op === 'del') h.items = h.items.filter(q => q.i !== m.i);
+    else return;
+    homeSave(w.pid); cast(w.zone, { t: 'whome', items: h.items });
+  }
+  async function homeLike(ws, w) {
+    if (!w.zone.startsWith('h:') || !w.pid) return; const o = w.zone.slice(2); if (o === w.pid) return;
+    const h = await homeGet(o), i = h.likes.indexOf(w.pid); if (i > -1) h.likes.splice(i, 1); else h.likes.push(w.pid);
+    homeSave(o); cast(w.zone, { t: 'wlikes', n: h.likes.length }); send(ws, { t: 'wliked', on: i < 0 });
+  }
+  // التيك: المواسم اللي تغيّرت بس
+  setInterval(() => {
+    for (const [zone, m] of Z) {
+      const ch = []; for (const w of m.values()) if (w.dirty) { w.dirty = false; ch.push([w.id, Math.round(w.x * 100) / 100, Math.round(w.z * 100) / 100, Math.round(w.ry * 100) / 100, w.a]); }
+      if (ch.length) cast(zone, { t: 'wp', p: ch });
+    }
+  }, 100);
+
+  // ===== API: البيانات الثابتة، شراء الأثاث، حفظ الشكل، أحلى البيوت =====
+  async function api(path, m, k) {
+    const u = k && PTS.user(k);
+    if (path === '/api/world/meta') return { acc: ACC, furn: FURN, deco: DECO(), homeW: HOME_W, homeD: HOME_D, plazaR: PLAZA_R };
+    if (path === '/api/world/homes') {
+      const L = []; for (const pid in HOMES) if (HOMES[pid].likes.length) L.push([pid, HOMES[pid].likes.length]);
+      // البيوت اللي ما انحملت للحين ما تدخل (يكفي للترتيب التقريبي)
+      return { list: L.sort((a, b) => b[1] - a[1]).slice(0, 20).map(([pid, n]) => { const kk = PTS.byPid(pid), uu = kk && PTS.user(kk); return { pid, n: uu ? uu.n : '؟', likes: n }; }) };
+    }
+    if (path === '/api/world/me') { if (!u) return { none: true }; return { av: u.av || null, furn: u.furn || [], bal: u.bal || 0, pid: PTS.pidOf(k), own: [...(u.sp && u.sp.got || []), ...(u.rw || [])] }; }
+    if (path === '/api/world/buy') {
+      if (!u) return { err: 'العب جولة أول' }; const f = FMAP[String(m.f || '')]; if (!f || !f.c) return { err: 'ما لقيناه' };
+      if ((u.furn || []).includes(f.id)) return { err: 'عندك هذا' }; if (f.deco && f.deco !== DECO()) return { err: 'هذا بموسمه بس' };
+      if ((u.bal || 0) < f.c) return { err: 'رصيدك ما يكفي' };
+      u.bal -= f.c; (u.furn = u.furn || []).push(f.id); PTS.saveUser(k); return { ok: true, bal: u.bal, furn: u.furn };
+    }
+    return null;
+  }
+  return { act, close: leave, api, decoNow };
+};

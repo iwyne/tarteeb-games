@@ -65,6 +65,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function send(o) { ws && ws.readyState === 1 ? ws.send(JSON.stringify(o)) : queue.push(o); }
 
 function on(m) {
+  if (/^w(st|add|del|p|say|lk|home|likes|liked|err)$/.test(m.t)) { if (window.worldNet) worldNet(m); return; } // عالم ترتيب (world.js)
   if (m.t === 'joined') {
     if (IN_DISCORD) return;
     session = { code: m.code, token: m.token, name: m.name };
@@ -536,6 +537,7 @@ function nmTag(p) { const f = p.cs && p.cs.fr, rk = p.cs && p.cs.rk ? `<i class=
 function meApi() { return loadGame('_me'); }
 function openProfile(pid) { meApi().then(() => window.meProfile(pid)); }
 function openBoard() { meApi().then(() => window.meBoard()); }
+function openWorld(z) { import('./world.js').then(M => M.open(z)).catch(e => { console.error(e); toast('ما قدرنا نفتح العالم'); }); }
 function openSeason() { meApi().then(() => window.progOpen('season')); }
 // جدول البطولة باللوبي
 function renderTour(isHost) {

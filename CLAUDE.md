@@ -361,3 +361,12 @@
 - API: GET `/api/prog/meta`, `/api/rank?g=`, `/api/mkt` · POST `/api/prog`, `/api/mkt/sell|buy|cancel`.
 - الكلاينت `public/mprog.js` (مع me.js بـ GAME_JS._me): `progOpen('season'|'rank'|'ach'|'mkt')`, `tierSvg(tid,div)`. زر «الموسم» بالهيدر (`openSeason`). `nmTag` يحط `.rkdot` بلون أعلى رانك (`cs.rk`). بطاقة آخر الجولة (live.js) تعرض الرانك والباس والمهام.
 - اختبار: `/tmp/rxt/prog1.js` (وحدة) و`/tmp/rxt/seed.js` + `ui1.js` (لقطات).
+
+## عالم ترتيب (المرحلة ٢، نوفمبر ٢٠٢٦)
+- زر «عالم ترتيب» بالهيدر (`#wldBtn` → `openWorld()` بـ app.js يسوي `import('./world.js')`). ⚠️ `#worldBtn` موجود من قبل لـ«جو الموقع»، لا تخلط بينهم.
+- السيرفر `world.js`: مو غرفة. رسائل `wjoin/wmv/wsay/wlook/whome/wlike/wleave` على نفس الويب سوكت (قبل `ws.ctx` بـ onMsg)، والرد `wst/wadd/wdel/wp/wsay/wlk/whome/wlikes/wliked/werr` (app.js يحوّلها لـ `worldNet`). المناطق: `plaza` أو `h:<pid>` (بيت اللاعب). التيك ١٠/ث يرسل اللي تحركوا بس. السيرفر يحد السرعة والحدود.
+- الشكل: نفس حقول شخصيات البيت المسكون (`cleanLook`) + `acc {hd,ey,bd}` (`ACC`؛ اللي فيه `need` لازم يملكه من الباس `u.sp.got`، و`deco` بس بموسمه). ينحفظ `u.av` (و localStorage `tarteeb-wlook/wacc`). الافتراضي من الاسم (`hashLook`).
+- البيت: ١٦×١٢، حد ٦٠ غرض، `home:<pid>` {items:[{i,f,x,z,r}], likes:[pid]}. الأثاث `FURN` (موديلات `haunt/props` أو أشكال مبنية `p:...`)، المدفوع ينشرى بـ `/api/world/buy` (`u.furn`). الزوار يعطون قلب، و`/api/world/homes` أحلى البيوت.
+- الزينة `decoNow()`: winter (ديسمبر–فبراير: خيام كشتة وشبّة نار وإضاءات)، ramadan (٥ فبراير–١٢ مارس ٢٠٢٧ فوانيس وهلال)، national (١٦–٣٠ سبتمبر أعلام)، halloween (٢٠ أكتوبر–٢ نوفمبر قرع). للتجربة: `WORLD_DECO=winter` بالسيرفر أو `?deco=` بالرابط (الشكل بس).
+- الكلاينت `public/world.js` (ES module): الساحة (سور نجدي، نافورة، نخل، ١٤ بوابة لعبة `PORTALS` تقرب منها ويطلع «سوّ غرفة والعب» → `pickGame` + `#create`)، لوحة أبطال الأسبوع، بيت «بيتي»، ليل/نهار بتوقيت الرياض. التحكم WASD/الأسهم + Shift ركض + سحب للكاميرا + عجلة، والجوال عصا + زر ركض + قرصة. الأسماء والفقاعات DOM فوق الكانفاس. الإكسسوارات أشكال مبنية تتبع عظم الراس/الصدر بإحداثيات العالم (`placeAcc`).
+- اختبار: `/tmp/rxt/w1.js`–`w4.js` (لاعبين، بيت، زينة) بكروم headless مع swiftshader.

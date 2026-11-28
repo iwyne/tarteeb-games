@@ -106,6 +106,7 @@ module.exports = ({ send }) => {
     keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN,
     pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || [])]; return o; },
     user: k => D[k] || null,
+    saveUser: k => D[k] && save(k),
     byPid: pid => PID[pid] || null,
     lb(per, g) {
       const per2 = ['week', 'month', 'all'].includes(per) ? per : 'week';

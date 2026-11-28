@@ -70,9 +70,10 @@ function apiRoute(req, res) {
   // التقدّم: بيانات ثابتة (الرانكات، جوائز الباس، الإنجازات)، ترتيب رانك لعبة، السوق
   if (req.method === 'GET' && u.pathname === '/api/prog/meta') return json(200, { ...PTS.PROG.meta, gn: PTS.GN });
   if (req.method === 'GET' && u.pathname === '/api/rank') return json(200, { list: PTS.PROG.rankBoard(String(u.searchParams.get('g') || 'uno')) });
+  if (req.method === 'GET' && (u.pathname === '/api/world/meta' || u.pathname === '/api/world/homes')) { WORLD.api(u.pathname, {}, null).then(o => json(200, o)); return; }
   if (req.method === 'GET' && u.pathname === '/api/mkt') return json(200, { list: PTS.PROG.mk.list() });
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
-  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -93,6 +94,7 @@ function apiRoute(req, res) {
       STORE.put('galx:' + dir, x); return json(200, { lk: it.lk.length, liked: it.lk.includes(me), cm: it.cm.map(c => ({ id: c.id, n: c.n, x: c.x, t: c.t, mine: c.p === me })) });
     }
     if (u.pathname === '/api/me') { const o = PTS.pub(k, true); return json(200, o || { none: true, pid: PTS.pidOf(k) }); }
+    if (u.pathname.startsWith('/api/world/')) { WORLD.api(u.pathname, m, k).then(o => { if (o && o.ok) refreshLooks(k); json(o && o.err ? 400 : 200, o || {}); }); return; }
     if (u.pathname === '/api/prog') { const o = PTS.PROG.view(k); return json(200, o || { none: true }); }
     if (u.pathname.startsWith('/api/mkt/')) { const M = PTS.PROG.mk, a = u.pathname.slice(9), o = a === 'sell' ? M.sell(k, String(m.it || ''), m.c) : a === 'buy' ? M.buy(k, String(m.id || '')) : M.cancel(k, String(m.id || '')); if (o.ok) refreshLooks(k); return json(o.err ? 400 : 200, o); }
     if (u.pathname === '/api/buy') { const o = PTS.buy(k, String(m.id || '')); if (o.ok) refreshLooks(k); return json(o.err ? 400 : 200, o); }
@@ -223,7 +225,7 @@ function getBody(f, st, tag, origin, ext, cb) {
 
 const wss = new WebSocketServer({ server, maxPayload: 3 * 1024 * 1024 }); // أكبر رسالة ١ ميغا (تسجيل الأصوات تحت ٤٠٠ كيلو)
 const rooms = new Map();
-let PTS = null; // نقاط السيرفر (points.js)
+let PTS = null, WORLD = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
 let STAFF = null, RX = null; // مكان التيم (staff.js) — يتجهّز تحت قبل ما نستقبل اتصالات
 const COLORS = ['red', 'yellow', 'green', 'blue'];
 const AR = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق' };
@@ -845,6 +847,7 @@ async function activity(ws, m) {
 }
 
 PTS = require('./points')({ send });
+WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName, cleanLook });
 STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer });
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
 
@@ -874,6 +877,7 @@ wss.on('connection', (ws, req) => {
       return after(r);
     }
     if (m.t === 'staff') return STAFF && STAFF.handle(ws, m);
+    if (WORLD && /^w(join|mv|say|look|home|like|leave)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
     if (m.t === 'join') return join(ws, m);
     if (m.t === 'activity') return activity(ws, m);
     const c = ws.ctx; if (!c) return;
@@ -1044,6 +1048,7 @@ wss.on('connection', (ws, req) => {
   }
   ws.on('close', () => {
     if (STAFF) STAFF.onClose(ws);
+    if (WORLD) WORLD.close(ws);
     const c = ws.ctx; if (!c || c.p.ws !== ws) return;
     const { r, p } = c;
     p.online = false; p.ws = null;
