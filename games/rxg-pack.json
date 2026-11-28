@@ -242,5 +242,265 @@
 "type": "img",
 "w": 736,
 "h": 706
+},
+{
+"id": "s25",
+"n": "طيب؟",
+"a": [
+"طيب"
+],
+"type": "img",
+"w": 735,
+"h": 736,
+"src": "pinterest"
+},
+{
+"id": "s26",
+"n": "شكلك وانت تكتب لصاحبك هههه متت من الضحك",
+"a": [
+"متت من الضحك",
+"شكلك وانت تكتب لصاحبك"
+],
+"type": "img",
+"w": 736,
+"h": 736,
+"src": "pinterest"
+},
+{
+"id": "s27",
+"n": "رايح الكلية",
+"a": [],
+"type": "img",
+"w": 720,
+"h": 663,
+"src": "pinterest",
+"hint": "وش مكتوب تحت «On my way to war»؟"
+},
+{
+"id": "s28",
+"n": "انا امبارح كنت ابيض",
+"a": [
+"امبارح كنت ابيض"
+],
+"type": "img",
+"w": 722,
+"h": 900,
+"src": "pinterest",
+"hint": "«هو ايه الحر ده» وش الرد؟"
+},
+{
+"id": "s29",
+"n": "اوبث",
+"a": [
+"اوبس"
+],
+"type": "img",
+"w": 735,
+"h": 507,
+"src": "pinterest"
+},
+{
+"id": "s30",
+"n": "اركب يسطا راجعين نقطة الصفر",
+"a": [
+"راجعين نقطة الصفر",
+"اركب يسطا"
+],
+"type": "img",
+"w": 500,
+"h": 577,
+"src": "pinterest"
+},
+{
+"id": "s31",
+"n": "يا صباح العلم الذي لا ينفع",
+"a": [
+"صباح العلم الذي لا ينفع",
+"العلم الذي لا ينفع"
+],
+"type": "img",
+"w": 615,
+"h": 820,
+"src": "pinterest"
+},
+{
+"id": "s32",
+"n": "مات من الكرنج",
+"a": [],
+"type": "img",
+"w": 610,
+"h": 600,
+"src": "pinterest"
+},
+{
+"id": "s33",
+"n": "ديربالك تعيدها",
+"a": [
+"دير بالك تعيدها",
+"ديربالك"
+],
+"type": "img",
+"w": 506,
+"h": 900,
+"src": "pinterest"
+},
+{
+"id": "s34",
+"n": "اووصص وكنتاكي مافيه",
+"a": [
+"وكنتاكي مافيه",
+"كنتاكي مافيه"
+],
+"type": "img",
+"w": 648,
+"h": 743,
+"src": "pinterest"
+},
+{
+"id": "s35",
+"n": "يادافع البلا",
+"a": [
+"يا دافع البلا"
+],
+"type": "img",
+"w": 333,
+"h": 333,
+"src": "pinterest"
+},
+{
+"id": "s36",
+"n": "في ذمتك",
+"a": [
+"فذمتك"
+],
+"type": "img",
+"w": 506,
+"h": 900,
+"src": "pinterest"
+},
+{
+"id": "s37",
+"n": "مورنينق بيبيز",
+"a": [
+"مورنينج بيبيز",
+"مورنينق بيبز",
+"morning babies"
+],
+"type": "img",
+"w": 736,
+"h": 736,
+"src": "pinterest"
+},
+{
+"id": "s38",
+"n": "ازق سالفه بالتاريخ",
+"a": [
+"ازق سالفة"
+],
+"type": "img",
+"w": 617,
+"h": 591,
+"src": "pinterest"
+},
+{
+"id": "s39",
+"n": "مساكم الله بالخير يالربع",
+"a": [
+"مساكم الله بالخير"
+],
+"type": "img",
+"w": 720,
+"h": 693,
+"src": "pinterest"
+},
+{
+"id": "s40",
+"n": "I don't know how to reply but I don't want to ignore you",
+"a": [
+"I don't know how to reply"
+],
+"type": "img",
+"w": 735,
+"h": 854,
+"src": "pinterest"
+},
+{
+"id": "s41",
+"n": "Yea, that'll show 'em",
+"a": [
+"that'll show em",
+"yeah that'll show them"
+],
+"type": "img",
+"w": 426,
+"h": 509,
+"src": "pinterest"
+},
+{
+"id": "s42",
+"n": "Nvm",
+"a": [
+"nevermind",
+"never mind"
+],
+"type": "img",
+"w": 736,
+"h": 736,
+"src": "pinterest",
+"hint": "«Tell me right now or ill explode» وش الرد؟"
+},
+{
+"id": "s43",
+"n": "Time to lock in",
+"a": [
+"lock in"
+],
+"type": "img",
+"w": 736,
+"h": 736,
+"src": "pinterest"
+},
+{
+"id": "s44",
+"n": "i miss u",
+"a": [
+"i miss you"
+],
+"type": "img",
+"w": 736,
+"h": 754,
+"src": "pinterest",
+"hint": "«you're evil I want to breakup with you» وش الرد؟"
+},
+{
+"id": "s45",
+"n": "Don't listen to him",
+"a": [],
+"type": "img",
+"w": 736,
+"h": 394,
+"src": "pinterest"
+},
+{
+"id": "s46",
+"n": "How bro felt after saying that",
+"a": [
+"how bro felt"
+],
+"type": "img",
+"w": 633,
+"h": 900,
+"src": "pinterest"
+},
+{
+"id": "s47",
+"n": "Its ok bro, not everyone can be funny",
+"a": [
+"not everyone can be funny"
+],
+"type": "img",
+"w": 527,
+"h": 500,
+"src": "pinterest"
 }
 ]

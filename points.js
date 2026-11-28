@@ -59,7 +59,8 @@ function grant(u, id) { u.b = u.b || {}; if (u.b[id]) return false; u.b[id] = Da
 // ===== متجر التجميل =====
 const SHOP = {
   'fr:gold': { t: 'إطار ذهبي', c: 500, k: 'fr' }, 'fr:rainbow': { t: 'إطار قوس قزح', c: 800, k: 'fr' }, 'fr:neon': { t: 'إطار نيون', c: 1200, k: 'fr' }, 'fr:royal': { t: 'إطار ملكي', c: 2000, k: 'fr' }, 'fr:champ': { t: 'إطار البطل', c: 0, k: 'fr', only: 'tour' },
-  'nc:red': { t: 'اسم أحمر بالشات', c: 300, k: 'nc' }, 'nc:blue': { t: 'اسم أزرق بالشات', c: 300, k: 'nc' }, 'nc:green': { t: 'اسم أخضر بالشات', c: 300, k: 'nc' }, 'nc:gold': { t: 'اسم ذهبي بالشات', c: 600, k: 'nc' },
+  'nc:red': { t: 'اسم أحمر بالشات', c: 300, k: 'nc' }, 'nc:blue': { t: 'اسم أزرق بالشات', c: 300, k: 'nc' }, 'nc:green': { t: 'اسم أخضر بالشات', c: 300, k: 'nc' }, 'nc:gold': { t: 'اسم ذهبي بالشات', c: 600, k: 'nc' }, 'nc:pink': { t: 'اسم وردي بالشات', c: 400, k: 'nc' },
+  'fr:fire': { t: 'إطار النار', c: 1500, k: 'fr' }, 'fr:ice': { t: 'إطار الثلج', c: 1500, k: 'fr' },
   'ludo:wood': { t: 'لودو خشب', c: 600, k: 'ludo' }, 'ludo:marble': { t: 'لودو رخام', c: 600, k: 'ludo' }, 'ludo:neon': { t: 'لودو نيون', c: 900, k: 'ludo' }
 };
 const owns = (u, id) => !!(u && ((u.own || []).includes(id) || (SHOP[id] && SHOP[id].only && u.b && u.b[SHOP[id].only])));
@@ -75,7 +76,12 @@ function pub(k, full) { // الملف اللي يشوفه الكل
   return o;
 }
 
+// أسماء الألعاب بالعربي (من games.js نفسه عشان ما نكررها)
+const GN = (() => { try { const t = require('fs').readFileSync(require('path').join(__dirname, 'public', 'games.js'), 'utf8'); const m = /const GNAME = (\{[^\n]*?\});/.exec(t); return Function('return ' + m[1])(); } catch (e) { console.error('GN', e.message); return {}; } })();
+
 module.exports = ({ send }) => {
+  const PROG = require('./prog')({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games: Object.keys(GN), grant, owns: (u, id) => owns(u, id), SHOP, send });
+  const ownsAny = (u, id) => owns(u, id) || PROG.ownsExtra(u, id);
   // تبديل الأسبوع/الشهر: نعلن الفايز بالديسكورد ونعطيه شارة (نتأكد كل ١٠ دقايق)
   async function rollover() {
     if (!loaded) return;
@@ -94,10 +100,11 @@ module.exports = ({ send }) => {
     const lines = top.map((x, i) => `**${medal[i] || (i + 1)}.** ${D[x.k].n} — ${x.v} نقطة`);
     try { await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'ترتيب', embeds: [{ title, description: lines.join('\n') + `\n\nمبروك **${D[top[0].k].n}** بطل ${title.includes('أسبوع') ? 'الأسبوع' : 'الشهر'}!`, color: 0xffc928 }] }) }); } catch (e) { console.error('webhook', e.message); }
   }
-  ready.then(() => { rollover(); setInterval(rollover, 10 * 60e3); });
+  ready.then(() => { rollover(); PROG.seasonRoll().catch(e => console.error('season', e.message)); setInterval(() => { rollover(); PROG.seasonRoll().catch(() => {}); }, 10 * 60e3); });
 
   return {
-    keyOf, pidOf, pub, board, rankOf, BADGES, SHOP, ready,
+    keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN,
+    pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || [])]; return o; },
     user: k => D[k] || null,
     byPid: pid => PID[pid] || null,
     lb(per, g) {
@@ -105,7 +112,7 @@ module.exports = ({ send }) => {
       return board(per2, g || 'all', 50).map((x, i) => { const u = D[x.k], prev = per2 === 'week' && (!g || g === 'all') ? SNAP.r[x.k] : 0; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl, d: prev ? prev - (i + 1) : null }; });
     },
     // تجميل اللاعب داخل الغرفة (إطار الاسم ولونه)
-    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]); return { pid: pidOf(k), fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null }; },
+    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]); return { pid: pidOf(k), fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]) }; },
     // المتجر: شراء ولبس
     buy(k, id) {
       const u = D[k], it = SHOP[id]; if (!u || !it) return { err: 'ما لقينا الغرض' };
@@ -116,8 +123,8 @@ module.exports = ({ send }) => {
     },
     equip(k, id, kind) {
       const u = D[k]; if (!u) return { err: 'العب جولة وحدة أول' };
-      if (!['fr', 'nc', 'ludo'].includes(kind)) return { err: 'غلط' };
-      if (id && (!owns(u, id) || SHOP[id].k !== kind)) return { err: 'ما تملكه' };
+      if (!['fr', 'nc', 'ludo', 'tt', 'av'].includes(kind)) return { err: 'غلط' };
+      if (id && (!ownsAny(u, id) || id.split(':')[0] !== kind || (kind === 'ludo' && SHOP[id].k !== 'ludo'))) return { err: 'ما تملكه' };
       u.eq = u.eq || {}; if (id) u.eq[kind] = id; else delete u.eq[kind]; save(k); return { ok: true, me: pub(k, true) };
     },
     // بداية الجولة: نحفظ مين يلعب وكم فوز عنده
@@ -127,7 +134,7 @@ module.exports = ({ send }) => {
       const P = r.pts; if (!P || P.done || r.phase !== 'over') return;
       P.done = true;
       if (Date.now() - P.at < MIN_MS) return;
-      const humans = r.players.filter(p => !p.bot).length, solo = humans < 2, wk = week(), mo = month(), dn = dayN(), G = r.game;
+      const humans = r.players.filter(p => !p.bot).length, solo = humans < 2, wk = week(), mo = month(), dn = dayN(), G = r.game, rows = [];
       for (const p of r.players) {
         if (!P.base.has(p)) continue; // دخل بنص الجولة
         if (r.noPts && r.noPts.has(p.id)) continue;
@@ -154,9 +161,14 @@ module.exports = ({ send }) => {
         if (s.wk !== wk) { s.wk = wk; s.wp = 0; } if (s.mo !== mo) { s.mo = mo; s.mp = 0; }
         s.p++; if (won) s.w++; s.pts += add; s.wp += add; s.mp += add;
         const nb = BADGES.filter(b => b[3] && b[3](u) && grant(u, b[0])).map(b => ({ id: b[0], t: b[1] }));
-        save(k);
+        rows.push({ p, k, u, won, add, items, l0, before, nb });
+      }
+      // الرانك والباس والمهام والإنجازات
+      let ex = new Map(); try { ex = PROG.round(rows, { G, humans }); } catch (e) { console.error('prog', e); }
+      for (const x of rows) {
+        const { p, k, u } = x; save(k);
         const after = rankOf(k, 'week'), L = lvl(u.pts);
-        if (p.online && p.ws) send(p.ws, { t: 'pts', add, items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > l0, rank: after, rankUp: after && (!before || after < before) && after <= 10, badges: nb, pid: pidOf(k) });
+        if (p.online && p.ws) send(p.ws, { t: 'pts', add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), ...(ex.get(k) || {}) });
       }
     },
     // بطل البطولة

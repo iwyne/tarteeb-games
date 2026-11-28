@@ -12,14 +12,16 @@ function showPts(m) {
       ${m.items.map(([t, n]) => `<div class="ptsrow"><span>${esc(t)}</span><em>+${lvNum(n)}</em></div>`).join('')}
       <div class="ptslv"><span>المستوى ${lvNum(m.lvl)}</span><span>باقي ${lvNum(left)} للمستوى ${lvNum(m.lvl + 1)}</span></div>
       <div class="ptsbar"><i style="width:${Math.round((m.into - (m.up ? 0 : Math.min(m.add, m.into))) / m.need * 100)}%"></i></div>
-      ${chip ? `<div class="ptschip">${chip}</div>` : ''}${(m.badges || []).map(b => `<div class="ptsbdg"><span class="rib rib-${esc(b.id)}">${esc(b.t)}</span><small>شارة جديدة</small></div>`).join('')}<small class="ptstot">مجموعك ${lvNum(m.pts)}${m.bal != null ? ` · رصيدك للمتجر ${lvNum(m.bal)}` : ''}</small>`;
+      ${chip ? `<div class="ptschip">${chip}</div>` : ''}${(m.badges || []).map(b => `<div class="ptsbdg"><span class="rib rib-${esc(b.id)}">${esc(b.t)}</span><small>شارة جديدة</small></div>`).join('')}${m.rk ? `<div class="ptsrk${m.rk.de > 0 ? ' up' : m.rk.de < 0 ? ' dn' : ''}"><span>رانك ${esc(m.rk.tier)}</span><em>${m.rk.de > 0 ? '+' : ''}${lvNum(m.rk.de)}</em></div>${m.rk.up || m.rk.placed ? `<div class="ptschip">${m.rk.placed ? 'تحدد مستواك: ' : 'طلعت '}${esc(m.rk.tier)}</div>` : ''}` : ''}
+      ${m.pass ? `<div class="ptsrow ptspass"><span>باس الموسم · مستوى ${lvNum(m.pass.lv)}</span><em>+${lvNum(m.xp || 0)} خبرة</em></div>` : ''}${(m.passUp || []).slice(-2).map(x => `<div class="ptschip">مستوى باس ${lvNum(x.l)}${x.t ? ': ' + esc(x.t) : ''}</div>`).join('')}
+      ${(m.mis || []).map(x => `<div class="ptsrow ptsmis"><span>مهمة: ${esc(lvNum(x.t))}</span><em>+${lvNum(x.xp)}</em></div>`).join('')}${(m.ach || []).slice(0, 3).map(x => `<div class="ptsrow ptsach"><span>إنجاز: ${esc(x.t)}</span><em>✓</em></div>`).join('')}<small class="ptstot">مجموعك ${lvNum(m.pts)}${m.bal != null ? ` · رصيدك للمتجر ${lvNum(m.bal)}` : ''}</small>`;
     document.body.appendChild(c);
     const bar = c.querySelector('.ptsbar i');
     requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = Math.round(m.into / m.need * 100) + '%'; }));
     const close = () => { c.classList.add('out'); setTimeout(() => c.remove(), 350); };
     c.querySelector('.ptsx').onclick = close;
     setTimeout(() => c.isConnected && close(), 9000);
-    try { sfx('coin'); if (m.up || m.rankUp || (m.badges && m.badges.length)) setTimeout(() => sfx('chime'), 400); } catch {}
+    try { sfx('coin'); if (m.up || m.rankUp || (m.badges && m.badges.length) || (m.rk && (m.rk.up || m.rk.placed)) || (m.passUp && m.passUp.length) || (m.ach && m.ach.length)) setTimeout(() => sfx('chime'), 400); } catch {}
   }, 1300);
 }
 

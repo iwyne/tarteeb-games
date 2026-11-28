@@ -14,7 +14,7 @@ const PWR = { spy: ['👀', 'تجسّس', 'شوف أوراق لاعب ٥ ثوا�
 const PTGT = ['spy', 'steal', 'swap', 'freeze', 'gift'];
 
 // ملفات كل لعبة تنحمّل بس لما تدخل غرفتها (أخف وأسرع على الجوال). السيرفر يضيف ?v= من GV عشان الكاش
-const GAME_JS = { _me: ['g-_me.css', 'me.js'], rxg: ['g-rxg.css', 'rxg.js'], art: ['g-art.css', 'art.js'], sus: ['g-sus.css', 'sus-map.js', 'sus.js'], haunt: ['g-haunt.css', 'haunt-map.js', 'haunt.js', 'haunt-ext.js'], mafia: ['g-mafia.css', 'mafia.js'], fib: ['g-fib.css', 'fib.js'], phone: ['g-phone.css', 'phone.js'], auction: ['g-auction.css', 'auction.js'], feud: ['g-feud.css', 'feud.js'], jwb: ['g-jwb.css', 'jwb.js'], baloot: ['g-baloot.css', 'baloot.js'], cars: ['g-cars.css', 'cars-map.js', 'cars.js', 'replay.js'], rich: ['g-rich.css', 'rich-board.js', 'rich.js'], boxing: ['g-boxing.css', 'box.js', 'replay.js'], brawl: ['g-brawl.css', 'brawl-chars.js', 'brawl.js', 'replay.js'], tartayb: ['g-tartayb.css', 'tartayb.js'], bingo: ['g-bingo.css', 'bingo.js'], ludo: ['g-ludo.css', 'ludo.js'], qfl: ['g-qfl.css', 'qfl.js'], deal: ['g-deal.css', 'deal.js'], chairs: ['g-chairs.css', 'chairs.js'], emo: ['g-emo.css', 'emo.js'], elim: ['g-elim.css', 'elim.js'], bwb: ['g-bwb.css', 'bwb.js'], redlight: ['g-redlight.css', 'redlight.js', 'replay.js'], flags: ['g-flags.css', 'flags.js'], mimic: ['g-mimic.css', 'mimic.js'], chess: ['g-chess.css', 'chess.js'] };
+const GAME_JS = { _me: ['g-_me.css', 'me.js', 'mprog.js'], rxg: ['g-rxg.css', 'rxg.js'], art: ['g-art.css', 'art.js'], sus: ['g-sus.css', 'sus-map.js', 'sus.js'], haunt: ['g-haunt.css', 'haunt-map.js', 'haunt.js', 'haunt-ext.js'], mafia: ['g-mafia.css', 'mafia.js'], fib: ['g-fib.css', 'fib.js'], phone: ['g-phone.css', 'phone.js'], auction: ['g-auction.css', 'auction.js'], feud: ['g-feud.css', 'feud.js'], jwb: ['g-jwb.css', 'jwb.js'], baloot: ['g-baloot.css', 'baloot.js'], cars: ['g-cars.css', 'cars-map.js', 'cars.js', 'replay.js'], rich: ['g-rich.css', 'rich-board.js', 'rich.js'], boxing: ['g-boxing.css', 'box.js', 'replay.js'], brawl: ['g-brawl.css', 'brawl-chars.js', 'brawl.js', 'replay.js'], tartayb: ['g-tartayb.css', 'tartayb.js'], bingo: ['g-bingo.css', 'bingo.js'], ludo: ['g-ludo.css', 'ludo.js'], qfl: ['g-qfl.css', 'qfl.js'], deal: ['g-deal.css', 'deal.js'], chairs: ['g-chairs.css', 'chairs.js'], emo: ['g-emo.css', 'emo.js'], elim: ['g-elim.css', 'elim.js'], bwb: ['g-bwb.css', 'bwb.js'], redlight: ['g-redlight.css', 'redlight.js', 'replay.js'], flags: ['g-flags.css', 'flags.js'], mimic: ['g-mimic.css', 'mimic.js'], chess: ['g-chess.css', 'chess.js'] };
 const GLOADED = {}; let msgQ = Promise.resolve();
 var isMob = () => matchMedia('(pointer:coarse)').matches; // تستخدمها أكثر من لعبة
 function loadGame(game) {
@@ -531,11 +531,12 @@ drawDockIc();
 $('#emojiBtn').onclick = () => { const W = $('#emojiBar'); W.hidden = !W.hidden; if (!W.hidden) drawWheel(false); $('#chatbox').hidden = true; };
 function badge() { const u = $('#unread'); u.hidden = !unread; u.textContent = unread; }
 // تجميل الاسم (إطار ولون من متجر النقاط) وفتح الملف والترتيب
-const NCOL = { 'nc:red': '#ff5a52', 'nc:blue': '#5b9bff', 'nc:green': '#3fd18a', 'nc:gold': '#ffc928' };
-function nmTag(p) { const f = p.cs && p.cs.fr; return f ? `<span class="nf nf-${f.slice(3)}">${esc(p.name)}</span>` : esc(p.name); }
+const NCOL = { 'nc:red': '#ff5a52', 'nc:blue': '#5b9bff', 'nc:green': '#3fd18a', 'nc:gold': '#ffc928', 'nc:pink': '#ff7ab8', 'nc:purple': '#a77bff', 'nc:cyan': '#2fd4e0' };
+function nmTag(p) { const f = p.cs && p.cs.fr, rk = p.cs && p.cs.rk ? `<i class="rkdot rk-${p.cs.rk}" title="رانكه"></i>` : ''; return rk + (f ? `<span class="nf nf-${f.slice(3)}">${esc(p.name)}</span>` : esc(p.name)); }
 function meApi() { return loadGame('_me'); }
 function openProfile(pid) { meApi().then(() => window.meProfile(pid)); }
 function openBoard() { meApi().then(() => window.meBoard()); }
+function openSeason() { meApi().then(() => window.progOpen('season')); }
 // جدول البطولة باللوبي
 function renderTour(isHost) {
   const box = $('#tourBox'); if (!box) return; const T = S.tour;

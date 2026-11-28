@@ -2810,6 +2810,13 @@ body.atpopen .fabs{visibility:hidden}
 .nf-neon{border-color:#2a5bd7;color:#2a5bd7;background:#fff;box-shadow:0 0 10px #6f9bff,inset 0 0 6px #6f9bff55}
 .nf-royal{border:5px double #16130f;background:#fffaf0;color:#16130f;padding:0 10px}
 .nf-champ{background:#16130f;color:#ffc928;border-color:#ffc928}
+.nf-fire{background:linear-gradient(0deg,#ff4d1f,#ffb21f);color:#fff;border-color:#16130f;text-shadow:0 1px 0 #7a1d00}
+.nf-ice{background:linear-gradient(#eafaff,#a8e6ff);color:#0b4a66;border-color:#3aa7d6;box-shadow:inset 0 0 6px #fff}
+.nf-season{background:#16130f;color:#fff;border-color:#16130f;box-shadow:inset 0 -4px 0 #25f4ee,inset 0 4px 0 #fe2c55}
+.nf-passmax{background:repeating-linear-gradient(45deg,#ffc928 0 8px,#16130f 8px 16px);color:#fff;border-color:#16130f;text-shadow:0 0 3px #16130f,0 0 3px #16130f}
+.nf-sdia{background:linear-gradient(135deg,#dff0ff,#7fb2ff 50%,#dff0ff);color:#0c2a5a;border-color:#2a5bd7}
+.rkdot{display:inline-block;width:.8em;height:.9em;margin-inline-end:4px;vertical-align:-1px;border:2px solid #16130f;border-radius:2px 2px 50% 50%;background:#c98a55}
+.rk-si{background:#b8c2cc}.rk-go{background:#ffc928}.rk-pl{background:#5fd0c0}.rk-di{background:#7fb2ff}.rk-le{background:#ff5a7a}
 #plist .nf{padding:0 9px;border-width:2px;font-size:.95em}.ml-wood{background:repeating-linear-gradient(90deg,#b07a47 0 8px,#9a663a 0 11px)}.ml-marble{background:radial-gradient(circle at 30% 30%,#fff,#d9d9e0 40%,#bfc3cc)}.ml-neon{background:#0b0b18;box-shadow:inset 0 0 0 3px #ff3fd4,inset 0 0 14px #36e3ff}
 .ptsbdg{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px}.ptsbdg small{opacity:.7}
 .metc.on{opacity:1;transform:none;pointer-events:auto}.metc.done{transform:translateX(40px) scale(.96)}.medots i.on{background:var(--ink)}
@@ -2842,3 +2849,6 @@ body:has(#atStudio:not(.atstream)) .fabs{bottom:150px}
 /* مكتبة الخامات */
 .atmtab button.on{background:#3d7bff;color:#fff}
 /* طرق اللعب بالمرسم */
+.ptsrk{display:flex;justify-content:space-between;align-items:center;margin-top:8px;border:2.5px solid #16130f;border-radius:10px;padding:4px 10px;background:#fff6d6;color:#16130f;font-weight:800}
+.ptsrk em{font:400 1.2rem Lalezar,Tajawal,sans-serif;font-style:normal}.ptsrk.up em{color:#1a8a4c}.ptsrk.dn em{color:#d23b30}
+.ptsmis span,.ptsach span{font-size:.86rem}
