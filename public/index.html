@@ -37,7 +37,7 @@
   <div class="hb">
     <button id="lbBtn" class="btn sm" type="button" onclick="openBoard()">الترتيب</button>
     <button id="meBtn" class="btn sm" type="button" onclick="openProfile('me')">ملفي</button>
-    <button id="wldBtn" class="btn sm yellow" type="button" onclick="openWorld()">عالم ترتيب</button>
+    <button id="wldBtn" class="btn sm yellow wldhot" type="button" onclick="openWorld()">عالم ترتيب<em>جديد</em></button>
     <button id="seaBtn" class="btn sm" type="button" onclick="openSeason()">الموسم</button>
     <button id="langBtn" class="btn sm" type="button" title="Language">EN</button>
     <button id="worldBtn" class="btn sm" type="button" title="جو الموقع">🌍</button>
@@ -76,6 +76,11 @@
         </div>
       </div>
     </div>
+
+    <button id="wldBanner" class="wldban" type="button" onclick="openWorld()">
+      <span class="wb-img"><img src="/img/world-promo.jpg" alt="" width="880" height="400"></span>
+      <span class="wb-tx"><em>جديد</em><b>عالم ترتيب</b><span>امشِ بشخصيتك مع ربعك، العب كورة وسباق وغميضة والأرض حمم، وزور المدينة والسوق.</span><i>ادخل العالم</i></span>
+    </button>
 
     <div class="sectrow">
       <h2 class="sect">الألعاب</h2>

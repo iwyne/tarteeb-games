@@ -2852,3 +2852,17 @@ body:has(#atStudio:not(.atstream)) .fabs{bottom:150px}
 .ptsrk{display:flex;justify-content:space-between;align-items:center;margin-top:8px;border:2.5px solid #16130f;border-radius:10px;padding:4px 10px;background:#fff6d6;color:#16130f;font-weight:800}
 .ptsrk em{font:400 1.2rem Lalezar,Tajawal,sans-serif;font-style:normal}.ptsrk.up em{color:#1a8a4c}.ptsrk.dn em{color:#d23b30}
 .ptsmis span,.ptsach span{font-size:.86rem}
+
+/* عالم ترتيب: زر بارز بالهيدر + بانر بالرئيسية (ألوان ثابتة على كل الثيمات) */
+.btn.wldhot{position:relative;background:linear-gradient(135deg,#ffd84a,#ff9a1f)!important;color:#16130f!important;border-color:#16130f!important;animation:wldglow 2.2s ease-in-out infinite;padding-inline-end:14px}
+.btn.wldhot em{position:absolute;top:-9px;inset-inline-start:-8px;background:#e8362d;color:#fff;font-style:normal;font-size:.62rem;line-height:1;padding:3px 6px;border-radius:8px;border:2px solid #16130f;transform:rotate(-8deg)}
+@keyframes wldglow{0%,100%{box-shadow:3px 3px 0 #16130f,0 0 0 0 #ffc92800}50%{box-shadow:3px 3px 0 #16130f,0 0 18px 4px #ffc928aa}}
+.wldban{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1.25fr 1fr;align-items:stretch;width:100%;margin:22px 0 8px;background:#16130f!important;border:3px solid #16130f;border-radius:22px;overflow:hidden;box-shadow:6px 6px 0 #ffc928;transition:transform .15s}
+.wldban:hover{transform:translateY(-3px)}.wldban:active{transform:translateY(1px)}
+.wldban .wb-img{display:block;min-height:180px;background:#5fa8e8}.wldban .wb-img img{width:100%;height:100%;object-fit:cover;display:block}
+.wldban .wb-tx{display:flex;flex-direction:column;justify-content:center;gap:8px;padding:20px 24px;color:#fffaf0!important;text-align:start}
+.wldban .wb-tx em{align-self:flex-start;background:#e8362d;color:#fff;font-style:normal;font-size:.75rem;padding:3px 10px;border-radius:10px}
+.wldban .wb-tx b{font:400 clamp(1.8rem,4vw,2.6rem)/1 Lalezar,Tajawal,sans-serif;color:#ffc928!important}
+.wldban .wb-tx span{font-size:.95rem;line-height:1.6;color:#f2ead8!important}
+.wldban .wb-tx i{align-self:flex-start;font-style:normal;background:#ffc928;color:#16130f;border:3px solid #fffaf0;border-radius:14px;padding:8px 18px;font-weight:800;margin-top:4px}
+@media (max-width:700px){.wldban{grid-template-columns:1fr}.wldban .wb-img{min-height:0;aspect-ratio:2.2}.wldban .wb-tx{padding:16px 18px}}
