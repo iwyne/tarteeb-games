@@ -40,6 +40,7 @@ function decoNow(t = Date.now()) {
 
 module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
   const Z = new Map(); // zone → Map(ws → rec)
+  let MG = null; // ألعاب الحركة (wgames.js)، تنعرف تحت بعد cast
   const HOMES = {}; // pid → {items, likes, n}
   const homeGet = async pid => { if (HOMES[pid]) return HOMES[pid]; const v = await ST.get('home:' + pid).catch(() => null); return HOMES[pid] = HOMES[pid] || v || { items: [], likes: [] }; };
   const homeSave = pid => ST.put('home:' + pid, HOMES[pid]);
@@ -52,13 +53,14 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
     return o;
   }
   const CITY_H = 46; // نفس public/wcity.js
-  const zoneOf = z => z === 'plaza' || z === 'city' || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
-  const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, x: w.x, z: w.z, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt });
+  const zoneOf = z => z === 'plaza' || z === 'city' || (MG && MG.isGame(z)) || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
+  const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, x: w.x, z: w.z, y: w.y || 0, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt });
   const cast = (zone, o, except) => { const m = Z.get(zone); if (!m) return; const s = JSON.stringify(o); for (const ws of m.keys()) if (ws !== except && ws.readyState === 1) ws.send(s); };
+  MG = require('./wgames')({ Z, cast, send, PTS });
   function leave(ws) {
     const w = ws.w; if (!w) return; const m = Z.get(w.zone);
     if (m) { m.delete(ws); if (!m.size) Z.delete(w.zone); }
-    cast(w.zone, { t: 'wdel', id: w.id }); ws.w = null;
+    cast(w.zone, { t: 'wdel', id: w.id }); ws.w = null; if (MG && MG.isGame(w.zone)) MG.leave(w.zone);
   }
   const keyOfMsg = m => { const d = dCheck(m.dtok); return d ? 'd:' + d.id : m.dev ? 'v:' + String(m.dev).slice(0, 40) : null; };
 
@@ -71,7 +73,8 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
     const home = zone.startsWith('h:') ? zone.slice(2) : null;
     const fromCity = zone === 'plaza' && m.from === 'city';
     const sx = home ? 0 : (Math.random() - .5) * 5, sz = home ? HOME_D / 2 - 1.5 : zone === 'city' ? CITY_H - 6 - Math.random() * 2 : fromCity ? -30 - Math.random() : 26 + Math.random() * 2;
-    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: sx, z: sz, ry: fromCity ? 0 : Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, dirty: true, mv: 0 };
+    const gsp = MG.isGame(zone) ? MG.spawn(zone) : null;
+    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: gsp ? gsp[0] : sx, z: gsp ? gsp[2] : sz, y: gsp ? gsp[1] : 0, ry: fromCity ? 0 : Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, dirty: true, mv: 0 };
     if (!Z.has(zone)) Z.set(zone, new Map());
     Z.get(zone).set(ws, w);
     const ps = [...Z.get(zone).values()].map(pubRec);
@@ -81,8 +84,10 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
       const best = ok ? (PTS.pub(ok) || {}).best : null;
       H = { owner: home, n: ou ? ou.n : 'بيت', mine: pid === home, items: h.items, likes: h.likes.length, liked: !!pid && h.likes.includes(pid), best, furn: pid === home && u ? (u.furn || []) : [] };
     }
-    send(ws, { t: 'wst', you: w.id, zone, deco: DECO(), ps, home: H, bal: u ? u.bal || 0 : 0, pid });
+    const mg = MG && MG.isGame(zone) ? MG.state(zone) : null;
+    send(ws, { t: 'wst', you: w.id, zone, deco: DECO(), ps, home: H, bal: u ? u.bal || 0 : 0, pid, mg, ball: MG ? MG.ball(zone) : null });
     cast(zone, { t: 'wadd', p: pubRec(w) }, ws);
+    if (mg) cast(zone, MG.state(zone));
   }
 
   function act(ws, m) {
@@ -95,14 +100,16 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
       const d = Math.hypot(x - w.x, z - w.z), max = 9 * dt + .6; if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; }
       if (w.zone === 'plaza') { const r = Math.hypot(x, z); if (r > PLAZA_R) { x *= PLAZA_R / r; z *= PLAZA_R / r; } }
       else if (w.zone === 'city') { const L = CITY_H - 1.3; x = Math.max(-L, Math.min(L, x)); z = Math.max(-L, Math.min(L, z)); }
+      else if (MG.isGame(w.zone)) [x, z] = MG.clamp(w, x, z);
       else { x = Math.max(-HOME_W / 2 + .4, Math.min(HOME_W / 2 - .4, x)); z = Math.max(-HOME_D / 2 + .4, Math.min(HOME_D / 2 - .4, z)); }
-      w.x = x; w.z = z; w.ry = +m.ry || 0; w.a = [0, 1, 2, 3, 4, 5, 6].includes(+m.a) ? +m.a : 0; w.dirty = true; return;
+      w.vx = (x - w.x) / dt; w.vz = (z - w.z) / dt; w.x = x; w.z = z; w.y = Math.max(-30, Math.min(40, +m.y || 0)); w.ry = +m.ry || 0; w.a = [0, 1, 2, 3, 4, 5, 6].includes(+m.a) ? +m.a : 0; w.dirty = true; return;
     }
     if (m.t === 'wsay') { if (now - (w.say || 0) < 1200) return; w.say = now; const x = String(m.x || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (x) cast(w.zone, { t: 'wsay', id: w.id, x }); return; }
     if (m.t === 'wlook') { if (now - (w.lk || 0) < 800) return; w.lk = now; const u = w.k && PTS.user(w.k); w.look = cleanAv(m.look, u); if (u) { u.av = { look: w.look }; PTS.saveUser(w.k); } cast(w.zone, { t: 'wlk', id: w.id, look: w.look }); return; }
     if (m.t === 'whome') return homeEdit(ws, w, m).catch(e => console.error('whome', e));
     if (m.t === 'wlike') return homeLike(ws, w).catch(() => {});
     if (m.t === 'wleave') return leave(ws);
+    if (m.t === 'wgm') return MG.msg(ws, w, m);
   }
   async function homeEdit(ws, w, m) {
     if (!w.zone.startsWith('h:') || w.zone.slice(2) !== w.pid) return;
@@ -127,7 +134,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
   // التيك: المواسم اللي تغيّرت بس
   setInterval(() => {
     for (const [zone, m] of Z) {
-      const ch = []; for (const w of m.values()) if (w.dirty) { w.dirty = false; ch.push([w.id, Math.round(w.x * 100) / 100, Math.round(w.z * 100) / 100, Math.round(w.ry * 100) / 100, w.a]); }
+      const ch = []; for (const w of m.values()) if (w.dirty) { w.dirty = false; ch.push([w.id, Math.round(w.x * 100) / 100, Math.round(w.z * 100) / 100, Math.round(w.ry * 100) / 100, w.a, Math.round((w.y || 0) * 100) / 100]); }
       if (ch.length) cast(zone, { t: 'wp', p: ch });
     }
   }, 100);
@@ -140,6 +147,13 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
       const L = []; for (const pid in HOMES) if (HOMES[pid].likes.length) L.push([pid, HOMES[pid].likes.length]);
       // البيوت اللي ما انحملت للحين ما تدخل (يكفي للترتيب التقريبي)
       return { list: L.sort((a, b) => b[1] - a[1]).slice(0, 20).map(([pid, n]) => { const kk = PTS.byPid(pid), uu = kk && PTS.user(kk); return { pid, n: uu ? uu.n : '؟', likes: n }; }) };
+    }
+    if (path === '/api/world/mg') return { list: Object.keys(MG.KIND).map(z => { const st = MG.state(z); return { z, n: MG.NAME[z], k: MG.KIND[z], c: (Z.get(z) || new Map()).size, ph: st.ph }; }) };
+    if (path === '/api/world/daily') { // صندوق اليوم: مرة باليوم (توقيت الرياض)
+      if (!u) return { err: 'العب جولة وحدة أول عشان يصير لك حساب' };
+      const day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+      if (u.dly === day) return { err: 'فتحت صندوق اليوم، تعال بكرة', done: true };
+      const c = [10, 15, 20, 25, 30, 50][(Math.random() * 6) | 0]; u.dly = day; u.bal = (u.bal || 0) + c; PTS.saveUser(k); return { ok: true, c, bal: u.bal };
     }
     if (path === '/api/world/me') { if (!u) return { none: true }; return { av: u.av || null, furn: u.furn || [], bal: u.bal || 0, pid: PTS.pidOf(k), own: [...(u.sp && u.sp.got || []), ...(u.rw || [])] }; }
     if (path === '/api/world/buy') {

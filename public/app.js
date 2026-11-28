@@ -65,7 +65,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function send(o) { ws && ws.readyState === 1 ? ws.send(JSON.stringify(o)) : queue.push(o); }
 
 function on(m) {
-  if (/^w(st|add|del|p|say|lk|home|likes|liked|err)$/.test(m.t)) { if (window.worldNet) worldNet(m); return; } // عالم ترتيب (world.js)
+  if (/^w(st|add|del|p|say|lk|home|likes|liked|err|g|go|gb|gt|goal|caught)$/.test(m.t)) { if (window.worldNet) worldNet(m); return; } // عالم ترتيب (world.js)
   if (m.t === 'joined') {
     if (IN_DISCORD) return;
     session = { code: m.code, token: m.token, name: m.name };

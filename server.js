@@ -70,10 +70,10 @@ function apiRoute(req, res) {
   // التقدّم: بيانات ثابتة (الرانكات، جوائز الباس، الإنجازات)، ترتيب رانك لعبة، السوق
   if (req.method === 'GET' && u.pathname === '/api/prog/meta') return json(200, { ...PTS.PROG.meta, gn: PTS.GN });
   if (req.method === 'GET' && u.pathname === '/api/rank') return json(200, { list: PTS.PROG.rankBoard(String(u.searchParams.get('g') || 'uno')) });
-  if (req.method === 'GET' && (u.pathname === '/api/world/meta' || u.pathname === '/api/world/homes')) { WORLD.api(u.pathname, {}, null).then(o => json(200, o)); return; }
+  if (req.method === 'GET' && (u.pathname === '/api/world/meta' || u.pathname === '/api/world/homes' || u.pathname === '/api/world/mg')) { WORLD.api(u.pathname, {}, null).then(o => json(200, o)); return; }
   if (req.method === 'GET' && u.pathname === '/api/mkt') return json(200, { list: PTS.PROG.mk.list() });
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
-  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -877,7 +877,7 @@ wss.on('connection', (ws, req) => {
       return after(r);
     }
     if (m.t === 'staff') return STAFF && STAFF.handle(ws, m);
-    if (WORLD && /^w(join|mv|say|look|home|like|leave)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
+    if (WORLD && /^w(join|mv|say|look|home|like|leave|gm)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
     if (m.t === 'join') return join(ws, m);
     if (m.t === 'activity') return activity(ws, m);
     const c = ws.ctx; if (!c) return;
