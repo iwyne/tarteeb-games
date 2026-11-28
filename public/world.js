@@ -1,11 +1,11 @@
 // ================= عالم ترتيب — ساحة ثري دي + بيت لكل لاعب =================
 // موديول ES ينحمّل بس لما تضغط «عالم ترتيب» (openWorld بـ app.js). الشخصيات من haunt-chars.js، والسيرفر world.js (رسائل w*).
 import * as T from './vendor/three.module.min.js';
-import * as HC from './haunt-chars.js';
+import * as AV from './wavatar.js';
+let HCm = null; const HC = () => HCm || (HCm = import('./haunt-chars.js'));
 
 const W = { ren: null, scene: null, cam: null, clock: new T.Clock(), raf: 0, open: false, me: null, P: new Map(), meta: null, zone: '', home: null, deco: 'none',
   keys: {}, stick: { x: 0, y: 0, on: false }, yaw: Math.PI, pitch: .42, dist: 7, colliders: [], portals: [], furnObjs: new Map(), edit: null, sendT: 0, lastSent: '', ui: null, glbCache: {}, fireLights: [], waters: [], mob: matchMedia('(pointer:coarse)').matches };
-const ANIMS = ['Idle_Loop', 'Walk_Loop', 'Jog_Fwd_Loop', 'Sprint_Loop', 'Dance_Loop', 'Spell_Simple_Idle_Loop', 'Crouch_Fwd_Loop'];
 const PORTALS = ['uno', 'ludo', 'baloot', 'jackaroo', 'chess', 'outside', 'sus', 'bomb', 'rxg', 'hive', 'feud', 'flags', 'haunt', 'art'];
 const N = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const ES = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -252,7 +252,7 @@ function buildHome() {
   return sc;
 }
 // الأثاث: موديلات القصر أو أشكال مبنية
-const glb = f => W.glbCache[f] || (W.glbCache[f] = HC.loadGLB('haunt/props/' + f + '.glb').then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g.scene; }));
+const glb = f => W.glbCache[f] || (W.glbCache[f] = HC().then(h => h.loadGLB('haunt/props/' + f + '.glb')).then(g => { g.scene.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } }); return g.scene; }));
 function prim(k) {
   const g = new T.Group();
   if (k === 'rug') { const m = new T.Mesh(new T.PlaneGeometry(3, 2), new T.MeshLambertMaterial({ map: sadu() })); m.rotation.x = -Math.PI / 2; m.position.y = .02; g.add(m); }
@@ -288,23 +288,6 @@ function syncHome(items) {
 }
 
 // ---------- الشخصيات ----------
-const ACCN = { hd: 0, ey: 0, bd: 0 };
-function accessories(acc) {
-  const g = { head: new T.Group(), body: new T.Group() }; acc = acc || ACCN;
-  const white = lam(0xf6f2ea), red = new T.MeshLambertMaterial({ map: ctex(64, 64, (x) => { x.fillStyle = '#f2efe8'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#c4161c'; for (let i = 0; i < 64; i += 8) for (let j = 0; j < 64; j += 8) if ((i + j) % 16 === 0) x.fillRect(i, j, 6, 6); }) }), black = lam(0x141414);
-  if (acc.hd === 1 || acc.hd === 3) { // شماغ + عقال
-    const m = acc.hd === 3 ? red : white;
-    const cap = new T.Mesh(new T.SphereGeometry(.135, 16, 10, 0, Math.PI * 2, 0, Math.PI * .55), m); cap.position.y = .035; g.head.add(cap);
-    const drape = new T.Mesh(new T.CylinderGeometry(.14, .24, .34, 16, 1, true, Math.PI * .25, Math.PI * 1.5), new T.MeshLambertMaterial({ map: m.map || null, color: m.map ? 0xffffff : 0xf6f2ea, side: T.DoubleSide })); drape.position.set(0, -.12, -.01); g.head.add(drape);
-    const ag = new T.Mesh(new T.TorusGeometry(.12, .018, 6, 20), black); ag.rotation.x = Math.PI / 2; ag.position.y = .1; g.head.add(ag);
-  } else if (acc.hd === 2) { const c = new T.Mesh(new T.SphereGeometry(.13, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), lam(0x2a5bd7)); c.position.y = .04; g.head.add(c); const b = new T.Mesh(new T.CylinderGeometry(.1, .1, .015, 16, 1, false, -Math.PI / 2, Math.PI), lam(0x2a5bd7)); b.position.set(0, .045, .1); g.head.add(b); }
-  else if (acc.hd === 4) { const c = new T.Mesh(new T.CylinderGeometry(.12, .11, .1, 10, 1, true), new T.MeshLambertMaterial({ color: 0xffc928, emissive: 0x4a3600, side: T.DoubleSide })); c.position.y = .14; g.head.add(c); for (let i = 0; i < 5; i++) { const s = new T.Mesh(new T.ConeGeometry(.03, .08, 4), lam(0xffc928)); s.position.set(Math.cos(i * 1.257) * .115, .22, Math.sin(i * 1.257) * .115); g.head.add(s); } }
-  else if (acc.hd === 5) { const c = new T.Mesh(new T.SphereGeometry(.14, 14, 8, 0, Math.PI * 2, 0, Math.PI * .55), new T.MeshLambertMaterial({ color: 0xc4161c })); c.position.y = .03; g.head.add(c); const p = new T.Mesh(new T.SphereGeometry(.045, 8, 6), lam(0xffffff)); p.position.y = .17; g.head.add(p); }
-  if (acc.ey) { const m = acc.ey === 2 ? black : new T.MeshLambertMaterial({ color: 0x9fd8ff, transparent: true, opacity: .5 }); for (const s of [-1, 1]) { const l = new T.Mesh(new T.CircleGeometry(.032, 14), m); l.position.set(s * .045, -.01, .125); g.head.add(l); const r = new T.Mesh(new T.TorusGeometry(.033, .006, 4, 14), black); r.position.copy(l.position); g.head.add(r); } const br = new T.Mesh(new T.BoxGeometry(.03, .006, .006), black); br.position.set(0, -.005, .127); g.head.add(br); }
-  if (acc.bd === 1) { const b = new T.Mesh(new T.CylinderGeometry(.2, .36, 1.05, 18, 1, true, Math.PI * .62, Math.PI * 1.76), new T.MeshLambertMaterial({ color: 0x2a1c12, side: T.DoubleSide })); b.position.y = -.48; g.body.add(b); for (const s of [-1, 1]) { const t = new T.Mesh(new T.BoxGeometry(.025, 1, .02), lam(0xc9a227)); t.position.set(s * .13, -.45, .2); t.rotation.z = s * -.12; g.body.add(t); } }
-  else if (acc.bd === 2) { const b = new T.Mesh(new T.BoxGeometry(.32, .38, .16), lam(0xff8a1f)); b.position.set(0, -.12, -.2); g.body.add(b); }
-  return g;
-}
 function nameTag(p) {
   const d = document.createElement('div'); d.className = 'wtag';
   const rkc = { br: '#c98a55', si: '#b8c2cc', go: '#ffc928', pl: '#5fd0c0', di: '#7fb2ff', le: '#ff5a7a' }[p.rk];
@@ -313,28 +296,20 @@ function nameTag(p) {
 }
 function addPlayer(p) {
   if (W.P.has(p.id)) removePlayer(p.id);
-  const ch = HC.makeChar(p.look || {}); const g = new T.Group(); g.add(ch.root); g.position.set(p.x, 0, p.z); g.rotation.y = p.ry;
+  const ch = AV.build(p.look || {}); const g = new T.Group(); g.add(ch.root); g.position.set(p.x, 0, p.z); g.rotation.y = p.ry;
   W.scene.add(g);
-  const acc = accessories(p.acc); W.scene.add(acc.head); W.scene.add(acc.body);
-  const o = { ...p, ch, g, acc, tag: nameTag(p), tx: p.x, tz: p.z, try: p.ry, anim: -1 };
+  const o = { ...p, ch, g, tag: nameTag(p), tx: p.x, tz: p.z, try: p.ry, anim: -1 };
   W.P.set(p.id, o); setAnim(o, p.a || 0); return o;
 }
-function removePlayer(id) { const o = W.P.get(id); if (!o) return; W.scene.remove(o.g); W.scene.remove(o.acc.head); W.scene.remove(o.acc.body); o.tag.remove(); W.P.delete(id); }
-function setAnim(o, a) { if (o.anim === a) return; o.anim = a; o.ch.play(ANIMS[a] || ANIMS[0], .25, a === 1 ? 1.1 : 1); }
-const tmpV = new T.Vector3(), tmpQ = new T.Quaternion(), upQ = new T.Quaternion();
-function placeAcc(o) {
-  const B = o.ch.bones, hd = B.Head, sp = B.spine_03 || B.spine_02;
-  if (hd) { hd.getWorldPosition(tmpV); o.acc.head.position.copy(tmpV).add(new T.Vector3(0, .1, 0)); o.acc.head.rotation.set(0, o.g.rotation.y, 0); }
-  if (sp) { sp.getWorldPosition(tmpV); o.acc.body.position.copy(tmpV).add(new T.Vector3(0, .18, 0)); o.acc.body.rotation.set(0, o.g.rotation.y, 0); }
-}
+function removePlayer(id) { const o = W.P.get(id); if (!o) return; W.scene.remove(o.g); o.tag.remove(); W.P.delete(id); }
+function setAnim(o, a) { if (o.anim === a) return; o.anim = a; o.ch.set(a); }
+const tmpV = new T.Vector3();
 
-// شكل افتراضي ثابت من الاسم (لين يختار شكله)
-function hashLook(s) { let h = 7; for (const c of String(s || 'x')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return HC.cleanLook({ b: h % 2, s: (h >> 2) % HC.SKINS.length, h: 1 + (h >> 4) % (HC.HAIRS.length - 1), hc: (h >> 7) % 3, o: 4 + (h >> 10) % 3, c1: (h >> 12) % HC.PAL.length, c2: (h >> 16) % HC.PAL.length, bd: (h >> 20) % 2 }); }
 // ---------- المناطق ----------
 async function go(zone) {
   if (W.edit) { stopPlace(); W.edit = null; }
   panel(null); $w('wLoad').style.display = 'grid'; $w('wLoad').innerHTML = `عالم ترتيب<small>${zone === 'plaza' ? 'نروح الساحة…' : 'ندخل البيت…'}</small>`;
-  send({ t: 'wjoin', zone, name: (typeof myName === 'function' && myName()) || (typeof DC !== 'undefined' && DC && DC.n) || '', dev: DEV, dtok: (typeof DC !== 'undefined' && DC && DC.tok) || null, look: LS.get('tarteeb-wlook') || hashLook((typeof myName === 'function' && myName()) || DEV), acc: LS.get('tarteeb-wacc') || { hd: 1, ey: 0, bd: 0 } });
+  send({ t: 'wjoin', zone, name: (typeof myName === 'function' && myName()) || (typeof DC !== 'undefined' && DC && DC.n) || '', dev: DEV, dtok: (typeof DC !== 'undefined' && DC && DC.tok) || null, look: LS.get('tarteeb-wav') || AV.fromName((typeof myName === 'function' && myName()) || DEV) });
 }
 function onState(m) {
   for (const id of [...W.P.keys()]) removePlayer(id);
@@ -357,7 +332,7 @@ function net(m) {
   if (m.t === 'wdel') return removePlayer(m.id);
   if (m.t === 'wp') { for (const [id, x, z, ry, a] of m.p) { if (id === W.me) continue; const o = W.P.get(id); if (o) { o.tx = x; o.tz = z; o.try = ry; o.na = a; } } return; }
   if (m.t === 'wsay') { const o = W.P.get(m.id); if (!o) return; const b = document.createElement('div'); b.className = 'wbub'; b.textContent = m.x; const box = o.tag.querySelector('.wbubs'); box.innerHTML = ''; box.appendChild(b); clearTimeout(o.bt); o.bt = setTimeout(() => b.remove(), 6000); try { sfx('pop'); } catch {} return; }
-  if (m.t === 'wlk') { const o = W.P.get(m.id); if (o) { const p = { id: o.id, n: o.n, look: m.look, acc: m.acc, x: o.g.position.x, z: o.g.position.z, ry: o.g.rotation.y, a: o.anim, rk: o.rk, tt: o.tt, pid: o.pid }; removePlayer(m.id); addPlayer(p); } return; }
+  if (m.t === 'wlk') { const o = W.P.get(m.id); if (o) { const p = { id: o.id, n: o.n, look: m.look, x: o.g.position.x, z: o.g.position.z, ry: o.g.rotation.y, a: o.anim, rk: o.rk, tt: o.tt, pid: o.pid }; removePlayer(m.id); addPlayer(p); } return; }
   if (m.t === 'whome') return syncHome(m.items);
   if (m.t === 'wlikes') { $w('wLike').textContent = `♥ ${N(m.n)}`; return; }
   if (m.t === 'wliked') { $w('wLike').classList.toggle('y', m.on); return; }
@@ -416,7 +391,7 @@ function updateRemote(dt) {
       let d = o.try - o.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); o.g.rotation.y += d * k;
       if (o.na != null) setAnim(o, o.na);
     }
-    o.ch.update(dt); placeAcc(o);
+    o.ch.update(dt);
   }
 }
 function camFollow(dt) {
@@ -428,7 +403,7 @@ function camFollow(dt) {
 function tags() {
   const w = innerWidth, h = innerHeight;
   for (const o of W.P.values()) {
-    tmpV.set(o.g.position.x, 2.25, o.g.position.z).project(W.cam);
+    tmpV.set(o.g.position.x, 2.65, o.g.position.z).project(W.cam);
     const vis = tmpV.z < 1 && Math.abs(tmpV.x) < 1.2 && Math.abs(tmpV.y) < 1.2 && o.g.position.distanceTo(W.cam.position) < 40;
     o.tag.style.display = vis ? '' : 'none';
     if (vis) o.tag.style.transform = `translate(${(tmpV.x + 1) / 2 * w}px,${(1 - tmpV.y) / 2 * h}px) translate(-50%,-100%)`;
@@ -449,19 +424,23 @@ function loop() {
 // ---------- لوحات: الشخصية، البيوت، الأثاث ----------
 async function lookPanel() {
   const me = await post('/api/world/me', {}).catch(() => ({})), own = new Set(me.own || []);
-  const cur = W.P.get(W.me); let L = Object.assign({}, cur ? cur.look : HC.DEFAULT_LOOK), A = Object.assign({}, cur ? cur.acc : ACCN);
-  const rows = [['b', 'الجسم', HC.BODIES], ['s', 'البشرة', HC.SKINS, 1], ['h', 'الشعر', HC.HAIRS.map(x => x.n)], ['hc', 'لون الشعر', HC.HAIRC, 1], ['o', 'اللبس', HC.OUTFITS.map(x => x.n)], ['c1', 'لون فوق', HC.PAL, 1], ['c2', 'لون تحت', HC.PAL, 1], ['bd', 'لحية', ['بدون', 'لحية']]];
+  const cur = W.P.get(W.me); let L = Object.assign({}, cur ? cur.ch.look : AV.DEF), tab = 0;
+  const TABS = [['الوجه', [['g', 'الجسم'], ['sk', 'البشرة', AV.SKIN], ['ey', 'العيون'], ['ec', 'لون العيون', AV.EYEC], ['br', 'الحواجب'], ['mo', 'الفم'], ['bd', 'اللحية']]],
+    ['الشعر والراس', [['hr', 'الشعر'], ['hc', 'لون الشعر', AV.HAIRC], ['hd', 'على الراس'], ['hdc', 'لون الشيلة والكاب والسماعات', AV.HDC]]],
+    ['اللبس', [['ok', 'اللبس'], ['oc', 'اللون الأساسي', AV.OCOL], ['o2', 'اللون الثاني (البشت، البنطلون، الجاكيت)', AV.O2], ['lw', 'تحت (مع الهودي والتيشيرت والجاكيت والرياضي)']]],
+    ['الجزمة والإكسسوارات', [['sh', 'الجزمة'], ['sc', 'لون الجزمة', AV.SHOEC], ['gl', 'نظارة'], ['bg', 'شنطة'], ['bgc', 'لون الشنطة', AV.HDC]]]];
+  const locked = (k, i) => { const n = AV.NEED[k + ':' + i]; return n && !own.has(n); };
   const draw = () => {
-    const accRow = (k, t) => `<div class="wrow"><span>${t}</span><div class="wopts">${W.meta.acc[k].map((it, i) => { const lock = (it.need && !own.has(it.need)) || (it.deco && it.deco !== W.deco); return `<button data-a="${k}" data-v="${i}" class="${A[k] === i ? 'on' : ''}${lock ? ' lock' : ''}" title="${lock ? (it.need ? 'من باس الموسم' : 'بموسمه بس') : ''}">${ES(it.n)}${lock ? ' 🔒' : ''}</button>`; }).join('')}</div></div>`;
-    panel(`<h3>شخصيتي</h3>${rows.map(([k, t, list, sw]) => `<div class="wrow"><span>${t}</span><div class="wopts">${list.map((v, i) => sw ? `<button class="sw${L[k] === i ? ' on' : ''}" data-k="${k}" data-v="${i}" style="background:${v}"></button>` : `<button data-k="${k}" data-v="${i}" class="${L[k] === i ? 'on' : ''}">${ES(v)}</button>`).join('')}</div></div>`).join('')}
-      ${accRow('hd', 'على الراس')}${accRow('ey', 'نظارة')}${accRow('bd', 'على الجسم')}
-      <small style="display:block;margin:6px 0 10px;opacity:.75">الأغراض المقفلة تنفتح من باس الموسم.</small><button class="wb y" id="wSaveLook">احفظ</button>`);
-    W.ui.querySelectorAll('#wPanel [data-k]').forEach(b => b.onclick = () => { L[b.dataset.k] = +b.dataset.v; preview(); draw(); });
-    W.ui.querySelectorAll('#wPanel [data-a]').forEach(b => b.onclick = () => { if (b.classList.contains('lock')) return toast(b.title); A[b.dataset.a] = +b.dataset.v; preview(); draw(); });
-    $w('wSaveLook').onclick = () => { LS.set('tarteeb-wlook', L); LS.set('tarteeb-wacc', A); send({ t: 'wlook', look: L, acc: A }); panel(null); toast('انحفظت شخصيتك'); };
+    panel(`<h3>شخصيتي</h3><div class="wopts" style="margin-bottom:8px">${TABS.map((t, i) => `<button data-tab="${i}" class="${i === tab ? 'on' : ''}">${t[0]}</button>`).join('')}</div>
+      ${TABS[tab][1].map(([k, t, cols]) => `<div class="wrow"><span>${t}</span><div class="wopts">${(cols || AV.OPTS[k]).map((v, i) => cols ? `<button class="sw${L[k] === i ? ' on' : ''}" data-k="${k}" data-v="${i}" style="background:${v}"></button>` : `<button data-k="${k}" data-v="${i}" class="${L[k] === i ? 'on' : ''}${locked(k, i) ? ' lock' : ''}">${ES(v)}${locked(k, i) ? ' ●' : ''}</button>`).join('')}</div></div>`).join('')}
+      <small style="display:block;margin:6px 0 10px;opacity:.75">● ينفتح من باس الموسم</small><div class="wopts"><button id="wRnd">عشوائي</button><button class="on" id="wSaveLook">احفظ</button></div>`);
+    W.ui.querySelectorAll('#wPanel [data-tab]').forEach(b => b.onclick = () => { tab = +b.dataset.tab; draw(); });
+    W.ui.querySelectorAll('#wPanel [data-k]').forEach(b => b.onclick = () => { if (b.classList.contains('lock')) return toast('ينفتح من باس الموسم'); L[b.dataset.k] = +b.dataset.v; preview(); draw(); });
+    $w('wRnd').onclick = () => { for (const k in AV.LIM) { let v, n = 0; do { v = Math.floor(Math.random() * AV.LIM[k]); } while (locked(k, v) && ++n < 20); L[k] = locked(k, v) ? 0 : v; } if (L.g) { L.bd = 0; } preview(); draw(); };
+    $w('wSaveLook').onclick = () => { LS.set('tarteeb-wav', L); send({ t: 'wlook', look: L }); panel(null); toast('انحفظت شخصيتك'); };
   };
-  const preview = () => { const o = W.P.get(W.me); if (!o) return; const p = { id: o.id, n: o.n, look: L, acc: A, x: o.g.position.x, z: o.g.position.z, ry: o.g.rotation.y, a: 0, rk: o.rk, tt: o.tt }; removePlayer(o.id); addPlayer(p); W.yaw = p.ry + Math.PI; };
-  draw();
+  const preview = () => { const o = W.P.get(W.me); if (!o) return; const p = { id: o.id, n: o.n, look: L, x: o.g.position.x, z: o.g.position.z, ry: o.g.rotation.y, a: 0, rk: o.rk, tt: o.tt }; removePlayer(o.id); addPlayer(p); W.yaw = p.ry + Math.PI; };
+  draw(); W.yaw = (cur ? cur.g.rotation.y : 0) + Math.PI; W.dist = 4.5; W.pitch = .2;
 }
 async function homesPanel() {
   const d = await fetch('/api/world/homes').then(r => r.json()).catch(() => ({ list: [] }));
@@ -504,10 +483,11 @@ export async function open(zone = 'plaza') {
   ui(); W.ui.style.display = ''; W.open = true; try { document.activeElement && document.activeElement.blur(); } catch {} $w('wLoad').style.display = 'grid';
   document.body.classList.add('wopen');
   try {
-    [W.meta] = await Promise.all([W.meta || fetch('/api/world/meta').then(r => r.json()), HC.load()]);
+    W.meta = W.meta || await fetch('/api/world/meta').then(r => r.json());
     if (new URLSearchParams(location.search).get('deco')) W.meta.deco = new URLSearchParams(location.search).get('deco');
   } catch (e) { $w('wLoad').innerHTML = 'ما قدرنا نحمّل العالم<small>جرّب مرة ثانية</small>'; return; }
-  initGL(); W.clock.getDelta();
+  initGL(); W.clock.getDelta(); AV.setCam(W.cam);
+  try { await AV.load(); } catch (e) { $w('wLoad').innerHTML = 'ما قدرنا نحمّل الشخصيات<small>جرّب مرة ثانية</small>'; return; }
   window.worldNet = net;
   cancelAnimationFrame(W.raf); loop();
   go(zone);

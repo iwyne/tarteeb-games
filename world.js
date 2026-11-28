@@ -1,14 +1,18 @@
 // ===== عالم ترتيب: ساحة ثري دي يمشي فيها الكل بشخصياتهم + بيت لكل لاعب يزيّنه =====
 // مو غرفة لعب: رسائل w* على نفس الويب سوكت. كل «منطقة» (الساحة plaza أو بيت h:<pid>) لها لاعبينها، والتيك ١٠ بالثانية يرسل المواقع لأهل المنطقة بس.
-// الشكل (look) نفس حقل الشخصيات (haunt-chars) + الإكسسوارات acc {hd,ey,bd}. البيت: أغراض {f,x,z,r} محفوظة بـ store (home:<pid>).
+// الشكل (look) نفس public/wavatar.js (cleanAv). البيت: أغراض {f,x,z,r} محفوظة بـ store (home:<pid>).
 const crypto = require('crypto');
 
-// الإكسسوارات: need = غرض من الباس/الموسم لازم يملكه
-const ACC = {
-  hd: [{ n: 'بدون' }, { n: 'شماغ أبيض' }, { n: 'كاب' }, { n: 'شماغ أحمر', need: 'av:shmagh-red' }, { n: 'تاج', need: 'av:crown' }, { n: 'طاقية شتوية', deco: 'winter' }],
-  ey: [{ n: 'بدون' }, { n: 'نظارة طبية' }, { n: 'نظارة شمسية', need: 'av:shades' }],
-  bd: [{ n: 'بدون' }, { n: 'بشت', need: 'av:bisht' }, { n: 'شنطة ظهر' }]
-};
+// الشكل (نفس public/wavatar.js): الحدود، واللي يحتاج غرض من الباس
+const AVLIM = { g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 6, hc: 10, bd: 4, ok: 8, oc: 12, o2: 10, lw: 2, sh: 3, sc: 8, hd: 8, hdc: 10, gl: 3, bg: 2, bgc: 10 };
+const AVDEF = { g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
+const AVNEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades' };
+// الشكل القديم (قبل شخصيات بليندر) يتحوّل للجديد، نفس migrate بـ public/wavatar.js
+function avMigrate(l) {
+  if (l.v === 2 || !Object.keys(l).length) return l;
+  const m = (a, v) => a[+v] != null ? a[+v] : undefined;
+  return { g: l.g, sk: m([0, 2, 3, 4, 6, 7], l.sk), ey: m([0, 1, 0, 2], l.ey), mo: l.mo, hr: l.hr, hc: m([0, 2, 2, 4, 5, 6, 7, 8], l.hc), bd: l.bd, ok: m([0, 2, 1, 3, 4, 6, 7], l.ok), oc: m([0, 2, 1, 4, 5, 6, 7, 8], l.oc), hd: m([0, 1, 1, 2, 3, 4, 5, 7], l.hd), gl: l.gl, bg: l.bg, lw: l.ok === 6 ? 1 : 0, sh: l.ok === 4 || l.ok === 6 ? 1 : 0 };
+}
 // أثاث البيت: f ملف بـ haunt/props أو شكل مبني (p:...)، c السعر (٠ = مجاني)، deco = يطلع بس بموسم معيّن، w نصف العرض للتصادم
 const FURN = [
   ['rug', 'زولية سدو', 0, 'p:rug'], ['cush', 'مركّى مجلس', 0, 'p:cush'], ['tbl', 'طاولة خشب', 0, 'woodentable_01'], ['chair', 'كرسي خشب', 0, 'woodenchair_01'],
@@ -34,7 +38,7 @@ function decoNow(t = Date.now()) {
   return 'none';
 }
 
-module.exports = ({ send, PTS, ST, dCheck, cleanName, cleanLook }) => {
+module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
   const Z = new Map(); // zone → Map(ws → rec)
   const HOMES = {}; // pid → {items, likes, n}
   const homeGet = async pid => { if (HOMES[pid]) return HOMES[pid]; const v = await ST.get('home:' + pid).catch(() => null); return HOMES[pid] = HOMES[pid] || v || { items: [], likes: [] }; };
@@ -42,13 +46,13 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, cleanLook }) => {
   let nextId = 1;
   const DECO = () => process.env.WORLD_DECO || decoNow();
   const ownsAv = (u, id) => !!u && ((u.sp && u.sp.got || []).includes(id) || (u.rw || []).includes(id));
-  function cleanAcc(a, u) {
-    const o = {}; a = a || {};
-    for (const k in ACC) { let v = +a[k]; if (!(Number.isInteger(v) && v >= 0 && v < ACC[k].length)) v = 0; const it = ACC[k][v]; if ((it.need && !ownsAv(u, it.need)) || (it.deco && it.deco !== DECO())) v = 0; o[k] = v; }
+  function cleanAv(l, u) {
+    const o = { v: 2 }; l = avMigrate(l && typeof l === 'object' ? l : {});
+    for (const k in AVLIM) { let v = +l[k]; if (!(Number.isInteger(v) && v >= 0 && v < AVLIM[k])) v = AVDEF[k]; const n = AVNEED[k + ':' + v]; if (n && !ownsAv(u, n)) v = AVDEF[k]; o[k] = v; }
     return o;
   }
   const zoneOf = z => z === 'plaza' || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
-  const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, acc: w.acc, x: w.x, z: w.z, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt });
+  const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, x: w.x, z: w.z, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt });
   const cast = (zone, o, except) => { const m = Z.get(zone); if (!m) return; const s = JSON.stringify(o); for (const ws of m.keys()) if (ws !== except && ws.readyState === 1) ws.send(s); };
   function leave(ws) {
     const w = ws.w; if (!w) return; const m = Z.get(w.zone);
@@ -61,11 +65,11 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, cleanLook }) => {
     const k = keyOfMsg(m), u = k ? PTS.user(k) : null, zone = zoneOf(m.zone);
     leave(ws);
     const pid = k ? PTS.pidOf(k) : null;
-    const look = cleanLook(m.look) || cleanLook((u && u.av && u.av.look) || {}) || {};
+    const look = cleanAv(m.look || (u && u.av && u.av.look), u);
     const lk = PTS.look({ uid: k && k.startsWith('d:') ? k.slice(2) : null, dev: k && k.startsWith('v:') ? k.slice(2) : null }) || {};
     const home = zone.startsWith('h:') ? zone.slice(2) : null;
     const sx = home ? 0 : (Math.random() - .5) * 5, sz = home ? HOME_D / 2 - 1.5 : 26 + Math.random() * 2;
-    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, acc: cleanAcc(m.acc || (u && u.av && u.av.acc), u), x: sx, z: sz, ry: Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, dirty: true, mv: 0 };
+    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: sx, z: sz, ry: Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, dirty: true, mv: 0 };
     if (!Z.has(zone)) Z.set(zone, new Map());
     Z.get(zone).set(ws, w);
     const ps = [...Z.get(zone).values()].map(pubRec);
@@ -92,7 +96,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, cleanLook }) => {
       w.x = x; w.z = z; w.ry = +m.ry || 0; w.a = [0, 1, 2, 3, 4, 5, 6].includes(+m.a) ? +m.a : 0; w.dirty = true; return;
     }
     if (m.t === 'wsay') { if (now - (w.say || 0) < 1200) return; w.say = now; const x = String(m.x || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (x) cast(w.zone, { t: 'wsay', id: w.id, x }); return; }
-    if (m.t === 'wlook') { if (now - (w.lk || 0) < 800) return; w.lk = now; const u = w.k && PTS.user(w.k); w.look = cleanLook(m.look) || w.look; w.acc = cleanAcc(m.acc, u); if (u) { u.av = { look: w.look, acc: w.acc }; PTS.saveUser(w.k); } cast(w.zone, { t: 'wlk', id: w.id, look: w.look, acc: w.acc }); return; }
+    if (m.t === 'wlook') { if (now - (w.lk || 0) < 800) return; w.lk = now; const u = w.k && PTS.user(w.k); w.look = cleanAv(m.look, u); if (u) { u.av = { look: w.look }; PTS.saveUser(w.k); } cast(w.zone, { t: 'wlk', id: w.id, look: w.look }); return; }
     if (m.t === 'whome') return homeEdit(ws, w, m).catch(e => console.error('whome', e));
     if (m.t === 'wlike') return homeLike(ws, w).catch(() => {});
     if (m.t === 'wleave') return leave(ws);
@@ -128,7 +132,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, cleanLook }) => {
   // ===== API: البيانات الثابتة، شراء الأثاث، حفظ الشكل، أحلى البيوت =====
   async function api(path, m, k) {
     const u = k && PTS.user(k);
-    if (path === '/api/world/meta') return { acc: ACC, furn: FURN, deco: DECO(), homeW: HOME_W, homeD: HOME_D, plazaR: PLAZA_R };
+    if (path === '/api/world/meta') return { furn: FURN, deco: DECO(), homeW: HOME_W, homeD: HOME_D, plazaR: PLAZA_R };
     if (path === '/api/world/homes') {
       const L = []; for (const pid in HOMES) if (HOMES[pid].likes.length) L.push([pid, HOMES[pid].likes.length]);
       // البيوت اللي ما انحملت للحين ما تدخل (يكفي للترتيب التقريبي)

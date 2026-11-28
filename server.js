@@ -847,7 +847,7 @@ async function activity(ws, m) {
 }
 
 PTS = require('./points')({ send });
-WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName, cleanLook });
+WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName });
 STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer });
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
 
