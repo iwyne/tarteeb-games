@@ -28,6 +28,8 @@ module.exports = H => {
     if (g.shown.size < 2) g.hintT = setTimeout(() => reveal1(r, g), DRAW_MS * .25);
     H.push(r);
   }
+  // الكل خمّن؟ نحسب بس اللي موجودين (اللي فصل نته أو طلع ما ننتظره)
+  function allIn(r) { const g = r.g, d = drawer(r), need = r.players.filter(q => q !== d && !q.spec && q.online !== false); return need.length > 0 && need.every(q => g.guessed.includes(q.id)); }
   function endTurn(r, why) {
     const g = r.g; if (g.sub !== 'draw') return; clearTimeout(g.hintT);
     g.sub = 'reveal'; H.log(r, g.word ? `${why} — الكلمة: ${g.word}` : why);
@@ -82,7 +84,7 @@ module.exports = H => {
           const left = Math.max(0, r.deadline - Date.now()) / DRAW_MS, pts = 40 + Math.round(120 * left);
           g.scores[p.id] += pts; g.scores[d.id] = (g.scores[d.id] || 0) + 25; g.guessed.push(p.id);
           H.log(r, `${p.name} خمّن الكلمة! +${pts}`);
-          if (g.guessed.length >= r.players.length - 1) endTurn(r, 'الكل خمّن');
+          if (allIn(r)) endTurn(r, 'الكل خمّن');
         } else { g.guesses.push({ id: p.id, text }); if (g.guesses.length > 12) g.guesses.shift(); }
       }
     },
@@ -101,6 +103,7 @@ module.exports = H => {
       delete g.scores[p.id];
       const d = drawer(r);
       if (d && d.id === p.id && r.phase === 'play' && (g.sub === 'draw' || g.sub === 'choose')) { g.sub = 'draw'; endTurn(r, `${p.name} طلع`); }
+      else if (r.phase === 'play' && g.sub === 'draw' && allIn(r)) endTurn(r, 'الكل خمّن');
     }
   };
 };
