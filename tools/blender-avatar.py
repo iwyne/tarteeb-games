@@ -147,7 +147,7 @@ def hairpart(name, kind):
     else: sphere(bm, .132, (0, .008, HZ + .03), (.95, 1, .9), 24)
     o = mesh_obj(name, bm)
     if kind != 'spiky': remesh(o, .005, 3)
-    cut = {'long': lambda v: v.co.y < -.06 and v.co.z < HZ + .03, 'curly': lambda v: v.co.y < -.04 and v.co.z < HZ + .02}.get(kind, lambda v: (v.co.z < HZ - .005 and v.co.y < .06) or v.co.z < HZ - .09)
+    cut = {'long': lambda v: v.co.y < -.05 and v.co.z < HZ + .066, 'curly': lambda v: v.co.y < -.04 and v.co.z < HZ + .064}.get(kind, lambda v: (v.co.y < -.045 and v.co.z < HZ + .064) or (v.co.z < HZ - .03 and v.co.y < .06) or v.co.z < HZ - .09)   # الغرة فوق الحواجب
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if cut(v)], context='VERTS'); bm.to_mesh(o.data); bm.free()
     if kind == 'short': so = o.modifiers.new('so', 'SOLIDIFY'); so.thickness = .012; apply_mods(o)
     decimate(o, 1500); return part(o, mat('hair'), 'head')
@@ -251,12 +251,13 @@ ag = []
 for z, r in ((HZ + .1, .118), (HZ + .125, .11)):
     bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=.011, location=(0, .012, z)); o = C.object; o.scale = (.95, 1.02, 1); o.rotation_euler = (math.radians(-8), 0, 0); apply_mods(o); ag.append(o)
 part(join(ag, 'agal'), BLK, 'head')
-bm = bmesh.new(); sphere(bm, .14, (0, .005, HZ + .045), (.96, 1.02, .8), 28); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < HZ + .045], context='VERTS')
-bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=.1, radius2=.1, depth=.008, matrix=Matrix.Translation((0, -.12, HZ + .05)) @ Matrix.Diagonal((1, .75, 1, 1)) @ Matrix.Rotation(-.12, 4, 'X'))
-bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > -.06 and v.co.z < HZ + .056 and abs(v.co.z - (HZ + .05)) < .01 and math.hypot(v.co.x, v.co.y + .12) < .101 and v.co.y > -.02], context='VERTS')
+CZ = HZ + .078   # الكاب فوق الحواجب
+bm = bmesh.new(); sphere(bm, .14, (0, .005, CZ), (.96, 1.02, .8), 28); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < CZ], context='VERTS')
+bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=.1, radius2=.1, depth=.008, matrix=Matrix.Translation((0, -.13, CZ + .006)) @ Matrix.Diagonal((1, .72, 1, 1)) @ Matrix.Rotation(-.22, 4, 'X'))
+bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > -.06 and v.co.z < CZ + .011 and abs(v.co.z - (CZ + .006)) < .01 and math.hypot(v.co.x, v.co.y + .13) < .101 and v.co.y > -.02], context='VERTS')
 o = mesh_obj('cap', bm); so = o.modifiers.new('so', 'SOLIDIFY'); so.thickness = .008; apply_mods(o); part(o, MAIN, 'head')
-bm = bmesh.new(); sphere(bm, .145, (0, .005, HZ + .03), (.96, 1.02, .9), 28); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < HZ + .0], context='VERTS')
-sphere(bm, .03, (0, .005, HZ + .165), (1, 1, 1), 12); bmesh.ops.create_cone(bm, cap_ends=False, segments=28, radius1=.141, radius2=.141, depth=.035, matrix=Matrix.Translation((0, .005, HZ + .015)) @ Matrix.Diagonal((.96, 1.02, 1, 1)))
+bm = bmesh.new(); sphere(bm, .145, (0, .005, HZ + .068), (.96, 1.02, .9), 28); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < HZ + .055], context='VERTS')
+sphere(bm, .03, (0, .005, HZ + .2), (1, 1, 1), 12); bmesh.ops.create_cone(bm, cap_ends=False, segments=28, radius1=.141, radius2=.141, depth=.032, matrix=Matrix.Translation((0, .005, HZ + .07)) @ Matrix.Diagonal((.96, 1.02, 1, 1)))
 o = mesh_obj('beanie', bm); so = o.modifiers.new('so', 'SOLIDIFY'); so.thickness = .01; apply_mods(o); part(o, MAIN, 'head')
 bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=40, radius1=.1, radius2=.105, depth=.05, matrix=Matrix.Translation((0, .005, HZ + .13)))
 for i in range(6): a = i / 6 * math.tau; bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=.018, radius2=0, depth=.05, matrix=Matrix.Translation((math.cos(a) * .102, math.sin(a) * .102 + .005, HZ + .175)))
@@ -314,12 +315,12 @@ for s_ in (-1, 1):
     bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=.062, radius2=.072, depth=.4, matrix=Matrix.Translation((s_ * .12, .01, .3))); sphere(bm, .06, (s_ * .12, -.05, .05), (1, 1.8, .75), 16); bt.append(mesh_obj('b', bm))
 o = join(bt, 'boots_tall'); remesh(o, .006, 2); decimate(o, 900); part(o, SHOE, None)
 # كاب الضابط
-bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=32, radius1=.125, radius2=.128, depth=.06, matrix=Matrix.Translation((0, .008, HZ + .11)) @ Matrix.Diagonal((.96, 1.04, 1, 1)))
-bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=.17, radius2=.15, depth=.045, matrix=Matrix.Translation((0, .02, HZ + .16)) @ Matrix.Diagonal((1, 1.08, 1, 1)) @ Matrix.Rotation(.12, 4, 'X'))
-bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=.11, radius2=.11, depth=.008, matrix=Matrix.Translation((0, -.115, HZ + .085)) @ Matrix.Diagonal((1, .6, 1, 1)) @ Matrix.Rotation(-.35, 4, 'X'))
+bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=False, segments=32, radius1=.125, radius2=.128, depth=.06, matrix=Matrix.Translation((0, .008, HZ + .135)) @ Matrix.Diagonal((.96, 1.04, 1, 1)))
+bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=.17, radius2=.15, depth=.045, matrix=Matrix.Translation((0, .02, HZ + .185)) @ Matrix.Diagonal((1, 1.08, 1, 1)) @ Matrix.Rotation(.12, 4, 'X'))
+bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=.11, radius2=.11, depth=.008, matrix=Matrix.Translation((0, -.115, HZ + .112)) @ Matrix.Diagonal((1, .6, 1, 1)) @ Matrix.Rotation(-.28, 4, 'X'))
 o = mesh_obj('x', bm); setmat(o, mat('k_off'))
-bpy.ops.mesh.primitive_torus_add(major_radius=.126, minor_radius=.009, location=(0, .008, HZ + .105)); band = C.object; band.scale = (.96, 1.04, 1); apply_mods(band)
-bm = bmesh.new(); sphere(bm, .022, (0, -.13, HZ + .145), (1, .4, 1), 10); bg = mesh_obj('bd', bm); bj = join([band, bg], 'y'); setmat(bj, GOLDC)
+bpy.ops.mesh.primitive_torus_add(major_radius=.126, minor_radius=.009, location=(0, .008, HZ + .13)); band = C.object; band.scale = (.96, 1.04, 1); apply_mods(band)
+bm = bmesh.new(); sphere(bm, .022, (0, -.13, HZ + .17), (1, .4, 1), 10); bg = mesh_obj('bd', bm); bj = join([band, bg], 'y'); setmat(bj, GOLDC)
 part(join([o, bj], 'officer_cap'), None, 'head')
 # شعر طويل ناعم لين الخصر
 bm = bmesh.new(); sphere(bm, .134, (0, .008, HZ + .025), (.96, 1.02, .93), 24)
@@ -327,7 +328,7 @@ for i in range(9):
     x = (i - 4) * .03; bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((x * 1.1, .085 + abs(x) * .3, HZ - .2)) @ Matrix.Diagonal((.045, .035, .42, 1)))
 for s_ in (-1, 1): bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Translation((s_ * .12, -.02, HZ - .12)) @ Matrix.Diagonal((.03, .05, .26, 1)))
 o = mesh_obj('hair_5', bm); remesh(o, .007, 4)
-bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -.05 and v.co.z < HZ + .02 and abs(v.co.x) < .1], context='VERTS'); bm.to_mesh(o.data); bm.free(); decimate(o, 2000)
+bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < -.05 and v.co.z < HZ + .066 and abs(v.co.x) < .1], context='VERTS'); bm.to_mesh(o.data); bm.free(); decimate(o, 2000)
 part(o, mat('hair'), None)
 
 # ===== الأوزان =====
@@ -462,7 +463,8 @@ WV2 = aim_eulers([('upperarm_R', (-.8, -.2, .5)), ('forearm_R', (.12, -.15, .98)
 def mixE(A, B, u): return {k: tuple(a + (b - a) * u for a, b in zip(A[k], B[k])) for k in A}
 action('Wave', 30, lambda t: (dict(mixE(WV1, WV2, .5 + .5 * math.sin(t * math.tau * 2)), head=(0, 0, .08)), None))
 action('Salute', 30, lambda t: (dict(SAL, head=(.04, 0, 0), chest=(-.02, 0, 0)), None))
-action('Sit', 20, lambda t: ({'thigh_L': (-1.5, 0, .08), 'thigh_R': (-1.5, 0, -.08), 'shin_L': (2.85, 0, 0), 'shin_R': (2.85, 0, 0), 'foot_L': (.6, 0, 0), 'foot_R': (.6, 0, 0), 'upperarm_L': (-.45, 0, .05), 'upperarm_R': (-.45, 0, -.05), 'forearm_L': (-.7, 0, 0), 'forearm_R': (-.7, 0, 0), 'spine': (-.04 + math.sin(t * math.tau) * .015, 0, 0)}, (0, 0, -.79)))
+SITL = aim_eulers([('thigh_L', (.62, -.72, -.12)), ('shin_L', (-.95, -.25, -.05)), ('thigh_R', (-.62, -.72, -.1)), ('shin_R', (.95, -.3, -.02)), ('upperarm_L', (.25, -.45, -.86)), ('forearm_L', (.15, -.85, -.5)), ('upperarm_R', (-.25, -.45, -.86)), ('forearm_R', (-.15, -.85, -.5))])
+action('Sit', 20, lambda t: (dict(SITL, spine=(-.06 + math.sin(t * math.tau) * .015, 0, 0), head=(.05, 0, 0)), (0, 0, -.8)))   # تربيعة على الأرض
 DA = aim_eulers([('upperarm_R', (-.55, -.2, .8)), ('forearm_R', (-.15, -.1, 1)), ('upperarm_L', (.85, -.25, -.35)), ('forearm_L', (.85, -.4, .25))])
 DB = aim_eulers([('upperarm_L', (.55, -.2, .8)), ('forearm_L', (.15, -.1, 1)), ('upperarm_R', (-.85, -.25, -.35)), ('forearm_R', (-.85, -.4, .25))])
 def dance(t):
