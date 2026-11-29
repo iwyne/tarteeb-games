@@ -41,7 +41,7 @@ export function fromName(s) {
 }
 
 // ---------- تحميل القالب ----------
-const URL_GLB = '/wchar/av.glb?v=3';
+const URL_GLB = '/wchar/av.glb?v=4';
 let TPL = null, LOADING = null, CAM = null;
 export const setCam = c => { CAM = c; };
 export function load() {
@@ -147,7 +147,7 @@ function geoFor(L) {
   GEO.set(key, e); return e;
 }
 function cloneBones(o) { const b = o.clone(false); b.children.length = 0; for (const c of o.children) if (c.isBone) b.add(cloneBones(c)); return b; }
-const CLIP = ['Idle', 'Walk', 'Jog', 'Run', 'Dance', 'Wave', 'Sit'];  // زي القائدة: التحية عسكرية (Salute)
+const CLIP = ['Idle', 'Walk', 'Jog', 'Run', 'Dance', 'Wave', 'Sit', 'Chair'];  // 6 قعدة على الأرض، 7 على كرسي/مرجيحة/جمل  // زي القائدة: التحية عسكرية (Salute)
 const SCALE = 1.2; // نفس طول الشخصيات القديمة تقريباً
 
 export function build(L0) {

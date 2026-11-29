@@ -102,7 +102,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
       else if (w.zone === 'city') { const L = CITY_H - 1.3; x = Math.max(-L, Math.min(L, x)); z = Math.max(-L, Math.min(L, z)); }
       else if (MG.isGame(w.zone)) [x, z] = MG.clamp(w, x, z);
       else { x = Math.max(-HOME_W / 2 + .4, Math.min(HOME_W / 2 - .4, x)); z = Math.max(-HOME_D / 2 + .4, Math.min(HOME_D / 2 - .4, z)); }
-      w.vx = (x - w.x) / dt; w.vz = (z - w.z) / dt; w.x = x; w.z = z; w.y = Math.max(-30, Math.min(40, +m.y || 0)); w.ry = +m.ry || 0; w.a = [0, 1, 2, 3, 4, 5, 6].includes(+m.a) ? +m.a : 0; w.dirty = true; return;
+      w.vx = (x - w.x) / dt; w.vz = (z - w.z) / dt; w.x = x; w.z = z; w.y = Math.max(-30, Math.min(40, +m.y || 0)); w.ry = +m.ry || 0; w.a = [0, 1, 2, 3, 4, 5, 6, 7].includes(+m.a) ? +m.a : 0; w.dirty = true; return;
     }
     if (m.t === 'wsay') { if (now - (w.say || 0) < 1200) return; w.say = now; const x = String(m.x || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (x) cast(w.zone, { t: 'wsay', id: w.id, x }); return; }
     if (m.t === 'wlook') { if (now - (w.lk || 0) < 800) return; w.lk = now; const u = w.k && PTS.user(w.k); w.look = cleanAv(m.look, u); if (u) { u.av = { look: w.look }; PTS.saveUser(w.k); } cast(w.zone, { t: 'wlk', id: w.id, look: w.look }); return; }

@@ -421,7 +421,7 @@ function step(dt) {
     else {
       if (W.ride === 'swing') { const s = PL.swingSeat(); me.g.position.set(s.x, s.y - .62, s.z); me.y = s.y - .62; me.g.rotation.y = 0; }
       else { const c = PL.camelPos(); me.g.position.set(c.x, 2.05, c.z); me.y = 2.05; me.g.rotation.y = c.ry; }
-      setAnim(me, 6); sendMove(me, 6); prompt(); return;
+      setAnim(me, 7); sendMove(me, 7); prompt(); return;
     }
   }
   if (mag > .12) {

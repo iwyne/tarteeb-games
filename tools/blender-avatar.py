@@ -351,6 +351,16 @@ for o, bone, is_robe in PARTS:
     dt = o.modifiers.new('dt', 'DATA_TRANSFER'); dt.object = body; dt.use_vert_data = True; dt.data_types_verts = {'VGROUP_WEIGHTS'}; dt.vert_mapping = 'POLYINTERP_NEAREST'
     dt.layers_vgroup_select_src = 'ALL'; dt.layers_vgroup_select_dst = 'NAME'
     bpy.ops.object.modifier_apply(modifier='dt'); gs = {n: o.vertex_groups[n] for n in SEG}
+    if o.name in ('pants', 'shorts', 'sandals', 'sneakers', 'boots', 'boots_tall'):   # تحت: يتبع الحوض والرجلين بس (ما يطلع شوك مع اليد)
+        OKB = ('pelvis', 'thigh_L', 'thigh_R', 'shin_L', 'shin_R', 'foot_L', 'foot_R')
+        for v in o.data.vertices:
+            cur = {o.vertex_groups[g.group].name: g.weight for g in v.groups}; bad = sum(w for k, w in cur.items() if k not in OKB)
+            if not bad: continue
+            vi = v.index
+            for gi in [g.group for g in v.groups]: o.vertex_groups[gi].remove([vi])
+            cur = {k: w for k, w in cur.items() if k in OKB}; cur['pelvis'] = cur.get('pelvis', 0) + bad
+            for k, w in cur.items(): gs[k].add([vi], w, 'REPLACE')
+        continue
     for v in o.data.vertices:   # الأكمام: تتبع سلسلة الذراع بس (ما تنشق لما يرفع يده)
         p = o.matrix_world @ v.co
         nb = o.get('nb')
@@ -421,7 +431,7 @@ def key(frame, rots, loc=None):
     for b in pb: b.rotation_euler = (0, 0, 0)
     pb['root'].location = (0, 0, 0)
     for n, r in rots.items(): pb[n].rotation_euler = r
-    if loc: pb['root'].location = loc
+    if loc: pb['root'].location = (loc[0], loc[2], -loc[1])   # عظمة root واقفة: محورها Y = فوق
     for b in pb: b.keyframe_insert('rotation_euler', frame=frame)
     pb['root'].keyframe_insert('location', frame=frame)
 def action(name, frames, fn):
@@ -438,7 +448,6 @@ def gait(sw, bob, lean, armb):
     return f
 action('Idle', 48, lambda t: ({'spine': (math.sin(t * math.tau) * .02, 0, 0), 'upperarm_L': (0, 0, .05), 'upperarm_R': (0, 0, -.05), 'head': (0, math.sin(t * math.tau) * .05, 0)}, (0, 0, math.sin(t * math.tau) * .006)))
 action('Walk', 32, gait(.5, .03, .04, .25)); action('Jog', 24, gait(.75, .05, .1, .8)); action('Run', 18, gait(.95, .07, .18, 1.2))
-action('Dance', 40, lambda t: ({'upperarm_L': (0, 0, 1.0 + math.sin(t * math.tau * 2) * .25), 'upperarm_R': (0, 0, -1.0 + math.sin(t * math.tau * 2) * .25), 'forearm_L': (0, 0, .9 + math.sin(t * math.tau * 2 + 1) * .3), 'forearm_R': (0, 0, -.9 + math.sin(t * math.tau * 2 + 1) * .3), 'spine': (0, math.sin(t * math.tau) * .3, 0), 'head': (0, 0, math.sin(t * math.tau * 2) * .15), 'thigh_L': (-abs(math.sin(t * math.tau)) * .35, 0, 0), 'thigh_R': (-abs(math.cos(t * math.tau)) * .35, 0, 0), 'shin_L': (abs(math.sin(t * math.tau)) * .6, 0, 0), 'shin_R': (abs(math.cos(t * math.tau)) * .6, 0, 0)}, (0, 0, abs(math.sin(t * math.tau * 2)) * .05)))
 def aim_eulers(targets):   # نوجّه العظام لاتجاهات بفضاء الهيكل ونقرأ زواياها
     for p_ in pb: p_.rotation_euler = (0, 0, 0)
     C.view_layer.update(); out = {}
@@ -453,7 +462,16 @@ WV2 = aim_eulers([('upperarm_R', (-.8, -.2, .5)), ('forearm_R', (.12, -.15, .98)
 def mixE(A, B, u): return {k: tuple(a + (b - a) * u for a, b in zip(A[k], B[k])) for k in A}
 action('Wave', 30, lambda t: (dict(mixE(WV1, WV2, .5 + .5 * math.sin(t * math.tau * 2)), head=(0, 0, .08)), None))
 action('Salute', 30, lambda t: (dict(SAL, head=(.04, 0, 0), chest=(-.02, 0, 0)), None))
-action('Sit', 20, lambda t: ({'thigh_L': (-1.5, 0, 0), 'thigh_R': (-1.5, 0, 0), 'shin_L': (1.5, 0, 0), 'shin_R': (1.5, 0, 0), 'upperarm_L': (-.5, 0, 0), 'upperarm_R': (-.5, 0, 0)}, (0, 0, -.5)))
+action('Sit', 20, lambda t: ({'thigh_L': (-1.5, 0, .08), 'thigh_R': (-1.5, 0, -.08), 'shin_L': (2.85, 0, 0), 'shin_R': (2.85, 0, 0), 'foot_L': (.6, 0, 0), 'foot_R': (.6, 0, 0), 'upperarm_L': (-.45, 0, .05), 'upperarm_R': (-.45, 0, -.05), 'forearm_L': (-.7, 0, 0), 'forearm_R': (-.7, 0, 0), 'spine': (-.04 + math.sin(t * math.tau) * .015, 0, 0)}, (0, 0, -.79)))
+DA = aim_eulers([('upperarm_R', (-.55, -.2, .8)), ('forearm_R', (-.15, -.1, 1)), ('upperarm_L', (.85, -.25, -.35)), ('forearm_L', (.85, -.4, .25))])
+DB = aim_eulers([('upperarm_L', (.55, -.2, .8)), ('forearm_L', (.15, -.1, 1)), ('upperarm_R', (-.85, -.25, -.35)), ('forearm_R', (-.85, -.4, .25))])
+def dance(t):
+    u = .5 + .5 * math.sin(t * math.tau * 2); r = mixE(DA, DB, u); b = abs(math.sin(t * math.tau * 2))
+    r.update({'spine': (0, math.sin(t * math.tau * 2) * .18, math.sin(t * math.tau * 2) * .08), 'pelvis': (0, -math.sin(t * math.tau * 2) * .15, 0), 'head': (0, math.sin(t * math.tau * 2) * .12, -math.sin(t * math.tau * 4) * .06),
+              'thigh_L': (-b * .3, 0, 0), 'thigh_R': (-(1 - b) * .3, 0, 0), 'shin_L': (b * .55, 0, 0), 'shin_R': ((1 - b) * .55, 0, 0)})
+    return r, (0, 0, -b * .05 + .02)
+action('Dance', 40, dance)
+action('Chair', 20, lambda t: ({'thigh_L': (-1.5, 0, 0), 'thigh_R': (-1.5, 0, 0), 'shin_L': (1.5, 0, 0), 'shin_R': (1.5, 0, 0), 'upperarm_L': (-.5, 0, 0), 'upperarm_R': (-.5, 0, 0)}, (0, 0, -.5)))
 
 if RENDER:  # لقطة اختبار
     for o in sc.objects:
