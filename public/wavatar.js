@@ -17,10 +17,10 @@ export const OPTS = {
   g: ['ولد', 'بنت'], ey: ['عادية', 'مبسوط', 'نعسان'], br: ['عادية', 'حادة', 'عريضة'], mo: ['ابتسامة', 'ضحكة', 'مستغرب'],
   hr: ['قصير', 'كيرلي', 'طويل', 'كعكة', 'مشوّك', 'بدون', 'طويل ناعم'], bd: ['بدون', 'سكسوكة', 'كاملة', 'شنب'],
   ok: ['ثوب', 'ثوب + بشت', 'ثوب + فروة', 'عباية', 'هودي', 'تيشيرت', 'جاكيت', 'رياضي', 'زي القائدة'], lw: ['بنطلون', 'شورت'], sh: ['نعال', 'جزمة رياضية', 'بوت', 'بوت طويل'],
-  hd: ['شماغ أحمر', 'غترة بيضاء', 'شيلة', 'كاب', 'طاقية شتوية', 'تاج', 'سماعات', 'بدون', 'كاب ضابط'], gl: ['بدون', 'طبية', 'شمسية'], bg: ['بدون', 'شنطة ظهر']
+  hd: ['شماغ أحمر', 'غترة بيضاء', 'شيلة', 'كاب', 'طاقية شتوية', 'تاج', 'سماعات', 'بدون', 'كاب ضابط'], gl: ['بدون', 'طبية', 'شمسية'], bg: ['بدون', 'شنطة ظهر'], pet: ['بدون', 'قطة', 'صقر', 'غزال', 'خروف']
 };
-export const LIM = { g: 2, sk: SKIN.length, ey: 3, ec: EYEC.length, br: 3, mo: 3, hr: 7, hc: HAIRC.length, bd: 4, ok: 9, oc: OCOL.length, o2: O2.length, lw: 2, sh: 4, sc: SHOEC.length, hd: 9, hdc: HDC.length, gl: 3, bg: 2, bgc: HDC.length };
-export const DEF = { g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
+export const LIM = { pet: 5, g: 2, sk: SKIN.length, ey: 3, ec: EYEC.length, br: 3, mo: 3, hr: 7, hc: HAIRC.length, bd: 4, ok: 9, oc: OCOL.length, o2: O2.length, lw: 2, sh: 4, sc: SHOEC.length, hd: 9, hdc: HDC.length, gl: 3, bg: 2, bgc: HDC.length };
+export const DEF = { pet: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
 // اللي يحتاج غرض من الباس (نفس أسماء prog.js)
 export const NEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer' };
 // وش يفتح كل غرض (يطلع تحت القفل)

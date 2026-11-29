@@ -70,10 +70,10 @@ function apiRoute(req, res) {
   // التقدّم: بيانات ثابتة (الرانكات، جوائز الباس، الإنجازات)، ترتيب رانك لعبة، السوق
   if (req.method === 'GET' && u.pathname === '/api/prog/meta') return json(200, { ...PTS.PROG.meta, gn: PTS.GN });
   if (req.method === 'GET' && u.pathname === '/api/rank') return json(200, { list: PTS.PROG.rankBoard(String(u.searchParams.get('g') || 'uno')) });
-  if (req.method === 'GET' && (u.pathname === '/api/world/meta' || u.pathname === '/api/world/homes' || u.pathname === '/api/world/mg')) { WORLD.api(u.pathname, {}, null).then(o => json(200, o)); return; }
+  if (req.method === 'GET' && (u.pathname === '/api/world/meta' || u.pathname === '/api/world/homes' || u.pathname === '/api/world/mg' || u.pathname === '/api/world/souq')) { WORLD.api(u.pathname, {}, null).then(o => json(200, o)); return; }
   if (req.method === 'GET' && u.pathname === '/api/mkt') return json(200, { list: PTS.PROG.mk.list() });
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
-  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -849,7 +849,11 @@ async function activity(ws, m) {
 }
 
 PTS = require('./points')({ send });
-WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName });
+WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName,
+  // رسومات لاعب من المعرض (لدكانه بالسوق): أكثر ٣ لايكات
+  artsOf: pid => { const G = GAMES.art && GAMES.art.GALS, X = GAMES.art && GAMES.art.GALX, L = []; if (!G) return L; for (const d in G) for (const it of G[d].items) if (it.pid === pid) L.push({ d, i: it.i, lk: (X[d] && X[d][it.i] ? X[d][it.i].lk.length : 0) + (it.best ? 5 : 0) }); return L.sort((a, b) => b.lk - a.lk).slice(0, 3).map(({ d, i }) => ({ d, i })); },
+  // إعلان لكل اللي بالموقع (فعالية الأسبوع)
+  all: msg => wss.clients.forEach(c => send(c, msg)) });
 STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer });
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
 

@@ -2,9 +2,10 @@
 // السيرفر (wgames.js) يمسك المراحل والوقت والأدوار والكورة، وهنا نرسم ونحسب الأرض اللي تحتك والطيحة والصدمات.
 import * as T from './vendor/three.module.min.js';
 
-export const ZONES = ['m:ball', 'm:race', 'm:hide1', 'm:hide2', 'm:lava1', 'm:lava2'];
+export const ZONES = ['m:ball', 'm:race', 'm:camel', 'm:hide1', 'm:hide2', 'm:lava1', 'm:lava2'];
 export const isGame = z => ZONES.includes(z);
 const PITCH = { x: 15, z: 9, goal: 2.4 }, RACE = { start: 40, fin: -38 };
+const OVAL = { a: 38, b: 22, w: 4.2, laps: 2 }, CP = [[-38, 0], [0, -22], [38, 0]]; // مضمار الهجن: نص القطر والعرض ونقاط التفتيش
 const TEAMC = ['#2a6fe0', '#e8362d'], TEAMN = ['الأزرق', 'الأحمر'];
 let H = null, G = null; // H: أدوات من world.js، G: حالة الخريطة الحالية
 
@@ -34,7 +35,7 @@ export function build(sc, zone, h) {
   sc.background = new T.Color(G.k === 'lava' ? 0x2a1208 : 0x9fd8f2);
   sc.add(new T.HemisphereLight(0xfff2dc, 0x8a6a4a, 1.7));
   const sun = new T.DirectionalLight(0xfff0d0, 1.6); sun.position.set(20, 35, 12); sun.castShadow = !W.mob; Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 50, bottom: -50 }); sun.shadow.mapSize.set(2048, 2048); sc.add(sun);
-  ({ ball: buildBall, race: buildRace, hide: buildHide, lava: zone === 'm:lava1' ? buildHex : buildRoofs })[G.k](sc, zone);
+  ({ ball: buildBall, race: buildRace, camel: buildCamel, hide: buildHide, lava: zone === 'm:lava1' ? buildHex : buildRoofs })[G.k](sc, zone);
   hud();
   return G;
 }
@@ -91,6 +92,41 @@ function buildRace(sc) {
   for (const [z, w] of SWEEP) { add(sc, new T.CylinderGeometry(.3, .4, 1.1, 10), lam(0xffc928), 0, .55, z); const bar = add(sc, new T.BoxGeometry(8.4, .3, .35), lam(0x2a6fe0), 0, .6, z); G.obst.push({ t: 'sweep', z, w, m: bar }); G.W.colliders.push({ x: 0, z, r: .4 }); }
   for (const [z, w, ph] of ROLL) { const b = add(sc, new T.SphereGeometry(.9, 18, 12), lam(0xff4f9a), 0, .9, z); G.obst.push({ t: 'roll', z, w, ph, m: b }); }
 }
+// سباق الهجن: مضمار بيضاوي، كل واحد على جمل، لفّتين
+function buildCamel(sc) {
+  sandGround(sc, 140, '#e6c48e');
+  const ell = (a, b, n = 72) => { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2; pts.push(new T.Vector2(Math.cos(t) * a, Math.sin(t) * b)); } return pts; };
+  const sh = new T.Shape(ell(OVAL.a + OVAL.w, OVAL.b + OVAL.w)); sh.holes.push(new T.Path(ell(OVAL.a - OVAL.w, OVAL.b - OVAL.w)));
+  const tr = new T.Mesh(new T.ShapeGeometry(sh, 2), lam(0xc99a62)); tr.rotation.x = Math.PI / 2; tr.position.y = .02; tr.receiveShadow = true; sc.add(tr);
+  // سياج أبيض على الحدّين (مجسّم واحد لكل جهة)
+  const post = new T.CylinderGeometry(.07, .07, .9, 6), white = lam(0xf6efe2);
+  for (const r of [OVAL.w + .35, -OVAL.w - .35]) {
+    const n = 90, im = new T.InstancedMesh(post, white, n), M = new T.Matrix4();
+    for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; M.makeTranslation(Math.cos(t) * (OVAL.a + r), .45, Math.sin(t) * (OVAL.b + r)); im.setMatrixAt(i, M); }
+    sc.add(im);
+    const rail = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(ell(OVAL.a + r, OVAL.b + r, 60).map(v => new T.Vector3(v.x, .82, v.y)), true), 120, .05, 5, true), white); sc.add(rail);
+  }
+  // خط البداية مربعات
+  const fin = document.createElement('canvas'); fin.width = 32; fin.height = 256; const fx = fin.getContext('2d'); for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { fx.fillStyle = (i + j) % 2 ? '#16130f' : '#fff'; fx.fillRect(j * 16, i * 16, 16, 16); }
+  const fl = new T.Mesh(new T.PlaneGeometry(1.2, OVAL.w * 2), new T.MeshLambertMaterial({ map: new T.CanvasTexture(fin) })); fl.rotation.x = -Math.PI / 2; fl.position.set(0, .04, OVAL.b); sc.add(fl);
+  for (const z of [OVAL.b - OVAL.w - .9, OVAL.b + OVAL.w + .9]) add(sc, new T.BoxGeometry(.4, 5, .4), lam(0x8a5a2e), 0, 2.5, z);
+  const sign = new T.Mesh(new T.PlaneGeometry(OVAL.w * 2 + 2, 1.3), new T.MeshBasicMaterial({ map: H.label('سباق الهجن', '#ffc928', 512, 64), side: T.DoubleSide })); sign.position.set(0, 4.7, OVAL.b); sign.rotation.y = Math.PI / 2; sc.add(sign);
+  // المدرجات ورا خط البداية
+  const st = lam(0xb98a5a), sh2 = lam(0xe9dcc2);
+  for (let i = 0; i < 3; i++) { add(sc, new T.BoxGeometry(34, .8 + i * .8, 1.4), i % 2 ? sh2 : st, 0, (.8 + i * .8) / 2, 28.6 + i * 1.4); }
+  add(sc, new T.BoxGeometry(35, .25, 5), lam(0x8a1f1f), 0, 4.6, 30); for (const x of [-17, 17]) add(sc, new T.BoxGeometry(.3, 4.6, .3), lam(0x5a3a1e), x, 2.3, 31.8);
+  solid(0, 30, 34, 4.4, 2.4);
+  // نخل وخيمة بالوسط
+  const r = rnd(9); for (let i = 0; i < 9; i++) H.palm(sc, -24 + i * 6 + r() * 2, -6 + r() * 12, 1.1 + r() * .4);
+  const tent = add(sc, new T.ConeGeometry(4, 2.6, 4), lam(0x3a2a1e), 0, 1.3, 0, Math.PI / 4); tent.scale.set(1.4, 1, .8);
+  // سور برّا المضمار
+  for (const [x, z, w, d] of [[0, -31, 96, 1], [0, 33.5, 96, 1], [-47, 0, 1, 66], [47, 0, 1, 66]]) { add(sc, new T.BoxGeometry(w, 1.4, d), lam(0xc89a68), x, .7, z); solid(x, z, w, d, 3); }
+  G.cp = 0; G.lap = 0;
+}
+// على المضمار ولا برّاه (الرمل الثقيل يبطّيك)
+const onOval = (x, z) => { const e1 = (x / (OVAL.a + OVAL.w)) ** 2 + (z / (OVAL.b + OVAL.w)) ** 2, e2 = (x / (OVAL.a - OVAL.w)) ** 2 + (z / (OVAL.b - OVAL.w)) ** 2; return e1 <= 1 && e2 >= 1; };
+export function camelSpeed(run, x, z) { if (!G || G.k !== 'camel') return null; return (run ? 10.5 : 6) * (onOval(x, z) ? 1 : .55); }
+export const isCamel = () => !!G && G.k === 'camel';
 // الغميضة
 function buildHide(sc, zone) {
   sandGround(sc, 120, zone === 'm:hide1' ? '#e6d2ad' : '#dcbf8c');
@@ -225,6 +261,15 @@ export function update(dt) {
     }
     if (playing && p.z < RACE.fin && !st.fin.includes(H.W.me) && t - (G.finT || 0) > 1000) { G.finT = t; H.send({ t: 'wgm', op: 'fin' }); }
   }
+  // الهجن: نقاط التفتيش بالترتيب وبعدها خط البداية = لفّة
+  if (G.k === 'camel') {
+    if (!playing) { G.cp = 0; G.lap = 0; }
+    else if (!st.fin.includes(H.W.me)) {
+      if (G.lap > ((st.laps && st.laps[H.W.me]) || 0) && t - (G.lapT || 0) > 1200) { G.lapT = t; H.send({ t: 'wgm', op: 'lap', n: ((st.laps && st.laps[H.W.me]) || 0) + 1 }); } // ما وصلت؟ نعيد
+      if (G.cp < CP.length && Math.hypot(p.x - CP[G.cp][0], p.z - CP[G.cp][1]) < 9) G.cp++;
+      else if (G.cp === CP.length && p.x < 1.5 && p.x > -6 && p.z > OVAL.b - OVAL.w - 3) { G.cp = 0; G.lap++; G.lapT = t; H.send({ t: 'wgm', op: 'lap', n: G.lap }); try { sfx(G.lap >= OVAL.laps ? 'win' : 'pop'); } catch {} if (G.lap < OVAL.laps) H.toast('لفّة ' + N(G.lap) + ' من ' + N(OVAL.laps)); hud(); }
+    }
+  }
   // الحمم: الدعسة والطيحة
   if (G.k === 'lava' && playing && !G.outSent) {
     if (G.tiles && y < .05 && y > -.3) { const i = tileAt(p.x, p.z); if (i >= 0 && !G.sent.has(i)) { G.sent.add(i); H.send({ t: 'wgm', op: 'step', i }); } }
@@ -246,12 +291,13 @@ export function kickable() { return G && G.k === 'ball'; }
 function hud() {
   const el = H.hudEl(); if (!G || !G.st) { el.innerHTML = `<b>${G ? '' : ''}</b>`; return; }
   const st = G.st, left = Math.max(0, Math.ceil((st.left - (performance.now() - G.stAt)) / 1000)), mm = `${N(Math.floor(left / 60))}:${N(String(left % 60).padStart(2, '0'))}`;
-  const players = H.W.P.size; let html = `<b>${st.n}</b>`;
+  const players = H.W.P.size; let html = `<b>${st.n}</b>${st.ev ? '<small class="wev">بطولة الأسبوع · الجوايز ×٣</small>' : ''}`;
   const blind = $id('wBlind');
   if (st.ph === 'wait') html += `<span>${players < 2 ? 'ننتظر لاعب ثاني… أو تدرّب لحالك' : 'تبدأ الجولة بعد شوي'}</span><button class="wb y" id="wgStart">${players < 2 ? (G.k === 'hide' ? 'تبي لاعبين' : 'تدريب') : 'ابدأ الحين'}</button>`;
   else if (st.ph === 'count') html += `<span class="wbig">${N(Math.max(1, left))}</span>`;
   else if (st.ph === 'play') {
     if (G.k === 'ball') html += `<span><i style="color:${TEAMC[0]}">${TEAMN[0]} ${N(st.sc[0])}</i> — <i style="color:${TEAMC[1]}">${N(st.sc[1])} ${TEAMN[1]}</i></span><span>${mm}</span>${inGame() ? `<small>فريقك: ${TEAMN[st.team[H.W.me]]} · اضرب الكورة بـ «شوت» أو حرف F</small>` : '<small>تتفرّج، تدخل الجولة الجاية</small>'}`;
+    else if (G.k === 'camel') { const L = (st.laps && st.laps[H.W.me]) || 0; html += `<span>${mm}</span><span>اللفّة ${N(Math.min(OVAL.laps, L + 1))} / ${N(OVAL.laps)}</span><small>${st.fin.includes(H.W.me) ? 'وصلت مركز ' + N(st.fin.indexOf(H.W.me) + 1) : inGame() ? 'اتبع المضمار لين ترجع لخط البداية، الركض (Shift) أسرع والرمل برّا المضمار يبطّيك' : 'تتفرّج، تدخل الجولة الجاية'}${st.fin.length ? ` · وصل ${N(st.fin.length)}` : ''}</small>`; }
     else if (G.k === 'race') html += `<span>${mm}</span><small>${st.fin.length ? `وصل ${N(st.fin.length)}` : 'انط فوق الحواجز (مسافة) ودوّر على الفراغ'}${st.fin.includes(H.W.me) ? ' · وصلت مركز ' + N(st.fin.indexOf(H.W.me) + 1) : ''}</small>`;
     else if (G.k === 'hide') { const s = st.role[H.W.me]; const hl = st.ids.filter(id => st.role[id] === 'h').length; html += st.sub === 'hide' ? `<span>${s === 's' ? 'أنت اللي تدوّر! غمّض لين يخلص العد' : 'اختبي بسرعة!'}</span><span class="wbig">${N(Math.max(0, Math.ceil((st.left - (performance.now() - G.stAt) - (120e3 - 20e3)) / 1000)))}</span>` : `<span>${s === 's' ? 'دوّر عليهم والمسهم' : s === 'h' ? 'لا يلقونك!' : 'تتفرّج'}</span><span>${mm} · باقي ${N(hl)} مختبي</span>`; }
     else html += `<span>${mm}</span><small>${G.zone === 'm:lava1' ? 'البلاطة تطيح بعد ما تدعس عليها، لا توقف!' : 'الحمم تطلع، اطلع فوق وانط بين السطوح'} · باقي ${N(st.ids.length - st.out.length)}</small>`;

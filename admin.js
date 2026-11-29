@@ -32,6 +32,7 @@ module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms }) => {
       if (p === 'gallery') return json(res, 200, { drawings: drawings(+u.searchParams.get('n') || 80), comments: comments(80), bans: BAN });
       if (p === 'mural') return json(res, 200, art().MURAL);
       if (p === 'players') return json(res, 200, { list: PTS.search(u.searchParams.get('q') || '', 60), total: PTS.count() });
+      if (p === 'event') return json(res, 200, WORLD && WORLD.api ? (await WORLD.api('/api/world/mg', {}, null)) : {});
       if (p === 'speed') { const m = process.memoryUsage(); return json(res, 200, { up: Math.round(process.uptime()), rss: Math.round(m.rss / 1048576), heap: Math.round(m.heapUsed / 1048576), heapMax: Math.round(m.heapTotal / 1048576), lag: Math.round(lag), lagMax: Math.round(lagMax), sockets: wss.clients.size, rooms: rooms.size, store: STORE.on ? 'supabase' : 'files', node: process.version, world: WORLD && WORLD.counts ? WORLD.counts() : null }); }
       return json(res, 404, {});
     }
@@ -60,6 +61,10 @@ module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms }) => {
       const M = art().MURAL, v = +m.v, h = M.hist.find(x => x.v === v); if (!h) return json(res, 404, { err: 'ما لقيناها' });
       M.hist = M.hist.filter(x => x !== h); if (M.v === v) M.v = M.hist.length ? M.hist[M.hist.length - 1].v : 0;
       STORE.put('mural', M); STORE.delFiles([`mural/${v}.img`]); STAFF.log(who, `حذف نسخة ${v} من الجدارية`); return json(res, 200, { ok: true, mural: M });
+    }
+    if (p === 'event') { // فعالية الأسبوع: ابدأها الحين أو وقّفها
+      if (!WORLD || !WORLD.event) return json(res, 400, {}); const e = WORLD.event(String(m.z || ''), Math.max(0, Math.min(180, +m.mins || 0)));
+      if (!e) return json(res, 400, { err: 'لعبة غلط' }); STAFF.log(who, m.mins > 0 ? `بدأ بطولة ${e.n} لمدة ${m.mins} دقيقة` : 'وقّف البطولة'); return json(res, 200, { ok: true, ev: e });
     }
     if (p === 'bal') { // تعديل رصيد لاعب
       const k = PTS.byPid(String(m.pid || '')), us = k && PTS.user(k); if (!us) return json(res, 404, { err: 'ما لقيناه' });

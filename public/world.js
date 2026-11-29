@@ -2,7 +2,7 @@
 // موديول ES ينحمّل بس لما تضغط «عالم ترتيب» (openWorld بـ app.js). الشخصيات من haunt-chars.js، والسيرفر world.js (رسائل w*).
 import * as T from './vendor/three.module.min.js';
 import * as AV from './wavatar.js';
-import { buildCity, CITY_H, GATE } from './wcity.js';
+import { buildCity, CITY_H, GATE, SHOPS } from './wcity.js';
 import * as MGC from './wgames.js';
 import * as PL from './wplay.js';
 let HCm = null; const HC = () => HCm || (HCm = import('./haunt-chars.js'));
@@ -60,7 +60,7 @@ const CSS = `
 #wOv .wload{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:#ffc928;background:#0d0b09;font:400 2rem Lalezar,Tajawal,sans-serif}
 #wOv .wload small{font:700 .95rem Tajawal;color:#f2ead8}
 #wOv .whud{position:absolute;top:58px;left:50%;transform:translateX(-50%);background:#fffaf0;border:3px solid #16130f;border-radius:16px;box-shadow:4px 4px 0 #16130f;padding:8px 14px;text-align:center;display:none;gap:4px;min-width:200px;max-width:calc(100% - 20px)}
-#wOv .whud.on{display:grid}#wOv .whud b{font:400 1.25rem Lalezar,Tajawal,sans-serif}#wOv .whud small{opacity:.75}#wOv .whud i{font-style:normal}
+#wOv .whud.on{display:grid}#wOv .whud b{font:400 1.25rem Lalezar,Tajawal,sans-serif}#wOv .whud small{opacity:.75}#wOv .whud .wev{opacity:1;color:#f0c65a;font-weight:800}#wOv .wevb{background:linear-gradient(135deg,#3a2a12,#5a3a12);border:1px solid #f0c65a88;border-radius:12px;padding:9px 11px;margin:0 0 10px;color:#f2ead8;font-size:.9rem}#wOv .wevb b{color:#f0c65a;display:block;font-size:1rem}#wOv .wgl button.ev{border-color:#f0c65a;box-shadow:0 0 0 1px #f0c65a inset}#wOv .whud i{font-style:normal}
 #wOv .whud .wbig{font:400 2.6rem Lalezar,Tajawal,sans-serif;line-height:1}#wOv .whud ol{margin:2px 0 0;padding:0 18px 0 0;text-align:right}#wOv .whud li.w{color:#c08a00}
 #wOv .wblind{position:absolute;inset:0;background:#0d0b09;display:none;place-content:center;color:#ffc928;font:400 2rem Lalezar,Tajawal,sans-serif;text-align:center;pointer-events:none}#wOv .wblind.on{display:grid}
 #wOv .wact{position:absolute;right:18px;bottom:150px;display:flex;flex-direction:column;gap:8px;z-index:1}#wOv .wpanel{z-index:6}#wOv .wpanel input[type=checkbox]{width:auto;flex:none;margin:0}#wOv:not(.mob) .wact #wJump{display:none}
@@ -68,6 +68,9 @@ const CSS = `
 #wOv .wgl{display:grid;gap:8px}#wOv .wgl button{display:flex;justify-content:space-between;align-items:center;border:3px solid #16130f;border-radius:12px;background:#fff;padding:10px 12px;font:700 1rem Tajawal;cursor:pointer;box-shadow:3px 3px 0 #16130f}#wOv .wgl button small{opacity:.7}
 #wOv .wedit{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);display:none;gap:6px}#wOv .wedit.on{display:flex}
 @media (max-width:600px){#wOv .whud{top:104px;padding:6px 10px;min-width:170px}#wOv .whud .wbig{font-size:2rem}#wOv .wb{padding:5px 9px;font-size:.92rem}#wOv .wpanel{top:auto;bottom:10px;height:52%;right:10px;left:10px;width:auto}}
+#wOv.photo>*:not(canvas):not(.wphoto):not(.wtags):not(.wpanel){display:none!important}#wOv.photo.notag .wtags{display:none}
+#wOv .wphoto{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;background:#0f1a14d9;border:1px solid #c9a24a66;border-radius:14px;padding:8px 10px;pointer-events:auto;max-width:96vw}#wOv.photo .wphoto{display:flex}#wOv .wphoto label{display:flex;gap:6px;align-items:center;color:#f2ead8;font:700 .9rem Tajawal}#wOv .wphoto input{width:110px}
+#wOv .wshot img{width:100%;border-radius:10px;border:1px solid #c9a24a55;display:block;margin:8px 0}
 `;
 function ui() {
   if (W.ui) return W.ui;
@@ -75,13 +78,14 @@ function ui() {
   const o = document.createElement('div'); o.id = 'wOv'; o.className = W.mob ? 'mob' : '';
   o.innerHTML = `<div class="wtags" id="wTags"></div>
     <div class="wtop"><button class="wb r" id="wExit">طلوع</button><span class="wzone" id="wZone">الساحة</span><span class="wsp"></span>
-      <button class="wb" id="wPlaza" hidden>الساحة</button><button class="wb" id="wCityB">المدينة</button><button class="wb y" id="wGamesB">ألعاب</button><button class="wb" id="wSetB" title="الإعدادات">⚙</button><button class="wb" id="wHomeB">بيتي</button><button class="wb" id="wHomes">البيوت</button><button class="wb y" id="wLookB">شخصيتي</button><button class="wb" id="wLike" hidden>♥ ٠</button><button class="wb y" id="wEditB" hidden>زيّن</button></div>
+      <button class="wb" id="wPlaza" hidden>الساحة</button><button class="wb" id="wCityB">المدينة</button><button class="wb y" id="wGamesB">ألعاب</button><button class="wb" id="wSetB" title="الإعدادات">⚙</button><button class="wb" id="wHomeB">بيتي</button><button class="wb" id="wHomes">البيوت</button><button class="wb y" id="wLookB">شخصيتي</button><button class="wb" id="wPhotoB" title="وضع التصوير">صوّر</button><button class="wb" id="wLike" hidden>♥ ٠</button><button class="wb y" id="wEditB" hidden>زيّن</button></div>
     <div class="wemo"><button class="wb" data-emo="4">رقصة</button><button class="wb" data-emo="5">تحية</button><button class="wb" data-emo="6">قعدة</button></div>
     <form class="wbot" id="wSay"><input id="wSayIn" maxlength="80" placeholder="قل شي…" autocomplete="off"><button class="wb y">قول</button></form>
     <div class="wstick" id="wStick"><i></i></div><button class="wb wrun" id="wRun">ركض</button>
     <div class="wpanel" id="wPanel"></div><div class="wprompt" id="wPrompt"></div><div class="whud" id="wHud"></div><div class="wblind" id="wBlind">غمّض عيونك…<small style="font:700 1rem Tajawal;color:#f2ead8">الباقين يتخبّون</small></div>
     <div class="wact"><button class="wb y" id="wKick" hidden>شوت</button><button class="wb" id="wJump">نط</button></div>
     <div class="wedit" id="wEdit"><button class="wb" id="wRot">لف</button><button class="wb r" id="wDel">شيل</button><button class="wb y" id="wDone">تم</button></div>
+    <div class="wphoto" id="wPhoto"><button class="wb" data-pose="0">وقوف</button><button class="wb" data-pose="5">تحية</button><button class="wb" data-pose="4">رقصة</button><button class="wb" data-pose="6">قعدة</button><button class="wb" id="wPNames">الأسماء: تطلع</button><label>قرّب<input type="range" id="wPZoom" min="3" max="30" step=".5"></label><button class="wb y" id="wSnap">التقط</button><button class="wb r" id="wPExit">خلاص</button></div>
     <div class="wload" id="wLoad">عالم ترتيب<small>نجهّز العالم…</small></div>`;
   document.body.appendChild(o); W.ui = o;
   const $ = id => o.querySelector('#' + id);
@@ -95,6 +99,7 @@ function ui() {
   $('wHomeB').onclick = () => { if (!W.pid) return toast('العب جولة وحدة أول عشان يصير لك بيت'); go('h:' + W.pid); };
   $('wHomes').onclick = homesPanel;
   $('wLookB').onclick = lookPanel;
+  photoUI($);
   $('wLike').onclick = () => send({ t: 'wlike' });
   $('wEditB').onclick = () => furnPanel();
   $('wSay').onsubmit = e => { e.preventDefault(); const i = $('wSayIn'), v = i.value.trim(); if (v) send({ t: 'wsay', x: v }); i.value = ''; i.blur(); };
@@ -336,7 +341,7 @@ function syncHome(items) {
 function nameTag(p) {
   const d = document.createElement('div'); d.className = 'wtag';
   const rkc = { br: '#c98a55', si: '#b8c2cc', go: '#ffc928', pl: '#5fd0c0', di: '#7fb2ff', le: '#ff5a7a' }[p.rk];
-  d.innerHTML = `<span class="wbubs"></span>${p.tt ? `<small>${ES({ 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'tt:slegend': 'أسطوري موسم' }[p.tt] || '')}</small>` : ''}<b class="${p.id === W.me ? 'me' : ''}">${rkc ? `<i class="rkdot" style="background:${rkc}"></i>` : ''}${ES(p.n)}</b>`;
+  d.innerHTML = `<span class="wbubs"></span>${p.tt ? `<small>${ES({ 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'tt:slegend': 'أسطوري موسم', 'tt:wkchamp': 'بطل الأسبوع' }[p.tt] || '')}</small>` : ''}<b class="${p.id === W.me ? 'me' : ''}">${rkc ? `<i class="rkdot" style="background:${rkc}"></i>` : ''}${ES(p.n)}</b>`;
   $w('wTags').appendChild(d); return d;
 }
 function addPlayer(p) {
@@ -344,14 +349,17 @@ function addPlayer(p) {
   const ch = AV.build(p.look || {}); const g = new T.Group(); g.add(ch.root); g.position.set(p.x, p.y || 0, p.z); g.rotation.y = p.ry;
   W.scene.add(g);
   const o = { ...p, ch, g, tag: nameTag(p), tx: p.x, tz: p.z, ty: p.y || 0, y: p.y || 0, try: p.ry, anim: -1 };
+  if (W.zone === 'm:camel') { const cols = [0xc8935a, 0xe0b98a, 0x8a5a32, 0xf0dcc0, 0xa06a3a]; let hsh = 0; for (const c of String(p.id)) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0; o.camel = PL.makeCamel(sadu(), cols[hsh % cols.length]); g.add(o.camel.g); ch.root.position.y = 2.05; o.lx = p.x; o.lz = p.z; } // كل واحد على جمل
+  const pk = p.look && +p.look.pet; if (pk && !MGC.isGame(W.zone)) { o.pet = PL.makePet(pk); o.pet.g.position.set(p.x + .8, 0, p.z - .8); W.scene.add(o.pet.g); } // الحيوان الأليف
   W.P.set(p.id, o); setAnim(o, p.a || 0); return o;
 }
-function removePlayer(id) { const o = W.P.get(id); if (!o) return; W.scene.remove(o.g); o.tag.remove(); W.P.delete(id); }
+function removePlayer(id) { const o = W.P.get(id); if (!o) return; W.scene.remove(o.g); if (o.pet) W.scene.remove(o.pet.g); o.tag.remove(); W.P.delete(id); }
 function buildCityScene() {
   const sc = W.scene = new T.Scene(); W.colliders = []; W.boxes = []; W.portals = []; W.fireLights = []; W.waters = []; W.jet = null; W.board = null;
   const night = isNight(); sky(sc, night);
   sc.traverse(o => { if (o.isDirectionalLight) Object.assign(o.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52 }); });
   buildCity(sc, { W, palm, fire, label, night });
+  W.souqG = null; loadSouq();
   return sc;
 }
 function buildGameScene(zone) {
@@ -361,8 +369,10 @@ function buildGameScene(zone) {
 }
 async function gamesPanel() {
   const d = await fetch('/api/world/mg').then(r => r.json()).catch(() => ({ list: [] }));
-  const desc = { ball: 'فريقين، أول واحد يجيب ٥ أهداف', race: 'نط الحواجز وأول واحد يوصل', hide: 'واحد يدوّر والباقي يتخبّون', lava: 'لا تطيح بالحمم، آخر واحد يفوز' };
-  const p = panel(`<h3>ألعاب الحركة</h3><p style="margin:0 0 8px;font-size:.85rem">الفايز ياخذ رصيد. تقدر تتدرّب لحالك بالسباق والحمم والكورة.</p><div class="wgl">${(d.list || []).map(g => `<button data-z="${g.z}"><span>${g.n}<br><small>${desc[g.k] || ''}</small></span><small>${g.c ? N(g.c) + ' لاعب' : 'فاضية'}</small></button>`).join('')}</div>`);
+  const desc = { ball: 'فريقين، أول واحد يجيب ٥ أهداف', race: 'نط الحواجز وأول واحد يوصل', camel: 'كل واحد على جمل، لفّتين حول المضمار', hide: 'واحد يدوّر والباقي يتخبّون', lava: 'لا تطيح بالحمم، آخر واحد يفوز' };
+  const ev = d.ev, evIn = ev && Math.max(0, ev.in), dd = Math.floor(evIn / 864e5), hh = Math.floor(evIn % 864e5 / 36e5), mi = Math.ceil(evIn % 36e5 / 6e4);
+  const evh = ev ? `<div class="wevb">${ev.live ? `<b>بطولة الأسبوع شغّالة الحين: ${ES(ev.n)}</b>الجوايز ×٣ والأول ياخذ لقب «بطل الأسبوع». تخلص بعد ${N(Math.ceil((ev.end - Date.now()) / 6e4))} دقيقة` : `<b>بطولة الأسبوع الجاية: ${ES(ev.n)}</b>كل خميس الساعة ٩ بالليل. باقي ${dd ? N(dd) + ' يوم و' : ''}${N(hh)} ساعة${dd ? '' : ' و' + N(mi) + ' دقيقة'} · الجوايز ×٣ ولقب «بطل الأسبوع»`}</div>` : '';
+  const p = panel(`<h3>ألعاب الحركة</h3>${evh}<p style="margin:0 0 8px;font-size:.85rem">الفايز ياخذ رصيد. تقدر تتدرّب لحالك بالسباق والحمم والكورة والهجن.</p><div class="wgl">${(d.list || []).map(g => `<button data-z="${g.z}"${ev && ev.live && ev.z === g.z ? ' class="ev"' : ''}><span>${g.n}<br><small>${desc[g.k] || ''}</small></span><small>${g.c ? N(g.c) + ' لاعب' : 'فاضية'}</small></button>`).join('')}</div>`);
   p.querySelectorAll('[data-z]').forEach(b => b.onclick = () => go(b.dataset.z));
 }
 function setAnim(o, a) { if (o.anim === a) return; o.anim = a; o.ch.set(a); }
@@ -402,6 +412,7 @@ function net(m) {
   if (m.t === 'wgb' && W.zone === 'plaza') return PL.setBall(m.b);
   if (['wgo', 'wgb', 'wgt', 'wgoal', 'wcaught'].includes(m.t)) return MGC.onMsg(m);
   if (m.t === 'wsay') { const o = W.P.get(m.id); if (!o) return; const b = document.createElement('div'); b.className = 'wbub'; b.textContent = m.x; const box = o.tag.querySelector('.wbubs'); box.innerHTML = ''; box.appendChild(b); clearTimeout(o.bt); o.bt = setTimeout(() => b.remove(), 6000); try { sfx('pop'); } catch {} return; }
+  if (m.t === 'wsouq') { if (W.zone === 'city') loadSouq(); return; }
   if (m.t === 'wlk') { const o = W.P.get(m.id); if (o) { const p = { id: o.id, n: o.n, look: m.look, x: o.g.position.x, z: o.g.position.z, ry: o.g.rotation.y, a: o.anim, rk: o.rk, tt: o.tt, pid: o.pid }; removePlayer(m.id); addPlayer(p); } return; }
   if (m.t === 'whome') return syncHome(m.items);
   if (m.t === 'wlikes') { $w('wLike').textContent = `♥ ${N(m.n)}`; return; }
@@ -420,11 +431,11 @@ function collide(x, z, y = 0) {
   }
   if (W.zone === 'plaza') { const r = Math.hypot(x, z), R = W.meta.plazaR; if (r > R) { x *= R / r; z *= R / r; } }
   else if (W.zone === 'city') { const L = CITY_H - 1.3; x = Math.max(-L, Math.min(L, x)); z = Math.max(-L, Math.min(L, z)); }
-  else if (MGC.isGame(W.zone)) { const B = { 'm:ball': [17, 11], 'm:race': [4.4, 46] }[W.zone] || (W.zone.startsWith('m:hide') ? [21, 21] : [17, 17]); x = Math.max(-B[0], Math.min(B[0], x)); z = Math.max(-B[1], Math.min(B[1], z)); if (MGC.preRace()) z = Math.max(40, z); }
+  else if (MGC.isGame(W.zone)) { const B = { 'm:ball': [17, 11], 'm:race': [4.4, 46], 'm:camel': [46, 32] }[W.zone] || (W.zone.startsWith('m:hide') ? [21, 21] : [17, 17]); x = Math.max(-B[0], Math.min(B[0], x)); z = Math.max(-B[1], Math.min(B[1], z)); if (MGC.preRace()) z = Math.max(40, z); }
   else { const hw = W.meta.homeW / 2 - .5, hd = W.meta.homeD / 2 - .5; x = Math.max(-hw, Math.min(hw, x)); z = Math.max(-hd, Math.min(hd, z)); for (const o of W.furnObjs.values()) { const dx = x - o.position.x, dz = z - o.position.z, d = Math.hypot(dx, dz), r = .6; if (d < r && d > 1e-4) { x = o.position.x + dx / d * r; z = o.position.z + dz / d * r; } } }
   return [x, z];
 }
-let nearPortal = null, nearDoor = false, nearGate = '', nearThing = null;
+let nearPortal = null, nearDoor = false, nearGate = '', nearThing = null, nearShopI = null;
 function groundAt(x, z, y) { // الأرض تحتك: ٠، أو سطح/بلاطة، أو حمم
   if (MGC.isGame(W.zone)) return MGC.groundAt(x, z, y);
   let g = W.zone === 'plaza' ? PL.groundAt(x, z) : { h: 0 };
@@ -450,7 +461,7 @@ function step(dt) {
     }
   }
   if (mag > .12) {
-    const ang = Math.atan2(-ix, -iz) + W.yaw, sp = (run ? 6.2 : 3) * (W.stick.on ? Math.max(.45, mag) : 1);
+    const cs = MGC.camelSpeed(run, me.g.position.x, me.g.position.z), ang = Math.atan2(-ix, -iz) + W.yaw, sp = (cs != null ? cs : run ? 6.2 : 3) * (W.stick.on ? Math.max(.45, mag) : 1);
     let [x, z] = collide(me.g.position.x + Math.sin(ang) * sp * dt, me.g.position.z + Math.cos(ang) * sp * dt, y);
     me.g.position.x = x; me.g.position.z = z;
     let d = ang - me.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); me.g.rotation.y += d * Math.min(1, dt * 12);
@@ -462,6 +473,7 @@ function step(dt) {
   // النطة والجاذبية
   const g = groundAt(me.g.position.x, me.g.position.z, y), onG = y <= g.h + .03;
   if (g.h > y && g.h - y < .62) y = g.h; // درجة صغيرة تطلعها
+  if (MGC.isCamel()) W.jumpReq = false; // الجمل ما ينط
   if (W.jumpReq && onG) { W.vy = 7.2; try { sfx('pop'); } catch {} }
   W.jumpReq = false;
   W.vy = (W.vy || 0) - 20 * dt; y += W.vy * dt;
@@ -469,6 +481,7 @@ function step(dt) {
   if (y < -30) y = -30;
   me.y = y; me.g.position.y = y;
   if (y > g.h + .25) a = a === 3 ? 3 : 2;
+  if (me.camel) a = 7;
   setAnim(me, a); sendMove(me, a);
   // قريب من باب لعبة؟
   if (W.zone === 'plaza') {
@@ -479,8 +492,9 @@ function step(dt) {
     if ((best && best.g) !== (nearPortal && nearPortal.g) || door !== nearDoor || gate !== nearGate || (nt && nt.id) !== (nearThing && nearThing.id)) { nearPortal = best; nearDoor = door; nearGate = gate; nearThing = nt; prompt(); }
   } else if (W.zone === 'city') {
     const gate = Math.hypot(GATE.x - me.g.position.x, GATE.z - me.g.position.z) < 3.2 ? 'plaza' : '';
-    if (gate !== nearGate || nearPortal || nearDoor) { nearGate = gate; nearPortal = null; nearDoor = false; prompt(); }
-  } else if (nearPortal || nearDoor || nearGate || nearThing) { nearPortal = null; nearDoor = false; nearGate = ''; nearThing = null; prompt(); }
+    const shp = gate ? null : nearShop(me.g.position.x, me.g.position.z);
+    if (gate !== nearGate || nearPortal || nearDoor || (shp && shp.i) !== (nearShopI && nearShopI.i)) { nearGate = gate; nearPortal = null; nearDoor = false; nearShopI = shp; prompt(); }
+  } else if (nearPortal || nearDoor || nearGate || nearThing || nearShopI) { nearPortal = null; nearDoor = false; nearGate = ''; nearThing = null; nearShopI = null; prompt(); }
   const kb = $w('wKick'), canKick = MGC.kickable() || (W.zone === 'plaza' && PL.ballNear(me.g.position.x, me.g.position.z));
   if (kb.hidden === canKick) kb.hidden = !canKick;
 }
@@ -494,6 +508,7 @@ function prompt() {
   else if (nearDoor) { p.innerHTML = `<b>بيتك</b><button class="wb y" id="wGo">ادخل</button>`; p.classList.add('on'); $w('wGo').onclick = () => $w('wHomeB').click(); }
   else if (nearGate) { p.innerHTML = `<b>${nearGate === 'city' ? 'مدينة ترتيب' : 'الساحة'}</b><button class="wb y" id="wGo">${nearGate === 'city' ? 'ادخل المدينة' : 'ارجع للساحة'}</button>`; p.classList.add('on'); $w('wGo').onclick = () => go(nearGate); }
   else if (W.ride) { p.innerHTML = `<b>${W.ride === 'camel' ? 'راكب الجمل' : 'تتمرجح'}</b><button class="wb" id="wGo">انزل</button>`; p.classList.add('on'); $w('wGo').onclick = () => { W.jumpReq = true; }; }
+  else if (nearShopI && W.zone === 'city') { const o = W.souq && W.souq.shops[nearShopI.i]; p.innerHTML = `<b>${o ? ES(o.title || 'دكان ' + o.n) : 'دكان للبيع · ' + N((W.souq && W.souq.price) || 800)}</b><button class="wb y" id="wGo">${o ? 'شوف الدكان' : 'اشترِه'}</button>`; p.classList.add('on'); const sh = nearShopI; $w('wGo').onclick = () => shopPanel(sh); }
   else if (nearThing) { p.innerHTML = `<b>${nearThing.title}</b><button class="wb y" id="wGo">${nearThing.btn}</button>`; p.classList.add('on'); $w('wGo').onclick = () => useThing(nearThing.id); }
   else p.classList.remove('on');
 }
@@ -535,12 +550,12 @@ function camFollow(dt) {
     }
     if (k < 1) want.set(fx + (want.x - fx) * k, fy + (want.y - fy) * k, fz + (want.z - fz) * k);
   }
-  want.y += t.y; W.cam.position.lerp(want, Math.min(1, dt * 8)); W.cam.lookAt(t.x, t.y + 1.4, t.z);
+  want.y += t.y; W.cam.position.lerp(want, Math.min(1, dt * 8)); W.cam.lookAt(t.x, t.y + (me.camel ? 3 : 1.4), t.z);
 }
 function tags() {
   const w = innerWidth, h = innerHeight;
   for (const o of W.P.values()) {
-    tmpV.set(o.g.position.x, o.g.position.y + 2.65, o.g.position.z).project(W.cam);
+    tmpV.set(o.g.position.x, o.g.position.y + (o.camel ? 4.7 : 2.65), o.g.position.z).project(W.cam);
     const vis = !MGC.tagHidden(o.id) && tmpV.z < 1 && Math.abs(tmpV.x) < 1.2 && Math.abs(tmpV.y) < 1.2 && o.g.position.distanceTo(W.cam.position) < 40;
     o.tag.style.display = vis ? '' : 'none';
     if (vis) o.tag.style.transform = `translate(${(tmpV.x + 1) / 2 * w}px,${(1 - tmpV.y) / 2 * h}px) translate(-50%,-100%)`;
@@ -552,11 +567,79 @@ function loop() {
   const dt = Math.min(.05, W.clock.getDelta()), t = performance.now() / 1000;
   if (!W.scene) return;
   step(dt); updateRemote(dt); camFollow(dt); fpsWatch(dt);
+  for (const o of W.P.values()) { if (o.pet) PL.petStep(o.pet, o, dt); if (o.camel) { const sp = Math.hypot(o.g.position.x - o.lx, o.g.position.z - o.lz) / Math.max(dt, 1e-3); o.lx = o.g.position.x; o.lz = o.g.position.z; o.csp = (o.csp || 0) + (sp - (o.csp || 0)) * Math.min(1, dt * 6); o.camel.walk(performance.now(), o.csp > .4 ? o.csp : 0); setAnim(o, 7); } }
   if (MGC.isGame(W.zone)) MGC.update(dt); else if (W.zone === 'plaza') PL.update(dt);
   for (const f of W.fireLights) { f.L.intensity = (f.L.userData.b || (f.L.userData.b = f.L.intensity)) * (.85 + Math.random() * .3); f.fl.scale.y = .9 + Math.sin(t * 13 + f.L.id) * .12; }
   if (W.jet) W.jet.scale.y = 1 + Math.sin(t * 6) * .08;
   for (const p of W.portals) p.glow.material.opacity = .28 + Math.sin(t * 2.4 + p.x) * .1 + (nearPortal && nearPortal.g === p.g ? .25 : 0);
   W.ren.render(W.scene, W.cam); tags();
+}
+
+// ---------- دكاكين السوق: كل لاعب يشتري دكان ويعرض فيه أحلى ٣ رسومات له ----------
+async function loadSouq() {
+  const d = await fetch('/api/world/souq').then(r => r.json()).catch(() => null); if (!d || W.zone !== 'city') return;
+  W.souq = d; if (W.souqG) { W.scene.remove(W.souqG); W.souqG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); }); }
+  const G = W.souqG = new T.Group(), ld = new T.TextureLoader(), frame = new T.MeshLambertMaterial({ color: 0x5a3a1e }), fg = new T.BoxGeometry(1, 1, .06);
+  for (const sh of SHOPS) {
+    const o = d.shops[sh.i], fz = sh.z + sh.s * 1.86, ry = sh.s > 0 ? 0 : Math.PI;
+    const txt = o ? (o.title || 'دكان ' + o.n) : 'للبيع · ' + N(d.price);
+    const sg = new T.Mesh(new T.PlaneGeometry(3.6, .55), new T.MeshBasicMaterial({ map: label(txt.slice(0, 22), o ? '#f0c65a' : '#e9dcc2', 512, 80) })); sg.position.set(sh.x, 3.62, fz + sh.s * .03); sg.rotation.y = ry; G.add(sg);
+    if (!o) continue;
+    (o.arts || []).forEach((a, k) => {
+      const px = sh.x + [-1.45, 1.45, 0][k], py = [1.85, 1.85, 2.55][k], sz = k < 2 ? .85 : .6;
+      const fr = new T.Mesh(fg, frame); fr.scale.set(sz + .1, sz + .1, 1); fr.position.set(px, py, fz); fr.rotation.y = ry; G.add(fr);
+      const tex = ld.load(`/gal/${encodeURIComponent(a.d)}/${a.i}.img`); tex.colorSpace = T.SRGBColorSpace;
+      const pic = new T.Mesh(new T.PlaneGeometry(sz, sz * .75), new T.MeshBasicMaterial({ map: tex })); pic.position.set(px, py, fz + sh.s * .04); pic.rotation.y = ry; G.add(pic);
+    });
+  }
+  W.scene.add(G);
+}
+function nearShop(x, z) { let b = null; for (const sh of SHOPS) { const d = Math.hypot(sh.x - x, sh.z + sh.s * 3.3 - z); if (d < 1.9 && (!b || d < b.d)) b = { ...sh, d }; } return b; }
+async function shopPanel(sh) {
+  const d = W.souq || {}, o = d.shops && d.shops[sh.i];
+  if (!o) {
+    const mine = d.shops && Object.values(d.shops).some(x => x.pid === W.pid);
+    panel(`<h3>دكان للبيع</h3><p>اشترِ هذا الدكان بـ ${N(d.price || 800)} نقطة، واسمك يطلع فوقه، وأحلى ٣ رسومات لك بالمرسم تنعرض فيه لكل اللي يمرّون بالسوق.</p>${mine ? '<small>عندك دكان، كل لاعب له دكان واحد بس</small>' : '<button class="wb y" id="wBuyShop">اشترِ الدكان</button>'}`);
+    if ($w('wBuyShop')) $w('wBuyShop').onclick = async () => { const r = await post('/api/world/souq/buy', { i: sh.i }).catch(() => ({ err: 'صار خطأ' })); if (r.err) return toast(r.err); try { sfx('coin'); } catch {} toast('مبروك الدكان! ارسم بالمرسم وأحلى رسوماتك تنعرض فيه'); panel(null); loadSouq(); };
+    return;
+  }
+  const own = W.pid && o.pid === W.pid;
+  panel(`<h3>${ES(o.title || 'دكان ' + o.n)}</h3><p style="margin:0 0 8px">صاحبه: ${ES(o.n)}</p>${o.arts.length ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${o.arts.map(a => `<img src="/gal/${encodeURIComponent(a.d)}/${a.i}.img" alt="" style="width:100%;border-radius:8px;border:1px solid #c9a24a55">`).join('')}</div>` : '<small>ما عنده رسومات بالمعرض للحين</small>'}
+    <div class="wopts" style="margin-top:10px"><a class="wb y" href="/gallery.html?pid=${encodeURIComponent(o.pid)}" target="_blank" rel="noopener" style="text-decoration:none">كل رسوماته</a></div>
+    ${own ? `<div class="wrow" style="margin-top:10px"><span>اسم الدكان</span><div class="wopts"><input id="wShopT" maxlength="22" value="${ES(o.title || '')}" placeholder="مثلاً: رسومات علي" style="flex:1;min-width:0"><button class="wb" id="wShopS">احفظ</button></div></div>` : ''}`);
+  if ($w('wShopS')) $w('wShopS').onclick = async () => { const r = await post('/api/world/souq/title', { title: $w('wShopT').value.trim() }).catch(() => ({ err: 'صار خطأ' })); if (r.err) return toast(r.err); toast('انحفظ'); panel(null); loadSouq(); };
+}
+
+// ---------- وضع التصوير ----------
+function photoUI($) {
+  const o = W.ui, z = $('wPZoom');
+  $('wPhotoB').onclick = () => { panel(null); o.classList.add('photo'); W.photo = true; z.value = W.dist; };
+  $('wPExit').onclick = () => { o.classList.remove('photo', 'notag'); W.photo = false; panel(null); W.emote = 0; };
+  $('wPNames').onclick = e => { const h = o.classList.toggle('notag'); e.target.textContent = 'الأسماء: ' + (h ? 'مخفية' : 'تطلع'); };
+  z.oninput = () => { W.dist = +z.value; };
+  o.querySelectorAll('[data-pose]').forEach(b => b.onclick = () => { const v = +b.dataset.pose; W.emote = v; W.emoteT = performance.now() + (v ? 6e5 : 0); });
+  $('wSnap').onclick = snap;
+}
+function snap() {
+  W.ren.render(W.scene, W.cam); // نرسم ونقرا بنفس اللحظة عشان الصورة ما تطلع فاضية
+  const src = W.ren.domElement, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const x = c.getContext('2d'); x.drawImage(src, 0, 0);
+  const s = c.width / innerWidth;
+  if (!W.ui.classList.contains('notag')) { // الأسماء فوق الروس
+    x.textAlign = 'center'; x.font = `800 ${14 * s}px Tajawal, sans-serif`;
+    for (const p of W.P.values()) { tmpV.set(p.g.position.x, p.g.position.y + 2.65, p.g.position.z).project(W.cam); if (tmpV.z > 1 || Math.abs(tmpV.x) > 1 || Math.abs(tmpV.y) > 1) continue;
+      const px = (tmpV.x + 1) / 2 * c.width, py = (1 - tmpV.y) / 2 * c.height; x.lineWidth = 4 * s; x.strokeStyle = '#0f1a14'; x.strokeText(p.n, px, py); x.fillStyle = p.id === W.me ? '#f0c65a' : '#fff'; x.fillText(p.n, px, py); }
+  }
+  const f = Math.max(18, c.width / 38); x.font = `900 ${f}px Tajawal, sans-serif`; x.textAlign = 'left'; x.lineWidth = f / 5; x.strokeStyle = '#0f1a14cc';
+  x.strokeText('ترتيب', f * .8, c.height - f * .8); x.fillStyle = '#f0c65a'; x.fillText('ترتيب', f * .8, c.height - f * .8);
+  try { sfx('pop'); } catch {}
+  c.toBlob(b => {
+    if (!b) return toast('ما قدرنا نصوّر');
+    const u = URL.createObjectURL(b);
+    panel(`<div class="wshot"><h3>صورتك</h3><img src="${u}" alt=""><div class="wopts"><a class="wb y" download="tarteeb-world.png" href="${u}" style="text-decoration:none">نزّلها</a>${navigator.canShare ? '<button class="wb" id="wShare">شاركها</button>' : ''}<button class="wb" id="wAgain">صوّر ثاني</button></div></div>`);
+    const sh = $w('wShare'); if (sh) sh.onclick = () => { const fl = new File([b], 'tarteeb-world.png', { type: 'image/png' }); if (navigator.canShare({ files: [fl] })) navigator.share({ files: [fl], title: 'عالم ترتيب' }).catch(() => {}); else toast('جهازك ما يدعم المشاركة، نزّلها'); };
+    $w('wAgain').onclick = () => panel(null);
+  }, 'image/png');
 }
 
 // ---------- لوحات: الشخصية، البيوت، الأثاث ----------
@@ -566,14 +649,20 @@ async function lookPanel() {
   const TABS = [['الوجه', [['g', 'الجسم'], ['sk', 'البشرة', AV.SKIN], ['ey', 'العيون'], ['ec', 'لون العيون', AV.EYEC], ['br', 'الحواجب'], ['mo', 'الفم'], ['bd', 'اللحية']]],
     ['الشعر والراس', [['hr', 'الشعر'], ['hc', 'لون الشعر', AV.HAIRC], ['hd', 'على الراس'], ['hdc', 'لون الشيلة والكاب والسماعات', AV.HDC]]],
     ['اللبس', [['ok', 'اللبس'], ['oc', 'اللون الأساسي', AV.OCOL], ['o2', 'اللون الثاني (البشت، البنطلون، الجاكيت)', AV.O2], ['lw', 'تحت (مع الهودي والتيشيرت والجاكيت والرياضي)']]],
-    ['الجزمة والإكسسوارات', [['sh', 'الجزمة'], ['sc', 'لون الجزمة', AV.SHOEC], ['gl', 'نظارة'], ['bg', 'شنطة'], ['bgc', 'لون الشنطة', AV.HDC]]]];
-  const locked = (k, i) => { const n = AV.NEED[k + ':' + i]; return n && !own.has(n); };
+    ['الجزمة والإكسسوارات', [['sh', 'الجزمة'], ['sc', 'لون الجزمة', AV.SHOEC], ['gl', 'نظارة'], ['bg', 'شنطة'], ['bgc', 'لون الشنطة', AV.HDC], ['pet', 'حيوان أليف (ينشرى بالرصيد)']]]];
+  const PETID = [null, 'pet:cat', 'pet:falcon', 'pet:gazelle', 'pet:sheep'], pets = new Set(me.pets || []);
+  const locked = (k, i) => { if (k === 'pet') return i > 0 && !pets.has(PETID[i]); const n = AV.NEED[k + ':' + i]; return n && !own.has(n); };
   const draw = () => {
     panel(`<h3>شخصيتي</h3><div class="wopts" style="margin-bottom:8px">${TABS.map((t, i) => `<button data-tab="${i}" class="${i === tab ? 'on' : ''}">${t[0]}</button>`).join('')}</div>
-      ${TABS[tab][1].map(([k, t, cols]) => `<div class="wrow"><span>${t}</span><div class="wopts">${(cols || AV.OPTS[k]).map((v, i) => cols ? `<button class="sw${L[k] === i ? ' on' : ''}" data-k="${k}" data-v="${i}" style="background:${v}"></button>` : `<button data-k="${k}" data-v="${i}" class="${L[k] === i ? 'on' : ''}${locked(k, i) ? ' lock' : ''}">${ES(v)}${locked(k, i) ? ' ●' : ''}</button>`).join('')}</div></div>`).join('')}
+      ${TABS[tab][1].map(([k, t, cols]) => `<div class="wrow"><span>${t}</span><div class="wopts">${(cols || AV.OPTS[k]).map((v, i) => cols ? `<button class="sw${L[k] === i ? ' on' : ''}" data-k="${k}" data-v="${i}" style="background:${v}"></button>` : `<button data-k="${k}" data-v="${i}" class="${L[k] === i ? 'on' : ''}${locked(k, i) ? ' lock' : ''}">${ES(v)}${locked(k, i) ? (k === 'pet' ? ' · ' + PL.PET_P[i] : ' ●') : ''}</button>`).join('')}</div></div>`).join('')}
       <small style="display:block;margin:6px 0 10px;opacity:.75">● ينفتح من باس الموسم أو الرانك (اضغط عليه تعرف وش شرطه)</small><div class="wopts"><button id="wRnd">عشوائي</button><button class="on" id="wSaveLook">احفظ</button></div>`);
     W.ui.querySelectorAll('#wPanel [data-tab]').forEach(b => b.onclick = () => { tab = +b.dataset.tab; draw(); });
-    W.ui.querySelectorAll('#wPanel [data-k]').forEach(b => b.onclick = () => { if (b.classList.contains('lock')) return toast(AV.HOW[AV.NEED[b.dataset.k + ':' + b.dataset.v]] || 'ينفتح من باس الموسم'); L[b.dataset.k] = +b.dataset.v; preview(); draw(); });
+    W.ui.querySelectorAll('#wPanel [data-k]').forEach(b => b.onclick = async () => {
+      if (b.classList.contains('lock')) {
+        if (b.dataset.k === 'pet') { const v = +b.dataset.v, c = PL.PET_P[v]; if (!confirm(`تشتري «${AV.OPTS.pet[v]}» بـ ${c} نقطة؟ رصيدك ${me.bal || 0}`)) return; const r = await post('/api/world/pet', { p: v }).catch(() => ({ err: 'صار خطأ' })); if (r.err) return toast(r.err); try { sfx('coin'); } catch {} me.bal = r.bal; pets.add(PETID[v]); L.pet = v; preview(); draw(); return toast('صار عندك ' + AV.OPTS.pet[v] + '، احفظ شخصيتك'); }
+        return toast(AV.HOW[AV.NEED[b.dataset.k + ':' + b.dataset.v]] || 'ينفتح من باس الموسم');
+      }
+      L[b.dataset.k] = +b.dataset.v; preview(); draw(); });
     $w('wRnd').onclick = () => { for (const k in AV.LIM) { let v, n = 0; do { v = Math.floor(Math.random() * AV.LIM[k]); } while (locked(k, v) && ++n < 20); L[k] = locked(k, v) ? 0 : v; } if (L.g) { L.bd = 0; } preview(); draw(); };
     $w('wSaveLook').onclick = () => { LS.set('tarteeb-wav', L); send({ t: 'wlook', look: L }); panel(null); toast('انحفظت شخصيتك'); };
   };

@@ -157,10 +157,20 @@ function bindRooms() { document.querySelectorAll('.room').forEach(e => { const c
 // ---------- الإعلانات ----------
 function annHTML() {
   return `<h2>الإعلانات</h2><div class="card" style="margin-bottom:12px"><h3>إعلان يطلع لكل اللي بالموقع الحين</h3><div class="bar"><input id="an" maxlength="200" placeholder="مثلاً: بطولة أونو الساعة ٩ الليلة"><button class="b y" id="anGo" style="padding:10px 16px">أرسل</button></div></div>
+  <div class="card" style="margin-bottom:12px" id="evc"><h3>بطولة الأسبوع بعالم ترتيب</h3><div class="empty">نحمّل…</div></div>
   <div class="card"><h3>دردشة التيم وسجل الإدارة</h3><div class="chat" id="ch">${S.chat.slice(-120).map(c => `<div><b>${esc(c.who)}</b><small>${ago(c.at)}</small><br>${esc(c.text)}</div>`).join('') || '<div class="empty">فاضي</div>'}</div><div class="bar"><input id="cm" maxlength="500" placeholder="اكتب للتيم…"><button class="b" id="cmGo" style="padding:10px 16px">أرسل</button></div></div>`;
 }
+const GZ = [['m:ball', 'كورة الحارة'], ['m:race', 'حلبة الحواجز'], ['m:camel', 'سباق الهجن'], ['m:lava1', 'حمم: السداسيات'], ['m:lava2', 'حمم: السطوح'], ['m:hide1', 'غميضة السوق'], ['m:hide2', 'غميضة الحارة']];
+async function evCard() {
+  const el = $('#evc'); if (!el) return; let d; try { d = await api('event'); } catch { return; } const e = d.ev; if (!e) return;
+  const when = new Date(e.start).toLocaleString('ar-SA', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' });
+  el.innerHTML = `<h3>بطولة الأسبوع بعالم ترتيب</h3><p style="margin:0 0 10px;font-size:.88rem">${e.live ? `<b style="color:var(--grn)">شغّالة الحين:</b> ${esc(e.n)} لين ${new Date(e.end).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' })}` : `الجاية: ${esc(e.n)} · ${esc(when)}`}<br><small style="color:var(--mut)">تلقائي كل خميس ٩ الليل ٤٥ دقيقة. الفايز ياخذ لقب «بطل الأسبوع» ورصيد ×٣، وينرسل إعلان قبلها بعشر دقايق.</small></p>
+    <div class="bar"><select id="evz" style="background:#16151a;border:1px solid var(--line);border-radius:10px;color:#fff;padding:9px;font:700 .9rem Tajawal">${GZ.map(([z, n]) => `<option value="${z}"${z === e.z ? ' selected' : ''}>${n}</option>`).join('')}</select><input id="evm" type="number" min="5" max="180" value="30" style="width:90px"><button class="b y" id="evGo" style="padding:10px 14px">ابدأ الحين</button>${e.live ? '<button class="b r" id="evStop" style="padding:10px 14px">وقّفها</button>' : ''}</div>`;
+  $('#evGo').onclick = async () => { const z = $('#evz').value, mins = +$('#evm').value || 30; if (!confirm('تبدأ بطولة الحين؟ ينرسل إعلان لكل اللي بالموقع.')) return; try { await api('event', { z, mins }); toast('بدأت البطولة'); evCard(); } catch {} };
+  const st = $('#evStop'); if (st) st.onclick = async () => { try { await api('event', { z: e.z, mins: 0 }); toast('وقفت'); evCard(); } catch {} };
+}
 function bindAnn() {
-  const c = $('#ch'); c.scrollTop = c.scrollHeight;
+  const c = $('#ch'); c.scrollTop = c.scrollHeight; evCard();
   $('#anGo').onclick = () => { const t = $('#an').value.trim(); if (!t || !confirm('يطلع لكل اللي بالموقع، أكيد؟')) return; ssend({ k: 'announce', text: t }); $('#an').value = ''; };
   const sc = () => { const t = $('#cm').value.trim(); if (!t) return; ssend({ k: 'chat', text: t }); $('#cm').value = ''; }; $('#cmGo').onclick = sc; $('#cm').onkeydown = e => { if (e.key === 'Enter') sc(); };
 }

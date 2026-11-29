@@ -4,8 +4,11 @@
 const crypto = require('crypto');
 
 // الشكل (نفس public/wavatar.js): الحدود، واللي يحتاج غرض من الباس
-const AVLIM = { g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 7, hc: 10, bd: 4, ok: 9, oc: 12, o2: 10, lw: 2, sh: 4, sc: 8, hd: 9, hdc: 10, gl: 3, bg: 2, bgc: 10 };
-const AVDEF = { g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
+const AVLIM = { pet: 5, g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 7, hc: 10, bd: 4, ok: 9, oc: 12, o2: 10, lw: 2, sh: 4, sc: 8, hd: 9, hdc: 10, gl: 3, bg: 2, bgc: 10 };
+const AVDEF = { pet: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
+// الحيوانات الأليفة: تنشرى بالرصيد (u.pets)
+const PETS = { 1: ['pet:cat', 250], 2: ['pet:falcon', 600], 3: ['pet:gazelle', 400], 4: ['pet:sheep', 250] };
+const SOUQ_N = 24, SOUQ_PRICE = 800; // دكاكين سوق المدينة (نفس public/wcity.js)
 const AVNEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer' };
 // الشكل القديم (قبل شخصيات بليندر) يتحوّل للجديد، نفس migrate بـ public/wavatar.js
 function avMigrate(l) {
@@ -38,25 +41,26 @@ function decoNow(t = Date.now()) {
   return 'none';
 }
 
-module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
+module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = () => {} }) => {
   const Z = new Map(); // zone → Map(ws → rec)
   let MG = null; // ألعاب الحركة (wgames.js)، تنعرف تحت بعد cast
   const HOMES = {}; // pid → {items, likes, n}
   const homeGet = async pid => { if (HOMES[pid]) return HOMES[pid]; const v = await ST.get('home:' + pid).catch(() => null); return HOMES[pid] = HOMES[pid] || v || { items: [], likes: [] }; };
   const homeSave = pid => ST.put('home:' + pid, HOMES[pid]);
   let nextId = 1;
+  let SOUQ = {}; ST.get('souq').then(v => { if (v) SOUQ = v; }).catch(() => {}); // i → {pid, n, title, t}
   const DECO = () => process.env.WORLD_DECO || decoNow();
   const ownsAv = (u, id) => !!u && ((u.sp && u.sp.got || []).includes(id) || (u.rw || []).includes(id));
   function cleanAv(l, u) {
     const o = { v: 2 }; l = avMigrate(l && typeof l === 'object' ? l : {});
-    for (const k in AVLIM) { let v = +l[k]; if (!(Number.isInteger(v) && v >= 0 && v < AVLIM[k])) v = AVDEF[k]; const n = AVNEED[k + ':' + v]; if (n && !ownsAv(u, n)) v = AVDEF[k]; o[k] = v; }
+    for (const k in AVLIM) { let v = +l[k]; if (!(Number.isInteger(v) && v >= 0 && v < AVLIM[k])) v = AVDEF[k]; const n = AVNEED[k + ':' + v]; if (n && !ownsAv(u, n)) v = AVDEF[k]; if (k === 'pet' && v && !(u && (u.pets || []).includes(PETS[v][0]))) v = 0; o[k] = v; }
     return o;
   }
   const CITY_H = 46; // نفس public/wcity.js
   const zoneOf = z => z === 'plaza' || z === 'city' || (MG && MG.isGame(z)) || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
   const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, x: w.x, z: w.z, y: w.y || 0, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt });
   const cast = (zone, o, except) => { const m = Z.get(zone); if (!m) return; const s = JSON.stringify(o); for (const ws of m.keys()) if (ws !== except && ws.readyState === 1) ws.send(s); };
-  MG = require('./wgames')({ Z, cast, send, PTS });
+  MG = require('./wgames')({ Z, cast, send, PTS, all });
   function leave(ws) {
     const w = ws.w; if (!w) return; const m = Z.get(w.zone);
     if (m) { m.delete(ws); if (!m.size) Z.delete(w.zone); }
@@ -97,7 +101,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
     if (m.t === 'wmv') { // الحركة: ١٥ بالثانية كحد، والسرعة ما تتعدى ٩ م/ث
       if (now - w.mv < 55) return; const dt = Math.min(1, (now - (w.mv || now)) / 1000) || .1; w.mv = now;
       let x = +m.x, z = +m.z; if (!isFinite(x) || !isFinite(z)) return;
-      const d = Math.hypot(x - w.x, z - w.z), max = 9 * dt + .6; if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; }
+      const d = Math.hypot(x - w.x, z - w.z), max = (w.zone === 'm:camel' ? 12.5 : 9) * dt + .6; // الجمل أسرع if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; }
       if (w.zone === 'plaza') { const r = Math.hypot(x, z); if (r > PLAZA_R) { x *= PLAZA_R / r; z *= PLAZA_R / r; } }
       else if (w.zone === 'city') { const L = CITY_H - 1.3; x = Math.max(-L, Math.min(L, x)); z = Math.max(-L, Math.min(L, z)); }
       else if (MG.isGame(w.zone)) [x, z] = MG.clamp(w, x, z);
@@ -148,14 +152,32 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
       // البيوت اللي ما انحملت للحين ما تدخل (يكفي للترتيب التقريبي)
       return { list: L.sort((a, b) => b[1] - a[1]).slice(0, 20).map(([pid, n]) => { const kk = PTS.byPid(pid), uu = kk && PTS.user(kk); return { pid, n: uu ? uu.n : '؟', likes: n }; }) };
     }
-    if (path === '/api/world/mg') return { list: Object.keys(MG.KIND).map(z => { const st = MG.state(z); return { z, n: MG.NAME[z], k: MG.KIND[z], c: (Z.get(z) || new Map()).size, ph: st.ph }; }) };
+    if (path === '/api/world/mg') return { list: Object.keys(MG.KIND).map(z => { const st = MG.state(z); return { z, n: MG.NAME[z], k: MG.KIND[z], c: (Z.get(z) || new Map()).size, ph: st.ph }; }), ev: MG.event() };
+    if (path === '/api/world/pet') { // شراء حيوان
+      if (!u) return { err: 'العب جولة أول' }; const P = PETS[+m.p]; if (!P) return { err: 'ما لقيناه' };
+      if ((u.pets || []).includes(P[0])) return { err: 'عندك هذا' }; if ((u.bal || 0) < P[1]) return { err: 'رصيدك ما يكفي' };
+      u.bal -= P[1]; (u.pets = u.pets || []).push(P[0]); PTS.saveUser(k); return { ok: true, bal: u.bal, pets: u.pets };
+    }
+    if (path === '/api/world/souq') { // الدكاكين: مين يملكها ورسوماته
+      const o = {}; for (const i in SOUQ) { const s = SOUQ[i]; o[i] = { n: s.n, pid: s.pid, title: s.title || '', arts: artsOf(s.pid) }; } return { shops: o, price: SOUQ_PRICE, n: SOUQ_N };
+    }
+    if (path === '/api/world/souq/buy') {
+      if (!u) return { err: 'العب جولة أول' }; const i = m.i | 0, pid = PTS.pidOf(k); if (i < 0 || i >= SOUQ_N) return { err: 'ما لقيناه' };
+      if (SOUQ[i]) return { err: 'هذا الدكان له صاحب' }; if (Object.values(SOUQ).some(x => x.pid === pid)) return { err: 'عندك دكان من قبل' };
+      if ((u.bal || 0) < SOUQ_PRICE) return { err: 'رصيدك ما يكفي' };
+      u.bal -= SOUQ_PRICE; PTS.saveUser(k); SOUQ[i] = { pid, n: u.n || '؟', title: '', t: Date.now() }; ST.put('souq', SOUQ); cast('city', { t: 'wsouq' }); return { ok: true, bal: u.bal };
+    }
+    if (path === '/api/world/souq/title') {
+      if (!u) return { err: 'العب جولة أول' }; const pid = PTS.pidOf(k), e = Object.entries(SOUQ).find(([, x]) => x.pid === pid); if (!e) return { err: 'ما عندك دكان' };
+      e[1].title = cleanName(String(m.title || '')).slice(0, 22); e[1].n = u.n || e[1].n; ST.put('souq', SOUQ); cast('city', { t: 'wsouq' }); return { ok: true };
+    }
     if (path === '/api/world/daily') { // صندوق اليوم: مرة باليوم (توقيت الرياض)
       if (!u) return { err: 'العب جولة وحدة أول عشان يصير لك حساب' };
       const day = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
       if (u.dly === day) return { err: 'فتحت صندوق اليوم، تعال بكرة', done: true };
       const c = [10, 15, 20, 25, 30, 50][(Math.random() * 6) | 0]; u.dly = day; u.bal = (u.bal || 0) + c; PTS.saveUser(k); return { ok: true, c, bal: u.bal };
     }
-    if (path === '/api/world/me') { if (!u) return { none: true }; return { av: u.av || null, furn: u.furn || [], bal: u.bal || 0, pid: PTS.pidOf(k), own: [...(u.sp && u.sp.got || []), ...(u.rw || [])] }; }
+    if (path === '/api/world/me') { if (!u) return { none: true }; return { av: u.av || null, furn: u.furn || [], bal: u.bal || 0, pid: PTS.pidOf(k), own: [...(u.sp && u.sp.got || []), ...(u.rw || [])], pets: u.pets || [] }; }
     if (path === '/api/world/buy') {
       if (!u) return { err: 'العب جولة أول' }; const f = FMAP[String(m.f || '')]; if (!f || !f.c) return { err: 'ما لقيناه' };
       if ((u.furn || []).includes(f.id)) return { err: 'عندك هذا' }; if (f.deco && f.deco !== DECO()) return { err: 'هذا بموسمه بس' };
@@ -165,5 +187,5 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName }) => {
     return null;
   }
   const counts = () => { const o = {}; for (const [z, m] of Z) o[z.startsWith('h:') ? 'homes' : z] = (o[z.startsWith('h:') ? 'homes' : z] || 0) + m.size; return o; };
-  return { act, close: leave, api, decoNow, counts };
+  return { act, close: leave, api, decoNow, counts, event: (z, mins) => MG.force(z, mins) };
 };
