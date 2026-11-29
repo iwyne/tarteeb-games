@@ -92,14 +92,13 @@ const sfx = (() => {
     coin: [['coin1', 'coin2'], .7], siren: [['siren'], .45], laugh: [['laugh'], .6], catch: [['hit'], .9], scribble: [['scribble'], .6],
     chime: [['chime'], .45], beep: [['beep'], .45], win: [['../win'], .8], marble: [['click'], .8, .62]
   };
-  const BUF = {}; let loading = false;
-  function loadAll() {
-    const c = ac(); if (!c || loading) return; loading = true;
-    const files = new Set(); Object.values(SMP).forEach(([L]) => L.forEach(f => files.add(f)));
-    files.forEach(f => fetch('sounds/sfx/' + f + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(buf => { BUF[f] = buf; }).catch(() => {}));
-  }
+  const BUF = {}, ASK = new Set(); let loading = false;
+  const loadOne = f => { const c = ac(); if (!c || ASK.has(f)) return; ASK.add(f); fetch('sounds/sfx/' + f + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(buf => { BUF[f] = buf; }).catch(() => {}); };
+  // نحمّل بس الأصوات الصغيرة الأساسية، والباقي أول ما ينطلب (أول مرة يطلع الصوت المركّب)
+  function loadAll() { if (loading || !ac()) return; loading = true; ['card1', 'pop', 'click', 'tick', 'beep'].forEach(loadOne); }
   function sample(name, o = {}) {
     const d = SMP[name]; if (!d) return false;
+    d[0].forEach(loadOne);
     const L = d[0].filter(f => BUF[f]); if (!L.length) return false;
     const c = ac(); if (!c) return false;
     const s = c.createBufferSource(), g = c.createGain();

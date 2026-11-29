@@ -204,7 +204,7 @@ function allVer() {
 }
 // كاش بالذاكرة للملفات النصية مضغوطة (br + gzip) — يقلل حجم التحميل تقريباً للربع
 const zlib = require('zlib');
-const ZIP = new Set(['.html', '.css', '.js', '.svg', '.json', '.webmanifest', '.txt']);
+const ZIP = new Set(['.html', '.css', '.js', '.svg', '.json', '.webmanifest', '.txt', '.glb']); // glb: الموديلات المضغوطة بـ meshopt تصغر للنص تقريباً
 const BODY = new Map();
 function getBody(f, st, tag, origin, ext, cb) {
   const key = f + tag, hit = BODY.get(key);
@@ -214,8 +214,8 @@ function getBody(f, st, tag, origin, ext, cb) {
     if (origin) d = Buffer.from(versionIndex(d.toString('utf8').replace('content="icons/og.png"', `content="${origin}/icons/og.png"`)));
     else if ((ext === '.js' || ext === '.css') && !/\.min\.|[\\/]vendor[\\/]|discord-sdk/.test(f)) d = minify(d, ext);
     const body = { raw: d };
-    if (ZIP.has(ext) && d.length > 1024) {
-      body.gz = zlib.gzipSync(d, { level: 9 });
+    if (ZIP.has(ext) && d.length > 1024 && d.length < 12e6) {
+      body.gz = ext === '.glb' ? null : zlib.gzipSync(d, { level: 9 });
       body.br = zlib.brotliCompressSync(d, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 10, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: d.length } });
       for (const k of BODY.keys()) if (k.startsWith(f + '"')) BODY.delete(k); // نسخة قديمة من نفس الملف
       BODY.set(key, body);

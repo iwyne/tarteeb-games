@@ -44,6 +44,9 @@ export function fromName(s) {
 const URL_GLB = '/wchar/av.glb?v=5';
 let TPL = null, LOADING = null, CAM = null;
 export const setCam = c => { CAM = c; };
+// الجودة (من world.js): 0 عالية، 1 وسط، 2 خفيفة — تقرّب مسافات الـ LOD وتشيل الحدود السوداء عن البعيدين
+let LODS = [17, 34];
+export const setQuality = q => { LODS = [[17, 34], [12, 24], [7, 16]][q] || LODS; };
 export function load() {
   if (LOADING) return LOADING;
   LOADING = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(URL_GLB).then(g => {
@@ -161,7 +164,7 @@ export function build(L0) {
   const tick = dt => {
     if (!st.mx) return;
     if (CAM && ++st.n % 10 === 0) { // LOD كل عشر فريمات
-      const d = CAM.position.distanceTo(root.getWorldPosition(tmp)); st.lod = d > 34 ? 2 : d > 17 ? 1 : 0; st.ink.visible = st.lod === 0;
+      const d = CAM.position.distanceTo(root.getWorldPosition(tmp)); st.lod = d > LODS[1] ? 2 : d > LODS[0] ? 1 : 0; st.ink.visible = st.lod === 0;
     }
     st.acc += dt; const every = st.lod === 2 ? 4 : st.lod === 1 ? 2 : 1;
     if (st.n % every) return; st.mx.update(st.acc); st.acc = 0;

@@ -63,7 +63,7 @@ const CSS = `
 #wOv .whud.on{display:grid}#wOv .whud b{font:400 1.25rem Lalezar,Tajawal,sans-serif}#wOv .whud small{opacity:.75}#wOv .whud i{font-style:normal}
 #wOv .whud .wbig{font:400 2.6rem Lalezar,Tajawal,sans-serif;line-height:1}#wOv .whud ol{margin:2px 0 0;padding:0 18px 0 0;text-align:right}#wOv .whud li.w{color:#c08a00}
 #wOv .wblind{position:absolute;inset:0;background:#0d0b09;display:none;place-content:center;color:#ffc928;font:400 2rem Lalezar,Tajawal,sans-serif;text-align:center;pointer-events:none}#wOv .wblind.on{display:grid}
-#wOv .wact{position:absolute;right:18px;bottom:150px;display:flex;flex-direction:column;gap:8px}#wOv:not(.mob) .wact #wJump{display:none}
+#wOv .wact{position:absolute;right:18px;bottom:150px;display:flex;flex-direction:column;gap:8px;z-index:1}#wOv .wpanel{z-index:6}#wOv .wpanel input[type=checkbox]{width:auto;flex:none;margin:0}#wOv:not(.mob) .wact #wJump{display:none}
 #wOv .wact .wb{min-width:64px;padding:12px 10px}
 #wOv .wgl{display:grid;gap:8px}#wOv .wgl button{display:flex;justify-content:space-between;align-items:center;border:3px solid #16130f;border-radius:12px;background:#fff;padding:10px 12px;font:700 1rem Tajawal;cursor:pointer;box-shadow:3px 3px 0 #16130f}#wOv .wgl button small{opacity:.7}
 #wOv .wedit{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);display:none;gap:6px}#wOv .wedit.on{display:flex}
@@ -75,7 +75,7 @@ function ui() {
   const o = document.createElement('div'); o.id = 'wOv'; o.className = W.mob ? 'mob' : '';
   o.innerHTML = `<div class="wtags" id="wTags"></div>
     <div class="wtop"><button class="wb r" id="wExit">طلوع</button><span class="wzone" id="wZone">الساحة</span><span class="wsp"></span>
-      <button class="wb" id="wPlaza" hidden>الساحة</button><button class="wb" id="wCityB">المدينة</button><button class="wb y" id="wGamesB">ألعاب</button><button class="wb" id="wHomeB">بيتي</button><button class="wb" id="wHomes">البيوت</button><button class="wb y" id="wLookB">شخصيتي</button><button class="wb" id="wLike" hidden>♥ ٠</button><button class="wb y" id="wEditB" hidden>زيّن</button></div>
+      <button class="wb" id="wPlaza" hidden>الساحة</button><button class="wb" id="wCityB">المدينة</button><button class="wb y" id="wGamesB">ألعاب</button><button class="wb" id="wSetB" title="الإعدادات">⚙</button><button class="wb" id="wHomeB">بيتي</button><button class="wb" id="wHomes">البيوت</button><button class="wb y" id="wLookB">شخصيتي</button><button class="wb" id="wLike" hidden>♥ ٠</button><button class="wb y" id="wEditB" hidden>زيّن</button></div>
     <div class="wemo"><button class="wb" data-emo="4">رقصة</button><button class="wb" data-emo="5">تحية</button><button class="wb" data-emo="6">قعدة</button></div>
     <form class="wbot" id="wSay"><input id="wSayIn" maxlength="80" placeholder="قل شي…" autocomplete="off"><button class="wb y">قول</button></form>
     <div class="wstick" id="wStick"><i></i></div><button class="wb wrun" id="wRun">ركض</button>
@@ -89,6 +89,7 @@ function ui() {
   $('wPlaza').onclick = () => go('plaza');
   $('wCityB').onclick = () => go('city');
   $('wGamesB').onclick = gamesPanel;
+  $('wSetB').onclick = qPanel;
   $('wKick').onclick = () => send({ t: 'wgm', op: 'kick' });
   const jb = $('wJump'); jb.addEventListener('touchstart', e => { e.preventDefault(); W.jumpReq = true; }, { passive: false }); jb.onclick = () => { W.jumpReq = true; };
   $('wHomeB').onclick = () => { if (!W.pid) return toast('العب جولة وحدة أول عشان يصير لك بيت'); go('h:' + W.pid); };
@@ -115,6 +116,29 @@ const $w = id => W.ui.querySelector('#' + id);
 function panel(html) { const p = $w('wPanel'); if (!html) { p.classList.remove('on'); p.innerHTML = ''; return null; } p.innerHTML = `<button class="wb" style="float:left" id="wPx">✕</button>${html}`; p.classList.add('on'); $w('wPx').onclick = () => { panel(null); if (W.edit) { stopPlace(); W.edit = null; $w('wEdit').classList.remove('on'); } }; return p; }
 
 // ---------- الرندر ----------
+// ---------- الجودة: تلقائي (ينزل لو الفريمات قليلة) أو يختارها اللاعب ----------
+const QN = ['عالية', 'وسط', 'خفيفة'];
+const QS = (() => { try { return JSON.parse(localStorage.getItem('tarteeb-wq')) || 'auto'; } catch { return 'auto'; } })();
+W.qMode = QS; W.q = QS === 'auto' ? ((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ? 1 : 0) : +QS;
+function applyQ() {
+  const r = W.ren, q = W.q; if (!r) return;
+  r.setPixelRatio(Math.min(devicePixelRatio || 1, [W.mob ? 1.3 : 1.75, W.mob ? 1 : 1.25, .8][q]));
+  const sh = q === 0 && !W.mob; if (r.shadowMap.enabled !== sh) { r.shadowMap.enabled = sh; W.scene && W.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
+  let pi = 0; if (W.scene) W.scene.traverse(o => { if (o.isPointLight) { o.visible = q === 0 ? pi < 10 : q === 1 ? pi < 4 : false; pi++; } if (o.isDirectionalLight) o.castShadow = sh; }); // أضواء النقطة غالية على الجوال
+  AV.setQuality(q); if (W.rs) W.rs();
+}
+function fpsWatch(dt) { // ينزل الجودة لو الجهاز ما يلحق
+  const now = performance.now(), f = W.fw || (W.fw = { n: 0, t0: now, bad: 0 }); f.n++;
+  if (now - f.t0 < 3000) return; const fps = f.n * 1000 / (now - f.t0); f.n = 0; f.t0 = now; if (W.fpsEl) W.fpsEl.textContent = Math.round(fps) + ' fps';
+  if (W.qMode !== 'auto' || W.q >= 2 || document.hidden) return;
+  if (fps < 24) { if (++f.bad >= 2) { f.bad = 0; W.q++; applyQ(); toast('خففنا الرسم عشان العالم يمشي أسرع'); } } else f.bad = 0;
+}
+function qPanel() {
+  const p = panel(`<h3>الإعدادات</h3><small>جودة الرسم</small><div class="wgl">${[['auto', 'تلقائي (ينزل لو جوالك ثقل)'], ['0', 'عالية'], ['1', 'وسط'], ['2', 'خفيفة (للجوالات الضعيفة)']].map(([v, n]) => `<button data-q="${v}"${String(W.qMode) === v ? ' style="background:#ffc928"' : ''}><span>${n}</span>${W.qMode === 'auto' && v === 'auto' ? `<small>الحين: ${QN[W.q]}</small>` : ''}</button>`).join('')}</div>
+    <label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;margin-top:10px;font-size:.9rem;border:0;background:none;box-shadow:none;padding:0"><input type="checkbox" id="wFpsC"${W.fpsEl ? ' checked' : ''}> اعرض سرعة الرسم (fps)</label>`);
+  p.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { const v = b.dataset.q; W.qMode = v === 'auto' ? 'auto' : +v; if (v !== 'auto') W.q = +v; try { localStorage.setItem('tarteeb-wq', JSON.stringify(W.qMode)); } catch {} applyQ(); qPanel(); });
+  p.querySelector('#wFpsC').onchange = e => { if (e.target.checked) { const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;font:700 12px monospace;padding:3px 6px;border-radius:6px;pointer-events:none'; d.textContent = '…'; W.ui.appendChild(d); W.fpsEl = d; } else { W.fpsEl && W.fpsEl.remove(); W.fpsEl = null; } };
+}
 function initGL() {
   if (W.ren) return;
   const ren = W.ren = new T.WebGLRenderer({ antialias: !W.mob, powerPreference: 'high-performance' });
@@ -122,8 +146,8 @@ function initGL() {
   ren.shadowMap.enabled = !W.mob; ren.shadowMap.type = T.PCFSoftShadowMap;
   W.ui.prepend(ren.domElement);
   W.cam = new T.PerspectiveCamera(55, 1, .1, 400);
-  const rs = () => { const w = innerWidth, h = innerHeight; ren.setSize(w, h); W.cam.aspect = w / h; W.cam.updateProjectionMatrix(); };
-  addEventListener('resize', rs); rs();
+  const rs = W.rs = () => { const w = innerWidth, h = innerHeight; ren.setSize(w, h); W.cam.aspect = w / h; W.cam.updateProjectionMatrix(); };
+  addEventListener('resize', rs); rs(); applyQ();
   // الكاميرا: سحب يلف، عجلة/قرصة تقرّب
   const cv = ren.domElement; let drag = null, pinch = null, moved = 0;
   cv.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && W.stick.on && e.clientX < innerWidth / 2) return; drag = { x: e.clientX, y: e.clientY, id: e.pointerId }; moved = 0; });
@@ -356,6 +380,7 @@ function onState(m) {
   if (W.scene) W.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   MGC.leave(); PL.leave(); W.ride = null; W.vy = 0; W.push = null; $w('wHud').classList.remove('on'); $w('wBlind').classList.remove('on');
   if (m.zone === 'plaza') buildPlaza(); else if (m.zone === 'city') buildCityScene(); else if (MGC.isGame(m.zone)) buildGameScene(m.zone); else buildHome();
+  applyQ();
   m.ps.forEach(addPlayer);
   { const me = W.P.get(W.me); if (me) me.y = me.g.position.y; }
   if (m.mg) MGC.state(m.mg); if (m.ball) { if (m.zone === 'plaza') PL.setBall(m.ball); else MGC.onMsg({ t: 'wgb', b: m.ball }); }
@@ -526,7 +551,7 @@ function loop() {
   if (!W.open) return; W.raf = requestAnimationFrame(loop);
   const dt = Math.min(.05, W.clock.getDelta()), t = performance.now() / 1000;
   if (!W.scene) return;
-  step(dt); updateRemote(dt); camFollow(dt);
+  step(dt); updateRemote(dt); camFollow(dt); fpsWatch(dt);
   if (MGC.isGame(W.zone)) MGC.update(dt); else if (W.zone === 'plaza') PL.update(dt);
   for (const f of W.fireLights) { f.L.intensity = (f.L.userData.b || (f.L.userData.b = f.L.intensity)) * (.85 + Math.random() * .3); f.fl.scale.y = .9 + Math.sin(t * 13 + f.L.id) * .12; }
   if (W.jet) W.jet.scale.y = 1 + Math.sin(t * 6) * .08;
