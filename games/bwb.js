@@ -45,6 +45,7 @@ module.exports = H => {
   }
   function score(r) {
     const g = r.g, ids = Object.keys(g.ans), voters = r.players.filter(p => !p.spec && g.ans[p.id]).length;
+    const BOSS = new Set(r.players.filter(p => p.boss).map(p => p.id));
     const pts = {}, st = {};
     ids.forEach(id => { pts[id] = 0; st[id] = []; });
     COLS.forEach((_, c) => {
@@ -53,7 +54,8 @@ module.exports = H => {
       ids.forEach(id => {
         const w = g.ans[id][c], v = (g.votes[id + ':' + c] || []).length;
         const others = Math.max(0, voters - 1);
-        valid[id] = okWord(w, g.L) && (known(w, c) ? v * 2 < Math.max(2, others) : v > 0 && v * 2 >= others);
+        const bv = (g.votes[id + ':' + c] || []).some(x => BOSS.has(x)); // صوت علي/بشرى يحسم لحاله: على كلمة معروفة = غلط، على كلمة مو معروفة = صح
+        valid[id] = okWord(w, g.L) && (bv ? !known(w, c) : known(w, c) ? v * 2 < Math.max(2, others) : v > 0 && v * 2 >= others);
         if (valid[id]) { const k = key(w); cnt[k] = (cnt[k] || 0) + 1; }
       });
       ids.forEach(id => {
