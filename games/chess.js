@@ -76,6 +76,13 @@ module.exports = H => {
   }
   return {
     min: 2, max: 8,
+    // السيف: كل طاولة بنقلاتها (PGN) عشان التكرار والتاريخ يرجعون صح
+    save(r) { const g = r.g; return { lv: g.lv, out: g.out, T: g.T.map(t => { if (t.tc && !t.over) { const s = t.c.turn(); t.clk[s] -= Date.now() - t.clkAt; t.clkAt = Date.now(); } return { i: t.i, pgn: t.c.pgn(), w: t.w, b: t.b, tc: t.tc, clk: t.clk, last: t.last, caps: t.caps, drawBy: t.drawBy, over: t.over }; }) }; },
+    load(r, d) {
+      const T = d.T.map(x => { const c = new Chess(); try { c.loadPgn(x.pgn); } catch {} return { ...x, c, clkAt: Date.now(), tm: null }; });
+      r.g = { T, out: d.out, lv: d.lv }; r.winner = null; r.winTeam = null; r.phase = 'play'; H.setTimer(r, 0, null);
+      T.forEach(t => { if (!t.over) { clockTick(r, t); botMove(r, t); } });
+    },
     start(r) {
       const ids = r.players.map(p => p.id), host = ids[0];
       let order = H.shuffle(ids.slice());

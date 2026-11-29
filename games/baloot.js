@@ -237,6 +237,16 @@ module.exports = H => {
 
   return {
     min: 4, max: 4,
+    save(r) { const g = r.g, o = { ...g, bt: [] }; return JSON.parse(JSON.stringify(o)); },
+    load(r, d) {
+      r.players.forEach((p, i) => { p.team = i % 2; }); r.g = { ...d, bt: [] }; r.winTeam = null; r.winner = null; r.phase = 'play';
+      const g = r.g;
+      if (g.sub === 'bid') askBid(r);
+      else if (g.sub === 'play' && g.trick.length < 4) askPlay(r);
+      else if (g.sub === 'collect') { g.trick = []; if (g.hands.every(h => !h.length)) score(r); else { g.sub = 'play'; askPlay(r); } }
+      else if (g.sub === 'res' && Math.max(...g.total) >= TARGET && g.total[0] !== g.total[1]) finish(r, g.total[0] > g.total[1] ? 0 : 1);
+      else newHand(r);
+    },
     start(r) {
       r.players.forEach((p, i) => { p.team = i % 2; });
       r.g = { dealer: rnd(4), handN: 0, hands: [[], [], [], []], deck: [], up: null, mode: null, trump: null, buyer: null, trick: [], last: null, won: [0, 0], raw: [0, 0], total: [0, 0], bid: null, proj: null, res: null, sub: 'deal', turn: 0, bt: [] };

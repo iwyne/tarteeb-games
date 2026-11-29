@@ -584,7 +584,7 @@ function tourBack(r) { // خلصت المباراة: نسجل الفايز ون�
 function tourView(r) { const T = r.tour; if (!T) return null; const nm = id => id ? (T.names[id] || '؟') : null; return { rounds: T.rounds.map(R => R.map(x => ({ a: nm(x.a), b: nm(x.b), w: x.w === x.a ? 'a' : x.w === x.b && x.w ? 'b' : null }))), cur: T.cur, champ: nm(T.champ), live: !!r.tourAll }; }
 function startGame(r) {
   if (r.opts.tour && tourOk(r.game) && r.phase === 'lobby') { if (!r.tour || r.tour.champ || r.tour.g !== r.game) tourMake(r); if (!r.tour.cur) return after(r); tourStart(r); }
-  statStart(r); PTS.start(r); r.votes = new Map();
+  statStart(r); PTS.start(r); r.votes = new Map(); r.svSid = null;
   if (r.game === 'uno') return start(r);
   fixTeams(r); r.log = []; r.recorded = false; GAMES[r.game].start(r);
 }
@@ -766,6 +766,82 @@ function afterInner(r) {
   }, 2000);
 }
 
+// ===== سيف الألعاب: المضيف يحفظ الجولة وهي شغّالة، وبعدين يختارها من اللوبي وتكمل بنفس الوضع =====
+const SAVEG = ['uno', 'chess', 'ludo', 'jackaroo', 'baloot', 'rich'], SAVE_MAX = 10;
+const unoSave = r => ({ deck: r.deck, discard: r.discard, pdisc: r.pdisc || [], frozen: r.frozen || {}, color: r.color, dir: r.dir, turn: r.turn, pending: r.pending, catchable: r.catchable, owed: r.owed, teams: r.teams, hands: Object.fromEntries(r.players.map(q => [q.id, { h: q.hand, u: !!q.uno }])) });
+function unoLoad(r, d) {
+  Object.assign(r, { deck: d.deck, discard: d.discard, pdisc: d.pdisc, frozen: d.frozen, color: d.color, dir: d.dir, turn: d.turn, pending: d.pending, catchable: d.catchable, owed: d.owed || 0, teams: d.teams, winner: null, winTeam: null, recorded: false });
+  r.players.forEach(q => { const h = d.hands[q.id] || { h: [], u: false }; q.hand = h.h; q.uno = h.u; });
+  r.turn = mod(r.turn, r.players.length); r.phase = 'play'; r.turnSeq++;
+}
+const saveKey = p => { const k = PTS.keyOf(p); return k ? 'saves:' + k : null; };
+async function savesOf(p) { const k = saveKey(p); if (!k) return []; const L = await STORE.get(k).catch(() => null); return Array.isArray(L) ? L : []; }
+const saveList = L => L.map(x => ({ sid: x.sid, game: x.game, t: x.t, names: x.ps.map(q => q.bot ? '' : q.name).filter(Boolean), bots: x.ps.filter(q => q.bot).length, n: x.ps.length, info: x.info || '' }));
+function saveInfo(r) { // سطر صغير يوضح وين وصلتوا
+  const g = r.g;
+  if (r.game === 'uno') return r.players.map(q => `${q.name} ${q.hand.length}`).join(' · ') + ' ورقة';
+  if (r.game === 'chess') return g.T.map(t => `نقلة ${Math.ceil(t.c.history().length / 2)}`).join(' · ');
+  if (r.game === 'ludo') return g.order.map(id => { const q = r.players.find(x => x.id === id); return `${q ? q.name : '؟'} ${g.pcs[id].filter(x => x === 56).length}/٤`; }).join(' · ');
+  if (r.game === 'baloot') return `لنا ${g.total[0]} — لهم ${g.total[1]}`;
+  if (r.game === 'rich') return `الجولة ${g.round}`;
+  if (r.game === 'jackaroo') return `دخلت ${[0, 1].map(t => g.marb[t].concat(g.marb[t + 2]).filter(x => x >= 80).length).join(' — ')}`;
+  return '';
+}
+async function saveMsg(r, p, ws, m) {
+  const err = msg => send(ws, { t: 'err', msg });
+  if (r.host !== p.id) return err('السيف للمضيف بس');
+  const k = saveKey(p); if (!k) return err('ما قدرنا نعرفك، ادخل من جديد');
+  if (!rate(p, 'gsv' + m.t, 500)) return;
+  let sv0 = null; // نصوّر اللعبة قبل أي انتظار (عشان لو رجعوا للوبي على طول ما يضيع)
+  if (m.t === 'gsave') {
+    if (r.phase !== 'play' || !SAVEG.includes(r.game) || r.tourAll || (r.opts.tour && r.tour)) return err('هذي اللعبة ما تنحفظ');
+    let data; try { data = r.game === 'uno' ? unoSave(r) : GAMES[r.game].save(r); data = JSON.parse(JSON.stringify(data)); } catch (e) { console.error('save', r.game, e); return err('ما قدرنا نحفظ'); }
+    sv0 = { sid: r.svSid || rid(), game: r.game, t: Date.now(), opts: r.opts, score: r.score, info: saveInfo(r).slice(0, 120), ps: r.players.map(q => ({ id: q.id, name: q.name, bot: !!q.bot, k: PTS.keyOf(q), av: q.av || '' })), data };
+    if (JSON.stringify(sv0).length > 400e3) return err('اللعبة كبيرة ما تنحفظ');
+  }
+  let L = await savesOf(p);
+  if (m.t === 'gsaves') return send(ws, { t: 'saves', list: saveList(L) });
+  if (m.t === 'gdel') { L = L.filter(x => x.sid !== String(m.sid)); STORE.put(k, L); return send(ws, { t: 'saves', list: saveList(L) }); }
+  if (sv0) {
+    r.svSid = sv0.sid; L = [sv0, ...L.filter(x => x.sid !== sv0.sid)].slice(0, SAVE_MAX); STORE.put(k, L); // نفس الجولة تنحفظ بنفس المكان
+    log(r, `💾 ${p.name} حفظ اللعبة`); send(ws, { t: 'saved', list: saveList(L) }); if (r.phase === 'play') after(r); return;
+  }
+  if (m.t === 'gload') {
+    const sv = L.find(x => x.sid === String(m.sid)); if (!sv) return err('ما لقينا السيف');
+    if (r.phase !== 'lobby') return err('ارجعوا للغرفة أول');
+    if (!GAMES[sv.game]) return err('اللعبة ما عادت موجودة');
+    // نوزّع المقاعد: نفس الشخص (بحسابه أو اسمه)، والبوت مكان البوت، واللي ناقص ياخذ مكانه بوت
+    const pool = r.players.slice(), used = new Set(), seats = [], missing = [];
+    for (const q of sv.ps) {
+      let x = null;
+      if (!q.bot) x = pool.find(y => !used.has(y) && !y.bot && ((q.k && PTS.keyOf(y) === q.k) || (!q.k && y.name === q.name))) || pool.find(y => !used.has(y) && !y.bot && y.name === q.name);
+      else x = pool.find(y => !used.has(y) && y.bot);
+      if (x) used.add(x); else if (!q.bot) missing.push(q.name);
+      seats.push(x);
+    }
+    const META_B = META[sv.game] && META[sv.game].bots;
+    if (missing.length && !META_B) return err('لازم يكونون بالغرفة: ' + missing.join('، '));
+    const extra = pool.filter(y => !used.has(y));
+    if (extra.some(y => !y.bot) && !m.force) return send(ws, { t: 'saveAsk', sid: sv.sid, extra: extra.filter(y => !y.bot).map(y => y.name), missing });
+    // نبني ترتيب اللاعبين الجديد
+    const rest = extra.filter(y => !y.bot); r.players = [];
+    const map = {};
+    sv.ps.forEach((q, i) => {
+      let x = seats[i];
+      if (!x) { x = addPlayer(r, q.bot ? q.name : 'بوت (' + q.name + ')', '🤖'); r.players.pop(); x.bot = true; x.look = randLook(); }
+      map[q.id] = x.id; r.players.push(x);
+    });
+    rest.forEach(y => { y.spec = true; y.hand = []; r.specs.push(y); }); // الزايدين يتفرجون
+    if (!r.players.some(q => q.id === r.host)) r.host = (r.players.find(q => !q.bot) || r.players[0]).id;
+    const data = JSON.parse(JSON.stringify(sv.data).replace(/"([a-z0-9]{4,9})"/g, (a, id) => map[id] ? `"${map[id]}"` : a));
+    r.game = sv.game; r.opts = Object.assign({}, sv.opts, { lock: r.opts.lock, pass: r.opts.pass }); r.score = sv.score || [0, 0]; r.tour = null; r.g = null;
+    statStart(r); PTS.start(r); r.votes = new Map(); r.log = []; r.recorded = false; r.svSid = sv.sid;
+    try { if (sv.game === 'uno') unoLoad(r, data); else { fixTeams(r); GAMES[sv.game].load(r, data); } }
+    catch (e) { console.error('load', sv.game, e); r.phase = 'lobby'; r.g = null; return err('السيف خربان، ما قدرنا نكمّله'); }
+    log(r, `💾 كمّلنا اللعبة المحفوظة${missing.length ? ' — بوت مكان: ' + missing.join('، ') : ''}`);
+    return after(r);
+  }
+}
 function addPlayer(r, name, av = '') {
   const p = { id: rid().slice(0, 5), token: rid() + rid(), name, av, ws: null, hand: [], uno: false, online: true };
   r.players.push(p); if (!r.host) r.host = p.id;
@@ -899,6 +975,7 @@ wss.on('connection', (ws, req) => {
     }
     if (p.spec && p.tb && r.host === p.id && ['again', 'tolobby'].includes(m.t)) { /* الأونر على الدكة يقدر يرجّع اللوبي */ }
     else if (p.spec && !['chat', 'emoji', 'leave'].includes(m.t) && !(r.game === 'deal' && ['dst', 'dsv'].includes(m.t)) && !(r.game === 'art' && ['avote', 'awatch', 'acheer', 'aneed'].includes(m.t))) return; // المتفرّج يشوف ويسولف بس
+    if (['gsave', 'gsaves', 'gload', 'gdel'].includes(m.t)) return saveMsg(r, p, ws, m);
     if (r.game !== 'uno' && !['start', 'teams', 'shuffle', 'again', 'leave', 'kick', 'chat', 'emoji', 'setgame', 'opt', 'addbot', 'tolobby', 'look'].includes(m.t)) { if (GAMES[r.game].act(r, p, m) === 'quiet') return; return after(r); }
     switch (m.t) {
       case 'start': if (r.host === p.id && r.phase === 'lobby' && r.players.length >= GAMES[r.game].min) startGame(r); break;

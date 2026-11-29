@@ -75,6 +75,9 @@ function on(m) {
     toast(m.msg);
     if (m.needpass && lastJoin) { const pw = prompt(T('كلمة سر الغرفة:')); if (pw) send({ ...lastJoin, pass: pw }); }
     if (m.reset) reset();
+  } else if (m.t === 'saves') { renderSaves(m.list || []);
+  } else if (m.t === 'saved') { toast('انحفظت اللعبة، تلقاها باللوبي تحت «الألعاب المحفوظة»'); renderSaves(m.list || []);
+  } else if (m.t === 'saveAsk') { if (confirm(`${m.extra.join('، ')} ${m.extra.length > 1 ? 'مو موجودين' : 'مو موجود'} باللعبة المحفوظة، بيصيرون متفرجين.${m.missing.length ? ' وبوت ياخذ مكان: ' + m.missing.join('، ') + '.' : ''} نكمّل؟`)) send({ t: 'gload', sid: m.sid, force: true });
   } else if (m.t === 'staff') {
     if (window.onStaff) onStaff(m);
   } else if (m.t === 'announce') {
@@ -216,6 +219,7 @@ function renderLobby() {
   $('#scount').textContent = `(${S.specs.length})`;
   $('#slist').innerHTML = S.specs.map(p => `<li data-id="${p.id}">${esc(p.name)}${p.id === S.me ? ' <em>(أنت)</em>' : ''}${isHost ? `<button class="kick" data-id="${p.id}" title="طرد">✕</button>` : ''}</li>`).join('');
   $('#start').hidden = !isHost;
+  $('#savesBtn').hidden = !isHost || S.spec;
   $('#start').disabled = !enough;
   $('#hint').textContent = !enough ? `نحتاج ${S.min} لاعبين على الأقل، انتظر ناس يدخلون`
     : isHost ? 'كل شي جاهز، ابدأ متى ما تبي' : 'ننتظر المضيف يبدأ اللعبة';
@@ -511,6 +515,7 @@ function render() {
   if (typeof hauntLobby === 'function') hauntLobby(ph);
   if (ph === 'game') renderGame();
   if (ph === 'game2') renderOther();
+  saveBtns();
 }
 
 // ---------- شات وتفاعل بالايموجي ----------
@@ -673,9 +678,27 @@ async function startActivity() {
   }
 }
 
+// ---------- سيف الألعاب ----------
+const SAVEG = ['uno', 'chess', 'ludo', 'jackaroo', 'baloot', 'rich'];
+const amHostNow = () => { const h = S && S.players.find(p => p.h); return !!(S && !S.spec && h && h.id === S.me); };
+const canSave = () => !!S && S.phase === 'play' && SAVEG.includes(S.game) && amHostNow();
+function saveBtns() { const on = canSave(); $('#saveG').hidden = !on || S.game !== 'uno'; $('#save2').hidden = !on; }
+$('#saveG').onclick = $('#save2').onclick = () => send({ t: 'gsave' });
+$('#savesBtn').onclick = () => { $('#saveList').innerHTML = '<p class="svempty">نجيبها…</p>'; $('#saveModal').hidden = false; send({ t: 'gsaves' }); };
+$('#saveX').onclick = () => { $('#saveModal').hidden = true; };
+$('#saveModal').onclick = e => { if (e.target.id === 'saveModal') $('#saveModal').hidden = true; };
+function renderSaves(list) {
+  const el = $('#saveList');
+  if (!list.length) { el.innerHTML = '<p class="svempty">ما عندك ألعاب محفوظة. وأنت تلعب اضغط «احفظ» فوق، وتطلع لك هنا.</p>'; return; }
+  const dt = t => new Date(t).toLocaleString('ar-SA', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  el.innerHTML = list.map(x => `<div class="svit"><b>${esc(GNAME[x.game] || x.game)}</b><div class="row"><button class="btn sm green" data-load="${x.sid}">كمّل</button><button class="btn sm" data-del="${x.sid}">احذف</button></div><small>${esc(dt(x.t))} · ${esc(x.names.join('، '))}${x.bots ? ` + ${x.bots} بوت` : ''}</small>${x.info ? `<small>${esc(x.info)}</small>` : ''}</div>`).join('');
+  el.querySelectorAll('[data-load]').forEach(b => b.onclick = () => { send({ t: 'gload', sid: b.dataset.load }); $('#saveModal').hidden = true; });
+  el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (confirm(T('تحذف هذي اللعبة المحفوظة؟'))) send({ t: 'gdel', sid: b.dataset.del }); });
+}
+
 window.quitGame = () => {
   const host = S && S.players.find(p => p.h), amHost = !S.spec && host && host.id === S.me;
-  if (amHost && S.phase === 'play') { if (confirm(T('تبي ترجع الكل للغرفة؟'))) send({ t: 'tolobby' }); return; }
+  if (amHost && S.phase === 'play') { if (confirm(T('تبي ترجع الكل للغرفة؟'))) { if (canSave() && confirm(T('تحفظ اللعبة قبل؟ تقدرون تكمّلونها بعدين من «الألعاب المحفوظة»'))) send({ t: 'gsave' }); send({ t: 'tolobby' }); } return; }
   if (confirm(T('تبي تطلع من اللعبة؟'))) send({ t: 'leave' });
 };
 $('#quit').onclick = () => window.quitGame();

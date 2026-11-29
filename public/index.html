@@ -489,6 +489,7 @@
       <p id="hint" class="hint"></p>
       <div class="row">
         <button id="leave" class="btn">اطلع</button>
+        <button id="savesBtn" class="btn" hidden>الألعاب المحفوظة</button>
         <button id="start" class="btn green">ابدأ اللعبة ▶</button>
       </div>
     </div>
@@ -501,6 +502,7 @@
         <div class="g2title"><b id="g2name"></b><span id="g2sub"></span></div>
         <div class="g2btns">
           <button id="specBtn2" class="btn sm" hidden><i class="lvdot"></i><span id="specN2">0</span><span class="lvw"> يتفرجون</span></button>
+          <button id="save2" class="btn sm" hidden title="احفظ اللعبة وكمّلوها بعدين">احفظ</button>
           <button id="mute2" class="btn sm">🔊</button>
           <button id="quit2" class="btn sm">خروج</button>
         </div>
@@ -530,6 +532,7 @@
         <div class="felt"></div>
         <button id="mute" class="btn sm mute-game">🔊</button>
         <button id="quit" class="btn sm quit-game">خروج</button>
+        <button id="saveG" class="btn sm save-game" hidden title="احفظ اللعبة وكمّلوها بعدين">احفظ</button>
         <button id="specBtn" class="btn sm spec-game" hidden><i class="lvdot"></i><span id="specN">0</span><span class="lvw"> يتفرجون</span></button>
         <div id="specPanel" class="specpanel" hidden></div>
         <a class="btn sm sup-game" data-support target="_blank" rel="noopener">الدعم</a>
@@ -582,6 +585,7 @@
 <div id="pwrModal" class="overlay" hidden><div class="box pwrbox"><h3></h3><p class="muted"></p><div class="pwrlist"></div><button type="button" class="btn sm pwrx">إلغاء</button></div></div>
   <div id="peekOv" class="peekov" hidden><b></b><em></em><div class="peekhand"></div><small>محد يشوف هالأوراق غيرك</small></div>
   <div id="pwrFx" class="pwrfx"></div>
+  <div id="saveModal" class="overlay" hidden><div class="box savebox"><h3>الألعاب المحفوظة</h3><p class="muted">اختار لعبة وتكمّلون من نفس المكان. اللي مو موجود ياخذ مكانه بوت.</p><div id="saveList" class="savelist"></div><button type="button" class="btn sm" id="saveX">سكّر</button></div></div>
   <div id="colorModal" class="overlay" hidden>
   <div class="box">
     <h2>اختر اللون</h2>

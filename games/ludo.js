@@ -98,6 +98,8 @@ module.exports = H => {
   }
   return {
     min: 2, max: 4,
+    save(r) { const g = r.g; return { order: g.order, seat: g.seat, pcs: g.pcs, stats: g.stats, turn: g.turn, rolls: g.rolls, miss: g.miss || {} }; },
+    load(r, d) { r.g = { ...d, sub: 'roll', die: 0, dice: [], opts: [], bonus: false, can: [], dl: 0 }; r.winner = null; r.phase = 'play'; startTurn(r); }, // يكمّل من بداية دور اللي عليه الدور
     start(r) {
       const ids = H.shuffle(r.players.map(p => p.id)), seat = {};
       const cols = ids.length === 2 ? [0, 2] : ids.length === 3 ? [0, 1, 2] : [0, 1, 2, 3];

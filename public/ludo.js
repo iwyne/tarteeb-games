@@ -136,7 +136,7 @@ function luAnimate(id, i, from, to, hit) {
   LU.anim.push({ m, steps: steps.map(luW), k: 0, t: 0, done: () => { m.userData.busy = false; if (hit) { const v = hv; if (v) { const [x, z] = luW(luCell(g.seat[hit.id], -1, hit.j)); LU.anim.push({ m: v, steps: [[x, z]], k: 0, t: 0, fly: 1, done: () => { v.userData.busy = false; v.userData.p = -1; luSync(); } }); } } luSync(); } });
 }
 function luFrame() {
-  LU.raf = 0; const cv = document.getElementById('luCv'); if (!cv || !LU.built || !S || S.game !== 'ludo') return;
+  LU.raf = 0; const cv = document.getElementById('luCv'); if (!cv || !LU.built || !S || S.game !== 'ludo' || !S.g) return;
   LU.raf = requestAnimationFrame(luFrame);
   const T = LU.T, dt = Math.min(.05, LU.clock.getDelta()), now = LU.clock.elapsedTime, st = cv.parentNode, w = st.clientWidth, h = st.clientHeight, k = w + 'x' + h;
   if (k !== LU.sz && w && h) { LU.sz = k; LU.ren.setSize(w, h, false); LU.cam.aspect = w / h; const P = w / h < .9; LU.portrait = P; LU.cam.fov = P ? 52 : 36; LU.cam.updateProjectionMatrix(); LU.cam.position.set(0, P ? 24 : 12.5, P ? 5.5 : 8.5); LU.cam.lookAt(0, -.3, P ? .3 : .5); }

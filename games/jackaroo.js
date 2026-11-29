@@ -182,6 +182,8 @@ module.exports = H => {
     _t: { walk, landing, movesFor, guarded },
     min: 4, max: 4,
     bot(r, p) { const b = pick(r, r.players.indexOf(p)); return b; },
+    save(r) { return JSON.parse(JSON.stringify(r.g)); },
+    load(r, d) { r.players.forEach((p, i) => { p.team = i % 2; }); r.g = d; r.winTeam = null; r.winner = null; r.phase = 'play'; H.setTimer(r, TURN_MS, () => auto(r)); },
     move: doMove,
     start(r) {
       r.players.forEach((p, i) => { p.team = i % 2; });

@@ -249,6 +249,8 @@ module.exports = H => {
   return {
     min: 2, max: 6,
     _t: { T, rentOf, canBuild, worth },
+    save(r) { const g = r.g; return JSON.parse(JSON.stringify({ ...g, trade: null, tradeT: null })); },
+    load(r, d) { r.g = { ...d, trade: null, tradeT: null }; if (!['roll', 'buy', 'act'].includes(r.g.sub)) r.g.sub = 'roll'; r.winner = null; r.phase = 'play'; arm(r); },
     start(r) {
       const lim = [15, 25, 0].includes(+r.opts.mlim) ? +r.opts.mlim : 25;
       const order = H.shuffle(r.players.map(p => p.id));
