@@ -214,7 +214,7 @@ function atUndo(redo) {
 // ===== البناء =====
 function atBuild(host) {
   AT.on = true; AT.ready = false; AT.oneAt = null; AT.curs = {}; AT.groups = {}; AT.layers = []; AT.undo = []; AT.redo = []; AT.mem = 0; AT.cur = 0; AT.fc = 0; AT.done = false; AT.sel = null; AT.fl = null; AT.ref = null;
-  try { const s = JSON.parse(localStorage.getItem('tart-prefs') || '{}'); if (s.bt) Object.assign(AT.bt, s.bt); if (s.color) AT.color = s.color; if (s.hist) AT.hist = s.hist; if (s.size) Object.assign(AT.size, s.size); if (s.stream) AT.stream = s.stream; if (s.pc) AT.pc = s.pc; if (s.rope != null) AT.rope = s.rope; if (s.bover) AT.bover = s.bover; if (s.custom) AT.custom = s.custom; if (s.imgPal) AT.imgPal = s.imgPal; if (s.color2) AT.color2 = s.color2; if (s.grpSel) AT.grpSel = s.grpSel; } catch {}
+  try { const s = JSON.parse(localStorage.getItem('tart-prefs') || '{}'); if (s.bt) Object.assign(AT.bt, s.bt); if (s.color) AT.color = s.color; if (s.hist) AT.hist = s.hist; if (s.size) Object.assign(AT.size, s.size); if (s.stream) AT.stream = s.stream; if (s.pc) AT.pc = s.pc; if (s.rope != null) AT.rope = s.rope; if (s.bover) AT.bover = s.bover; if (s.custom) AT.custom = s.custom; if (s.imgPal) AT.imgPal = s.imgPal; if (s.color2) AT.color2 = s.color2; if (s.grpSel) AT.grpSel = s.grpSel; if (s.mix) Object.assign(AT, s.mix); } catch {}
   const I = atIcon;
   host.innerHTML = `<div class="atstudio" id="atStudio">
     <canvas id="atCv" class="atcv"></canvas>
@@ -1103,7 +1103,7 @@ function atUISliders() {
   atUIDrop();
 }
 function atAddHist(c) { AT.hist = [c, ...AT.hist.filter(x => x !== c)].slice(0, 12); atPrefs(); atUIColor(); }
-function atPrefs() { try { localStorage.setItem('tart-prefs', JSON.stringify({ bt: AT.bt, color: AT.color, color2: AT.color2, hist: AT.hist, size: AT.size, stream: AT.stream, pc: AT.pc, rope: AT.rope, bover: AT.bover, custom: AT.custom, imgPal: AT.imgPal, grpSel: AT.grpSel })); } catch {} }
+function atPrefs() { try { localStorage.setItem('tart-prefs', JSON.stringify({ bt: AT.bt, color: AT.color, color2: AT.color2, hist: AT.hist, size: AT.size, stream: AT.stream, pc: AT.pc, rope: AT.rope, bover: AT.bover, custom: AT.custom, imgPal: AT.imgPal, grpSel: AT.grpSel, mix: { mixA: AT.mixA, mixB: AT.mixB, mixM: AT.mixM, mixT: AT.mixT } })); } catch {} }
 let AT_TOAST = 0;
 function atToast(t, ms = 1400) { const e = document.getElementById('atToast'); if (!e) return; e.textContent = t; e.classList.add('on'); clearTimeout(AT_TOAST); AT_TOAST = setTimeout(() => e.classList.remove('on'), ms); }
 function atToggleUI() { AT.ui = !AT.ui; document.getElementById('atStudio').classList.toggle('noui', !AT.ui); atToast(AT.ui ? 'رجعت الأدوات' : 'وضع اللوحة كاملة (٤ أصابع أو Tab ترجعها)'); }
@@ -1308,7 +1308,8 @@ function atColorUI(pop) {
     <small>آخر الألوان</small><div class="atsws">${(AT.hist.length ? AT.hist : ['#1d1d1f']).map(c => `<button data-c="${c}" style="background:${c}"></button>`).join('')}</div>
     <small>لوحة الألوان</small><div class="atsws">${AT_PAL.map(c => `<button data-c="${c}" style="background:${c}"></button>`).join('')}</div>
     <small>ألوان من صورة <button class="atbtn sm" id="atImgPal">اختر صورة</button></small><div class="atsws">${(AT.imgPal || []).map(c => `<button data-c="${c}" style="background:${c}"></button>`).join('')}</div>
-    <small>اللون الثاني (للتدرّج وخريطة التدرّج) <button class="atbtn sm" id="atSet2">خلّ الحالي ثاني</button> <i class="atsw" style="background:${AT.color2 || '#1d1d1f'}"></i></small>`;
+    <small>اللون الثاني (للتدرّج وخريطة التدرّج) <button class="atbtn sm" id="atSet2">خلّ الحالي ثاني</button> <i class="atsw" style="background:${AT.color2 || '#1d1d1f'}"></i></small>
+    <small>دمج لونين</small><div class="atmix" id="atMix"></div>`;
   const sv = pop.querySelector('#atSV'), svc = sv.querySelector('canvas'), hue = pop.querySelector('#atHue');
   const draw = () => {
     const [H, S, V] = AT.hsv, g2 = svc.getContext('2d'); g2.fillStyle = atHsv2Hex(H, 1, 1); g2.fillRect(0, 0, 240, 180);
@@ -1329,6 +1330,23 @@ function atColorUI(pop) {
   pop.querySelectorAll('.atsws [data-c]').forEach(b => b.onclick = e => { e.stopPropagation(); AT.color = b.dataset.c; const [r2, g3, b3] = atHex(AT.color); AT.hsv = atRgb2Hsv(r2, g3, b3); atUIColor(); atUIDrop(); draw(); });
   document.getElementById('atImgPal').onclick = e => { e.stopPropagation(); atPickFile(async f => { AT.imgPal = await atPaletteFrom(f); atPrefs(); atColorUI(pop); }); };
   document.getElementById('atSet2').onclick = e => { e.stopPropagation(); AT.color2 = AT.color; atPrefs(); atColorUI(pop); };
+  // دمج لونين: «بوية» يخلط مثل الألوان (أزرق + أصفر = أخضر)، و«ضوء» يخلط ناعم بدون ما يوسّخ
+  AT.mixA = AT.mixA || AT.color; AT.mixB = AT.mixB || AT.color2 || '#ffffff'; AT.mixM = AT.mixM || 'paint'; AT.mixT = AT.mixT == null ? 50 : AT.mixT;
+  const mixDraw = () => {
+    const el = document.getElementById('atMix'); if (!el) return; const t = AT.mixT / 100, res = atMix(AT.mixA, AT.mixB, t, AT.mixM);
+    el.innerHTML = `<div class="atmx-top"><button class="atmx-sw" data-w="A" style="background:${AT.mixA}" title="اضغط تحط اللون الحالي هنا"></button><span class="atmx-res" style="background:${res}"></span><button class="atmx-sw" data-w="B" style="background:${AT.mixB}" title="اضغط تحط اللون الحالي هنا"></button></div>
+      <input type="range" id="atMixT" min="0" max="100" value="${AT.mixT}"><div class="atmx-strip">${Array.from({ length: 9 }, (_, i) => { const c = atMix(AT.mixA, AT.mixB, i / 8, AT.mixM); return `<button data-c="${c}" style="background:${c}"></button>`; }).join('')}</div>
+      <div class="atrow"><button class="atbtn sm${AT.mixM === 'paint' ? ' on' : ''}" data-m="paint">بوية</button><button class="atbtn sm${AT.mixM === 'light' ? ' on' : ''}" data-m="light">ضوء</button><button class="atbtn sm" id="atMixSw">اعكس</button><button class="atbtn sm" id="atMixUse">استخدم الناتج</button></div>
+      <p class="atmx-tip">اضغط على أي مربّع فوق عشان تحط فيه لونك الحالي.</p>`;
+    el.querySelectorAll('[data-w]').forEach(b => b.onclick = e => { e.stopPropagation(); AT['mix' + b.dataset.w] = AT.color; atPrefs(); mixDraw(); });
+    el.querySelectorAll('[data-m]').forEach(b => b.onclick = e => { e.stopPropagation(); AT.mixM = b.dataset.m; atPrefs(); mixDraw(); });
+    const pick = c => { AT.color = c; const [r2, g3, b3] = atHex(c); AT.hsv = atRgb2Hsv(r2, g3, b3); atAddHist(c); atUIColor(); atUIDrop(); draw(); };
+    el.querySelectorAll('.atmx-strip [data-c]').forEach(b => b.onclick = e => { e.stopPropagation(); pick(b.dataset.c); });
+    document.getElementById('atMixSw').onclick = e => { e.stopPropagation(); [AT.mixA, AT.mixB] = [AT.mixB, AT.mixA]; atPrefs(); mixDraw(); };
+    document.getElementById('atMixUse').onclick = e => { e.stopPropagation(); pick(atMix(AT.mixA, AT.mixB, AT.mixT / 100, AT.mixM)); };
+    const rg = document.getElementById('atMixT'); rg.oninput = () => { AT.mixT = +rg.value; el.querySelector('.atmx-res').style.background = atMix(AT.mixA, AT.mixB, AT.mixT / 100, AT.mixM); }; rg.onchange = () => atPrefs();
+  };
+  mixDraw();
   document.getElementById('atHex').oninput = e => { const v = e.target.value.replace(/[^0-9a-f]/gi, ''); if (v.length === 6) { AT.color = '#' + v.toLowerCase(); const [r2, g3, b3] = atHex(AT.color); AT.hsv = atRgb2Hsv(r2, g3, b3); atUIColor(); draw(); } };
   draw();
 }
@@ -1339,6 +1357,20 @@ async function atPaletteFrom(file) {
   let cen = Array.from({ length: 12 }, (_, i) => px[Math.floor(i / 12 * px.length)] || [0, 0, 0]);
   for (let it = 0; it < 8; it++) { const sum = cen.map(() => [0, 0, 0, 0]); px.forEach(p => { let bk = 0, bd = 1e9; cen.forEach((q, k) => { const dd = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (dd < bd) { bd = dd; bk = k; } }); const s = sum[bk]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; }); cen = cen.map((q, k) => sum[k][3] ? sum[k].slice(0, 3).map(v => v / sum[k][3]) : q); }
   return [...new Set(cen.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2])).map(q => '#' + q.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')))];
+}
+// دمج لونين: paint = RYB (مثل البوية)، light = OKLab (ناعم)
+function atMix(a, b, t, mode) {
+  const A = atHex(a).map(v => v / 255), B = atHex(b).map(v => v / 255), lerp = (x, y) => x.map((v, i) => v + (y[i] - v) * t);
+  let o;
+  if (mode === 'light') { const L = c => { const [r, g, bb] = c.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * bb), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * bb), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * bb); return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s]; };
+    const [l, aa, bb] = lerp(L(A), L(B)), l_ = (l + .3963377774 * aa + .2158037573 * bb) ** 3, m_ = (l - .1055613458 * aa - .0638541728 * bb) ** 3, s_ = (l - .0894841775 * aa - 1.291485548 * bb) ** 3;
+    o = [4.0767416621 * l_ - 3.3077115913 * m_ + .2309699292 * s_, -1.2684380046 * l_ + 2.6097574011 * m_ - .3413193965 * s_, -.0041960863 * l_ - .7034186147 * m_ + 1.707614701 * s_].map(v => { v = Math.max(0, Math.min(1, v)); return v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055; });
+  } else {
+    const toRyb = ([r, g, b2]) => { const w = Math.min(r, g, b2); r -= w; g -= w; b2 -= w; const mg = Math.max(r, g, b2); let y = Math.min(r, g); r -= y; g -= y; if (b2 && g) { b2 /= 2; g /= 2; } y += g; b2 += g; const my = Math.max(r, y, b2); if (my) { const n = mg / my; r *= n; y *= n; b2 *= n; } return [r + w, y + w, b2 + w]; };
+    const toRgb = ([r, y, b2]) => { const w = Math.min(r, y, b2); r -= w; y -= w; b2 -= w; const my = Math.max(r, y, b2); let g = Math.min(y, b2); y -= g; b2 -= g; if (b2 && g) { b2 *= 2; g *= 2; } r += y; g += y; const mg = Math.max(r, g, b2); if (mg) { const n = my / mg; r *= n; g *= n; b2 *= n; } return [r + w, g + w, b2 + w]; };
+    o = toRgb(lerp(toRyb(A), toRyb(B)));
+  }
+  return '#' + o.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 }
 function atRgb2Hsv(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return [h, mx ? d / mx : 0, mx]; }
 function atHsv2Hex(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); }; return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); }

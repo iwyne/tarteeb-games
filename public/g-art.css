@@ -355,3 +355,11 @@
 .atbpal:empty{display:none}.atbpal i{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px #0005;animation:atbpal .3s ease-out}
 @keyframes atbpal{from{transform:scale(.2)}to{transform:scale(1)}}
 @media (max-width:700px){.atbotbar{top:calc(env(safe-area-inset-top,0px) + 54px);padding:8px}.atbotbar button{padding:6px 8px;font-size:.76rem}.atbhand{transform-origin:6px 114px}}
+
+/* دمج لونين */
+.atmix{display:grid;gap:8px;margin-bottom:6px}
+.atmx-top{display:flex;align-items:center;gap:8px}.atmx-sw{width:42px;height:42px;border-radius:12px;border:2.5px solid #16130f;cursor:pointer;flex:none}
+.atmx-res{flex:1;height:42px;border-radius:12px;border:2.5px solid #16130f;box-shadow:inset 0 0 0 3px #fff8}
+.atmix input[type=range]{width:100%}
+.atmx-strip{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}.atmx-strip button{aspect-ratio:1;border-radius:8px;border:2px solid #16130f;cursor:pointer;padding:0}
+.atmix .atbtn.on{background:#16130f;color:#ffc928}.atmx-tip{margin:0;font-size:.7rem;opacity:.65}
