@@ -112,6 +112,7 @@ module.exports = H => {
   }
   return {
     min: 2, max: 42,
+    hint(g) { load(); if (!g || !g.syl) return []; return BOTW.filter(w => w.includes(g.syl) && !g.used.has(w)).slice(0, 8); }, // منيو المود: كلمات تنفع
     start(r) {
       load();
       const order = H.shuffle(r.players.map(p => p.id)), lives = [2, 3, 4].includes(r.opts.blives) ? r.opts.blives : 3;

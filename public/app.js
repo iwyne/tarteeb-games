@@ -694,16 +694,27 @@ function modClose() { $('#modPanel').hidden = true; clearInterval(modT); modT = 
 $('#modDot').onclick = () => $('#modPanel').hidden ? modOpen() : modClose();
 $('#modX').onclick = modClose;
 document.addEventListener('keydown', e => { if (e.altKey && (e.key === 'm' || e.key === 'M' || e.code === 'KeyM') && S && S.boss) { e.preventDefault(); $('#modPanel').hidden ? modOpen() : modClose(); } });
+let modSig = '';
 function modRender(m) {
-  modData = m; const b = $('#modBody');
-  const acts = (m.acts || []).map(([op, t]) => {
+  modData = m; const b = $('#modBody'), sig = m.game + JSON.stringify(m.acts) + (S.players || []).map(p => p.id).join();
+  if (sig === modSig && b.querySelector('.mplines')) { // نحدّث الكشف بس عشان القوائم المفتوحة ما تتسكر
+    b.querySelector('.mplines').innerHTML = (m.lines || []).map(l => `<div>${esc(l)}</div>`).join('');
+    let mm = b.querySelector('.mpmsg'); if (m.msg) { if (!mm) { mm = document.createElement('p'); mm.className = 'mpmsg'; b.appendChild(mm); } mm.textContent = m.msg; }
+    return;
+  }
+  modSig = sig;
+  const prevT = $('#mdT') && $('#mdT').value, prevN = $('#mdN') && $('#mdN').value;
+  const needT = (m.acts || []).some(x => x[2]), opp = (S.players || []).filter(p => p.id !== S.me);
+  const tsel = needT ? `<div class="mprow"><span>على مين:</span><select id="mdT">${opp.map(p => `<option value="${p.id}"${p.id === prevT ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>` : '';
+  const acts = tsel + (m.acts || []).map(([op, t]) => {
+    if (op === 'pts') return `<div class="mprow"><span>كم نقطة:</span><select id="mdN">${[1, 5, 10, 50, 100, 500].map(n => `<option${String(n) === prevN ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
     if (op === 'die') return `<div class="mprow"><span>${t}</span>${[1, 2, 3, 4, 5, 6].map(n => `<button class="btn sm" data-die="${n}">${n}</button>`).join('')}</div>`;
     if (op === 'dice') return `<div class="mprow"><span>${t}</span><select id="mdA">${[1, 2, 3, 4, 5, 6].map(n => `<option>${n}</option>`).join('')}</select><select id="mdB">${[1, 2, 3, 4, 5, 6].map(n => `<option>${n}</option>`).join('')}</select><button class="btn sm yellow" data-op="dice">ثبّت</button></div>`;
     return `<button class="btn sm yellow" data-op="${op}">${esc(t)}</button>`;
   }).join('');
   b.innerHTML = `<div class="mplines">${(m.lines || []).map(l => `<div>${esc(l)}</div>`).join('')}</div>${acts ? `<div class="mpacts">${acts}</div>` : ''}${m.msg ? `<p class="mpmsg">${esc(m.msg)}</p>` : ''}`;
   b.querySelectorAll('[data-die]').forEach(x => x.onclick = () => { send({ t: 'lroll', f: +x.dataset.die }); toast('رميت ' + x.dataset.die); });
-  b.querySelectorAll('[data-op]').forEach(x => x.onclick = () => send(x.dataset.op === 'dice' ? { t: 'mod', op: 'dice', a: +$('#mdA').value, b: +$('#mdB').value } : { t: 'mod', op: x.dataset.op }));
+  b.querySelectorAll('[data-op]').forEach(x => x.onclick = () => send(x.dataset.op === 'dice' ? { t: 'mod', op: 'dice', a: +$('#mdA').value, b: +$('#mdB').value } : { t: 'mod', op: x.dataset.op, id: $('#mdT') ? $('#mdT').value : '', n: $('#mdN') ? +$('#mdN').value : 1 }));
 }
 
 // ---------- سيف الألعاب ----------

@@ -809,6 +809,7 @@ function modInfo(r, p) {
       case 'sus': L.push('المندسين: ' + Object.entries(g.P).filter(([, P]) => P.imp).map(([id]) => nm(id)).join('، ')); break;
       case 'haunt': L.push('الشبح: ' + Object.entries(g.P).filter(([, P]) => P.ghost).map(([id]) => nm(id)).join('، ')); break;
       case 'codes': ['الأحمر', 'الأزرق'].forEach((t, k) => L.push(`${t}: ${g.cards.filter(c => c.k === k && !c.open).map(c => c.w).join('، ')}`)); L.push('القاتلة: ' + g.cards.filter(c => c.k === -2).map(c => c.w).join('')); break;
+      case 'bomb': L.push(g.syl ? `«${g.syl}»: ${GAMES.bomb.hint(g).join('، ') || 'ما لقينا'}` : 'ما بدأ الدور'); break;
       case 'bingo': L.push('الأرقام الجاية: ' + g.bag.slice(-6).reverse().join('، ')); break;
       case 'ludo': L.push('اختار رقم النرد تحت، وبعدها ارمِ عادي'); break;
       case 'rich': L.push('اختار الرمية الجاية تحت'); break;
@@ -818,10 +819,14 @@ function modInfo(r, p) {
   } catch (e) { L.push('ما قدرنا نقرا اللعبة الحين'); }
   return L;
 }
-const MOD_ACTS = { uno: [['w4', '+٤ ملوّن ليدي'], ['wild', 'ملوّن ليدي'], ['drop', 'ارمِ ورقة من يدي']], liars: [['safe', 'احمني من الرصاصة']], rich: [['dice', 'الرمية الجاية']], ludo: [['die', 'رقم النرد']], chess: [['hint', 'أفضل نقلة'], ['auto', 'العبها عني']] };
+const MOD_ACTS = { uno: [['w4', '+٤ ملوّن ليدي'], ['wild', 'ملوّن ليدي'], ['drop', 'ارمِ ورقة من يدي'], ['draw4', 'خلّه يسحب ٤', 1]], liars: [['safe', 'احمني من الرصاصة'], ['shoot', 'الطلقة الجاية عليه', 1]], rich: [['dice', 'الرمية الجاية'], ['cash+', '+٥٠٠ لي'], ['cash-', '−٥٠٠ منه', 1]], ludo: [['die', 'رقم النرد'], ['home', 'رجّع أبعد قطعة له للبيت', 1]], chess: [['hint', 'أفضل نقلة'], ['auto', 'العبها عني']],
+  bomb: [['life+', '+قلب لي'], ['life-', '−قلب منه', 1]], elim: [['life+', '+قلب لي'], ['life-', '−قلب منه', 1]],
+  boxing: [['hp+', 'رجّع دمي كامل'], ['hp-', '−٢٥ من دمه', 1]], brawl: [['hp+', 'رجّع دمي كامل'], ['hp-', '−٢٥ من دمه', 1]],
+  auction: [['cash+', '+٢٠٠٠ لي'], ['cash-', '−٢٠٠٠ منه', 1]], baloot: [['team+', '+٢٠ لفريقي'], ['team-', '−٢٠ من فريقه', 1]], feud: [['team+', '+٥٠ لفريقي'], ['team-', '−٥٠ من فريقه', 1]] };
+const modActs = r => { const L = (MOD_ACTS[r.game] || []).slice(); const g = r.g; if (g && g.scores && typeof g.scores === 'object' && !['rich', 'auction'].includes(r.game)) L.push(['pts', 'نقاط'], ['pts+', '+نقاط لي'], ['pts-', '−نقاط منه', 1]); return L; };
 async function modMsg(r, p, ws, m) {
   if (!p.boss) return;
-  const reply = (extra = {}) => send(ws, { t: 'modinfo', game: r.game, lines: modInfo(r, p), acts: MOD_ACTS[r.game] || [], ...extra });
+  const reply = (extra = {}) => send(ws, { t: 'modinfo', game: r.game, lines: modInfo(r, p), acts: modActs(r), ...extra });
   if (r.phase === 'play') (r.noPts = r.noPts || new Set()).add(p.id); // الغش (حتى الكشف) ما ياخذ نقاط
   if (m.op === 'peek') return reply();
   if (r.phase !== 'play') return reply({ msg: 'ابدأ اللعبة أول' });
@@ -831,7 +836,24 @@ async function modMsg(r, p, ws, m) {
   else if (r.game === 'liars' && m.op === 'safe') { p.bomb = 99; msg = 'صرت محمي من الرصاصة هالجولة'; }
   else if (r.game === 'rich' && m.op === 'dice') { const a = Math.min(6, Math.max(1, m.a | 0)), b = Math.min(6, Math.max(1, m.b | 0)); (g.modDice = g.modDice || {})[p.id] = [a, b]; msg = `رميتك الجاية ${a} و ${b}`; }
   else if (r.game === 'chess' && (m.op === 'hint' || m.op === 'auto')) { const mv = await GAMES.chess.hint(r, p, m.op === 'auto'); msg = mv ? (m.op === 'auto' ? 'انلعبت: ' : 'أفضل نقلة: ') + mv : 'مو دورك'; }
-  else msg = 'ما ينفع هنا';
+  else {
+    // أفعال على لاعب ثاني (قلوب، دم، فلوس، نقاط...)
+    const T = r.players.find(q => q.id === String(m.id || '')) || null, tid = T && T.id, mine = m.op.endsWith('+'), who = mine ? p.id : tid, nmW = mine ? 'لك' : T ? T.name : '';
+    const n = Math.max(1, Math.min(1000, m.n | 0 || 1));
+    if (!mine && !T) msg = 'اختار اللاعب أول';
+    else if (m.op === 'life+' || m.op === 'life-') {
+      const box = r.game === 'bomb' ? (g.P[who] || null) : null, cur = r.game === 'bomb' ? (box ? box.lives : null) : g.lives ? g.lives[who] : null;
+      if (cur == null || cur <= 0) msg = 'طالع من اللعبة'; else { const v = mine ? cur + 1 : Math.max(1, cur - 1); if (r.game === 'bomb') box.lives = v; else g.lives[who] = v; msg = mine ? `صار عندك ${v} قلوب` : `${T.name} صار عنده ${v}`; }
+    }
+    else if (m.op === 'hp+' || m.op === 'hp-') { const F = g.f && g.f.find(x => x.id === who); if (!F) msg = 'مو بالحلبة الحين'; else { F.hp = mine ? (F.max || 100) : Math.max(1, F.hp - 25); msg = mine ? 'رجع دمك كامل' : `${T.name} دمه ${Math.round(F.hp)}`; } }
+    else if (m.op === 'cash+' || m.op === 'cash-') { const d = (r.game === 'rich' ? 500 : 2000) * (mine ? 1 : -1); if (r.game === 'rich') { if (g.cash[who] == null) msg = 'مو باللعبة'; else { g.cash[who] = Math.max(0, g.cash[who] + d); msg = `${nmW}: ${g.cash[who]}`; } } else { const P = g.P[who]; if (!P) msg = 'مو باللعبة'; else { P.cash = Math.max(0, P.cash + d); msg = `${nmW}: ${P.cash}`; } } }
+    else if (m.op === 'team+' || m.op === 'team-') { const seatOf = id => r.players.findIndex(q => q.id === id); const t = r.game === 'baloot' ? seatOf(who) % 2 : g.T[0].includes(who) ? 0 : 1; const arr = r.game === 'baloot' ? g.total : g.ts, d = (r.game === 'baloot' ? 20 : 50) * (mine ? 1 : -1); arr[t] = Math.max(0, arr[t] + d); msg = `الفريق صار ${arr[t]}`; }
+    else if (m.op === 'pts+' || m.op === 'pts-') { if (!g.scores) msg = 'ما فيه نقاط'; else { g.scores[who] = Math.max(0, (g.scores[who] || 0) + n * (mine ? 1 : -1)); msg = `${nmW}: ${g.scores[who]} نقطة`; } }
+    else if (r.game === 'uno' && m.op === 'draw4') { drawCards(r, T, 4); T.uno = false; msg = `${T.name} سحب ٤`; log(r, `${T.name} سحب ٤ أوراق`); }
+    else if (r.game === 'liars' && m.op === 'shoot') { if (!T.alive) msg = 'طالع من اللعبة'; else { T.bomb = T.pulls; msg = `الطلقة الجاية على ${T.name}`; } }
+    else if (r.game === 'ludo' && m.op === 'home') { const pc = g.pcs[tid]; if (!pc) msg = 'مو باللعبة'; else { let bi = -1; pc.forEach((v, i) => { if (v >= 0 && v <= 50 && (bi < 0 || v > pc[bi])) bi = i; }); if (bi < 0) msg = 'ما عنده قطعة برا'; else { pc[bi] = -1; msg = `رجعت قطعة ${T.name} للبيت`; } } }
+    else msg = 'ما ينفع هنا';
+  }
   after(r); reply({ msg });
 }
 
