@@ -478,7 +478,7 @@ function view(r, p) {
   const c = r.phase === 'lobby' ? null : cur(r);
   const mine = !!c && c.id === p.id && r.phase === 'play';
   return {
-    t: 'state', game: 'uno', min: GAMES.uno.min, max: GAMES.uno.max, code: r.code, phase: r.phase, me: p.id, spec: !!p.spec, specs: r.specs.map(s => ({ id: s.id, name: s.name })), vt: votesView(r, p),
+    t: 'state', game: 'uno', min: GAMES.uno.min, max: GAMES.uno.max, code: r.code, phase: r.phase, me: p.id, spec: !!p.spec, boss: !!p.boss, specs: r.specs.map(s => ({ id: s.id, name: s.name })), vt: votesView(r, p),
     players: r.players.map((q, i) => ({ id: q.id, name: q.name, n: q.hand.length, on: q.online, h: q.id === r.host, tm: r.teams ? i % 2 : null, w: q.wins || 0, av: q.av || '', bot: !!q.bot, u: !!q.uno, cs: PTS.look(q) })),
     teams: r.teams, score: r.score, winTeam: r.winTeam, tour: tourView(r), tourOk: tourOk('uno'),
     hand: p.hand, top: r.discard[r.discard.length - 1] || null, color: r.color, dir: r.dir,
@@ -780,6 +780,61 @@ function afterInner(r) {
   }, 2000);
 }
 
+// ===== منيو المود (علي وبشرى بس، من مكان التيم): كشف اللي مخفي + غش بسيط بكم لعبة =====
+// أي استخدام يحرم صاحبه من نقاط السيرفر بهالجولة (عشان الترتيب يبقى نظيف)
+function modInfo(r, p) {
+  const g = r.g, L = [], nm = id => { const q = r.players.find(x => x.id === id); return q ? q.name : '؟'; };
+  const others = r.players.filter(q => q !== p);
+  if (r.phase !== 'play') return ['ابدأ اللعبة أول'];
+  try {
+    switch (r.game) {
+      case 'uno': others.forEach(q => L.push(`${q.name}: ${q.hand.map(cname).join('، ')}`)); L.push('الكومة الجاية: ' + r.deck.slice(-3).reverse().map(cname).join('، ')); break;
+      case 'flip': { const CA = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق', pink: 'وردي', teal: 'تركوازي', orange: 'برتقالي', purple: 'بنفسجي', wild: 'ملوّن' }, VA = { draw1: '+١', draw5: '+٥', wd2: '+٢ ملوّن', wdc: 'سحب لون', flip: 'قلب', skip: 'منع', skipall: 'منع الكل', reverse: 'عكس', wild: 'ملوّن' }, nmC = c => { const f = c[g.side]; return f.c === 'wild' ? (VA[f.v] || f.v) : `${VA[f.v] || f.v} ${CA[f.c] || f.c}`; }; others.forEach(q => L.push(`${q.name}: ${q.hand.map(nmC).join('، ')}`)); break; }
+      case 'baloot': case 'jackaroo': { const cn = c => `${({ A: 'آص', K: 'شايب', Q: 'بنت', J: 'ولد' })[c.r] || c.r}${c.s}`; r.players.forEach((q, i) => { if (q === p) return; const h = r.game === 'baloot' ? g.hands[i] : g.hands[q.id]; L.push(`${q.name}: ${(h || []).map(cn).join(' ')}`); }); if (r.game === 'baloot' && g.up) L.push('المكشوفة: ' + cn(g.up)); break; }
+      case 'liars': others.forEach(q => L.push(`${q.name}: ${(q.hand || []).map(c => c.t).join(' ')}${q.alive ? ` · الطلقة بعد ${Math.max(0, q.bomb - q.pulls) + 1} سحبة` : ''}`)); if (g.last) L.push(`آخر لعبة (${nm(g.last.by)}): ${g.last.cards.map(c => c.t).join(' ')} — ${g.last.cards.every(c => c.t === g.table || c.t === 'J') ? 'صادق' : 'كذّاب'}`); L.push(`طلقتك أنت بعد ${p.bomb >= 90 ? '— (محمي)' : Math.max(0, p.bomb - p.pulls) + 1} سحبة`); break;
+      case 'qfl': { const QV = { swap: 'تبديل', eye: 'عين', mix: 'خلط', ss: 'شوف وبدّل', take: 'خذ', any: 'أي قدرة' }, qv = c => QV[c.v] || c.v; others.forEach(q => L.push(`${q.name}: ${(g.hands[q.id] || []).map(qv).join(' ')}`)); L.push('أوراقك: ' + (g.hands[p.id] || []).map(qv).join(' ')); break; }
+      case 'qfl_old': others.forEach(q => L.push(`${q.name}: ${(g.hands[q.id] || []).map(c => c.v).join(' ')}`)); L.push('أوراقك: ' + (g.hands[p.id] || []).map(c => c.v).join(' ')); break;
+      case 'hive': L.push(g.q ? `الجواب: ${g.q.a.join(' / ')}` : 'ما فيه سؤال الحين'); break;
+      case 'fib': L.push(g.q ? `الصح: ${g.q.a}` : 'ما فيه سؤال الحين'); break;
+      case 'feud': case 'jwb': L.push(g.q ? g.q.a.map(a => Array.isArray(a) ? `${a[0]} (${a[1]})` : a).join(' · ') : 'ما فيه سؤال الحين'); break;
+      case 'flags': L.push(g.q ? `الجواب: ${g.q.opts[g.q.ok].n}${g.q.kind === 'cap' ? ' — ' + (g.q.opts[g.q.ok].cap || '') : ''}` : 'ما فيه سؤال الحين'); break;
+      case 'elim': L.push(g.q ? `الجواب: ${g.q.opts[g.q.ok]}` : 'ما فيه سؤال الحين'); break;
+      case 'emo': L.push(g.cur ? `الجواب: ${g.cur.text}` : 'ما فيه مثل الحين'); break;
+      case 'rxg': L.push(g.cur ? `الجواب: ${g.cur.it.n}` : 'ما فيه رياكشن الحين'); break;
+      case 'tartayb': L.push(g.cur ? `الكلمة: ${g.cur.w}` : 'ما فيه كلمة الحين'); break;
+      case 'draw': L.push(g.word ? `الكلمة: ${g.word}` : 'ما اختاروا كلمة للحين'); break;
+      case 'outside': L.push(`الكلمة: ${g.word}`, `برا السالفة: ${nm(g.spy)}`); break;
+      case 'auction': if (g.it) L.push(`القطعة الحين: ${g.it.name} — قيمتها الحقيقية ${g.it.v}`); g.deck.slice(g.k, g.k + 3).forEach((x, i) => L.push(`بعدها ${i + 1}: ${x.name} — ${x.v}`)); break;
+      case 'mafia': Object.entries(g.P).forEach(([id, P]) => L.push(`${nm(id)}: ${P.role === 'mafia' ? 'مافيا' : P.role === 'god' ? 'الأب الروحي' : P.role === 'doc' ? 'الطبيب' : P.role === 'det' ? 'المحقق' : P.role === 'sniper' ? 'القناص' : P.role === 'mayor' ? 'العمدة' : P.role === 'jester' ? 'المهرج' : 'مواطن'}${P.alive === false ? ' (ميت)' : ''}`)); break;
+      case 'sus': L.push('المندسين: ' + Object.entries(g.P).filter(([, P]) => P.imp).map(([id]) => nm(id)).join('، ')); break;
+      case 'haunt': L.push('الشبح: ' + Object.entries(g.P).filter(([, P]) => P.ghost).map(([id]) => nm(id)).join('، ')); break;
+      case 'codes': ['الأحمر', 'الأزرق'].forEach((t, k) => L.push(`${t}: ${g.cards.filter(c => c.k === k && !c.open).map(c => c.w).join('، ')}`)); L.push('القاتلة: ' + g.cards.filter(c => c.k === -2).map(c => c.w).join('')); break;
+      case 'bingo': L.push('الأرقام الجاية: ' + g.bag.slice(-6).reverse().join('، ')); break;
+      case 'ludo': L.push('اختار رقم النرد تحت، وبعدها ارمِ عادي'); break;
+      case 'rich': L.push('اختار الرمية الجاية تحت'); break;
+      case 'chess': L.push('«أفضل نقلة» يحسبها البوت الصعب'); break;
+      default: L.push('هذي اللعبة ما فيها شي مخفي يتكشف');
+    }
+  } catch (e) { L.push('ما قدرنا نقرا اللعبة الحين'); }
+  return L;
+}
+const MOD_ACTS = { uno: [['w4', '+٤ ملوّن ليدي'], ['wild', 'ملوّن ليدي'], ['drop', 'ارمِ ورقة من يدي']], liars: [['safe', 'احمني من الرصاصة']], rich: [['dice', 'الرمية الجاية']], ludo: [['die', 'رقم النرد']], chess: [['hint', 'أفضل نقلة'], ['auto', 'العبها عني']] };
+async function modMsg(r, p, ws, m) {
+  if (!p.boss) return;
+  const reply = (extra = {}) => send(ws, { t: 'modinfo', game: r.game, lines: modInfo(r, p), acts: MOD_ACTS[r.game] || [], ...extra });
+  if (r.phase === 'play') (r.noPts = r.noPts || new Set()).add(p.id); // الغش (حتى الكشف) ما ياخذ نقاط
+  if (m.op === 'peek') return reply();
+  if (r.phase !== 'play') return reply({ msg: 'ابدأ اللعبة أول' });
+  const g = r.g; let msg = '';
+  if (r.game === 'uno' && (m.op === 'w4' || m.op === 'wild')) { const i = r.deck.findIndex(c => c.color === 'wild' && c.v === (m.op === 'w4' ? 'wild4' : 'wild')); if (i < 0) msg = 'ما بقى منها بالكومة'; else { p.hand.push(r.deck.splice(i, 1)[0]); p.uno = false; msg = 'انضافت ليدك'; } }
+  else if (r.game === 'uno' && m.op === 'drop') { if (p.hand.length > 1) { const c = p.hand.find(x => x.color !== 'wild') || p.hand[0]; p.hand = p.hand.filter(x => x !== c); r.deck.unshift(c); msg = 'رميت ' + cname(c); } else msg = 'باقي لك ورقة وحدة'; }
+  else if (r.game === 'liars' && m.op === 'safe') { p.bomb = 99; msg = 'صرت محمي من الرصاصة هالجولة'; }
+  else if (r.game === 'rich' && m.op === 'dice') { const a = Math.min(6, Math.max(1, m.a | 0)), b = Math.min(6, Math.max(1, m.b | 0)); (g.modDice = g.modDice || {})[p.id] = [a, b]; msg = `رميتك الجاية ${a} و ${b}`; }
+  else if (r.game === 'chess' && (m.op === 'hint' || m.op === 'auto')) { const mv = await GAMES.chess.hint(r, p, m.op === 'auto'); msg = mv ? (m.op === 'auto' ? 'انلعبت: ' : 'أفضل نقلة: ') + mv : 'مو دورك'; }
+  else msg = 'ما ينفع هنا';
+  after(r); reply({ msg });
+}
+
 // ===== سيف الألعاب: المضيف يحفظ الجولة وهي شغّالة، وبعدين يختارها من اللوبي وتكمل بنفس الوضع =====
 const SAVEG = ['uno', 'chess', 'ludo', 'jackaroo', 'baloot', 'rich'], SAVE_MAX = 10;
 const unoSave = r => ({ deck: r.deck, discard: r.discard, pdisc: r.pdisc || [], frozen: r.frozen || {}, color: r.color, dir: r.dir, turn: r.turn, pending: r.pending, catchable: r.catchable, owed: r.owed, teams: r.teams, hands: Object.fromEntries(r.players.map(q => [q.id, { h: q.hand, u: !!q.uno }])) });
@@ -883,8 +938,7 @@ function admit(ws, r, name, extra = {}) {
 // صاحب الموقع (علي، داخل مكان التيم): يقدر يختار رقم النرد بلودو بحركة سرية
 const markBoss = (p, m) => {
   const who = m.teamTok && STAFF ? STAFF.check(m.teamTok) : null;
-  if (who === 'علي') p.boss = true;
-  if (who === 'علي' || who === 'بشرى') p.artBot = true; // الرسام الآلي بالمرسم
+  if (who === 'علي' || who === 'بشرى') { p.boss = true; p.artBot = true; } // منيو المود + الرسام الآلي // الرسام الآلي بالمرسم
   const d = dCheck(m.dtok); if (d && !p.uid) { p.uid = d.id; p.name = d.n; p.dc = true; p.dcA = d.a || ''; } // داخل بحساب ديسكورد: اسمه من ديسكورد ونقاطه على حسابه
 };
 function join(ws, m) {
@@ -990,6 +1044,7 @@ wss.on('connection', (ws, req) => {
     if (p.spec && p.tb && r.host === p.id && ['again', 'tolobby'].includes(m.t)) { /* الأونر على الدكة يقدر يرجّع اللوبي */ }
     else if (p.spec && !['chat', 'emoji', 'leave'].includes(m.t) && !(r.game === 'deal' && ['dst', 'dsv'].includes(m.t)) && !(r.game === 'art' && ['avote', 'awatch', 'acheer', 'aneed'].includes(m.t))) return; // المتفرّج يشوف ويسولف بس
     if (['gsave', 'gsaves', 'gload', 'gdel'].includes(m.t)) return saveMsg(r, p, ws, m);
+    if (m.t === 'mod') return modMsg(r, p, ws, m);
     if (r.game !== 'uno' && !['start', 'teams', 'shuffle', 'again', 'leave', 'kick', 'chat', 'emoji', 'setgame', 'opt', 'addbot', 'tolobby', 'look'].includes(m.t)) { if (GAMES[r.game].act(r, p, m) === 'quiet') return; return after(r); }
     switch (m.t) {
       case 'start': if (r.host === p.id && r.phase === 'lobby' && r.players.length >= GAMES[r.game].min) startGame(r); break;

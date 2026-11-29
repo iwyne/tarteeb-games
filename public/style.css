@@ -287,6 +287,12 @@ body.ingame .popbar,body.ingame .chatbox{bottom:278px}
 .quit-game{position:absolute;top:10px;right:66px;z-index:3}
 .save-game{position:absolute;top:10px;right:136px;z-index:3}body.activity .save-game{right:66px}@media (max-width:600px){.save-game{top:52px;right:10px}}
 #saveModal{z-index:80}
+.moddot{position:fixed;right:6px;bottom:6px;z-index:90;width:18px;height:18px;border-radius:50%;border:2px solid rgba(0,0,0,.35);background:rgba(255,255,255,.25);padding:0;cursor:pointer;opacity:.45}.moddot:hover{opacity:1}
+.modpanel{position:fixed;right:10px;bottom:32px;z-index:95;width:min(360px,calc(100vw - 20px));max-height:min(70vh,520px);overflow:auto;background:#16130f;color:#f4f1e8;border:2px solid #ffc928;border-radius:14px;padding:10px 12px;box-shadow:0 12px 30px rgba(0,0,0,.5);font:600 .86rem/1.5 Tajawal,sans-serif;text-align:right}
+.modpanel[hidden],.moddot[hidden]{display:none}.mphd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.mphd b{font:400 1.2rem Lalezar,Tajawal,sans-serif;color:#ffc928}
+.mplines{display:grid;gap:4px}.mplines div{background:rgba(255,255,255,.07);border-radius:8px;padding:4px 8px;word-break:break-word}
+.mpacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mprow{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%}.mprow span{margin-inline-end:4px}.mprow select{background:#fff;border-radius:6px;padding:2px 4px}
+.mpmsg{margin:8px 0 0;color:#9be37a}.mpnote{display:block;margin-top:8px;opacity:.55;font-size:.72rem}
 .games[hidden]{display:none!important}#svWrap[hidden],#favNone[hidden]{display:none}.svhd{margin-top:26px}
 .gfav{position:absolute;top:12px;right:12px;z-index:2;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--ink);background:var(--surf);display:grid;place-items:center;cursor:pointer;padding:0;opacity:.0;transition:opacity .15s,transform .15s}
 .gfav svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round}

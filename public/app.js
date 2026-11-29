@@ -75,6 +75,7 @@ function on(m) {
     toast(m.msg);
     if (m.needpass && lastJoin) { const pw = prompt(T('كلمة سر الغرفة:')); if (pw) send({ ...lastJoin, pass: pw }); }
     if (m.reset) reset();
+  } else if (m.t === 'modinfo') { modRender(m); if (m.msg) toast(m.msg);
   } else if (m.t === 'saves') { renderSaves(m.list || []);
   } else if (m.t === 'saved') { toast('انحفظت اللعبة، تلقاها بالرئيسية تحت «المحفوظة»'); renderSaves(m.list || []);
   } else if (m.t === 'saveAsk') { if (confirm(`${m.extra.join('، ')} ${m.extra.length > 1 ? 'مو موجودين' : 'مو موجود'} باللعبة المحفوظة، بيصيرون متفرجين.${m.missing.length ? ' وبوت ياخذ مكان: ' + m.missing.join('، ') + '.' : ''} نكمّل؟`)) send({ t: 'gload', sid: m.sid, force: true });
@@ -522,7 +523,7 @@ function render() {
   if (typeof hauntLobby === 'function') hauntLobby(ph);
   if (ph === 'game') renderGame();
   if (ph === 'game2') renderOther();
-  saveBtns();
+  saveBtns(); modBtn();
 }
 
 // ---------- شات وتفاعل بالايموجي ----------
@@ -683,6 +684,26 @@ async function startActivity() {
     console.error(e);
     msg.textContent = 'ما قدرنا نربط مع الديسكورد، جرّب تعيد تشغيل اللعبة';
   }
+}
+
+// ---------- منيو المود (علي وبشرى بس، السيرفر يتأكد) ----------
+let modT = null, modData = null;
+function modBtn() { const on = !!(S && S.boss && S.phase === 'play' && !S.spec); $('#modDot').hidden = !on; if (!on) modClose(); }
+function modOpen() { if (!S || !S.boss) return; $('#modPanel').hidden = false; send({ t: 'mod', op: 'peek' }); clearInterval(modT); modT = setInterval(() => { if (!$('#modPanel').hidden) send({ t: 'mod', op: 'peek' }); }, 2000); }
+function modClose() { $('#modPanel').hidden = true; clearInterval(modT); modT = null; }
+$('#modDot').onclick = () => $('#modPanel').hidden ? modOpen() : modClose();
+$('#modX').onclick = modClose;
+document.addEventListener('keydown', e => { if (e.altKey && (e.key === 'm' || e.key === 'M' || e.code === 'KeyM') && S && S.boss) { e.preventDefault(); $('#modPanel').hidden ? modOpen() : modClose(); } });
+function modRender(m) {
+  modData = m; const b = $('#modBody');
+  const acts = (m.acts || []).map(([op, t]) => {
+    if (op === 'die') return `<div class="mprow"><span>${t}</span>${[1, 2, 3, 4, 5, 6].map(n => `<button class="btn sm" data-die="${n}">${n}</button>`).join('')}</div>`;
+    if (op === 'dice') return `<div class="mprow"><span>${t}</span><select id="mdA">${[1, 2, 3, 4, 5, 6].map(n => `<option>${n}</option>`).join('')}</select><select id="mdB">${[1, 2, 3, 4, 5, 6].map(n => `<option>${n}</option>`).join('')}</select><button class="btn sm yellow" data-op="dice">ثبّت</button></div>`;
+    return `<button class="btn sm yellow" data-op="${op}">${esc(t)}</button>`;
+  }).join('');
+  b.innerHTML = `<div class="mplines">${(m.lines || []).map(l => `<div>${esc(l)}</div>`).join('')}</div>${acts ? `<div class="mpacts">${acts}</div>` : ''}${m.msg ? `<p class="mpmsg">${esc(m.msg)}</p>` : ''}`;
+  b.querySelectorAll('[data-die]').forEach(x => x.onclick = () => { send({ t: 'lroll', f: +x.dataset.die }); toast('رميت ' + x.dataset.die); });
+  b.querySelectorAll('[data-op]').forEach(x => x.onclick = () => send(x.dataset.op === 'dice' ? { t: 'mod', op: 'dice', a: +$('#mdA').value, b: +$('#mdB').value } : { t: 'mod', op: x.dataset.op }));
 }
 
 // ---------- سيف الألعاب ----------

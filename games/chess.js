@@ -77,6 +77,12 @@ module.exports = H => {
   return {
     min: 2, max: 8,
     // السيف: كل طاولة بنقلاتها (PGN) عشان التكرار والتاريخ يرجعون صح
+    // منيو المود: أفضل نقلة من البوت الصعب (وتنلعب لو auto)
+    hint(r, p, auto) {
+      const g = r.g; if (!g) return Promise.resolve(null); const [t, s] = seat(g, p.id); if (!t || t.over || t.c.turn() !== s) return Promise.resolve(null);
+      const fen = t.c.fen();
+      return think(fen, LV.hard).then(mv => { if (!mv || !live(r, g) || t.c.fen() !== fen) return null; if (auto) { play(r, t, s, p.id, mv); H.push(r); } return mv.from + '←' + mv.to; });
+    },
     save(r) { const g = r.g; return { lv: g.lv, out: g.out, T: g.T.map(t => { if (t.tc && !t.over) { const s = t.c.turn(); t.clk[s] -= Date.now() - t.clkAt; t.clkAt = Date.now(); } return { i: t.i, pgn: t.c.pgn(), w: t.w, b: t.b, tc: t.tc, clk: t.clk, last: t.last, caps: t.caps, drawBy: t.drawBy, over: t.over }; }) }; },
     load(r, d) {
       const T = d.T.map(x => { const c = new Chess(); try { c.loadPgn(x.pgn); } catch {} return { ...x, c, clkAt: Date.now(), tm: null }; });

@@ -129,7 +129,8 @@ module.exports = H => {
   }
   function roll(r) {
     const g = r.g, id = cur(g); if (g.sub !== 'roll') return false;
-    const a = 1 + (Math.random() * 6 | 0), b = 1 + (Math.random() * 6 | 0), dbl = a === b;
+    const md = g.modDice && g.modDice[id]; if (md) delete g.modDice[id]; // منيو المود: الرمية الجاية محددة
+    const a = md ? md[0] : 1 + (Math.random() * 6 | 0), b = md ? md[1] : 1 + (Math.random() * 6 | 0), dbl = a === b;
     g.dice = [a, b]; g.rollN++; g.offer = null; g.card = null;
     if (g.jail[id] > 0) {
       if (dbl) { g.jail[id] = 0; H.log(r, `${name(r, id)} طلع من التوقيف بدبل 🎲`); g.dbl = 0; }
