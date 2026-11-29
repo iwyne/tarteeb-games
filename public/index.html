@@ -87,6 +87,7 @@
       <div class="gfrow">
       <div class="gfilter" role="tablist" aria-label="تصنيف الألعاب">
         <button class="on" data-f="all" type="button">الكل</button>
+        <button data-f="saved" type="button" id="gfSaved">💾 المحفوظة<i id="gfSavedN" class="gfn" hidden></i></button>
         <button data-f="bots" type="button">🤖 مع بوتات</button>
         <button data-f="teams" type="button">⚔️ فرق</button>
         <button data-f="big" type="button">👥 للشلة الكبيرة</button>
@@ -97,7 +98,8 @@
       </div>
     </div>
     <p class="gnone" id="gNone" hidden>ما لقينا لعبة بهالاسم 🤔</p>
-    <div class="games">
+    <div class="games svgrid" id="savedGrid" hidden></div>
+    <div class="games" id="allGames">
       <article class="game uno sel" data-game="uno" tabindex="0">
         <div class="fan"><i class="y">7</i><i class="b">+2</i><i class="g">⇄</i></div>
         <h3>أونو</h3>
@@ -471,6 +473,7 @@
         <div class="tkbtns"><button id="copy" class="btn sm">انسخ رابط الدعوة</button><button id="qrBtn" class="btn sm">باركود</button></div>
       </div>
     </div>
+    <div id="svBanner" class="svbanner" hidden></div>
     <h2 class="sect">اللاعبين <span id="pcount"></span></h2>
     <ul id="plist" class="plist"></ul>
     <div id="tourBox" class="tourbox" hidden></div>

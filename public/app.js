@@ -76,14 +76,14 @@ function on(m) {
     if (m.needpass && lastJoin) { const pw = prompt(T('كلمة سر الغرفة:')); if (pw) send({ ...lastJoin, pass: pw }); }
     if (m.reset) reset();
   } else if (m.t === 'saves') { renderSaves(m.list || []);
-  } else if (m.t === 'saved') { toast('انحفظت اللعبة، تلقاها باللوبي تحت «الألعاب المحفوظة»'); renderSaves(m.list || []);
+  } else if (m.t === 'saved') { toast('انحفظت اللعبة، تلقاها بالرئيسية تحت «المحفوظة»'); renderSaves(m.list || []);
   } else if (m.t === 'saveAsk') { if (confirm(`${m.extra.join('، ')} ${m.extra.length > 1 ? 'مو موجودين' : 'مو موجود'} باللعبة المحفوظة، بيصيرون متفرجين.${m.missing.length ? ' وبوت ياخذ مكان: ' + m.missing.join('، ') + '.' : ''} نكمّل؟`)) send({ t: 'gload', sid: m.sid, force: true });
   } else if (m.t === 'staff') {
     if (window.onStaff) onStaff(m);
   } else if (m.t === 'announce') {
     if (window.onAnnounce) onAnnounce(m);
   } else if (m.t === 'left') {
-    reset();
+    reset(); window.svPend = null; if (typeof svLoad === 'function') svLoad();
   } else if (m.t === 'kicked') {
     toast('طردك المضيف من الغرفة'); reset();
   } else if (m.t === 'chathist') {
@@ -220,6 +220,13 @@ function renderLobby() {
   $('#slist').innerHTML = S.specs.map(p => `<li data-id="${p.id}">${esc(p.name)}${p.id === S.me ? ' <em>(أنت)</em>' : ''}${isHost ? `<button class="kick" data-id="${p.id}" title="طرد">✕</button>` : ''}</li>`).join('');
   $('#start').hidden = !isHost;
   $('#savesBtn').hidden = !isHost || S.spec;
+  const sb = $('#svBanner'), sp = window.svPend; sb.hidden = !(sp && isHost && !S.spec);
+  if (!sb.hidden) {
+    const here = S.players.filter(p => !p.bot).map(p => p.name), miss = sp.names.filter(n => !here.includes(n));
+    sb.innerHTML = `<div><b>تكمّلون «${esc(GNAME[sp.game] || sp.game)}» المحفوظة</b><small>${esc(sp.info || '')}</small><small>${miss.length ? `ننتظر: ${esc(miss.join('، '))} — اللي ما يجي ياخذ مكانه بوت` : 'الكل موجود، جاهزين'}</small></div><div class="row"><button type="button" class="btn green" id="svGoNow">كمّل اللعبة</button><button type="button" class="btn sm" id="svCancel">لا، لعبة جديدة</button></div>`;
+    $('#svGoNow').onclick = () => { send({ t: 'gload', sid: sp.sid }); window.svPend = null; };
+    $('#svCancel').onclick = () => { window.svPend = null; renderLobby(); };
+  }
   $('#start').disabled = !enough;
   $('#hint').textContent = !enough ? `نحتاج ${S.min} لاعبين على الأقل، انتظر ناس يدخلون`
     : isHost ? 'كل شي جاهز، ابدأ متى ما تبي' : 'ننتظر المضيف يبدأ اللعبة';

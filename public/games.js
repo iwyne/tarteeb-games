@@ -71,6 +71,8 @@ const GALIAS = { sus: 'among us امونق اس امنق المندس impostor',
 const gNorm = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
 let gFilt = 'all';
 function gApply() {
+  const sv = gFilt === 'saved'; $('#savedGrid').hidden = !sv; $('#allGames').hidden = sv;
+  if (sv) { $('#gNone').hidden = true; return svLoad(); }
   const L = GCAT[gFilt], q = gNorm(($('#gSearch') || {}).value);
   let n = 0;
   $$('.game[data-game]').forEach(a => {
@@ -92,6 +94,36 @@ if ($('#gSearch')) {
   $('#gSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const f = $$('.game[data-game]').find(a => !a.hidden); if (f) { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); f.focus({ preventScroll: true }); } } else if (e.key === 'Escape') { e.target.value = ''; gApply(); } });
   $('#gSearchX').onclick = () => { $('#gSearch').value = ''; gApply(); $('#gSearch').focus(); };
 }
+
+// ---- الألعاب المحفوظة: مكانها بالرئيسية (تبويب «المحفوظة») ----
+let SVL = null;
+const svPost = (u, o = {}) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV, dtok: (typeof DC !== 'undefined' && DC && DC.tok) || null }, o)) }).then(r => r.json());
+function svCount(n) { const b = $('#gfSavedN'); if (!b) return; b.textContent = n; b.hidden = !n; }
+function svLoad() { svRender(); return svPost('/api/saves').then(d => { SVL = d.list || []; svCount(SVL.length); svRender(); }).catch(() => { SVL = SVL || []; svRender(); }); }
+function svRender() {
+  const el = $('#savedGrid'); if (el.hidden) return;
+  if (!SVL) { el.innerHTML = '<p class="svempty">نجيب ألعابك المحفوظة…</p>'; return; }
+  if (!SVL.length) { el.innerHTML = '<p class="svempty">ما عندك ألعاب محفوظة للحين. وأنت تلعب أونو أو شطرنج أو لودو أو جاكارو أو بلوت أو مليونير الديرة، اضغط «احفظ» فوق وتطلع لك هنا.</p>'; return; }
+  const dt = t => new Date(t).toLocaleString('ar-SA', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  el.innerHTML = '';
+  for (const x of SVL) {
+    const src = document.querySelector(`#allGames .game[data-game="${x.game}"]`), c = src ? src.cloneNode(true) : document.createElement('article');
+    if (!src) c.className = 'game play';
+    c.removeAttribute('data-game'); c.removeAttribute('tabindex'); c.classList.remove('sel', 'flash', 'picked'); c.classList.add('svcard'); c.hidden = false; c.dataset.sv = x.sid;
+    c.querySelectorAll('.tag,.newtag').forEach(n => n.remove());
+    if (!c.querySelector('h3')) c.insertAdjacentHTML('beforeend', `<h3>${esc(GNAME[x.game] || x.game)}</h3>`);
+    c.insertAdjacentHTML('beforeend', `<span class="tag">${esc(dt(x.t))}</span><div class="svmeta"><span>${esc(x.names.join('، '))}${x.bots ? ` + ${x.bots} بوت` : ''}</span>${x.info ? `<span>${esc(x.info)}</span>` : ''}</div><div class="svbtns"><button type="button" class="btn sm green" data-go>كمّل</button><button type="button" class="btn sm" data-x>احذف</button></div>`);
+    c.querySelector('[data-go]').onclick = () => svGo(x);
+    c.querySelector('[data-x]').onclick = () => { if (!confirm(T('تحذف هذي اللعبة المحفوظة؟'))) return; svPost('/api/saves/del', { sid: x.sid }).then(d => { SVL = d.list || []; svCount(SVL.length); svRender(); }); };
+    el.appendChild(c);
+  }
+}
+// «كمّل»: نسوي غرفة بنفس اللعبة، وباللوبي يطلع شريط اللعبة المحفوظة (تدعي ربعك وبعدين تكمّل)
+function svGo(x) {
+  const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); }
+  window.svPend = x; pickGame(x.game); $('#create').click();
+}
+svPost('/api/saves').then(d => { SVL = d.list || []; svCount(SVL.length); }).catch(() => {});
 
 // ---- لعبة عشوائية: تقليب سريع بين الكروت ثم يوقف على وحدة ----
 $('#rndGame').onclick = () => {

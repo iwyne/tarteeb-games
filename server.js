@@ -73,7 +73,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && (u.pathname === '/api/world/meta' || u.pathname === '/api/world/homes' || u.pathname === '/api/world/mg' || u.pathname === '/api/world/souq')) { WORLD.api(u.pathname, {}, null).then(o => json(200, o)); return; }
   if (req.method === 'GET' && u.pathname === '/api/mkt') return json(200, { list: PTS.PROG.mk.list() });
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
-  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -85,6 +85,10 @@ function apiRoute(req, res) {
     }
     const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40), k = d ? 'd:' + d.id : dev ? 'v:' + dev : null;
     if (!k) return json(400, { err: 'ما نعرفك' });
+    if (u.pathname === '/api/saves' || u.pathname === '/api/saves/del') { // الألعاب المحفوظة بالرئيسية
+      STORE.get('saves:' + k).then(L => { L = Array.isArray(L) ? L : []; if (u.pathname === '/api/saves/del') { L = L.filter(x => x.sid !== String(m.sid || '')); STORE.put('saves:' + k, L); } json(200, { list: saveList(L) }); }).catch(() => json(500, { err: 'صار خطأ' }));
+      return;
+    }
     if (u.pathname.startsWith('/api/g')) { // المعرض: لايك وتعليقات (كل رسمة بالمعرض لها مفتاح جولة + رقم)
       const G = GAMES.art.GALS, X = GAMES.art.GALX, dir = String(m.d || ''), i = +m.i, s = G[dir]; if (!s || !s.items.some(it => it.i === i)) return json(404, { err: 'الرسمة مو موجودة' });
       const me = PTS.pidOf(k), pu = PTS.pub(k), nm = String((pu && pu.n) || m.n || 'زائر').slice(0, 24), x = X[dir] || (X[dir] = {}), it = x[i] || (x[i] = { lk: [], cm: [] });

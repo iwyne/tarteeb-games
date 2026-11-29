@@ -287,6 +287,13 @@ body.ingame .popbar,body.ingame .chatbox{bottom:278px}
 .quit-game{position:absolute;top:10px;right:66px;z-index:3}
 .save-game{position:absolute;top:10px;right:136px;z-index:3}body.activity .save-game{right:66px}@media (max-width:600px){.save-game{top:52px;right:10px}}
 #saveModal{z-index:80}
+.games[hidden]{display:none!important}.gfn{font-style:normal;background:var(--red);color:#fff;border-radius:99px;padding:0 7px;margin-inline-start:6px;font-size:.78rem}
+.svgrid>.svempty{grid-column:1/-1;background:var(--surf);border:2.5px dashed var(--ink);border-radius:18px;padding:26px;font-weight:700}
+.game.svcard{cursor:default;gap:8px}.game.svcard.uno{grid-column:auto;transform:none;min-height:240px}.game.svcard.uno .fan{transform:scale(.8);transform-origin:top left}
+.svmeta{display:grid;gap:2px;font:700 .82rem/1.35 Tajawal,sans-serif;opacity:.85;text-align:right;width:100%}.svmeta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svbtns{display:flex;gap:8px;width:100%}.svbtns .btn.green{flex:1}
+.svbanner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--yellow);color:var(--on-y,#16130f);border:3px solid var(--ink);border-radius:18px;padding:14px 16px;box-shadow:5px 5px 0 var(--ink);margin:4px 0 14px}
+.svbanner>div:first-child{display:grid;gap:3px}.svbanner b{font:400 1.35rem Lalezar,Tajawal,sans-serif}.svbanner small{font-weight:700;opacity:.85}.svbanner .row{gap:8px}
 .savebox{width:min(520px,94vw);max-height:86vh;overflow:auto;gap:10px;padding:22px}.savebox h3{font:400 1.8rem Lalezar,Tajawal,sans-serif}
 .savelist{display:grid;gap:10px;width:100%;text-align:right}.svit{border:2px solid var(--ink);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;background:#fff8ea}
 .svit b{font-size:1.05rem}.svit small{grid-column:1;opacity:.75}.svit .row{grid-row:1/span 3;grid-column:2;flex-direction:column;gap:6px}.svempty{opacity:.7;text-align:center;padding:14px}
