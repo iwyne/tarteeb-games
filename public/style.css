@@ -287,7 +287,14 @@ body.ingame .popbar,body.ingame .chatbox{bottom:278px}
 .quit-game{position:absolute;top:10px;right:66px;z-index:3}
 .save-game{position:absolute;top:10px;right:136px;z-index:3}body.activity .save-game{right:66px}@media (max-width:600px){.save-game{top:52px;right:10px}}
 #saveModal{z-index:80}
-.games[hidden]{display:none!important}.gfn{font-style:normal;background:var(--red);color:#fff;border-radius:99px;padding:0 7px;margin-inline-start:6px;font-size:.78rem}
+.games[hidden]{display:none!important}#svWrap[hidden],#favNone[hidden]{display:none}.svhd{margin-top:26px}
+.gfav{position:absolute;top:12px;right:12px;z-index:2;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--ink);background:var(--surf);display:grid;place-items:center;cursor:pointer;padding:0;opacity:.0;transition:opacity .15s,transform .15s}
+.gfav svg{width:16px;height:16px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round}
+.game:hover .gfav,.game:focus-within .gfav,.gfav.on,.gfav:focus-visible{opacity:1}.gfav:hover{transform:scale(1.1)}
+.gfav.on{background:var(--yellow)}.gfav.on svg{fill:var(--ink)}
+.game.sel .gfav{right:50px}
+@media (hover:none){.gfav{opacity:.9}}
+@media (max-width:600px){.gfav{top:8px;right:8px;width:28px;height:28px}.gfav svg{width:13px;height:13px}.game.sel .gfav{right:38px}}.gfn{font-style:normal;background:var(--red);color:#fff;border-radius:99px;padding:0 7px;margin-inline-start:6px;font-size:.78rem}
 .svgrid>.svempty{grid-column:1/-1;background:var(--surf);border:2.5px dashed var(--ink);border-radius:18px;padding:26px;font-weight:700}
 .game.svcard{cursor:default;gap:8px}.game.svcard.uno{grid-column:auto;transform:none;min-height:240px}.game.svcard.uno .fan{transform:scale(.8);transform-origin:top left}
 .svmeta{display:grid;gap:2px;font:700 .82rem/1.35 Tajawal,sans-serif;opacity:.85;text-align:right;width:100%}.svmeta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -337,7 +344,7 @@ body.activity .quit-game{display:none}
 .spectag{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,420px);text-align:center;background:var(--surf);border:3px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--ink);padding:12px 16px;font-weight:800}
 .room.watching .handzone{height:84px}
 body.ingame{overscroll-behavior:none}
-@media(max-width:560px){.top .hb{flex-wrap:wrap;justify-content:flex-end}}
+@media(max-width:560px){.top{flex-wrap:wrap;gap:10px;padding-top:12px;padding-bottom:8px}.top .hb{order:2;width:calc(100% + 32px);margin-inline:-16px;padding:2px 16px 8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;-webkit-overflow-scrolling:touch}.top .hb::-webkit-scrollbar{display:none}.top .hb>*{flex:none}} /* الجوال: الأزرار صف واحد يتمرّر بدل خمس صفوف */
 
 .wins{display:inline-block;background:var(--yellow);color:var(--ink);border:2px solid var(--ink);border-radius:99px;font-size:.75rem;padding:0 8px;margin-inline-start:6px;white-space:nowrap}
 .seat .wins{position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);margin:0;z-index:2}
@@ -2662,6 +2669,11 @@ body[data-gt=deal] #lobbyTitle{color:#ffc928;text-shadow:3px 3px 0 #1a110a}
   .dock .fab{min-width:38px;font-size:1.05rem;padding:2px 4px}.dock .dkb{min-width:52px}.dock .dki{height:28px}.dock .dki svg{width:26px;height:26px}.dock .dkl{font-size:.72rem}
   .fabs.dock:not(.open) .fab:not(#chatBtn):not(#fabMore):not(#emojiBtn){display:none}
   .fabs.dock #emojiBtn{display:grid!important}
+  /* داخل الألعاب بالجوال: الديوانية تصغر (شات + المزيد بس) عشان ما تغطي أزرار اللعبة، والتفاعل من ⋯ */
+  body.ingame2 .fabs.dock:not(.open) #emojiBtn{display:none!important}
+  body.ingame2 .fabs.dock:not(.open) .dkl{display:none}
+  body.ingame2 .fabs.dock:not(.open) .dkb{min-width:40px;padding:3px}
+  body.ingame2 .fabs.dock:not(.open){opacity:.92}
   .popbar.rwheel{width:260px;height:260px}.popbar .rwi{width:62px;height:62px;margin:-31px 0 0 -31px}.popbar .rwi svg{width:56px;height:56px}
 }
 

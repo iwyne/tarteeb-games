@@ -73,7 +73,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && (u.pathname === '/api/world/meta' || u.pathname === '/api/world/homes' || u.pathname === '/api/world/mg' || u.pathname === '/api/world/souq')) { WORLD.api(u.pathname, {}, null).then(o => json(200, o)); return; }
   if (req.method === 'GET' && u.pathname === '/api/mkt') return json(200, { list: PTS.PROG.mk.list() });
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
-  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -85,6 +85,10 @@ function apiRoute(req, res) {
     }
     const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40), k = d ? 'd:' + d.id : dev ? 'v:' + dev : null;
     if (!k) return json(400, { err: 'ما نعرفك' });
+    if (u.pathname === '/api/favs') { // الألعاب المحفوظة (المفضلة) تنحفظ على حسابك عشان تلقاها بأي جهاز
+      if (Array.isArray(m.favs)) { const f = [...new Set(m.favs.map(String).filter(g => GAMES[g]))].slice(0, 60); STORE.put('favs:' + k, f); return json(200, { favs: f }); }
+      STORE.get('favs:' + k).then(f => json(200, { favs: Array.isArray(f) ? f : null })).catch(() => json(200, { favs: null })); return;
+    }
     if (u.pathname === '/api/saves' || u.pathname === '/api/saves/del') { // الألعاب المحفوظة بالرئيسية
       STORE.get('saves:' + k).then(L => { L = Array.isArray(L) ? L : []; if (u.pathname === '/api/saves/del') { L = L.filter(x => x.sid !== String(m.sid || '')); STORE.put('saves:' + k, L); } json(200, { list: saveList(L) }); }).catch(() => json(500, { err: 'صار خطأ' }));
       return;
@@ -142,12 +146,18 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': out.type, 'Content-Length': out.body.length, 'Cache-Control': what === 'last' ? 'no-store' : 'private, max-age=600' }); return res.end(out.body);
   }
   if (req.url.startsWith('/auth/discord')) { const u = new URL(req.url, 'http://x'); if (u.pathname === '/auth/discord' || u.pathname === '/auth/discord/cb') return discordAuth(req, res, u); }
+  if (req.url === '/robots.txt' || req.url === '/sitemap.xml') { // للبحث: الصفحات العامة بس
+    const o = (req.headers['x-forwarded-proto'] || 'http').split(',')[0] + '://' + req.headers.host;
+    if (req.url === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }); return res.end(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /rec.html\nDisallow: /studio.html\nSitemap: ${o}/sitemap.xml\n`); }
+    res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
+    return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/gallery.html', '/rx.html', '/privacy.html', '/terms.html'].map(u => `<url><loc>${o}${u}</loc></url>`).join('')}</urlset>`);
+  }
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; if (p === '/admin') p = '/admin.html'; // صفحة رفع الرياكشنات
   const f = path.normalize(path.join(PUB, p));
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   fs.stat(f, (se, st) => {
-    if (se || !st.isFile()) { res.writeHead(404); return res.end('404'); }
+    if (se || !st.isFile()) { const nf = path.extname(p) && !/\.html?$/.test(p) ? null : (() => { try { return fs.readFileSync(path.join(PUB, '404.html')); } catch { return null; } })(); res.writeHead(404, nf ? { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } : {}); return res.end(nf || '404'); } // صفحة ٤٠٤ مرتبة للصفحات، والملفات الناقصة ردّ قصير
     const ext = path.extname(f);
     const isIndex = p === '/index.html';
     const origin = isIndex ? (req.headers['x-forwarded-proto'] || 'http').split(',')[0] + '://' + req.headers.host : '';
@@ -156,7 +166,7 @@ const server = http.createServer((req, res) => {
     // صور الفريق بدون كاش طويل عشان لو تغيّرت تبان فوراً (ETag يكفي)
     const versioned = /[?&]v=/.test(req.url) && (ext === '.js' || ext === '.css'); // ملف بنسخة (?v=) ما يتغير أبد
     const longCache = versioned || !p.startsWith('/team/') && (['.woff2', '.png', '.ico', '.mp3', '.mp4', '.webp', '.jpg', '.glb'].includes(ext) || /^\/(vendor|haunt|flags|mimic|chess|tut|rxg)\//.test(p));
-    const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : longCache ? 'public, max-age=604800' : 'no-cache', ETag: isIndex ? tag.slice(0, -1) + '-' + allVer() + '"' : tag, Vary: 'Accept-Encoding' };
+    const head = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : longCache ? 'public, max-age=604800' : 'no-cache', ETag: isIndex ? tag.slice(0, -1) + '-' + allVer() + '"' : tag, Vary: 'Accept-Encoding' };
     if (req.headers['if-none-match'] === head.ETag) { res.writeHead(304, head); return res.end(); }
     getBody(f, st, head.ETag, origin, ext, (e, body) => {
       if (e) { res.writeHead(404); return res.end('404'); }

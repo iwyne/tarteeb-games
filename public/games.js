@@ -71,9 +71,9 @@ const GALIAS = { sus: 'among us امونق اس امنق المندس impostor',
 const gNorm = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
 let gFilt = 'all';
 function gApply() {
-  const sv = gFilt === 'saved'; $('#savedGrid').hidden = !sv; $('#allGames').hidden = sv;
-  if (sv) { $('#gNone').hidden = true; return svLoad(); }
-  const L = GCAT[gFilt], q = gNorm(($('#gSearch') || {}).value);
+  const sv = gFilt === 'saved'; $('#svWrap').hidden = !(sv && SVL && SVL.length); $('#favNone').hidden = !(sv && !FAV.length);
+  if (sv) svLoad();
+  const L = sv ? FAV : GCAT[gFilt], q = gNorm(($('#gSearch') || {}).value);
   let n = 0;
   $$('.game[data-game]').forEach(a => {
     const k = a.dataset.game, h = a.querySelector('h3');
@@ -81,7 +81,7 @@ function gApply() {
     const show = (!L || L.includes(k)) && (!q || q.split(' ').every(w => hay.includes(w)));
     a.hidden = !show; if (show) n++;
   });
-  const none = $('#gNone'); if (none) none.hidden = n > 0;
+  const none = $('#gNone'); if (none) none.hidden = n > 0 || (sv && !FAV.length);
   const x = $('#gSearchX'); if (x) x.hidden = !q;
 }
 $$('.gfilter button').forEach(b => b.onclick = () => {
@@ -95,22 +95,33 @@ if ($('#gSearch')) {
   $('#gSearchX').onclick = () => { $('#gSearch').value = ''; gApply(); $('#gSearch').focus(); };
 }
 
-// ---- الألعاب المحفوظة: مكانها بالرئيسية (تبويب «المحفوظة») ----
+// ---- الألعاب المحفوظة: تحفظ اللعبة (علامة فوق الكرت) وتلقاها بتبويب «المحفوظة» بدل ما تدوّرها كل مرة ----
+let FAV = []; try { FAV = JSON.parse(localStorage.getItem('tarteeb-favs')) || []; } catch {}
+const FAVSVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>';
+function favSet(L, sync = true) {
+  FAV = L.filter(g => GNAME[g]); try { localStorage.setItem('tarteeb-favs', JSON.stringify(FAV)); } catch {}
+  $$('.game[data-game]').forEach(a => { const on = FAV.includes(a.dataset.game), b = a.querySelector('.gfav'); a.classList.toggle('fav', on); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.title = on ? 'شيلها من المحفوظة' : 'احفظ اللعبة'; } });
+  favCount(); if (sync) svPost('/api/favs', { favs: FAV }).catch(() => {});
+  if (gFilt === 'saved') gApply();
+}
+function favCount() { const b = $('#gfSavedN'); if (!b) return; const n = FAV.length + (SVL ? SVL.length : 0); b.textContent = n; b.hidden = !n; }
+$$('.game[data-game]').forEach(a => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'gfav'; b.innerHTML = FAVSVG; a.appendChild(b);
+  b.onclick = e => { e.stopPropagation(); const g = a.dataset.game, on = !FAV.includes(g); favSet(on ? [...FAV, g] : FAV.filter(x => x !== g)); toast(on ? `انحفظت ${GNAME[g]}، تلقاها بـ«المحفوظة»` : `شلت ${GNAME[g]} من المحفوظة`); try { sfx('pop'); } catch (e) {} };
+});
 let SVL = null;
 const svPost = (u, o = {}) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV, dtok: (typeof DC !== 'undefined' && DC && DC.tok) || null }, o)) }).then(r => r.json());
-function svCount(n) { const b = $('#gfSavedN'); if (!b) return; b.textContent = n; b.hidden = !n; }
-function svLoad() { svRender(); return svPost('/api/saves').then(d => { SVL = d.list || []; svCount(SVL.length); svRender(); }).catch(() => { SVL = SVL || []; svRender(); }); }
+function svCount() { favCount(); }
+function svLoad() { return svPost('/api/saves').then(d => { SVL = d.list || []; svCount(); $('#svWrap').hidden = !(gFilt === 'saved' && SVL.length); svRender(); }).catch(() => {}); }
 function svRender() {
-  const el = $('#savedGrid'); if (el.hidden) return;
-  if (!SVL) { el.innerHTML = '<p class="svempty">نجيب ألعابك المحفوظة…</p>'; return; }
-  if (!SVL.length) { el.innerHTML = '<p class="svempty">ما عندك ألعاب محفوظة للحين. وأنت تلعب أونو أو شطرنج أو لودو أو جاكارو أو بلوت أو مليونير الديرة، اضغط «احفظ» فوق وتطلع لك هنا.</p>'; return; }
+  const el = $('#savedGrid'); if (!SVL || !SVL.length) { el.innerHTML = ''; return; }
   const dt = t => new Date(t).toLocaleString('ar-SA', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
   el.innerHTML = '';
   for (const x of SVL) {
     const src = document.querySelector(`#allGames .game[data-game="${x.game}"]`), c = src ? src.cloneNode(true) : document.createElement('article');
     if (!src) c.className = 'game play';
     c.removeAttribute('data-game'); c.removeAttribute('tabindex'); c.classList.remove('sel', 'flash', 'picked'); c.classList.add('svcard'); c.hidden = false; c.dataset.sv = x.sid;
-    c.querySelectorAll('.tag,.newtag').forEach(n => n.remove());
+    c.querySelectorAll('.tag,.newtag,.gfav').forEach(n => n.remove()); c.classList.remove('fav');
     if (!c.querySelector('h3')) c.insertAdjacentHTML('beforeend', `<h3>${esc(GNAME[x.game] || x.game)}</h3>`);
     c.insertAdjacentHTML('beforeend', `<span class="tag">${esc(dt(x.t))}</span><div class="svmeta"><span>${esc(x.names.join('، '))}${x.bots ? ` + ${x.bots} بوت` : ''}</span>${x.info ? `<span>${esc(x.info)}</span>` : ''}</div><div class="svbtns"><button type="button" class="btn sm green" data-go>كمّل</button><button type="button" class="btn sm" data-x>احذف</button></div>`);
     c.querySelector('[data-go]').onclick = () => svGo(x);
@@ -123,7 +134,9 @@ function svGo(x) {
   const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); }
   window.svPend = x; pickGame(x.game); $('#create').click();
 }
-svPost('/api/saves').then(d => { SVL = d.list || []; svCount(SVL.length); }).catch(() => {});
+favSet(FAV, false);
+svPost('/api/saves').then(d => { SVL = d.list || []; svCount(); }).catch(() => {});
+svPost('/api/favs').then(d => { if (Array.isArray(d.favs)) { const m = [...new Set([...d.favs, ...FAV])]; favSet(m, m.length !== d.favs.length); } else if (FAV.length) favSet(FAV); }).catch(() => {});
 
 // ---- لعبة عشوائية: تقليب سريع بين الكروت ثم يوقف على وحدة ----
 $('#rndGame').onclick = () => {

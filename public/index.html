@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ترتيب — ألعاب</title>
 <meta name="theme-color" content="#f3ead8">
-<meta name="description" content="ألعاب ترتيب — ٣٧ لعبة جماعية: أونو، شطرنج، القنبلة، صدّقني، المافيا وغيرها مع ربعك بكود غرفة">
+<meta name="description" content="ألعاب ترتيب — ٣٨ لعبة جماعية: أونو، شطرنج، القنبلة، صدّقني، المافيا وغيرها مع ربعك بكود غرفة">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ترتيب — ألعاب">
-<meta property="og:description" content="بلوت، أونو، جوابك الترتيب، شطرنج، القنبلة، صدّقني وغيرها — ٣٧ لعبة. سوّ غرفة وعطّ الكود لربعك.">
+<meta property="og:description" content="بلوت، أونو، جوابك الترتيب، شطرنج، القنبلة، صدّقني وغيرها — ٣٨ لعبة. سوّ غرفة وعطّ الكود لربعك.">
 <meta property="og:image" content="icons/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var w=JSON.parse(localStorage.getItem("tarteeb-world"));if(w&&w!=="classic")document.documentElement.dataset.world=w}catch(e){}try{var t=JSON.parse(localStorage.getItem("tarteeb-theme"));if(t&&t!=="paper")document.documentElement.dataset.theme=t}catch(e){}try{if(JSON.parse(localStorage.getItem("tarteeb-lang"))==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr"}}catch(e){}try{if(sessionStorage.getItem("tarteeb-splash")||/frame_id/.test(location.search))document.documentElement.classList.add("nosplash")}catch(e){}</script>
@@ -26,7 +26,7 @@
   <button id="spLang" class="splang" type="button">EN</button>
   <div class="sp-cards"><i class="c1">+2</i><i class="c2">7</i><i class="c3">⇄</i><i class="c4">★</i></div>
   <h1 class="sp-title">ترتيب<span>.</span></h1>
-  <p class="sp-tag">٣٧ لعبة جماعية مع ربعك</p>
+  <p class="sp-tag">٣٨ لعبة جماعية مع ربعك</p>
   <button id="spGo" class="sp-go" type="button">ابدأ ▶</button>
   <div class="sp-worlds"><p>🌍 اختر جو الموقع (تقدر تغيّره بعدين)</p><div id="spW" class="sp-wgrid"></div></div>
   <p class="sp-credit"><span>تم التطوير من قبل</span> <bdi dir="ltr" class="team">TRTB TEAM</bdi></p>
@@ -54,9 +54,9 @@
     <div class="home-top">
       <div class="hero">
         <h1><span class="ln">جمّع ربعك</span><br><span class="ln">والسهرة علينا<span class="dot">.</span></span></h1>
-        <p>٣٧ لعبة جماعية تشتغل من المتصفح وداخل الديسكورد. سوّ غرفة، عطهم الكود، وابدأوا.</p>
+        <p>٣٨ لعبة جماعية تشتغل من المتصفح وداخل الديسكورد. سوّ غرفة، عطهم الكود، وابدأوا.</p>
         <ul class="hstats" aria-label="مميزات">
-          <li>٣٧ لعبة</li>
+          <li>٣٨ لعبة</li>
           <li>بدون تحميل</li>
           <li>لين ٤٢ لاعب</li>
           <li>بوتات تكمّل العدد</li>
@@ -87,7 +87,7 @@
       <div class="gfrow">
       <div class="gfilter" role="tablist" aria-label="تصنيف الألعاب">
         <button class="on" data-f="all" type="button">الكل</button>
-        <button data-f="saved" type="button" id="gfSaved">💾 المحفوظة<i id="gfSavedN" class="gfn" hidden></i></button>
+        <button data-f="saved" type="button" id="gfSaved">🔖 المحفوظة<i id="gfSavedN" class="gfn" hidden></i></button>
         <button data-f="bots" type="button">🤖 مع بوتات</button>
         <button data-f="teams" type="button">⚔️ فرق</button>
         <button data-f="big" type="button">👥 للشلة الكبيرة</button>
@@ -98,7 +98,7 @@
       </div>
     </div>
     <p class="gnone" id="gNone" hidden>ما لقينا لعبة بهالاسم 🤔</p>
-    <div class="games svgrid" id="savedGrid" hidden></div>
+    <p class="gnone" id="favNone" hidden>ما حفظت ولا لعبة للحين. اضغط علامة الحفظ فوق أي لعبة وتطلع لك هنا على طول.</p>
     <div class="games" id="allGames">
       <article class="game uno sel" data-game="uno" tabindex="0">
         <div class="fan"><i class="y">7</i><i class="b">+2</i><i class="g">⇄</i></div>
@@ -453,6 +453,7 @@
         <h3>رسم وخمّن</h3><span class="tag">من ٢ إلى ٤٢ لاعب</span>
       </article>
     </div>
+    <div id="svWrap" hidden><h2 class="sect svhd">جولات وقفتوها وتقدرون تكمّلونها</h2><div class="games svgrid" id="savedGrid"></div></div>
 
     <section id="ttTeam" class="tt" aria-label="فريق ترتيب"></section>
   </section>
