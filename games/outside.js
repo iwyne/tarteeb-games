@@ -32,7 +32,7 @@ module.exports = H => {
   }
   function startVote(r) {
     const g = r.g; g.sub = 'vote'; g.votes = {};
-    H.log(r, 'وقت التصويت — مين برا السالفة؟');
+    H.log(r, 'وقت التصويت، مين برا السالفة؟');
     H.setTimer(r, VOTE_MS, () => tally(r));
   }
   function tally(r) {
@@ -43,7 +43,7 @@ module.exports = H => {
     if (g.accused === g.spy) {
       g.sub = 'guess'; g.target = null; H.log(r, `انكشف ${byId(r, g.spy).name}! عنده فرصة يخمّن الكلمة`);
       H.setTimer(r, GUESS_MS, () => finish(r, false, 'ما خمّن الكلمة في الوقت'));
-    } else finish(r, true, g.accused ? `صوّتوا على ${byId(r, g.accused)?.name || '؟'} وكان بريء — برا السالفة نجا!` : 'تعادل بالأصوات — برا السالفة نجا!');
+    } else finish(r, true, g.accused ? `صوّتوا على ${byId(r, g.accused)?.name || '؟'} وكان بريء، برا السالفة نجا!` : 'تعادل بالأصوات، برا السالفة نجا!');
   }
   return {
     min: 3, max: 42,
@@ -53,7 +53,7 @@ module.exports = H => {
       const order = H.shuffle(r.players.map(p => p.id));
       r.g = { cat, word, spy: r.players[Math.random() * r.players.length | 0].id, order, asker: order[0], prev: null, target: null, hist: [], count: 0, total: r.players.length * 2, opts: H.shuffle([word, ...H.shuffle(CATS[cat].filter(w => w !== word)).slice(0, 7)]), votes: {}, sub: 'ask', accused: null, tally: null, spyWins: null, guess: null };
       r.winner = null; r.winTeam = null; r.phase = 'play';
-      H.log(r, `الفئة: ${cat} — واحد منكم ما يعرف الكلمة!`);
+      H.log(r, `الفئة: ${cat}، واحد منكم ما يعرف الكلمة!`);
       startAsk(r);
     },
     act(r, p, m) {

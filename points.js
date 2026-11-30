@@ -97,7 +97,7 @@ module.exports = ({ send }) => {
   async function announce(title, top) {
     const url = process.env.DISCORD_WEBHOOK; if (!url || !top.length) return;
     const medal = ['١', '٢', '٣'];
-    const lines = top.map((x, i) => `**${medal[i] || (i + 1)}.** ${D[x.k].n} — ${x.v} نقطة`);
+    const lines = top.map((x, i) => `**${medal[i] || (i + 1)}.** ${D[x.k].n}، ${x.v} نقطة`);
     try { await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'ترتيب', embeds: [{ title, description: lines.join('\n') + `\n\nمبروك **${D[top[0].k].n}** بطل ${title.includes('أسبوع') ? 'الأسبوع' : 'الشهر'}!`, color: 0xffc928 }] }) }); } catch (e) { console.error('webhook', e.message); }
   }
   ready.then(() => { rollover(); PROG.seasonRoll().catch(e => console.error('season', e.message)); setInterval(() => { rollover(); PROG.seasonRoll().catch(() => {}); }, 10 * 60e3); });

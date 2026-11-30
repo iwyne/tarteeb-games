@@ -167,10 +167,10 @@ function renderTeamsOther(isHost) {
   $('#teamrow').hidden = !isHost || !S.teams;
   $('#teamBtn').hidden = true; $('#shuffleBtn').hidden = false;
   const sl = $('#scoreline'); sl.hidden = !(S.score[0] + S.score[1] > 0);
-  sl.textContent = `النتيجة — فريق أ ${S.score[0]} : ${S.score[1]} فريق ب`;
-  const tip = { codes: ' — كل فريق له قائد (أول واحد فيه) يشوف الألوان السرية ويعطي التلميحات', hive: ' — الأحمر يوصّل من فوق لتحت، والأزرق من اليمين لليسار', liars: '', jackaroo: ' — شريكك قبالتك. لما تخلّص كراتك تلعب بكرات شريكك', feud: ' — الفرق تتوزع بالتناوب حسب ترتيب الجلوس' }[S.game];
-  if (S.teams) $('#hint').textContent += tip + ' — زر «اخلط الفرق» يبدّل الجلسة';
-  else if (S.game === 'liars') $('#hint').textContent += ' — تلعب أوراق مقلوبة وتكذب، واللي ينكشف يسحب الزناد (روليت)';
+  sl.textContent = `النتيجة، فريق أ ${S.score[0]} : ${S.score[1]} فريق ب`;
+  const tip = { codes: '، كل فريق له قائد (أول واحد فيه) يشوف الألوان السرية ويعطي التلميحات', hive: '، الأحمر يوصّل من فوق لتحت، والأزرق من اليمين لليسار', liars: '', jackaroo: '، شريكك قبالتك. لما تخلّص كراتك تلعب بكرات شريكك', feud: '، الفرق تتوزع بالتناوب حسب ترتيب الجلوس' }[S.game];
+  if (S.teams) $('#hint').textContent += tip + '، زر «اخلط الفرق» يبدّل الجلسة';
+  else if (S.game === 'liars') $('#hint').textContent += '، تلعب أوراق مقلوبة وتكذب، واللي ينكشف يسحب الزناد (روليت)';
 }
 $('#quit2').onclick = () => window.quitGame();
 $('#leave2b').onclick = () => send({ t: 'leave' });
@@ -205,10 +205,10 @@ function renderOther() {
   $('#over2').hidden = !over || S.game === 'art'; // المرسم: المعرض نفسه فيه أزرار الرجوع
   if (over) {
     const g = S.g || {}, amSpy = g.role === 'spy';
-    if (S.game === 'haunt') $('#winner2').textContent = (g.win === 'surv' ? 'فاز الناجين 🔦' : 'فاز الشبح 👻') + (S.spec || !g.me ? '' : (g.win === 'ghost') === !!g.me.ghost ? ' — فزت!' : ' — خسرت');
+    if (S.game === 'haunt') $('#winner2').textContent = (g.win === 'surv' ? 'فاز الناجين 🔦' : 'فاز الشبح 👻') + (S.spec || !g.me ? '' : (g.win === 'ghost') === !!g.me.ghost ? '، فزت!' : '، خسرت');
     else if (S.game === 'phone') $('#winner2').textContent = S.winner && S.winner !== 'انتهت اللعبة' ? '😂 أضحك واحد: ' + S.winner : 'انتهت المكالمة 📞';
-    else if (S.game === 'mafia') $('#winner2').textContent = (g.win === 't' ? 'فازت المدينة 🏙️' : g.win === 'm' ? 'فازت المافيا 🎩' : 'فاز المهرج 🃏') + (S.spec || !g.me ? '' : (g.win === 'j' ? g.jWin === S.me : g.win === (MROLE[g.me.role] || {}).team) ? ' — فزت!' : ' — خسرت');
-    else if (S.game === 'sus') $('#winner2').textContent = (g.win === 'crew' ? 'فاز الطاقم 🧑‍🚀' : 'فاز المندسين 😈') + (S.spec || !g.me ? '' : (g.win === 'imp') === !!g.me.imp ? ' — فزت!' : ' — خسرت');
+    else if (S.game === 'mafia') $('#winner2').textContent = (g.win === 't' ? 'فازت المدينة 🏙️' : g.win === 'm' ? 'فازت المافيا 🎩' : 'فاز المهرج 🃏') + (S.spec || !g.me ? '' : (g.win === 'j' ? g.jWin === S.me : g.win === (MROLE[g.me.role] || {}).team) ? '، فزت!' : '، خسرت');
+    else if (S.game === 'sus') $('#winner2').textContent = (g.win === 'crew' ? 'فاز الطاقم 🧑‍🚀' : 'فاز المندسين 😈') + (S.spec || !g.me ? '' : (g.win === 'imp') === !!g.me.imp ? '، فزت!' : '، خسرت');
     else if (S.game === 'outside') $('#winner2').textContent = S.spec ? (g.spyWins ? 'فاز برا السالفة' : 'فاز اللي داخل السالفة') : g.spyWins === amSpy ? 'فزت! 🎉' : (g.spyWins ? 'برا السالفة نجا!' : 'انكشف برا السالفة!');
     else $('#winner2').textContent = S.teams && S.winTeam != null ? (S.spec ? 'فاز ' + S.winner : S.winTeam === mt ? 'فاز فريقك! 🎉' : 'فاز ' + S.winner) : (S.winner === (m && m.name) ? 'فزت! 🎉' : S.winner === 'انتهت اللعبة' || S.winner === 'تعادل' ? S.winner : 'فاز ' + S.winner);
     const wt = $('#winteam2'); wt.hidden = !(S.teams && S.winTeam != null);
@@ -236,9 +236,9 @@ function renderCodes(body, mt) {
   else if (g.sub === 'clue') {
     mid = mine && spy ? `<form class="clueform" id="clueForm"><input id="clueWord" maxlength="20" placeholder="كلمة وحدة بس" autocomplete="off"><select id="clueN">${[...Array(10).keys()].map(i => `<option${i === 2 ? ' selected' : ''}>${i}</option>`).join('')}</select><button class="btn green sm">أرسل التلميح</button></form>`
       : `<div class="clue">ننتظر قائد <b style="color:${TCOL[g.turn]}">فريق ${TN[g.turn]}</b> يعطي التلميح…</div>`;
-  } else mid = `<div class="clue">التلميح: <b class="cw nt">${esc(g.clue.word)}</b> <i class="cn">${g.clue.n}</i> <span class="muted">— باقي ${g.left} ${g.left === 1 ? 'محاولة' : 'محاولات'}</span>${g.can ? ' <button id="endTurn" class="btn sm">أنهِ الدور</button>' : ''}</div>`;
+  } else mid = `<div class="clue">التلميح: <b class="cw nt">${esc(g.clue.word)}</b> <i class="cn">${g.clue.n}</i> <span class="muted">، باقي ${g.left} ${g.left === 1 ? 'محاولة' : 'محاولات'}</span>${g.can ? ' <button id="endTurn" class="btn sm">أنهِ الدور</button>' : ''}</div>`;
   body.innerHTML = `
-    <div class="cbar"><span class="tc t0${g.turn === 0 && !over ? ' on' : ''}">فريق أ <b>${g.remain[0]}</b></span><span class="role">${spy ? 'أنت قائد — تشوف الألوان' : S.spec ? 'تتفرّج' : 'خمّن مع فريقك'}</span><span class="tc t1${g.turn === 1 && !over ? ' on' : ''}"><b>${g.remain[1]}</b> فريق ب</span></div>
+    <div class="cbar"><span class="tc t0${g.turn === 0 && !over ? ' on' : ''}">فريق أ <b>${g.remain[0]}</b></span><span class="role">${spy ? 'أنت قائد، تشوف الألوان' : S.spec ? 'تتفرّج' : 'خمّن مع فريقك'}</span><span class="tc t1${g.turn === 1 && !over ? ' on' : ''}"><b>${g.remain[1]}</b> فريق ب</span></div>
     ${mid}
     <div class="cboard">${g.cards.map((c, i) => `<button class="cc ${cls(c)}${g.can && !c.open ? ' go' : ''}" data-i="${i}"${g.can && !c.open ? '' : ' tabindex="-1"'}><span class="nt">${esc(c.w)}</span></button>`).join('')}</div>
     ${logHtml()}`;
@@ -269,8 +269,8 @@ function renderHive(body, mt) {
   for (let r = 0; r < 5; r++) { const [x, y] = hc(r, 0); lef.push(vtx(x, y, 210), vtx(x, y, 150), vtx(x, y, 90)); const [x2, y2] = hc(r, 4); rig.push(vtx(x2, y2, 270), vtx(x2, y2, 330), vtx(x2, y2, 30)); }
   edges = line(top, TCOL[0]) + line(bot, TCOL[0]) + line(lef, TCOL[1]) + line(rig, TCOL[1]);
   let panel;
-  if (over) panel = `<div class="hq"><b>${g.end === 'tie' ? 'تعادل — ما أحد وصّل والعدد متساوي' : g.end === 'count' ? esc(S.winner) + ' فاز — ما أحد وصّل وجاوب أكثر (' + g.counts[S.winTeam] + ' مقابل ' + g.counts[1 - S.winTeam] + ')' : esc(S.winner) + ' وصّل الخلية!'}</b></div>`;
-  else if (g.sub === 'pick') panel = `<div class="hq"><span class="tc t${g.turn} on">فريق ${TN[g.turn]}</span> يختار حرف ${myPick ? '— اضغط على خلية' : ''} <span class="cd2"></span></div>`;
+  if (over) panel = `<div class="hq"><b>${g.end === 'tie' ? 'تعادل، ما أحد وصّل والعدد متساوي' : g.end === 'count' ? esc(S.winner) + ' فاز، ما أحد وصّل وجاوب أكثر (' + g.counts[S.winTeam] + ' مقابل ' + g.counts[1 - S.winTeam] + ')' : esc(S.winner) + ' وصّل الخلية!'}</b></div>`;
+  else if (g.sub === 'pick') panel = `<div class="hq"><span class="tc t${g.turn} on">فريق ${TN[g.turn]}</span> يختار حرف ${myPick ? '، اضغط على خلية' : ''} <span class="cd2"></span></div>`;
   else {
     const mineA = !S.spec && mt === g.answering;
     panel = `<div class="hq big"><div class="hl nt">${esc(g.q.l)}</div><div class="qt nt">${esc(g.q.q)}</div>
@@ -350,7 +350,7 @@ function renderLiars(body) {
   const gunPulls = resNow ? resNow.pulls : (myq.pulls || 0), imLoser = resNow && resNow.loser === S.me;
   const gunBox = S.spec || (!resNow && !myq.alive) || over ? '' : `<div class="gunbox${resNow ? ' live' : ''}${gAnim ? ' anim' : ''}${resNow && resNow.hit ? ' hit' : ''}${imLoser ? ' mine' : ''}">
       <div class="gunin"><div class="gunwrap">${gunSvg(gunPulls, resNow && resNow.hit)}</div>
-      <div class="guntxt">${resNow ? (imLoser ? 'المسدس عليك! 😰' : 'المسدس على ' + esc(nameOf(resNow.loser))) : 'مسدسك — خطر الرصاصة <bdi dir="ltr">1/' + (6 - (myq.pulls || 0)) + '</bdi>'}</div>
+      <div class="guntxt">${resNow ? (imLoser ? 'المسدس عليك! 😰' : 'المسدس على ' + esc(nameOf(resNow.loser))) : 'مسدسك، خطر الرصاصة <bdi dir="ltr">1/' + (6 - (myq.pulls || 0)) + '</bdi>'}</div>
       ${gAnim ? `<div class="gflash ${resNow.hit ? 'bang' : 'click'}"></div>` : ''}</div>`;
   body.innerHTML = `<div class="lrow">${chips}</div>${center}
     <div class="lhand">${S.spec ? '<div class="spectag2">أنت تتفرّج 👁</div>' : !g.alive ? '<div class="spectag2">طلعت من اللعبة، تتفرّج 👁</div>' : `<div class="acts">${acts}</div><div class="hand2">${hand}</div>`}</div>${gunBox}${logHtml()}`;
@@ -451,7 +451,7 @@ setTheme(store.get('tarteeb-theme') || 'paper', false);
 const pn = id => { const p = S.players.find(x => x.id === id); return p ? (p.av ? p.av + ' ' : '') + p.name : '؟'; };
 function renderOutside(body) {
   const g = S.g, over = S.phase === 'over', amAsker = g.sub === 'ask' && g.asker === S.me, amTarget = g.sub === 'qa' && g.target === S.me;
-  const role = g.role === 'spy' ? `<div class="orole spy">🤫 أنت <b>برا السالفة</b> — ما تعرف الكلمة. اسمع الأسئلة والأجوبة وتظاهر إنك تعرف</div>`
+  const role = g.role === 'spy' ? `<div class="orole spy">🤫 أنت <b>برا السالفة</b>، ما تعرف الكلمة. اسمع الأسئلة والأجوبة وتظاهر إنك تعرف</div>`
     : g.role === 'in' ? `<div class="orole">الكلمة السرية: <b class="oword nt">${esc(g.word)}</b></div>` : '<div class="orole">أنت تتفرّج 👁</div>';
   const live = g.sub === 'ask' || g.sub === 'qa';
   const rows = S.players.map(p => {
@@ -465,15 +465,15 @@ function renderOutside(body) {
     act = amAsker ? `<div class="vlabel">دورك! اختر مين تسأله <span class="muted">(اسأله بصوتك)</span></div><div class="vbtns">${g.canAsk.map(id => `<button type="button" class="vb ask" data-id="${id}">${esc(pn(id))}</button>`).join('')}</div>`
       : `<div class="muted">دور ${esc(pn(g.asker))} يختار مين يسأل…</div>`;
   } else if (g.sub === 'qa') {
-    act = `<div class="qabox"><b>${esc(pn(g.asker))}</b> ← يسأل ← <b>${esc(pn(g.target))}</b></div>` + (amTarget ? `<div class="muted">جاوب بصوتك، وبعدها اضغط</div><button type="button" id="qaDone" class="btn green">جاوبت — دوري أسأل</button>` : `<div class="muted">اسمعوا السؤال والجواب… <span class="cd2"></span></div>`);
+    act = `<div class="qabox"><b>${esc(pn(g.asker))}</b> ← يسأل ← <b>${esc(pn(g.target))}</b></div>` + (amTarget ? `<div class="muted">جاوب بصوتك، وبعدها اضغط</div><button type="button" id="qaDone" class="btn green">جاوبت، دوري أسأل</button>` : `<div class="muted">اسمعوا السؤال والجواب… <span class="cd2"></span></div>`);
   } else if (g.sub === 'vote') {
     act = S.spec ? '<div class="muted">التصويت شغّال…</div>' : `<div class="vlabel">مين برا السالفة؟ ${g.myVote ? '' : '<span class="muted">اختر واحد</span>'}</div><div class="vbtns">${S.players.filter(p => p.id !== S.me).map(p => `<button type="button" class="vb${g.myVote === p.id ? ' on' : ''}" data-id="${p.id}">${esc(pn(p.id))}</button>`).join('')}</div>`;
   } else if (g.sub === 'guess') {
     act = g.role === 'spy' ? `<div class="vlabel">انكشفت! اختر الكلمة الصح وتفوز (الفئة: ${esc(g.cat)})</div><div class="vbtns wopts">${g.opts.map(w => `<button type="button" class="vb gw nt" data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>`
-      : `<div class="vlabel">انكشف <b>${esc(pn(g.accused))}</b> — ينتظر يخمّن الكلمة…</div>`;
+      : `<div class="vlabel">انكشف <b>${esc(pn(g.accused))}</b>، ينتظر يخمّن الكلمة…</div>`;
   }
   const hostSkip = !over && !S.spec && live && S.players.find(p => p.h && p.id === S.me) && g.count >= S.players.length ? '<button type="button" id="toVote" class="btn sm">ابدأ التصويت الحين</button>' : '';
-  const phaseTxt = over ? 'انتهت الجولة' : live ? `الأسئلة — ${Math.min(g.count + 1, g.total)} من ${g.total}` : g.sub === 'vote' ? 'وقت التصويت' : 'التخمين الأخير';
+  const phaseTxt = over ? 'انتهت الجولة' : live ? `الأسئلة، ${Math.min(g.count + 1, g.total)} من ${g.total}` : g.sub === 'vote' ? 'وقت التصويت' : 'التخمين الأخير';
   const hist = g.hist.length && live ? `<div class="ohist">${g.hist.slice(-5).map(h => `<span>${esc(pn(h.from))} ← ${esc(pn(h.to))}</span>`).join('')}</div>` : '';
   body.innerHTML = `<div class="ocat"><span class="oc">الفئة: <b>${esc(g.cat)}</b></span><span class="ph">${phaseTxt} <span class="cd2"></span></span></div>${role}<div class="olist">${rows}</div>${hist}<div class="oact">${act}${hostSkip}</div>${logHtml()}`;
   body.querySelectorAll('.vb.ask').forEach(b => b.onclick = () => { send({ t: 'ask', id: b.dataset.id }); sfx('pop'); });
@@ -494,7 +494,7 @@ function renderTyping(body) {
   }).join('');
   let main;
   if (over) main = `<div class="tbox big">🏁 ${esc(S.winner)} وصل ${g.target} نقاط!</div>`;
-  else if (g.sub === 'wait') main = `<div class="tbox big">استعد… <span class="cd2"></span></div><div class="muted">الجولة ${g.round} — النص بيظهر الحين</div>`;
+  else if (g.sub === 'wait') main = `<div class="tbox big">استعد… <span class="cd2"></span></div><div class="muted">الجولة ${g.round}، النص بيظهر الحين</div>`;
   else if (go) main = `<div class="tbox"><div class="ttext nt">${esc(g.text)}</div></div>${S.spec ? '<div class="muted">تتفرّج 👁</div>' : `<input id="tyIn" class="tyin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="اكتب النص هنا…"><div class="muted">أسرع واحد يكتبه صح ياخذ النقطة <span class="cd2"></span></div>`}`;
   else main = `<div class="tbox big">${g.last ? `${esc(pn(g.last.id))} الأسرع! <small>${(g.last.ms / 1000).toFixed(1)} ث</small>` : 'ما أحد كتبها'}</div><div class="muted">الجولة الجاية بعد لحظات…</div>`;
   body.innerHTML = `<div class="ocat"><span class="oc">أول واحد يوصل <b>${g.target}</b> نقاط</span><span class="ph">الجولة ${g.round}</span></div><div class="tmain">${main}</div><div class="tlist">${rows}</div>${logHtml()}`;
@@ -757,9 +757,9 @@ function renderDraw(body) {
   if (over) info = '<b>انتهت اللعبة</b>';
   else if (g.sub === 'choose') info = isD ? 'اختر كلمة وارسمها:' : `${esc(dn)} يختار كلمة… <span class="cd2"></span>`;
   else if (g.sub === 'reveal') info = `الكلمة كانت: <b class="oword nt">${esc(g.word || '')}</b>`;
-  else info = isD ? `ارسم: <b class="oword nt">${esc(g.word)}</b> <span class="cd2"></span>` : `${esc(dn)} يرسم — <b class="dhint nt">${esc(g.hint)}</b> <span class="cd2"></span>`;
+  else info = isD ? `ارسم: <b class="oword nt">${esc(g.word)}</b> <span class="cd2"></span>` : `${esc(dn)} يرسم، <b class="dhint nt">${esc(g.hint)}</b> <span class="cd2"></span>`;
   $('#dInfo').innerHTML = `<span class="muted">الدور ${g.turn} من ${g.turns}</span><div>${info}</div>`;
-  // نبني أزرار الكلمات بس لما تتغير الخيارات — قبل كانت تنبني مع كل تحديث، فلو جا تحديث وسط الضغطة بالجوال تضيع الضغطة ويختار السيرفر كلمة ثانية بعد ما يخلص الوقت
+  // نبني أزرار الكلمات بس لما تتغير الخيارات، قبل كانت تنبني مع كل تحديث، فلو جا تحديث وسط الضغطة بالجوال تضيع الضغطة ويختار السيرفر كلمة ثانية بعد ما يخلص الوقت
   const dc = $('#dChoose'), ck = g.choices ? g.choices.join('|') : '';
   if (dc.dataset.k !== ck) {
     dc.dataset.k = ck; dc.dataset.sent = '';
@@ -786,7 +786,7 @@ function jlabel(k) {
   if (t[0] === 'f') return '+' + t.slice(1);
   return t;
 }
-// ---- لوح الجاكارو: دائري مثل اللوح الحقيقي — ضلع مستقيم لكل لاعب (٧ خانات) وبين كل ضلعين «أذن» مايلة.
+// ---- لوح الجاكارو: دائري مثل اللوح الحقيقي، ضلع مستقيم لكل لاعب (٧ خانات) وبين كل ضلعين «أذن» مايلة.
 // كل لاعب يبدأ من رأس الأذن اللي يمينه، وبيته خط مايل داخل نفس الأذن، وقاعدته معيّن تحت ضلعه. وأنت دايم تحت.
 const JB = { h: 29 }; JB.d = JB.h / Math.SQRT2; JB.R1 = 3 * JB.h + 4 * JB.d;
 // خانة p (٠..١٩) من ربع اللاعب اللي تحت، بدون تدوير (المركز ٠،٠)
@@ -858,7 +858,7 @@ function renderJack(body) {
     const num = s === ctlS && !S.spec ? `<text x="${f1(x)}" y="${f1(y + 4.5)}" class="jmn">${jNum(i + 1)}</text>` : '';
     marbles += `<g class="jm${p === 0 ? ' grd' : ''}${go ? ' go' : ''}${tg ? ' tg' : ''}${jm === key ? ' sel' : ''}${g.last && g.last.cell && g.last.cell.s === s && g.last.cell.i === i ? ' lastm' : ''}" data-m="${key}"${go || tg ? ' tabindex="0"' : ''}><circle class="hit" cx="${f1(x)}" cy="${f1(y)}" r="17"/><circle class="ring" cx="${f1(x)}" cy="${f1(y)}" r="17"/><circle class="ball" cx="${f1(x)}" cy="${f1(y)}" r="12" fill="${JCOL[s]}"/><circle cx="${f1(x - 4)}" cy="${f1(y - 4.5)}" r="3.8" fill="#fff" opacity=".55"/>${num}${p === 0 ? `<text x="${f1(x + 11)}" y="${f1(y - 8)}" class="jshield">🛡</text>` : ''}</g>`;
   });
-  // أسماء اللاعبين داخل المربع اللي بالنص (SVG بس — سفاري ما يرسم HTML داخل SVG صح)
+  // أسماء اللاعبين داخل المربع اللي بالنص (SVG بس، سفاري ما يرسم HTML داخل SVG صح)
   const cut = (t, n) => { const a = [...t]; return a.length > n ? a.slice(0, n - 1).join('') + '…' : t; };
   const lab = [0, 1, 2, 3].map(s => {
     const q = (s - my + 4) % 4, p = S.players[s], side = q % 2 === 1, cur = g.turn === s && !over;
@@ -886,12 +886,12 @@ function renderJack(body) {
   if (over) hint = '';
   else if (S.spec) hint = 'تتفرّج 👁';
   else if (!mineTurn) hint = `دور ${esc((S.players[g.turn] || {}).name || '')}…`;
-  else if (g.split) hint = `قسّمت الـ٧ — باقي <b>${jNum(g.split.left)}</b> خطوات`;
+  else if (g.split) hint = `قسّمت الـ٧، باقي <b>${jNum(g.split.left)}</b> خطوات`;
   else if (jsel === null) hint = 'دورك! اختر ورقة 👇';
   else if (jm && targets.size) hint = 'اختر الكرة اللي تبدّل معها ✨';
   else if (jm) hint = 'اختر وين تروح الكرة';
   else hint = 'اضغط الكرة المتوهّجة أو مكانها الجديد';
-  const ctlNote = !S.spec && g.ctl >= 0 && g.ctl !== g.seat ? '<div class="jnote">خلّصت كراتك — تلعب بكرات شريكك 🤝</div>' : '';
+  const ctlNote = !S.spec && g.ctl >= 0 && g.ctl !== g.seat ? '<div class="jnote">خلّصت كراتك، تلعب بكرات شريكك 🤝</div>' : '';
   // أزرار الحركات: واضحة على الجوال وتشتغل بيد التحكم
   const list = (jm ? mOpts : legal.length <= 6 ? legal : []).concat(burnOpt && !jm ? [burnOpt] : []);
   const opts = jsel !== null && list.length ? `<div class="jopts">${list.map(l => `<button type="button" class="jmv${l.burn != null ? ' burn' : ''}" data-k="${esc(l.k)}" data-mk="${l.s}-${l.i}" style="--jc:${l.burn != null ? '#ff6a1a' : JCOL[l.s]}">${jMoveLabel(l, my)}</button>`).join('')}${jm && movers.length > 1 ? '<button type="button" class="jmv back" id="jBack">↩ كرة ثانية</button>' : ''}</div>` : '';
@@ -966,7 +966,7 @@ function renderFlip(body) {
     mid = vic ? `<div class="fchal"><b>${esc(pn(g.chal.by))}</b> لعب ${k} واختار <b style="color:${FHEX[g.chal.color]}">${FAR[g.chal.color]}</b><div class="muted">لو شكيت إنه عنده لون الطاولة تحدّاه</div><div class="fbtns"><button type="button" class="btn red sm" id="fcY">تحدّى</button><button type="button" class="btn green sm" id="fcN">اقبل</button></div></div>`
       : `<div class="muted">${esc(pn(g.chal.victim))} يقرر: يقبل ${k} أو يتحدّى…</div>`;
   } else if (over) mid = `<div class="fchal"><b>${esc(S.winner)}</b> فاز! 🎉<div class="muted">مجموع نقاط أوراق الباقين: ${g.total}</div></div>`;
-  else mid = myTurn ? '<div class="vlabel">دورك — العب ورقة أو اسحب</div>' : `<div class="muted">دور ${esc(pn(g.turn))} <span class="cd2"></span></div>`;
+  else mid = myTurn ? '<div class="vlabel">دورك، العب ورقة أو اسحب</div>' : `<div class="muted">دور ${esc(pn(g.turn))} <span class="cd2"></span></div>`;
   const hand = g.hand.map(c => flipCard(c, (c.ok ? 'ok' : myTurn ? 'no' : '') + (flipPick === c.id ? ' pick' : ''))).join('');
   const cols = flipPick != null ? `<div class="fcols">${FSIDE[g.side].map(c => `<button type="button" class="fcol" data-c="${c}" style="background:${FHEX[c]}">${FAR[c]}</button>`).join('')}</div>` : '';
   body.innerHTML = `<div class="fwrap${dark ? ' dark' : ''}">

@@ -4,7 +4,7 @@ import * as T from './vendor/three.module.min.js';
 
 export const CITY_H = 46;                 // نص طول المدينة (السور)
 export const GATE = { x: 0, z: CITY_H - 2.4 };   // البوابة الجنوبية: ترجّعك للساحة
-// دكاكين السوق (٢٤): x, z, الوجه (s=1 يطالع +z), والرقم — نفس ترتيب البناء تحت
+// دكاكين السوق (٢٤): x, z, الوجه (s=1 يطالع +z), والرقم، نفس ترتيب البناء تحت
 export const SHOPS = (() => { const L = []; let i = 0; for (const side of [-1, 1]) for (let k = 0; k < 6; k++) { const x = side * (16.5 + k * 4.5); L.push({ i: i++, x, z: -6.4, s: 1 }, { i: i++, x, z: 6.4, s: -1 }); } return L; })();
 
 function rnd(seed) { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }

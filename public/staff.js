@@ -1,4 +1,4 @@
-// مكان التيم 🔐 — يفتح بحركة سرية: اضغط «TRTB TEAM» في قسم الفريق ٥ مرات ورا بعض، بعدها الرمز.
+// مكان التيم 🔐، يفتح بحركة سرية: اضغط «TRTB TEAM» في قسم الفريق ٥ مرات ورا بعض، بعدها الرمز.
 (() => {
   const KEY = 'tarteeb-staff';
   const COL = { 'بشرى': '#ff4fa3', 'مازن': '#e8362d', 'أفراح': '#a66bff', 'سلمان': '#ff8a1f', 'ايزن': '#19c3d6', 'حميد': '#2a5bd7', 'علي': '#e0a800', 'هدهد': '#1fa35c', 'لافي': '#e86aa6', 'دانية': '#5b86e8', 'بانا': '#c4824f', 'اشجان': '#8a72e8' };
@@ -69,7 +69,7 @@
   // إعلان من التيم يوصل لكل اللي بالموقع
   window.onAnnounce = m => {
     let el = $('#annc'); if (!el) { el = document.createElement('div'); el.id = 'annc'; el.className = 'annc'; document.body.appendChild(el); }
-    el.innerHTML = `<b>📢</b><div><p>${esc(m.text)}</p><small>— ${esc(m.from)} · تيم ترتيب</small></div><button type="button" aria-label="سكّر">✕</button>`;
+    el.innerHTML = `<b>📢</b><div><p>${esc(m.text)}</p><small>، ${esc(m.from)} · تيم ترتيب</small></div><button type="button" aria-label="سكّر">✕</button>`;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     el.querySelector('button').onclick = () => el.classList.remove('show');
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 12000);
@@ -89,7 +89,7 @@
       const game = $('#stfGame').value; closePanel();
       session = {}; lastJoin = null;
       send({ t: 'create', name: ST.who, game, av: typeof myAv === 'string' ? myAv : '', dev: DEV, teamOnly: true, teamTok: teamTok() });
-      toast('سوّينا غرفة خاصة 🔐 — بس التيم يقدر يدخلها بالكود');
+      toast('سوّينا غرفة خاصة 🔐، بس التيم يقدر يدخلها بالكود');
     };
     $('#stfAnnGo').onclick = () => { const v = $('#stfAnn').value.trim(); if (!v) return; if (!confirm(`يوصل هالإعلان لكل اللي بالموقع الحين:\n\n${v}`)) return; ssend({ k: 'announce', text: v }); $('#stfAnn').value = ''; };
     drawTabs(); drawBody();
@@ -135,8 +135,8 @@
       <div><b>${nn(s.total)}</b><span>المجموع</span></div><div><b>${nn(s.peak)}</b><span>أعلى عدد بنفس الوقت${s.peakAt ? `<br><small>${nn(new Date(s.peakAt).toLocaleDateString('ar-SA-u-nu-latn'))}</small>` : ''}</span></div>
       <div><b>${nn(L.players || 0)}</b><span>لاعب الحين</span></div><div><b>${upT}</b><span>السيرفر شغّال من</span></div></div>
       <h3>أكثر الألعاب لعباً</h3>${G.length ? bars(G.slice(0, 12), gmax, k => esc(GNAME[k] || k)) : '<p class="stf-empty">لسا ما انلعبت ألعاب</p>'}
-      <h3>أوقات الذروة (بتوقيت الرياض)</h3><div class="stf-hours">${H.map(([h, v]) => `<i style="--h:${hmax ? Math.max(3, v / hmax * 100) : 3}%" title="${nn(h)}:٠٠ — ${nn(v)}"><span>${h % 3 === 0 ? nn(h) : ''}</span></i>`).join('')}</div>
-      <h3>آخر ١٤ يوم</h3>${D14.length ? bars(D14, dmax, k => nn(k.slice(5).replace('-', '/'))) : '<p class="stf-empty">—</p>'}
+      <h3>أوقات الذروة (بتوقيت الرياض)</h3><div class="stf-hours">${H.map(([h, v]) => `<i style="--h:${hmax ? Math.max(3, v / hmax * 100) : 3}%" title="${nn(h)}:٠٠، ${nn(v)}"><span>${h % 3 === 0 ? nn(h) : ''}</span></i>`).join('')}</div>
+      <h3>آخر ١٤ يوم</h3>${D14.length ? bars(D14, dmax, k => nn(k.slice(5).replace('-', '/'))) : '<p class="stf-empty">-</p>'}
       <p class="stf-note">الإحصائيات تنحفظ بملف على السيرفر. لو ريندر نزّل نسخة جديدة أو أعاد التشغيل ممكن تتصفّر.</p>`;
   }
   function drawChat(b) {

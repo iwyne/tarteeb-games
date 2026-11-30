@@ -43,15 +43,15 @@ module.exports = H => {
   function endCount(r) { // ما أحد وصّل: اللي جاوب أكثر يفوز
     const g = r.g, c = [0, 0]; g.cells.forEach(x => { if (x.o === 0 || x.o === 1) c[x.o]++; });
     r.phase = 'over'; g.counts = c;
-    if (c[0] === c[1]) { r.winTeam = null; r.winner = 'تعادل'; g.end = 'tie'; H.log(r, `ما أحد وصّل والعدد متساوي (${c[0]} لكل فريق) — تعادل`); H.setTimer(r, 0, null); return; }
+    if (c[0] === c[1]) { r.winTeam = null; r.winner = 'تعادل'; g.end = 'tie'; H.log(r, `ما أحد وصّل والعدد متساوي (${c[0]} لكل فريق)، تعادل`); H.setTimer(r, 0, null); return; }
     const w = c[0] > c[1] ? 0 : 1;
     r.winTeam = w; r.score[w]++; r.winner = 'فريق ' + ['أ', 'ب'][w]; g.end = 'count';
-    H.log(r, `ما أحد وصّل — ${r.winner} جاوب أكثر (${c[w]} مقابل ${c[1 - w]}) وفاز!`); H.win(r, team(r, w)); H.setTimer(r, 0, null);
+    H.log(r, `ما أحد وصّل، ${r.winner} جاوب أكثر (${c[w]} مقابل ${c[1 - w]}) وفاز!`); H.win(r, team(r, w)); H.setTimer(r, 0, null);
   }
   function resolve(r, winnerTeam) { // winnerTeam: الفريق اللي كسب الخلية أو null
     const g = r.g, cell = g.cells[g.cell], q = g.q;
     if (winnerTeam !== null) cell.o = winnerTeam; else cell.o = 2; // ما أحد جاوب: الخلية تنحرق
-    H.log(r, winnerTeam === null ? `ما أحد جاوب — الجواب: ${q.a[0]}` : `فريق ${['أ', 'ب'][winnerTeam]} أخذ حرف ${cell.l}`);
+    H.log(r, winnerTeam === null ? `ما أحد جاوب، الجواب: ${q.a[0]}` : `فريق ${['أ', 'ب'][winnerTeam]} أخذ حرف ${cell.l}`);
     g.result = { cell: g.cell, ok: winnerTeam, ans: q.a[0] };
     if (winnerTeam !== null && connected(g.cells, winnerTeam)) {
       r.phase = 'over'; r.winTeam = winnerTeam; r.score[winnerTeam]++; r.winner = 'فريق ' + ['أ', 'ب'][winnerTeam]; g.end = 'connect';
@@ -82,7 +82,7 @@ module.exports = H => {
       const letters = H.shuffle(LETTERS.slice()).slice(0, N * N);
       r.g = { cells: letters.map(l => ({ l, o: null })), turn: Math.random() < .5 ? 0 : 1, sub: 'pick', cell: null, q: null, picker: 0, used: new Set(), result: null, end: null, counts: null };
       r.winTeam = null; r.winner = null; r.phase = 'play';
-      H.log(r, `بدأت اللعبة — يبدأ فريق ${['أ', 'ب'][r.g.turn]}`);
+      H.log(r, `بدأت اللعبة، يبدأ فريق ${['أ', 'ب'][r.g.turn]}`);
       setSub(r, 'pick');
     },
     act(r, p, m) {
@@ -96,7 +96,7 @@ module.exports = H => {
         const t = norm(m.text); if (!t) return;
         const ok = g.q.a.some(a => same(a, m.text));
         if (ok) resolve(r, p.team);
-        else if (g.sub === 'answer') { H.log(r, `${p.name}: «${String(m.text).slice(0, 24)}» غلط — الخصم يسرقها`); setSub(r, 'steal'); }
+        else if (g.sub === 'answer') { H.log(r, `${p.name}: «${String(m.text).slice(0, 24)}» غلط، الخصم يسرقها`); setSub(r, 'steal'); }
         else { H.log(r, `${p.name}: «${String(m.text).slice(0, 24)}» غلط`); resolve(r, null); }
       }
     },

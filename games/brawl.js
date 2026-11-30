@@ -21,7 +21,7 @@ module.exports = H => {
     g.pair = [g.champ, ch]; g.picks = {}; g.f = null; g.proj = []; g.matchN++; g.rwins = { [g.champ]: 0, [ch]: 0 }; g.round = 0;
     g.stage = FZ.STAGES[Math.random() * FZ.STAGES.length | 0].id;
     g.sub = 'select'; g.selEnd = Date.now() + SEL_MS;
-    H.log(r, `⚔️ المباراة ${g.matchN}: ${nm(r, g.champ)} ضد ${nm(r, ch)} — اختاروا شخصياتكم`);
+    H.log(r, `⚔️ المباراة ${g.matchN}: ${nm(r, g.champ)} ضد ${nm(r, ch)}، اختاروا شخصياتكم`);
     g.pair.forEach(id => { if (isBot(r, id)) setTimeout(() => { if (r.g === g && g.sub === 'select' && !g.picks[id]) pick(r, id, FZ.C[Math.random() * FZ.C.length | 0].id); H.push(r); }, (900 + Math.random() * 1800) * SCALE); });
     H.setTimer(r, SEL_MS, () => { g.pair.forEach(id => { if (!g.picks[id]) g.picks[id] = FZ.C[Math.random() * FZ.C.length | 0].id; }); toVs(r); });
   }
@@ -61,7 +61,7 @@ module.exports = H => {
   function finish(r) {
     const g = r.g; clearInterval(g.iv);
     const top = Math.max(0, ...Object.values(g.wins)), ws = r.players.filter(p => (g.wins[p.id] || 0) === top && top > 0);
-    r.phase = 'over'; r.winner = ws.map(p => p.name).join(' و ') || '—'; H.win(r, ws); g.sub = 'over';
+    r.phase = 'over'; r.winner = ws.map(p => p.name).join(' و ') || '-'; H.win(r, ws); g.sub = 'over';
     H.log(r, `👑 ${r.winner} بطل الساحة!`); H.setTimer(r, 0, null);
   }
   // ---- القتال ----
@@ -217,7 +217,7 @@ module.exports = H => {
       const target = [1, 2, 3].includes(+r.opts.fwins) ? +r.opts.fwins : 2;
       r.g = { queue: H.shuffle(r.players.map(p => p.id)), champ: null, pair: null, picks: {}, f: null, proj: [], wins: {}, rwins: {}, round: 0, matchN: 0, target, sub: 'select', ev: [], evN: 0, stage: 'souq', endAt: 0, selEnd: 0, rko: null, keepMeter: null };
       r.winner = null; r.phase = 'play';
-      H.log(r, `🔥 فتحت ساحة القتال — أول واحد يفوز بـ${target} ${target === 1 ? 'مباراة' : 'مباريات'} هو البطل`);
+      H.log(r, `🔥 فتحت ساحة القتال، أول واحد يفوز بـ${target} ${target === 1 ? 'مباراة' : 'مباريات'} هو البطل`);
       const g = r.g; clearInterval(g.iv);
       g.iv = setInterval(() => { if (r.g !== g || r.phase !== 'play' || !H.alive(r)) return clearInterval(g.iv); try { tick(r); } catch (e) { console.error('brawl tick', e); } }, TICK);
       newMatch(r);

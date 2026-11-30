@@ -115,7 +115,7 @@
   const start = () => { if (!raf) raf = requestAnimationFrame(frame); };
   addEventListener('gamepadconnected', e => {
     start();
-    if (!hinted && typeof toast === 'function') { hinted = true; toast('🎮 يد التحكم شغّالة — A يضغط، B يرجع'); }
+    if (!hinted && typeof toast === 'function') { hinted = true; toast('🎮 يد التحكم شغّالة، A يضغط، B يرجع'); }
   });
   addEventListener('gamepaddisconnected', () => { if (!pick() && cur) { cur.classList.remove('padf'); cur = null; } });
   // بعض المتصفحات ما ترسل connected إلا بعد أول ضغطة، فنشيك كل شوي

@@ -1,4 +1,4 @@
-// ================= مسابقة الإقصاء — مسرح المسابقة =================
+// ================= مسابقة الإقصاء، مسرح المسابقة =================
 const EL = { n: -1, endT: 0, tm: 0, showN: -1 };
 const ELC = ['#e8362d', '#2a5bd7', '#ffc928', '#1fa35c'], ELS = ['▲', '◆', '●', '■'];
 const elNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -50,10 +50,10 @@ function renderElim(body) {
   const msg = $('#elMsg');
   if (show) {
     const mineWrong = g.res.wrong.includes(S.me), mineOut = g.res.out.includes(S.me);
-    msg.innerHTML = mineOut ? '💀 طلعت! تقدر تتفرج وتشجع' : g.res.saved ? '😅 كلكم غلطتوا — محد طلع هالمرة' : mineWrong && meIn ? `💔 غلط! باقي لك ${elNum(g.lives[S.me])} ${g.lives[S.me] === 1 ? 'قلب' : 'قلوب'}` : g.res.wrong.includes(S.me) ? '' : meIn ? '✅ صح! كمّل' : (g.res.fast ? `⚡ أسرع واحد: ${esc(pn(g.res.fast))}` : '');
+    msg.innerHTML = mineOut ? '💀 طلعت! تقدر تتفرج وتشجع' : g.res.saved ? '😅 كلكم غلطتوا، محد طلع هالمرة' : mineWrong && meIn ? `💔 غلط! باقي لك ${elNum(g.lives[S.me])} ${g.lives[S.me] === 1 ? 'قلب' : 'قلوب'}` : g.res.wrong.includes(S.me) ? '' : meIn ? '✅ صح! كمّل' : (g.res.fast ? `⚡ أسرع واحد: ${esc(pn(g.res.fast))}` : '');
     msg.className = 'elmsg on' + (mineWrong ? ' bad' : '');
     if (EL.showN !== g.n) { EL.showN = g.n; sfx(mineOut ? 'lose' : mineWrong ? 'thud' : meIn ? 'chime' : 'bell'); }
-  } else { msg.className = 'elmsg'; msg.innerHTML = g.sub === 'q' && !meIn ? '👀 تتفرج — شجّع اللي باقين' : g.sub === 'q' && g.mine != null ? '⏳ ننتظر الباقين…' : ''; }
+  } else { msg.className = 'elmsg'; msg.innerHTML = g.sub === 'q' && !meIn ? '👀 تتفرج، شجّع اللي باقين' : g.sub === 'q' && g.mine != null ? '⏳ ننتظر الباقين…' : ''; }
   // اللاعبين
   const ids = Object.keys(g.lives), ans = new Set(g.answered || []);
   $('#elPl').innerHTML = ids.map(id => { const p = S.players.find(x => x.id === id), l = g.lives[id], dead = l <= 0, hit = show && g.res.wrong.includes(id) && !g.res.saved;

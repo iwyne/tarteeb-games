@@ -44,7 +44,7 @@ export function fromName(s) {
 const URL_GLB = '/wchar/av.glb?v=5';
 let TPL = null, LOADING = null, CAM = null;
 export const setCam = c => { CAM = c; };
-// الجودة (من world.js): 0 عالية، 1 وسط، 2 خفيفة — تقرّب مسافات الـ LOD وتشيل الحدود السوداء عن البعيدين
+// الجودة (من world.js): 0 عالية، 1 وسط، 2 خفيفة، تقرّب مسافات الـ LOD وتشيل الحدود السوداء عن البعيدين
 let LODS = [17, 34];
 export const setQuality = q => { LODS = [[17, 34], [12, 24], [7, 16]][q] || LODS; };
 export function load() {

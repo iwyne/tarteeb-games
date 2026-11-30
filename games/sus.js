@@ -110,7 +110,7 @@ module.exports = H => {
 
   function kill(r, P, T) {
     const g = r.g, now = Date.now();
-    if (T.shield) {
+    if (T.shield || T.modShield) {
       // الدرع يحميه: القاتل ينصد والدكتور يدري
       P.killAt = now + 10000;
       tell(r, P.id, { t: 'sus', ev: 'blocked', id: T.id });

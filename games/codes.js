@@ -30,7 +30,7 @@ module.exports = H => {
         spy: [0, 1].map(t => r.players.find(p => p.team === t).id), hist: []
       };
       r.winTeam = null; r.winner = null; r.phase = 'play';
-      H.log(r, `بدأت اللعبة — يبدأ فريق ${['أ', 'ب'][first]}`);
+      H.log(r, `بدأت اللعبة، يبدأ فريق ${['أ', 'ب'][first]}`);
     },
     act(r, p, m) {
       const g = r.g; if (!g || r.phase !== 'play') return;
@@ -53,8 +53,8 @@ module.exports = H => {
         if (g.remain[0] === 0) return finish(r, 0, 'فريق أ كشف كل كلماته');
         if (g.remain[1] === 0) return finish(r, 1, 'فريق ب كشف كل كلماته');
         g.left--;
-        if (c.k !== me || g.left <= 0) { H.log(r, `${p.name} اختار «${c.w}»` + (c.k === me ? '' : c.k === -1 ? ' — محايدة' : ' — كلمة الخصم')); endTurn(r); }
-        else H.log(r, `${p.name} اختار «${c.w}» — صح!`);
+        if (c.k !== me || g.left <= 0) { H.log(r, `${p.name} اختار «${c.w}»` + (c.k === me ? '' : c.k === -1 ? '، محايدة' : '، كلمة الخصم')); endTurn(r); }
+        else H.log(r, `${p.name} اختار «${c.w}»، صح!`);
       } else if (m.t === 'end') {
         if (!canGuess(r, p)) return;
         H.log(r, `${p.name} أنهى الدور`); endTurn(r);

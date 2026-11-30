@@ -97,7 +97,7 @@ module.exports = H => {
     const god = alive(g).find(P => P.role === 'god');
     let victim = lead.length === 1 ? lead[0] : lead.length ? (god && lead.includes(a.m[god.id]) ? a.m[god.id] : pick(lead)) : null;
     const dead = [], saved = [];
-    const hit = (id, how) => { if (!id) return; const T = g.P[id]; if (!T || !T.alive) return; if (a.doc === id) { saved.push(how); return; } T.alive = false; T.died = { day: g.night, how }; dead.push({ id, how }); };
+    const hit = (id, how) => { if (!id) return; const T = g.P[id]; if (!T || !T.alive) return; if (a.doc === id || T.modShield) { saved.push(how); return; } T.alive = false; T.died = { day: g.night, how }; dead.push({ id, how }); };
     hit(victim, 'mafia');
     if (a.snipDone && a.snip) { const S = alive(g).find(P => P.role === 'sniper'); if (S) S.used = true; hit(a.snip, 'sniper'); }
     else if (a.snipDone) { /* ما أطلق */ }
@@ -106,7 +106,7 @@ module.exports = H => {
     g.dawn = { dead, saved: saved.length > 0 };
     g.sub = 'dawn';
     if (!dead.length) sys(r, saved.length ? '☀️ صباح الخير… الطبيب أنقذ أحد الليلة!' : '☀️ صباح الخير… ما مات أحد الليلة');
-    else dead.forEach(d => sys(r, `☀️ لقوا ${nm(r, d.id)} ${d.how === 'sniper' ? 'مقتول برصاصة قنّاص' : 'مقتول'}${g.reveal ? ' — كان ' + ROLES[g.P[d.id].role].n : ''}`));
+    else dead.forEach(d => sys(r, `☀️ لقوا ${nm(r, d.id)} ${d.how === 'sniper' ? 'مقتول برصاصة قنّاص' : 'مقتول'}${g.reveal ? '، كان ' + ROLES[g.P[d.id].role].n : ''}`));
     if (checkWin(r)) return;
     H.setTimer(r, DAWN, () => day(r));
   }
@@ -171,7 +171,7 @@ module.exports = H => {
     g.tally = cnt; g.exec = ex; g.sub = 'verdict';
     if (ex) {
       const T = g.P[ex]; T.alive = false; T.died = { day: g.day, how: 'vote' };
-      sys(r, `⚖️ المدينة طردت ${nm(r, ex)} — كان ${ROLES[T.role].n}`);
+      sys(r, `⚖️ المدينة طردت ${nm(r, ex)}، كان ${ROLES[T.role].n}`);
       if (T.role === 'jester') return finish(r, 'j', `المهرج ${nm(r, ex)} ضحك على الكل! صوّتوا عليه وفاز`, ex);
     } else sys(r, top ? '⚖️ تعادل بالأصوات… ما انطرد أحد' : '⚖️ ما انطرد أحد اليوم');
     if (checkWin(r)) return;
@@ -246,7 +246,7 @@ module.exports = H => {
     },
     leave(r, p) {
       const g = r.g; if (!g) return; const P = g.P[p.id]; if (!P || !P.alive) return;
-      P.alive = false; P.died = { day: g.day, how: 'left' }; sys(r, `🚪 ${p.name} طلع من المدينة — كان ${ROLES[P.role].n}`);
+      P.alive = false; P.died = { day: g.day, how: 'left' }; sys(r, `🚪 ${p.name} طلع من المدينة، كان ${ROLES[P.role].n}`);
       if (g.sub === 'vote') { delete g.votes[p.id]; Object.keys(g.votes).forEach(k => { if (g.votes[k] === p.id) delete g.votes[k]; }); }
       checkWin(r);
     }

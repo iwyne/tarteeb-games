@@ -1,4 +1,4 @@
-// ================= ترتيب ديل — طاولة خشب ثري دي بمعالم سعودية =================
+// ================= ترتيب ديل، طاولة خشب ثري دي بمعالم سعودية =================
 const DL = { T: null, L3: null, libs: null, built: false, scene: null, cam: null, ren: null, raf: 0, clock: null, sz: '', tex: {}, zones: {}, lm: {}, fly: [], beams: [], focus: null, camT: null, sig: '', fxn: 0, lite: false, ghosts: {}, deckG: null, discM: null, rain: null, notes: {}, seen: {}, tutDone: {}, sel: null, drag: null, lp: 0, tmr: 0, cur: null };
 const DLV = 1; // غيّره لو تغيرت صور البطايق
 const dlNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -272,7 +272,7 @@ function dlHud() {
   const opp = g.players.filter(p => p.id !== S.me);
   const boxes = p => `<span class="dlsets">${Array.from({ length: g.need }, (_, i) => { const k = (p.full || [])[i]; return `<i style="${k ? 'background:' + DSETS[k][1] : ''}"></i>`; }).join('')}</span>`;
   const danger = p => (p.full || []).length >= g.need - 1 && Object.entries(p.lands).some(([k, L]) => !(p.full || []).includes(k) && L.length === DSETS[k][2] - 1);
-  document.getElementById('dlOps').innerHTML = (g.spec ? `<span class="dllive">مباشر — ${dlNum((S.specs || []).length)} متفرج</span>` : '') + opp.map(p => `<button type="button" class="dlop${g.turn === p.id ? ' on' : ''}${DL.focus === p.id ? ' foc' : ''}${danger(p) ? ' hot' : ''}" data-id="${p.id}">${dlAv(p.id, 40)}
+  document.getElementById('dlOps').innerHTML = (g.spec ? `<span class="dllive">مباشر، ${dlNum((S.specs || []).length)} متفرج</span>` : '') + opp.map(p => `<button type="button" class="dlop${g.turn === p.id ? ' on' : ''}${DL.focus === p.id ? ' foc' : ''}${danger(p) ? ' hot' : ''}" data-id="${p.id}">${dlAv(p.id, 40)}
       <span class="dlopi"><b>${esc(dlPl(p.id).name)}</b><small>بنك ${dlNum(p.bv)} م · بيده ${dlNum(p.n)}</small>${boxes(p)}${p.fav && p.fav !== '?' ? `<em style="color:${DSETS[p.fav][1]}">♥ ${DSETS[p.fav][0]}</em>` : ''}${p.ally ? `<em class="dlally">حليف ${esc(dlPl(p.ally).name)}</em>` : ''}</span>${g.spec && g.votes[p.id] ? `<span class="dlvt">${dlNum(g.votes[p.id])}</span>` : ''}</button>`).join('');
   document.querySelectorAll('.dlop').forEach(b => b.onclick = () => { if (DL.drag) return; const id = b.dataset.id; DL.focus = DL.focus === id ? null : id; dlHud(); if (DL.focus) dlLandsPanel(id); else dlCloseSheet(); });
   // لوحة الدور
@@ -537,7 +537,7 @@ function dlRibbon(pid, k) {
 function dlEvent(ev) {
   const fx = document.getElementById('dlFx'); if (!fx || !ev) return; dlSnd('bell');
   if (ev.style === 0) { const d = document.createElement('div'); d.className = 'dlevc'; d.innerHTML = `<div class="dlevin"><svg width="64" height="64" viewBox="0 0 70 70">${dlEvIcon(ev.key)}</svg><b>${esc(ev.n)}</b><small>${esc(ev.d)}</small></div>`; fx.appendChild(d); setTimeout(() => d.remove(), 3600); }
-  else if (ev.style === 1) { const d = document.createElement('div'); d.className = 'dlticker'; d.innerHTML = `<span>عاجل</span><p><b>${esc(ev.n)}</b> — ${esc(ev.d)}</p>`; fx.appendChild(d); setTimeout(() => d.remove(), 6000); if (ev.key === 'rain' || ev.key === 'gift') dlRainFx(); }
+  else if (ev.style === 1) { const d = document.createElement('div'); d.className = 'dlticker'; d.innerHTML = `<span>عاجل</span><p><b>${esc(ev.n)}</b>، ${esc(ev.d)}</p>`; fx.appendChild(d); setTimeout(() => d.remove(), 6000); if (ev.key === 'rain' || ev.key === 'gift') dlRainFx(); }
   else { const t = document.getElementById('dlTint'); t.className = 'dltint on ' + ev.key; setTimeout(() => t.className = 'dltint', 5000); dlToast(`<b>${esc(ev.n)}</b> · ${esc(ev.d)}`, 'ev'); }
 }
 function dlEvIcon(k) {

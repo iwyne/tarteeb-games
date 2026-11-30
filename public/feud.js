@@ -23,7 +23,7 @@ function renderFeud(body) {
   const nm = id => { const p = S.players.find(x => x.id === id); return p ? esc(p.name) : '؟'; };
   let st = '', can = false;
   if (over) st = '<b>انتهت اللعبة</b>';
-  else if (g.sub === 'face') { st = `⚡ مواجهة: <b>${nm(g.faceIds[0])}</b> ضد <b>${nm(g.faceIds[1])}</b> — أعلى جواب ياخذ الدور`; can = g.faceIds.includes(me) && !g.faced.includes(me); }
+  else if (g.sub === 'face') { st = `⚡ مواجهة: <b>${nm(g.faceIds[0])}</b> ضد <b>${nm(g.faceIds[1])}</b>، أعلى جواب ياخذ الدور`; can = g.faceIds.includes(me) && !g.faced.includes(me); }
   else if (g.sub === 'play') { st = `دور <b>${nm(g.who)}</b> من فريق ${TN[g.ctrl]} <span class="fdstrk">${'❌'.repeat(g.strikes)}${'<i>✖</i>'.repeat(3 - g.strikes)}</span>`; can = g.who === me; }
   else if (g.sub === 'steal') { st = `🦹 فريق ${TN[g.stealBy]} يقدر يسرق النقاط بجواب واحد! تشاوروا…`; can = myT === g.stealBy; }
   else if (g.sub === 'roundEnd' && g.win) st = `<b class="fdwin t${g.win.t}">فريق ${TN[g.win.t]} ${g.win.stole ? 'سرق' : 'أخذ'} ${g.win.pts} نقطة${g.win.stole ? ' 🦹' : ''}</b>`;

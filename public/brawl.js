@@ -144,7 +144,7 @@ function fzSelDraw(force) {
     <div class="fzinfo" style="--c:${h.col}"><div class="fzih"><b>${esc(h.n)}</b><small>${esc(h.t)}</small></div>
       <div class="fzstats"><span>صحة</span><div>${fzBar(h.hp, 125)}</div><span>سرعة</span><div>${fzBar(h.spd, 420)}</div><span>قوة</span><div>${fzBar(h.pow, 1.25)}</div><span>دفاع</span><div>${fzBar(h.def, 1.1)}</div></div>
       <ul class="fzab"><li><kbd>U</kbd><b>${esc(h.s1.n)}</b><small>${FZTY[h.s1.ty]}</small></li><li><kbd>I</kbd><b>${esc(h.s2.n)}</b><small>${FZTY[h.s2.ty]}</small></li><li class="sup"><kbd>O</kbd><b>${esc(h.sup.n)}</b><small>سوبر · ${FZTY[h.sup.ty]}</small></li></ul>
-      ${mine ? (locked ? '<p class="fzwait">✔ تم الاختيار — ننتظر خصمك…</p>' : '<button type="button" class="btn fzlock" id="fzLock">قفّل الاختيار ⚔️</button>') : '<p class="fzwait">تتفرّج 👀 — اللاعبين يختارون</p>'}
+      ${mine ? (locked ? '<p class="fzwait">✔ تم الاختيار، ننتظر خصمك…</p>' : '<button type="button" class="btn fzlock" id="fzLock">قفّل الاختيار ⚔️</button>') : '<p class="fzwait">تتفرّج 👀، اللاعبين يختارون</p>'}
     </div>`;
 }
 
@@ -155,7 +155,7 @@ function fzArenaBuild() {
   $('#fzFl').innerHTML = g.pair.map((id, i) => { const c = fzChOf(id); return `<div class="fzf st-idle" id="fzF${i}" style="--c:${c.col};left:${i ? 70 : 30}%"><div class="fzflip">${fzSvg(c)}</div><span class="fztag${id === S.me ? ' me' : ''}">${id === S.me ? 'أنت' : esc(fzName(id))}</span></div>`; }).join('');
   $('#fzHud').innerHTML = g.pair.map((id, i) => { const c = fzChOf(id); return `<div class="fzhp s${i}" style="--c:${c.col}"><div class="fzpt">${fzSvg(c, true)}</div><div class="fzbars"><div class="fzname"><b>${esc(fzName(id))}</b><small>${esc(c.n)}</small><span class="fzpips" id="fzPip${i}"></span></div><div class="fzlife"><i class="d" id="fzD${i}"></i><i class="h" id="fzH${i}"></i></div><div class="fzmeter"><i id="fzM${i}"></i><small>سوبر</small></div></div></div>`; }).join('<div class="fzmid"><b id="fzTime">٦٠</b><small id="fzRnd"></small></div>');
   const me = g.pair.indexOf(S.me), c = fzChOf(S.me);
-  $('#fzCtl').innerHTML = me < 0 ? '<p class="fzwait">تتفرّج 👀 — شجّع بالإيموجي!</p>' : `<div class="fzpad"><button type="button" data-a="L">◀</button><button type="button" data-a="block" class="blk">🛡<small>صد</small></button><button type="button" data-a="R">▶</button></div>
+  $('#fzCtl').innerHTML = me < 0 ? '<p class="fzwait">تتفرّج 👀، شجّع بالإيموجي!</p>' : `<div class="fzpad"><button type="button" data-a="L">◀</button><button type="button" data-a="block" class="blk">🛡<small>صد</small></button><button type="button" data-a="R">▶</button></div>
     <div class="fzbtns"><button type="button" data-a="p" class="p">👊<small>لكمة</small></button><button type="button" data-a="k" class="k">🦵<small>ركلة</small></button><button type="button" data-a="s1" class="s s1">✨<small>${esc(c.s1.n)}</small><i></i></button><button type="button" data-a="s2" class="s s2">🌀<small>${esc(c.s2.n)}</small><i></i></button><button type="button" data-a="sup" class="sup">🔥<small>${esc(c.sup.n)}</small></button></div>
     <p class="fzkeys">←/→ أو A/D مشي · S صد · J لكمة · K ركلة · U و I القدرات · O السوبر</p>`;
   FC.last = {}; FC.dmg = {};

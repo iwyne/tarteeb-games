@@ -65,7 +65,7 @@ module.exports = H => {
   function show(r, winId) {
     const g = r.g; if (g.sub !== 'q') return;
     g.sub = 'show'; g.bt.forEach(clearTimeout); g.bt = [];
-    if (!winId) H.log(r, `⏱ محد حلّها — الكلمة كانت «${g.cur.w}»`);
+    if (!winId) H.log(r, `⏱ محد حلّها، الكلمة كانت «${g.cur.w}»`);
     g.last = { w: g.cur.w, id: winId, ms: g.win ? g.win.ms : null };
     g.hist.push({ k: g.k, w: g.cur.w, hint: g.cur.hint, id: winId, ms: g.last.ms });
     const top = Math.max(0, ...Object.values(g.scores));
@@ -85,7 +85,7 @@ module.exports = H => {
       r.g = { count, k: 0, ms: sec * 1000 * SCALE, sec, used: new Set(), scores: {}, tries: {}, cur: null, sub: 'intro', bt: [], at: 0, win: null, last: null, best: null, minL: 4, maxL: 5, hist: [], rms: 0 };
       r.players.forEach(p => { r.g.scores[p.id] = 0; });
       r.winner = null; r.winTeam = null; r.phase = 'play';
-      H.log(r, `🔤 تراتيب: ${count} جولات — رتّب الحروف وأسرع واحد ياخذ النقطة`);
+      H.log(r, `🔤 تراتيب: ${count} جولات، رتّب الحروف وأسرع واحد ياخذ النقطة`);
       H.setTimer(r, 2500 * SCALE, () => ask(r));
     },
     act(r, p, m) {

@@ -1,4 +1,4 @@
-// شخصيات التفاعل (بدل الإيموجي): who = abu | umm | jad | hmd ، ex = laugh angry cry clap fire cool boom heart
+// شخصيات التفاعل (بدل الإيموجي): who = abu | umm | jad | hmd , ex = laugh angry cry clap fire cool boom heart
 function rcChar(who,ex,sz=96){
  const skin={abu:'#d9a57a',umm:'#e2b48a',jad:'#c99468',hmd:'#c98b5a'}[who], red=ex==='angry'?'#e0705a':skin;
  let back='',head='',hair='',face='',front='',beard='';

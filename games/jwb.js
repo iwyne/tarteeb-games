@@ -16,7 +16,7 @@ module.exports = H => {
   const BK = require('./botkit')(H, SCALE);
   const byId = (r, id) => r.players.find(p => p.id === id);
   function later(r, ms, fn) { const g = r.g; const t = setTimeout(() => { if (!H.alive(r) || r.g !== g || r.phase !== 'play') return; fn(); H.push(r); }, ms); g.bt.push(t); }
-  // يرجع رقم الجواب باللوحة (٠ = الأشهر) أو -1 — نختار أطول صيغة طابقت
+  // يرجع رقم الجواب باللوحة (٠ = الأشهر) أو -1، نختار أطول صيغة طابقت
   function match(q, text) {
     const t = stem(norm(text)); if (!t) return -1;
     let best = -1, bl = 0;

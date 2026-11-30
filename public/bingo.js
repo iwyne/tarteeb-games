@@ -1,4 +1,4 @@
-// ================= بينقو — ٣ أشكال (ديوانية / قاعة / برنامج تلفزيوني) =================
+// ================= بينقو، ٣ أشكال (ديوانية / قاعة / برنامج تلفزيوني) =================
 const BG = { mk: new Set(), pend: 0, last: -1, skin: null, tmr: 0, endT: 0, voice: false };
 const BGL = ['ب', 'ي', 'ن', 'ق', 'و'];
 const BGC = { hall: ['#d8342b', '#f2b705', '#1f8f52', '#1c5fd0', '#7b3fc7'], tv: ['#ff3b5c', '#ffd23b', '#3bff9a', '#3bd6ff', '#ff3bd6'] };
@@ -33,7 +33,7 @@ function renderBingo(body) {
 }
 function bgCard() {
   const g = S.g, el = document.getElementById('bgCard'); if (!el) return;
-  if (!g.card) { el.innerHTML = '<p class="bgspec">تتفرج — الأرقام تطلع على اليسار</p>'; return; }
+  if (!g.card) { el.innerHTML = '<p class="bgspec">تتفرج، الأرقام تطلع على اليسار</p>'; return; }
   const sk = bgSkin(), called = new Set(g.called), win = g.winner === S.me;
   el.innerHTML = BGL.map((l, i) => `<div class="bgh" style="--c:${(BGC[sk] || [])[i] || ''}">${l}</div>`).join('') + g.card.map(n => {
     const on = n === 0 || BG.mk.has(n), can = n && called.has(n) && !on;

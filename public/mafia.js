@@ -1,4 +1,4 @@
-// المافيا — واجهة "مدينة بالليل": سما تتغير بين الليل والفجر والنهار، طاولة اللاعبين، كرت الدور، جريدة الصباح، وشات.
+// المافيا، واجهة "مدينة بالليل": سما تتغير بين الليل والفجر والنهار، طاولة اللاعبين، كرت الدور، جريدة الصباح، وشات.
 const MROLE = {
   mafia: { n: 'مافيا', team: 'm', d: 'كل ليلة تختار مع ربعك المافيا ضحية. بالنهار تخبّى بين الناس وتكذب.' },
   god: { n: 'الأب الروحي', team: 'm', d: 'زعيم المافيا. لو المحقق فتّش عليك يطلع لك «بريء»، ولو اختلفت المافيا على الضحية كلمتك هي اللي تمشي.' },
@@ -54,13 +54,13 @@ function renderMafia(body) {
   const night = g.sub === 'night', dawnish = g.sub === 'dawn';
   W.className = 'mfwrap ' + (g.sub === 'intro' || night ? 'night' : dawnish ? 'dawn' : 'daytime') + (alive || !me ? '' : ' ghost');
   // العنوان
-  const ph = { intro: 'المدينة تتعرف على أدوارها…', night: `الليلة ${g.night} 🌙`, dawn: `فجر اليوم ${g.night} 🌅`, day: `اليوم ${g.day} — نقاش`, vote: `اليوم ${g.day} — التصويت`, verdict: 'الحكم ⚖️', end: 'انتهت اللعبة' }[g.sub] || '';
+  const ph = { intro: 'المدينة تتعرف على أدوارها…', night: `الليلة ${g.night} 🌙`, dawn: `فجر اليوم ${g.night} 🌅`, day: `اليوم ${g.day}، نقاش`, vote: `اليوم ${g.day}، التصويت`, verdict: 'الحكم ⚖️', end: 'انتهت اللعبة' }[g.sub] || '';
   $('#mfPhase').textContent = ph;
   // كرت دوري
   const R = me ? MROLE[me.role] : null;
   $('#mfRole').className = 'mfrole t' + (R ? R.team : 'x') + (MF.peek ? ' open' : '');
   $('#mfRole').innerHTML = !me ? `<div class="mfrc">${micon('unk')}<b>تتفرّج</b></div>` : MF.peek
-    ? `<div class="mfrc">${micon(me.role)}<b>${R.n}</b><small>فريقك: ${MTEAM[R.team]}</small><p>${R.d}</p>${me.role === 'sniper' ? `<em>${me.used ? 'استخدمت طلقتك' : 'الطلقة معك 🎯'}</em>` : ''}${me.alive ? '' : '<em>💀 ميت — تشوف كل شي الحين</em>'}</div>`
+    ? `<div class="mfrc">${micon(me.role)}<b>${R.n}</b><small>فريقك: ${MTEAM[R.team]}</small><p>${R.d}</p>${me.role === 'sniper' ? `<em>${me.used ? 'استخدمت طلقتك' : 'الطلقة معك 🎯'}</em>` : ''}${me.alive ? '' : '<em>💀 ميت، تشوف كل شي الحين</em>'}</div>`
     : `<div class="mfrc back"><span>🎩</span><b>كرت دورك</b><small>اضغط عشان تشوفه (خلّه مخفي عن اللي جنبك)</small></div>`;
   // الطاولة
   const mates = me && MROLE[me.role].team === 'm';
@@ -152,7 +152,7 @@ function mfOverlays(g, me) {
   if (g.sub === 'dawn' && g.dawn && MF.seenDawn !== key + 'n' + g.night) {
     MF.seenDawn = key + 'n' + g.night;
     const d = g.dawn.dead, nm = id => esc((g.P.find(p => p.id === id) || {}).name || '؟'), rl = id => { const p = g.P.find(q => q.id === id); return p && p.role ? MROLE[p.role].n : null; };
-    const head = d.length ? d.map(x => `${x.how === 'sniper' ? 'رصاصة قنّاص تُسقط' : 'العثور على جثة'} ${nm(x.id)}`).join(' — ') : g.dawn.saved ? 'معجزة! الطبيب ينقذ ضحية المافيا' : 'ليلة هادية… ما أحد مات';
+    const head = d.length ? d.map(x => `${x.how === 'sniper' ? 'رصاصة قنّاص تُسقط' : 'العثور على جثة'} ${nm(x.id)}`).join('، ') : g.dawn.saved ? 'معجزة! الطبيب ينقذ ضحية المافيا' : 'ليلة هادية… ما أحد مات';
     o.innerHTML = `<div class="mfpaper"><div class="mfmast">جريدة المدينة<small>العدد ${g.night} · طبعة الصباح</small></div><h2>${head}</h2>${d.map(x => `<div class="mfobit">${micon(rl(x.id) ? g.P.find(q => q.id === x.id).role : 'unk')}<p><b>${nm(x.id)}</b>${rl(x.id) ? 'كان ' + rl(x.id) : 'دوره مجهول'}</p></div>`).join('')}<p class="mfcol">${d.length ? 'الشرطة تحقق… والمافيا ما زالت بيننا. الأهالي يجتمعون اليوم بالساحة.' : 'الأهالي يجتمعون بالساحة. هل المافيا قاعدة تخطط لشي أكبر؟'}</p></div>`;
     o.hidden = false; o.onclick = () => { o.hidden = true; };
     sfx(d.some(x => x.how === 'sniper') ? 'bang' : d.length ? 'scream' : 'bell');

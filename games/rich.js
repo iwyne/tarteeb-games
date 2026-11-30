@@ -36,12 +36,12 @@ module.exports = H => {
   }
   const fullGroup = (g, id, gr) => GROUP[gr].every(j => g.own[j] === id && !g.mort[j]);
   function canBuild(g, id, i) {
-    const t = T[i]; if (t.k !== 'p' || g.own[i] !== id || !fullGroup(g, id, t.g)) return false;
+    const t = Number.isInteger(i) && T[i]; if (!t || t.k !== 'p' || g.own[i] !== id || !fullGroup(g, id, t.g)) return false;
     const h = g.houses[i] || 0; if (h >= 5 || g.cash[id] < t.hc) return false;
     return GROUP[t.g].every(j => (g.houses[j] || 0) >= h); // بناء متساوي
   }
   function canSell(g, id, i) {
-    const t = T[i]; if (t.k !== 'p' || g.own[i] !== id) return false;
+    const t = Number.isInteger(i) && T[i]; if (!t || t.k !== 'p' || g.own[i] !== id) return false;
     const h = g.houses[i] || 0; if (!h) return false;
     return GROUP[t.g].every(j => (g.houses[j] || 0) <= h);
   }
@@ -50,7 +50,7 @@ module.exports = H => {
   const canUnmort = (g, id, i) => g.own[i] === id && g.mort[i] && g.cash[id] >= Math.ceil(T[i].pr * .55);
   const worth = (g, id) => g.cash[id] + Object.keys(g.own).filter(i => g.own[i] === id).reduce((a, i) => a + (g.mort[i] ? T[i].pr / 2 : T[i].pr) + (g.houses[i] || 0) * (T[i].hc || 0), 0);
 
-  // دفع مع تسييل تلقائي (نبيع بيوت ثم نرهن) — وإذا ما كفى يفلس
+  // دفع مع تسييل تلقائي (نبيع بيوت ثم نرهن)، وإذا ما كفى يفلس
   function charge(r, id, amt, to) {
     const g = r.g;
     if (g.cash[id] < amt) raise(r, id, amt);
@@ -81,7 +81,7 @@ module.exports = H => {
     const g = r.g, L = alive(g).sort((a, b) => worth(g, b) - worth(g, a));
     clearTimeout(g.tradeT); g.trade = null;
     const w = L[0]; r.phase = 'over'; g.sub = 'over';
-    const p = pl(r, w); r.winner = p ? p.name : '—'; if (p) H.win(r, [p]);
+    const p = pl(r, w); r.winner = p ? p.name : '-'; if (p) H.win(r, [p]);
     g.final = g.order.map(id => ({ id, w: g.out.includes(id) ? 0 : worth(g, id) })).sort((a, b) => b.w - a.w);
     H.log(r, why || `🏆 ${r.winner} صار مليونير الديرة!`); H.setTimer(r, 0, null);
   }
@@ -168,7 +168,7 @@ module.exports = H => {
     if (alive(g).length <= 1) return finish(r);
     let k = 0;
     do { g.ti = (g.ti + 1) % g.order.length; if (g.ti === 0) g.round++; k++; } while (g.out.includes(cur(g)) && k < 20);
-    if (g.lim && g.round > g.lim) return finish(r, `انتهت ${g.lim} جولة — 🏆 الأغنى يفوز`);
+    if (g.lim && g.round > g.lim) return finish(r, `انتهت ${g.lim} جولة، 🏆 الأغنى يفوز`);
     g.sub = 'roll'; g.dbl = 0; g.again = false; g.offer = null; g.card = null;
     arm(r);
   }
@@ -258,7 +258,7 @@ module.exports = H => {
       r.g = { order, ti: 0, round: 1, lim, sub: 'roll', pos: {}, cash: {}, jail: {}, jfree: {}, own: {}, houses: {}, mort: {}, out: [], dice: [1, 1], rollN: 0, moveN: 0, dbl: 0, again: false, offer: null, card: null, deck: H.shuffle(CARDS.map((_, k) => k)), ev: null, evN: 0, final: null, trade: null, tradeT: null };
       order.forEach(id => { r.g.pos[id] = 0; r.g.cash[id] = START_CASH; r.g.jail[id] = 0; });
       r.winner = null; r.phase = 'play';
-      H.log(r, `بدأت مليونير الديرة 💰 — كل واحد معه ${START_CASH}`);
+      H.log(r, `بدأت مليونير الديرة 💰، كل واحد معه ${START_CASH}`);
       arm(r);
     },
     act(r, p, m) {

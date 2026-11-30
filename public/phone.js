@@ -105,7 +105,7 @@ function renderPhone(body) {
     });
     PH.revKey = rk;
     const cur = g.items[g.ri], liked = g.likes.includes(S.me), mineItem = cur && cur.by === S.me;
-    $('#phPpl').innerHTML = S.spec ? '' : `<button type="button" class="btn phlaugh${liked ? ' on' : ''}" id="phLaugh"${liked || mineItem ? ' disabled' : ''}>😂 ${g.likes.length || ''}</button><small class="muted">اضحك على اللي ينعرض الحين — أكثر واحد يضحّك الناس يفوز</small>`;
+    $('#phPpl').innerHTML = S.spec ? '' : `<button type="button" class="btn phlaugh${liked ? ' on' : ''}" id="phLaugh"${liked || mineItem ? ' disabled' : ''}>😂 ${g.likes.length || ''}</button><small class="muted">اضحك على اللي ينعرض الحين، أكثر واحد يضحّك الناس يفوز</small>`;
     const lb = $('#phLaugh'); if (lb) lb.onclick = () => send({ t: 'plike' });
   } else if (g.sub === 'end' || over) {
     PH.key = ''; PH.revKey = '';

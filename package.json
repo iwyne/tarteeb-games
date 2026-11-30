@@ -1,7 +1,7 @@
 {
   "name": "tarteeb-games",
   "version": "1.0.0",
-  "description": "ترتيب — ألعاب جماعية لسيرفر الديسكورد",
+  "description": "ترتيب | ألعاب جماعية لسيرفر الديسكورد",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

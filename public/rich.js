@@ -119,7 +119,7 @@ function renderRich(body) {
   $('#rRound').textContent = `الجولة ${rNum(g.round)}${g.lim ? ` من ${rNum(g.lim)}` : ''}`;
   $('#rPlayers').innerHTML = g.order.map(id => {
     const n = Object.keys(g.own).filter(i => g.own[i] === id).length;
-    return `<div class="rp${g.turn === id && !over ? ' cur' : ''}${g.out.includes(id) ? ' out' : ''}${id === me ? ' me' : ''}" data-id="${id}" style="--c:${rCol(g, id)}"><i>${esc((S.players.find(q => q.id === id) || {}).av || [...rName(id)][0] || '?')}</i><span><b>${esc(rName(id))}${g.jail[id] > 0 ? ' 🚔' : ''}${g.jfree[id] ? ' 🎫' : ''}</b><small>${g.out.includes(id) ? 'أفلس 💸' : `🏠 ${rNum(n)} · الثروة ${rNum(g.net[id])}`}</small></span><em>${g.out.includes(id) ? '—' : rNum(g.cash[id])}</em></div>`;
+    return `<div class="rp${g.turn === id && !over ? ' cur' : ''}${g.out.includes(id) ? ' out' : ''}${id === me ? ' me' : ''}" data-id="${id}" style="--c:${rCol(g, id)}"><i>${esc((S.players.find(q => q.id === id) || {}).av || [...rName(id)][0] || '?')}</i><span><b>${esc(rName(id))}${g.jail[id] > 0 ? ' 🚔' : ''}${g.jfree[id] ? ' 🎫' : ''}</b><small>${g.out.includes(id) ? 'أفلس 💸' : `🏠 ${rNum(n)} · الثروة ${rNum(g.net[id])}`}</small></span><em>${g.out.includes(id) ? '-' : rNum(g.cash[id])}</em></div>`;
   }).join('');
   // ---- أملاكي ----
   const myT = Object.keys(g.own).map(Number).filter(i => g.own[i] === me).sort((a, b) => a - b);
@@ -175,7 +175,7 @@ function rDetail() {
   if (t.k === 'p') rows = `<table class="rtbl"><tr><td>الإيجار</td><td>${rNum(t.base)}</td></tr><tr><td>المجموعة كاملة</td><td>${rNum(t.base * 2)}</td></tr>${[1, 2, 3, 4].map(n => `<tr${h === n ? ' class="on"' : ''}><td>${'🏠'.repeat(n)}</td><td>${rNum(t.base * B.MULT[n])}</td></tr>`).join('')}<tr${h === 5 ? ' class="on"' : ''}><td>🏨 فندق</td><td>${rNum(t.base * B.MULT[5])}</td></tr><tr><td>سعر البيت</td><td>${rNum(t.hc)}</td></tr></table>`;
   else if (t.k === 't') rows = `<p>الإيجار ٢٥، ويتضاعف مع كل محطة/مطار تملكه (٢٥ · ٥٠ · ١٠٠ · ٢٠٠)</p>`;
   else if (t.k === 'u') rows = `<p>الإيجار = مجموع النرد × ٤ (أو × ١٠ لو تملك الكهرباء والمياه)</p>`;
-  else rows = `<p>${{ go: 'كل ما تمر من هنا تاخذ ٢٠٠ 💰', jail: 'لو انحجزت: ادفع ٥٠، أو ارمِ دبل، أو استخدم كرت الخروج. لو جيت زيارة عادي ما يصير شي.', rest: 'استراحة، ما يصير شي ☕', tojail: 'تروح للتوقيف على طول 🚔', c: 'تسحب كرت حظ — ممكن يكون حلو وممكن لا 😅', x: `تدفع ${rNum(t.amt || 0)} للبنك` }[t.k] || ''}</p>`;
+  else rows = `<p>${{ go: 'كل ما تمر من هنا تاخذ ٢٠٠ 💰', jail: 'لو انحجزت: ادفع ٥٠، أو ارمِ دبل، أو استخدم كرت الخروج. لو جيت زيارة عادي ما يصير شي.', rest: 'استراحة، ما يصير شي ☕', tojail: 'تروح للتوقيف على طول 🚔', c: 'تسحب كرت حظ، ممكن يكون حلو وممكن لا 😅', x: `تدفع ${rNum(t.amt || 0)} للبنك` }[t.k] || ''}</p>`;
   let acts = '';
   if (mineTurn && o === me && g.sub !== 'buy') {
     if ((can.build || []).includes(i)) acts += `<button type="button" class="btn" data-a="mbuild">🏠 ابنِ (${rNum(t.hc)})</button>`;
@@ -224,8 +224,8 @@ function rManage() {
   };
   const html = `<div class="rpb rmanb"><button type="button" class="rx" aria-label="سكّر">✕</button><h3>🏘️ أملاكي</h3>
     <div class="rmsum"><span>💰 الكاش <b>${rNum(g.cash[me] || 0)}</b></span><span>📈 الثروة <b>${rNum(g.net[me] || 0)}</b></span><span>🏠 ${rNum(myT.length)} عقار</span></div>
-    ${mine ? '<p class="rmtip">دورك — تقدر تبني أو تبيع أو ترهن الحين 👇</p>' : '<p class="rmtip off">تقدر تدير أملاكك لما يجي دورك</p>'}
-    ${myT.length ? order.map(k => `<div class="rmg"><h4 style="--gc:${k[0] === 'g' ? B.G[k.slice(1)] : '#16130f'}">${gname(k)}${k[0] === 'g' && B.GROUP[k.slice(1)].every(j => g.own[j] === me) ? ' <em>✔ كاملة</em>' : ''}</h4>${groups[k].sort((a, b) => a - b).map(row).join('')}</div>`).join('') : '<p class="rnone">لسا ما عندك عقار — اشترِ لما تنزل على مكان للبيع</p>'}
+    ${mine ? '<p class="rmtip">دورك، تقدر تبني أو تبيع أو ترهن الحين 👇</p>' : '<p class="rmtip off">تقدر تدير أملاكك لما يجي دورك</p>'}
+    ${myT.length ? order.map(k => `<div class="rmg"><h4 style="--gc:${k[0] === 'g' ? B.G[k.slice(1)] : '#16130f'}">${gname(k)}${k[0] === 'g' && B.GROUP[k.slice(1)].every(j => g.own[j] === me) ? ' <em>✔ كاملة</em>' : ''}</h4>${groups[k].sort((a, b) => a - b).map(row).join('')}</div>`).join('') : '<p class="rnone">لسا ما عندك عقار، اشترِ لما تنزل على مكان للبيع</p>'}
   </div>`;
   if (pop.dataset.h !== html) {
     pop.dataset.h = html; pop.innerHTML = html;

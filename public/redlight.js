@@ -1,4 +1,4 @@
-// ================= إشارة حمرا خضرا — شارع ثري دي بشخصيات حقيقية =================
+// ================= إشارة حمرا خضرا، شارع ثري دي بشخصيات حقيقية =================
 // نستخدم نفس محرك الشخصيات حق البيت المسكون (haunt-chars.js + Three.js من vendor)، وينحمل بس لما تفتح اللعبة.
 const RL = { T: null, HC: null, libs: null, built: false, scene: null, cam: null, ren: null, chars: {}, P: {}, light: 'r', run: false, raf: 0, clock: null, lamps: null, glow: null, endT: 0, lastLight: '', cam0: null, keyRun: false, padRun: false, btnRun: false, sz: '' };
 const RLZ = 0.72, RLLEN = 100 * RLZ; // طول الشارع بوحدات العالم

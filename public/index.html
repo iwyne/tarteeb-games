@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ترتيب — ألعاب</title>
+<title>ترتيب | ألعاب</title>
 <meta name="theme-color" content="#f3ead8">
-<meta name="description" content="ألعاب ترتيب — ٣٨ لعبة جماعية: أونو، شطرنج، القنبلة، صدّقني، المافيا وغيرها مع ربعك بكود غرفة">
+<meta name="description" content="ألعاب ترتيب | ٣٨ لعبة جماعية: أونو، شطرنج، القنبلة، صدّقني، المافيا وغيرها مع ربعك بكود غرفة">
 <meta property="og:type" content="website">
-<meta property="og:title" content="ترتيب — ألعاب">
-<meta property="og:description" content="بلوت، أونو، جوابك الترتيب، شطرنج، القنبلة، صدّقني وغيرها — ٣٨ لعبة. سوّ غرفة وعطّ الكود لربعك.">
+<meta property="og:title" content="ترتيب | ألعاب">
+<meta property="og:description" content="بلوت، أونو، جوابك الترتيب، شطرنج، القنبلة، صدّقني وغيرها، ٣٨ لعبة. سوّ غرفة وعطّ الكود لربعك.">
 <meta property="og:image" content="icons/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <script>try{var w=JSON.parse(localStorage.getItem("tarteeb-world"));if(w&&w!=="classic")document.documentElement.dataset.world=w}catch(e){}try{var t=JSON.parse(localStorage.getItem("tarteeb-theme"));if(t&&t!=="paper")document.documentElement.dataset.theme=t}catch(e){}try{if(JSON.parse(localStorage.getItem("tarteeb-lang"))==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr"}}catch(e){}try{if(sessionStorage.getItem("tarteeb-splash")||/frame_id/.test(location.search))document.documentElement.classList.add("nosplash")}catch(e){}</script>
@@ -28,7 +28,7 @@
   <h1 class="sp-title">ترتيب<span>.</span></h1>
   <p class="sp-tag">٣٨ لعبة جماعية مع ربعك</p>
   <button id="spGo" class="sp-go" type="button">ابدأ ▶</button>
-  <div class="sp-worlds"><p>🌍 اختر جو الموقع (تقدر تغيّره بعدين)</p><div id="spW" class="sp-wgrid"></div></div>
+  <div class="sp-worlds"><p>اختر جو الموقع (تقدر تغيّره بعدين)</p><div id="spW" class="sp-wgrid"></div></div>
   <p class="sp-credit"><span>تم التطوير من قبل</span> <bdi dir="ltr" class="team">TRTB TEAM</bdi></p>
 </div>
 
@@ -54,13 +54,7 @@
     <div class="home-top">
       <div class="hero">
         <h1><span class="ln">جمّع ربعك</span><br><span class="ln">والسهرة علينا<span class="dot">.</span></span></h1>
-        <p>٣٨ لعبة جماعية تشتغل من المتصفح وداخل الديسكورد. سوّ غرفة، عطهم الكود، وابدأوا.</p>
-        <ul class="hstats" aria-label="مميزات">
-          <li>٣٨ لعبة</li>
-          <li>بدون تحميل</li>
-          <li>لين ٤٢ لاعب</li>
-          <li>بوتات تكمّل العدد</li>
-        </ul>
+        <p>سوّ غرفة، عط الشلة الكود، ويلا. من المتصفح أو من داخل الديسكورد.</p>
         <button id="rndGame" class="btn rnd" type="button"><span class="dice" aria-hidden="true">🎲</span> ما تدري وش تلعبون؟</button>
       </div>
       <div class="panel">
@@ -87,17 +81,17 @@
       <div class="gfrow">
       <div class="gfilter" role="tablist" aria-label="تصنيف الألعاب">
         <button class="on" data-f="all" type="button">الكل</button>
-        <button data-f="saved" type="button" id="gfSaved">🔖 المحفوظة<i id="gfSavedN" class="gfn" hidden></i></button>
-        <button data-f="bots" type="button">🤖 مع بوتات</button>
-        <button data-f="teams" type="button">⚔️ فرق</button>
-        <button data-f="big" type="button">👥 للشلة الكبيرة</button>
-        <button data-f="words" type="button">💬 كلمات وأسئلة</button>
-        <button data-f="cards" type="button">🃏 كروت وألواح</button>
+        <button data-f="saved" type="button" id="gfSaved">المحفوظة<i id="gfSavedN" class="gfn" hidden></i></button>
+        <button data-f="bots" type="button">مع بوتات</button>
+        <button data-f="teams" type="button">فرق</button>
+        <button data-f="big" type="button">للشلة الكبيرة</button>
+        <button data-f="words" type="button">كلمات وأسئلة</button>
+        <button data-f="cards" type="button">كروت وألواح</button>
       </div>
       <label class="gsearch"><span aria-hidden="true">🔎</span><input id="gSearch" type="search" placeholder="دوّر على لعبة…" autocomplete="off" enterkeyhint="search" aria-label="دوّر باسم اللعبة"><button type="button" id="gSearchX" aria-label="امسح" hidden>✕</button></label>
       </div>
     </div>
-    <p class="gnone" id="gNone" hidden>ما لقينا لعبة بهالاسم 🤔</p>
+    <p class="gnone" id="gNone" hidden>ما لقينا لعبة بهالاسم</p>
     <p class="gnone" id="favNone" hidden>ما حفظت ولا لعبة للحين. اضغط علامة الحفظ فوق أي لعبة وتطلع لك هنا على طول.</p>
     <div class="games" id="allGames">
       <article class="game uno sel" data-game="uno" tabindex="0">
@@ -215,11 +209,11 @@
             <rect x="20" y="20" width="26" height="30" rx="6" fill="#f6d9a0" stroke="#16130f" stroke-width="3.5" transform="rotate(-10 33 35)"/><text x="33" y="43" transform="rotate(-10 33 35)">ر</text>
           </g>
         </svg>
-        <h3>تراتيب</h3><span class="tag">من ١ إلى ٤٢ لاعب</span><span class="newtag">جديد</span>
+        <h3>تراتيب</h3><span class="tag">من ١ إلى ٤٢ لاعب</span>
       </article>
       <article class="game play" data-game="redlight" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#7a2f5c" stroke="#16130f" stroke-width="5"/><path d="M5 62 H91 V71 Q91 91 71 91 H25 Q5 91 5 71Z" fill="#2b2d33"/><rect x="36" y="14" width="24" height="52" rx="8" fill="#1c1c22" stroke="#16130f" stroke-width="4"/><circle cx="48" cy="27" r="7" fill="#ff3b30"/><circle cx="48" cy="40" r="7" fill="#3a3a40"/><circle cx="48" cy="53" r="7" fill="#30ff6a"/></svg>
-        <h3>إشارة حمرا خضرا</h3><span class="tag">ثري دي · من ١ إلى ٤٢</span><span class="newtag">جديد</span>
+        <h3>إشارة حمرا خضرا</h3><span class="tag">ثري دي · من ١ إلى ٤٢</span>
       </article>
       <article class="game play" data-game="bwb" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#8a5a2b" stroke="#16130f" stroke-width="5"/><rect x="13" y="13" width="70" height="58" rx="6" fill="#2f4a3a"/><text x="48" y="56" text-anchor="middle" font-family="Lalezar,sans-serif" font-size="38" fill="#f4f1ea">ح</text><rect x="58" y="74" width="22" height="7" rx="3" fill="#fff" stroke="#16130f" stroke-width="2"/></svg>
@@ -227,7 +221,7 @@
       </article>
       <article class="game play" data-game="elim" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#5b2a86" stroke="#16130f" stroke-width="5"/><rect x="14" y="16" width="68" height="26" rx="6" fill="#120818" stroke="#ffc928" stroke-width="4"/><text x="48" y="36" text-anchor="middle" font-family="Lalezar,sans-serif" font-size="18" fill="#fff">؟</text><rect x="14" y="50" width="32" height="14" rx="4" fill="#e8362d" stroke="#16130f" stroke-width="3"/><rect x="50" y="50" width="32" height="14" rx="4" fill="#2a5bd7" stroke="#16130f" stroke-width="3"/><rect x="14" y="68" width="32" height="14" rx="4" fill="#ffc928" stroke="#16130f" stroke-width="3"/><rect x="50" y="68" width="32" height="14" rx="4" fill="#1fa35c" stroke="#16130f" stroke-width="3"/></svg>
-        <h3>مسابقة الإقصاء</h3><span class="tag">من ١ إلى ٤٢ لاعب</span><span class="newtag">جديد</span>
+        <h3>مسابقة الإقصاء</h3><span class="tag">من ١ إلى ٤٢ لاعب</span>
       </article>
       <article class="game play" data-game="rxg" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#111" stroke="#16130f" stroke-width="5"/><rect x="31" y="14" width="34" height="62" rx="7" fill="#25f4ee"/><rect x="35" y="14" width="34" height="62" rx="7" fill="#fe2c55"/><rect x="33" y="14" width="34" height="62" rx="7" fill="#fff" stroke="#16130f" stroke-width="3"/><path d="M44 34 L58 45 L44 56Z" fill="#16130f"/><text x="50" y="91" text-anchor="middle" font-family="Lalezar,sans-serif" font-size="15" fill="#fff">وش قال؟</text></svg>
@@ -235,31 +229,31 @@
       </article>
       <article class="game play" data-game="emo" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#1f8f52" stroke="#16130f" stroke-width="5"/><path d="M18 22 H78 Q84 22 84 28 V56 Q84 62 78 62 H40 L28 74 V62 H18 Q12 62 12 56 V28 Q12 22 18 22Z" fill="#fff" stroke="#16130f" stroke-width="4" stroke-linejoin="round"/><text x="48" y="50" text-anchor="middle" font-size="22">🔑🎉</text></svg>
-        <h3>خمّن المثل</h3><span class="tag">من ١ إلى ٤٢ لاعب</span><span class="newtag">جديد</span>
+        <h3>خمّن المثل</h3><span class="tag">من ١ إلى ٤٢ لاعب</span>
       </article>
       <article class="game play" data-game="chairs" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#b5563a" stroke="#16130f" stroke-width="5"/><circle cx="48" cy="48" r="34" fill="#d9a066" stroke="#f0c45a" stroke-width="5"/><rect x="38" y="14" width="20" height="13" rx="4" fill="#2a5bd7" stroke="#16130f" stroke-width="3"/><rect x="38" y="69" width="20" height="13" rx="4" fill="#2a5bd7" stroke="#16130f" stroke-width="3"/><rect x="15" y="41" width="13" height="20" rx="4" fill="#2a5bd7" stroke="#16130f" stroke-width="3"/><path d="M43 56 L42 44 Q42 38 48 38 Q54 38 54 44 L53 56Z" fill="#f0c45a" stroke="#16130f" stroke-width="3"/><text x="76" y="40" font-size="16">🎵</text></svg>
-        <h3>الكراسي الموسيقية</h3><span class="tag">من ٢ إلى ٤٢ لاعب</span><span class="newtag">جديد</span>
+        <h3>الكراسي الموسيقية</h3><span class="tag">من ٢ إلى ٤٢ لاعب</span>
       </article>
       <article class="game play" data-game="deal" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#5a3418" stroke="#16130f" stroke-width="5"/><g stroke="#16130f" stroke-width="3"><rect x="18" y="26" width="30" height="44" rx="5" fill="#f3e2c0" transform="rotate(-16 33 48)"/><rect x="48" y="26" width="30" height="44" rx="5" fill="#f3e2c0" transform="rotate(14 63 48)"/><rect x="33" y="20" width="30" height="46" rx="5" fill="#8a1c1c"/></g><path d="M43 58 L46 32 Q48 27 50 32 L53 58Z" fill="#f3e2c0"/><path d="M46 36 Q48 33 50 36 L50 40 Q48 38 46 40Z" fill="#8a1c1c"/><circle cx="67" cy="77" r="9" fill="#e7b54a" stroke="#16130f" stroke-width="3"/></svg>
-        <h3>ترتيب ديل</h3><span class="tag">من ٢ إلى ٦ لاعبين</span><span class="newtag">جديد</span>
+        <h3>ترتيب ديل</h3><span class="tag">من ٢ إلى ٦ لاعبين</span>
       </article>
       <article class="game play" data-game="qfl" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#8a1c1c" stroke="#16130f" stroke-width="5"/><g stroke="#e7b54a" stroke-width="3"><rect x="18" y="28" width="28" height="40" rx="5" fill="#0f3d3a" transform="rotate(-12 32 48)"/><rect x="50" y="28" width="28" height="40" rx="5" fill="#0f3d3a" transform="rotate(12 64 48)"/></g><rect x="36" y="46" width="24" height="22" rx="4" fill="#e7b54a" stroke="#16130f" stroke-width="3"/><path d="M41 46 V39 Q48 30 55 39 V46" fill="none" stroke="#e7b54a" stroke-width="4"/><circle cx="48" cy="56" r="3" fill="#16130f"/></svg>
-        <h3>ترتيب قفل</h3><span class="tag">من ٢ إلى ٦ لاعبين</span><span class="newtag">جديد</span>
+        <h3>ترتيب قفل</h3><span class="tag">من ٢ إلى ٦ لاعبين</span>
       </article>
       <article class="game play" data-game="ludo" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#f3e2c0" stroke="#16130f" stroke-width="5"/><rect x="12" y="12" width="30" height="30" rx="6" fill="#8a1c1c"/><rect x="54" y="12" width="30" height="30" rx="6" fill="#2f6b3c"/><rect x="54" y="54" width="30" height="30" rx="6" fill="#c98b3a"/><rect x="12" y="54" width="30" height="30" rx="6" fill="#2a4a7a"/><rect x="36" y="36" width="24" height="24" rx="5" fill="#fffaf0" stroke="#16130f" stroke-width="3"/><circle cx="43" cy="43" r="2.6" fill="#8a1c1c"/><circle cx="53" cy="53" r="2.6" fill="#8a1c1c"/><circle cx="48" cy="48" r="2.6" fill="#8a1c1c"/></svg>
-        <h3>لودو</h3><span class="tag">من ٢ إلى ٤ لاعبين</span><span class="newtag">جديد</span>
+        <h3>لودو</h3><span class="tag">من ٢ إلى ٤ لاعبين</span>
       </article>
       <article class="game play" data-game="bingo" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#8a1c1c" stroke="#16130f" stroke-width="5"/><circle cx="48" cy="48" r="30" fill="#f3e2c0" stroke="#16130f" stroke-width="4"/><circle cx="48" cy="48" r="19" fill="#fffaf0" stroke="#3a2416" stroke-width="2"/><text x="48" y="58" text-anchor="middle" font-family="Lalezar" font-size="26" fill="#8a1c1c">٣٨</text></svg>
-        <h3>بينقو</h3><span class="tag">لين ٤٢ لاعب</span><span class="newtag">جديد</span>
+        <h3>بينقو</h3><span class="tag">لين ٤٢ لاعب</span>
       </article>
       <article class="game play" data-game="art" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#3d7bff" stroke="#16130f" stroke-width="5"/><path d="M50 18c-19 0-33 13-33 29 0 13 10 21 21 21 6 0 7-4 6-8-1-5 2-8 7-8h8c11 0 18-7 18-15 0-11-12-19-27-19z" fill="#fff" stroke="#16130f" stroke-width="4" stroke-linejoin="round"/><circle cx="34" cy="40" r="5" fill="#e63946" stroke="#16130f" stroke-width="2.5"/><circle cx="46" cy="30" r="5" fill="#f4d35e" stroke="#16130f" stroke-width="2.5"/><circle cx="61" cy="31" r="5" fill="#2a9d8f" stroke="#16130f" stroke-width="2.5"/><path d="M84 52 58 80l-6 2 2-6 26-28z" fill="#f4a261" stroke="#16130f" stroke-width="4" stroke-linejoin="round"/></svg>
-        <h3>مرسم ترتيب</h3><span class="tag">بدون وقت</span><span class="newtag">جديد</span>
+        <h3>مرسم ترتيب</h3><span class="tag">بدون وقت</span>
       </article>
       <article class="game play" data-game="rich" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
@@ -272,7 +266,7 @@
           <circle cx="66" cy="66" r="2.6" fill="#16130f"/><circle cx="74" cy="74" r="2.6" fill="#16130f"/><circle cx="70" cy="70" r="2.6" fill="#16130f"/>
           <text x="22" y="40" font-size="16" font-weight="900" fill="#16130f">$</text>
         </svg>
-        <h3>مليونير الديرة</h3><span class="tag">من ٢ إلى ٦ لاعبين</span><span class="newtag">جديد</span>
+        <h3>مليونير الديرة</h3><span class="tag">من ٢ إلى ٦ لاعبين</span>
       </article>
       <article class="game play" data-game="cars" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
@@ -282,7 +276,7 @@
           <g transform="rotate(-18 48 50)"><rect x="18" y="38" width="58" height="26" rx="8" fill="#fffaf0" stroke="#16130f" stroke-width="4"/><rect x="38" y="41" width="18" height="20" rx="4" fill="#1d2330"/><rect x="44" y="30" width="7" height="10" fill="#e8362d" stroke="#16130f" stroke-width="2.5"/><rect x="51" y="30" width="7" height="10" fill="#2a5bd7" stroke="#16130f" stroke-width="2.5"/><rect x="72" y="41" width="5" height="6" fill="#ffd166"/><rect x="72" y="55" width="5" height="6" fill="#ffd166"/></g>
           <circle cx="76" cy="26" r="9" fill="#e8362d" opacity=".5"/><circle cx="22" cy="78" r="9" fill="#2a5bd7" opacity=".5"/>
         </svg>
-        <h3>مطاردة</h3><span class="tag">من ٢ إلى ٤٢ لاعب</span><span class="newtag">جديد</span>
+        <h3>مطاردة</h3><span class="tag">من ٢ إلى ٤٢ لاعب</span>
       </article>
       <article class="game play" data-game="baloot" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
@@ -294,7 +288,7 @@
           <text x="52" y="50" font-family="Tajawal" font-weight="800" font-size="20" fill="#16130f" transform="rotate(10 59 43)">♠</text>
           <text x="48" y="86" text-anchor="middle" font-family="Tajawal" font-weight="800" font-size="13" fill="#ffd166">صن · حكم</text>
         </svg>
-        <h3>بلوت</h3><span class="tag">٤ لاعبين، فريقين</span><span class="newtag">جديد</span>
+        <h3>بلوت</h3><span class="tag">٤ لاعبين، فريقين</span>
       </article>
       <article class="game play" data-game="jwb" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
@@ -304,7 +298,7 @@
           <path d="M80 44H48a6 6 0 0 0-6 6v16a6 6 0 0 0 6 6h18l10 9v-9h4a6 6 0 0 0 6-6V50a6 6 0 0 0-6-6z" fill="#ff6b4a" stroke="#16130f" stroke-width="4" stroke-linejoin="round"/>
           <path d="M24 37h24M56 58h20" stroke="#16130f" stroke-width="4" stroke-linecap="round"/>
         </svg>
-        <h3>جوابك الترتيب</h3><span class="tag">من ٢ إلى ٤٢ لاعب</span><span class="newtag">جديد</span>
+        <h3>جوابك الترتيب</h3><span class="tag">من ٢ إلى ٤٢ لاعب</span>
       </article>
       <article class="game play" data-game="feud" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
@@ -469,7 +463,7 @@
       <div class="lb-ic" id="lbIc" aria-hidden="true">🎲</div>
       <div class="lb-tx"><small>تلعبون الحين</small><h2 id="lobbyTitle">غرفتكم جاهزة</h2><p id="lbDesc"></p></div>
       <div class="ticket">
-        <small>🎟 كود الغرفة</small>
+        <small>كود الغرفة</small>
         <div id="roomcode" class="roomcode">----</div>
         <div class="tkbtns"><button id="copy" class="btn sm">انسخ رابط الدعوة</button><button id="qrBtn" class="btn sm">باركود</button></div>
       </div>
@@ -557,7 +551,7 @@
           <button id="fcN" class="btn green" hidden>اقبل</button>
         </div>
         <div id="hand" class="hand"></div>
-        <div id="specTag" class="spectag" hidden>أنت تتفرّج 👁 — تدخل اللعبة أول ما تبدأ جولة جديدة</div>
+        <div id="specTag" class="spectag" hidden>أنت تتفرّج، تدخل اللعبة أول ما تبدأ جولة جديدة</div>
         <button id="unoBtn" class="unobtn" hidden>UNO!</button>
       </div>
     </div>

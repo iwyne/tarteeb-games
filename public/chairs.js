@@ -1,4 +1,4 @@
-// ================= الكراسي الموسيقية — المجلس =================
+// ================= الكراسي الموسيقية، المجلس =================
 const CR = { k: -1, sub: '', t0: 0, ac: null, beat: 0, loop: 0, ring: null, sig: '' };
 const chNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const CHCOL = ['#ffc928', '#ff8fc0', '#7fa6ff', '#5ed38c', '#ffb35c', '#c6a8ff', '#7fdcff', '#ff5a4f', '#f4f1ea', '#9ad1ff'];
@@ -28,7 +28,7 @@ function chBuild(body) {
       <div class="chring" id="chRing"></div>
       <div class="chtop"><span class="chpill" id="chRnd"></span><span class="chpill" id="chCnt"></span></div>
       <div class="chban" id="chBan"></div>
-      <p class="chkeys">اضغط على أي طرّاحة فاضية — أو مسافة تقعد على أقرب وحدة لك</p>
+      <p class="chkeys">اضغط على أي طرّاحة فاضية، أو مسافة تقعد على أقرب وحدة لك</p>
     </div>${logHtml()}</div>`;
   $('#chSeats').addEventListener('pointerdown', e => { const b = e.target.closest('[data-i]'); if (!b) return; e.preventDefault(); send({ t: 'cs', i: +b.dataset.i }); });
 }

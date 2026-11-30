@@ -1,4 +1,4 @@
-// ================= ترتيب قفل (سكرو) — مجلس ثري دي =================
+// ================= ترتيب قفل (سكرو)، مجلس ثري دي =================
 const QF = { seeQ: {}, T: null, libs: null, built: false, sc: null, cam: null, ren: null, raf: 0, clock: null, sz: '', tex: {}, mats: {}, cards: {}, seen: {}, mode: null, sel: null, tmr: 0, portrait: false, ray: null, deckG: null, discM: null, chips: {}, revK: '', overK: '' };
 const QFV = 2;
 const qfNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -196,7 +196,7 @@ function qfHud() {
     el.innerHTML = `${qfAv(id, 30)}<span><b>${esc(qfPl(id).name)}${id === S.me ? ' (أنت)' : ''}</b><small>${qfNum(g.tot[id] || 0)} نقطة</small></span>${g.called === id ? '<i class="qflock">قفّل</i>' : ''}`;
   }
   for (const id of Object.keys(QF.chips)) if (!g.order.includes(id)) { QF.chips[id].remove(); delete QF.chips[id]; }
-  document.getElementById('qfTop').innerHTML = `<span>الجولة ${qfNum(g.rnd)} من ${qfNum(g.rounds)}</span>${g.called ? `<span class="red">${esc(qfPl(g.called).name)} قفّل — آخر لفة</span>` : ''}`;
+  document.getElementById('qfTop').innerHTML = `<span>الجولة ${qfNum(g.rnd)} من ${qfNum(g.rounds)}</span>${g.called ? `<span class="red">${esc(qfPl(g.called).name)} قفّل، آخر لفة</span>` : ''}`;
   // التلميح
   const hint = document.getElementById('qfHint'); let ht = '';
   if (g.sub === 'peek') ht = 'احفظ ورقتينك القريبة منك!';
@@ -211,16 +211,16 @@ function qfHud() {
     const pw = QFPOW[d.v], key = 'd' + d.id;
     if (dw.dataset.k !== key) { dw.dataset.k = key; qfSnd('draw'); }
     dw.hidden = false;
-    dw.innerHTML = `<img src="${qfSrc(qfImg(d.v))}"><div class="qft">${g.drawn.from === 'disc' ? 'أخذت المكشوفة — لازم تبدّلها' : `سحبت ${qfName(d.v)}${pw ? ' — ' + pw[0] : ''}`}</div>
+    dw.innerHTML = `<img src="${qfSrc(qfImg(d.v))}"><div class="qft">${g.drawn.from === 'disc' ? 'أخذت المكشوفة، لازم تبدّلها' : `سحبت ${qfName(d.v)}${pw ? '، ' + pw[0] : ''}`}</div>
       <div class="qfbtns"><button class="qfb" data-a="swap">بدّلها بورقة من عندي</button>${pw && g.drawn.from === 'deck' ? `<button class="qfb gold" data-a="use">استخدم قدرتها (${pw[0]})</button>` : ''}${g.drawn.from === 'deck' ? '<button class="qfb red" data-a="throw">ارمها</button>' : ''}</div>`;
     dw.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === 'swap') { QF.mode = 'swap'; qfHud(); } else send({ t: 'qthrow', use: a === 'use' ? 1 : 0 }); });
   } else if (mine && g.sub === 'pick' && g.pend && g.pend.by === S.me && (g.pend.k === 'any' || (g.pend.k === 'eye' && !g.pend.mode) || (g.pend.k === 'ss' && g.pend.wait))) {
     const pd = g.pend, key = 'c' + pd.k + pd.wait; dw.hidden = false;
     if (dw.dataset.k !== key) {
       dw.dataset.k = key;
-      if (pd.k === 'any') dw.innerHTML = `<img src="${qfSrc('any')}"><div class="qft">على كيفك — اختر القدرة</div><div class="qfbtns">${[['own', 'شوف ورقتك'], ['spy', 'شوف ورقة غيرك'], ['eye', 'عين'], ['swap', 'بدّل'], ['ss', 'شوف وبدّل'], ['take', 'خذ بس'], ['mix', 'زي بعض']].map(([k, t]) => `<button class="qfb${k === 'take' || k === 'swap' ? ' gold' : ''}" data-k="${k}">${t}</button>`).join('')}</div>`;
-      else if (pd.k === 'eye') dw.innerHTML = `<img src="${qfSrc('eye')}"><div class="qft">عين — وش تبي تشوف؟</div><div class="qfbtns"><button class="qfb gold" data-m="opp">ورقة من كل خصم</button><button class="qfb" data-m="own">ورقتين من عندي</button></div>`;
-      else dw.innerHTML = `<img src="${qfSrc('ss')}"><div class="qft">شفت الورقتين — تبدّلهم؟</div><div class="qfbtns"><button class="qfb gold" data-ok="1">بدّل</button><button class="qfb red" data-ok="0">لا خلهم</button></div>`;
+      if (pd.k === 'any') dw.innerHTML = `<img src="${qfSrc('any')}"><div class="qft">على كيفك، اختر القدرة</div><div class="qfbtns">${[['own', 'شوف ورقتك'], ['spy', 'شوف ورقة غيرك'], ['eye', 'عين'], ['swap', 'بدّل'], ['ss', 'شوف وبدّل'], ['take', 'خذ بس'], ['mix', 'زي بعض']].map(([k, t]) => `<button class="qfb${k === 'take' || k === 'swap' ? ' gold' : ''}" data-k="${k}">${t}</button>`).join('')}</div>`;
+      else if (pd.k === 'eye') dw.innerHTML = `<img src="${qfSrc('eye')}"><div class="qft">عين، وش تبي تشوف؟</div><div class="qfbtns"><button class="qfb gold" data-m="opp">ورقة من كل خصم</button><button class="qfb" data-m="own">ورقتين من عندي</button></div>`;
+      else dw.innerHTML = `<img src="${qfSrc('ss')}"><div class="qft">شفت الورقتين، تبدّلهم؟</div><div class="qfbtns"><button class="qfb gold" data-ok="1">بدّل</button><button class="qfb red" data-ok="0">لا خلهم</button></div>`;
       dw.querySelectorAll('[data-k]').forEach(b => b.onclick = () => send({ t: 'qmode', k: b.dataset.k }));
       dw.querySelectorAll('[data-m]').forEach(b => b.onclick = () => send({ t: 'qmode', m: b.dataset.m }));
       dw.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => send({ t: 'qmode', ok: b.dataset.ok === '1' }));

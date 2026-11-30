@@ -10,7 +10,7 @@ module.exports = H => {
     g.used.add(t); g.text = t;
     H.setTimer(r, WAIT_MS, () => { g.sub = 'go'; g.startAt = Date.now(); botsRace(r); H.setTimer(r, GO_MS, () => { g.sub = 'between'; g.last = null; H.log(r, 'ما أحد كتبها في الوقت'); H.setTimer(r, BETWEEN_MS, () => nextRound(r)); }); });
   }
-  // كل بوت له سرعة كتابة خاصة فيه (حروف بالثانية)، والوقت يعتمد على طول النص — النصوص القصيرة سريعة والطويلة أبطأ
+  // كل بوت له سرعة كتابة خاصة فيه (حروف بالثانية)، والوقت يعتمد على طول النص، النصوص القصيرة سريعة والطويلة أبطأ
   function botsRace(r) {
     const g = r.g, len = [...g.text].length, round = g.round;
     r.players.filter(p => p.bot).forEach(b => {

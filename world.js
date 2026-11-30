@@ -16,7 +16,7 @@ function avMigrate(l) {
   const m = (a, v) => a[+v] != null ? a[+v] : undefined;
   return { g: l.g, sk: m([0, 2, 3, 4, 6, 7], l.sk), ey: m([0, 1, 0, 2], l.ey), mo: l.mo, hr: l.hr, hc: m([0, 2, 2, 4, 5, 6, 7, 8], l.hc), bd: l.bd, ok: m([0, 2, 1, 3, 4, 6, 7], l.ok), oc: m([0, 2, 1, 4, 5, 6, 7, 8], l.oc), hd: m([0, 1, 1, 2, 3, 4, 5, 7], l.hd), gl: l.gl, bg: l.bg, lw: l.ok === 6 ? 1 : 0, sh: l.ok === 4 || l.ok === 6 ? 1 : 0 };
 }
-// أثاث البيت: f ملف بـ haunt/props أو شكل مبني (p:...)، c السعر (٠ = مجاني)، deco = يطلع بس بموسم معيّن، w نصف العرض للتصادم
+// أثاث البيت: f ملف بـ haunt/props أو شكل مبني (p:...), c السعر (٠ = مجاني), deco = يطلع بس بموسم معيّن، w نصف العرض للتصادم
 const FURN = [
   ['rug', 'زولية سدو', 0, 'p:rug'], ['cush', 'مركّى مجلس', 0, 'p:cush'], ['tbl', 'طاولة خشب', 0, 'woodentable_01'], ['chair', 'كرسي خشب', 0, 'woodenchair_01'],
   ['lamp', 'فانوس', 0, 'lantern_01'], ['plant', 'نخلة صغيرة', 0, 'p:palm'],

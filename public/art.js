@@ -1,4 +1,4 @@
-// ================= مرسم ترتيب — استوديو رسم مثل بروكريت =================
+// ================= مرسم ترتيب | استوديو رسم مثل بروكريت =================
 // اللوحة ١٦٠٠×١٢٠٠ بطبقات (كل طبقة كانفس). الفرش «ختم» يتكرر على طول الخط (رأس الفرشاة + تباعد + ضغط القلم).
 // كل ضربة تنرسم أول بـ «مخزن الضربة» وبعدين تنضاف للطبقة بشفافية الفرشاة (مثل بروكريت ما تتراكم داخل نفس الضربة).
 // للتسريع: بعد كل تعديل نرسل لقطة صغيرة ٤٨٠×٣٦٠ للسيرفر، ولما تضغط «انتهيت» نرسل الرسمة كاملة.
@@ -670,7 +670,7 @@ function atQuickShape() {
   atToast(shape.t === 'line' ? 'خط مستقيم' : shape.t === 'rect' ? 'مستطيل' : 'دائرة', 700); try { sfx('gclick'); } catch {}
 }
 
-// التسييل: دفع، لف، شد للداخل، تكبير — نعيد رسم البكسلات حول الفرشاة من مكان ثاني
+// التسييل: دفع، لف، شد للداخل، تكبير، نعيد رسم البكسلات حول الفرشاة من مكان ثاني
 function atLiqDab(l, x0, y0, x, y, p, sz, box) {
   const R = Math.max(6, Math.min(220, sz / 2)) | 0, cx = Math.round(x), cy = Math.round(y), bx = cx - R, by = cy - R, D = R * 2;
   const sx0 = Math.max(0, bx), sy0 = Math.max(0, by), sw = Math.min(AT.W, bx + D) - sx0, sh = Math.min(AT.H, by + D) - sy0; if (sw <= 0 || sh <= 0) return;
@@ -717,7 +717,7 @@ function atFill(x, y) {
   const f = atFlood(x, y, AT.comp, AT.fillTol == null ? 30 : AT.fillTol), { W, H } = f, grow = AT.fillGrow == null ? 2 : AT.fillGrow;
   const bx = Math.max(0, f.bx - grow - 1), by = Math.max(0, f.by - grow - 1), bw = Math.min(W, f.bx + f.bw + grow + 1) - bx, bh = Math.min(H, f.by + f.bh + grow + 1) - by;
   let m = new Uint8Array(bw * bh); for (let yy = 0; yy < bh; yy++) for (let xx = 0; xx < bw; xx++) m[yy * bw + xx] = f.m[(by + yy) * W + bx + xx];
-  // نسد الفراغات الصغيرة اللي جوّا المنطقة (حبيبات الفرشاة والنقاط البيضا) — اللي ما توصل لطرف المنطقة ومساحتها صغيرة
+  // نسد الفراغات الصغيرة اللي جوّا المنطقة (حبيبات الفرشاة والنقاط البيضا)، اللي ما توصل لطرف المنطقة ومساحتها صغيرة
   if (AT.fillHoles !== false) { const N = bw * bh, seen = new Uint8Array(N), q = new Int32Array(N), small = Math.max(40, (f.bw * f.bh) / 2500);
     for (let i0 = 0; i0 < N; i0++) { if (m[i0] || seen[i0]) continue; let qh = 0, qt = 0, edge = false; q[qt++] = i0; seen[i0] = 1;
       while (qh < qt) { const i = q[qh++], xx = i % bw; if (xx === 0 || i < bw || xx === bw - 1 || i >= N - bw) edge = true;
@@ -1358,7 +1358,7 @@ async function atPaletteFrom(file) {
   for (let it = 0; it < 8; it++) { const sum = cen.map(() => [0, 0, 0, 0]); px.forEach(p => { let bk = 0, bd = 1e9; cen.forEach((q, k) => { const dd = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; if (dd < bd) { bd = dd; bk = k; } }); const s = sum[bk]; s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3]++; }); cen = cen.map((q, k) => sum[k][3] ? sum[k].slice(0, 3).map(v => v / sum[k][3]) : q); }
   return [...new Set(cen.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2])).map(q => '#' + q.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')))];
 }
-// دمج لونين: paint = RYB (مثل البوية)، light = OKLab (ناعم)
+// دمج لونين: paint = RYB (مثل البوية), light = OKLab (ناعم)
 function atMix(a, b, t, mode) {
   const A = atHex(a).map(v => v / 255), B = atHex(b).map(v => v / 255), lerp = (x, y) => x.map((v, i) => v + (y[i] - v) * t);
   let o;
@@ -1692,7 +1692,7 @@ function atShowUI(body) {
     const sig = 'grid' + g.order.join() + (g.best || []).join() + (g.gal || []).join(); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
     const gs = new Set(g.gal || []), gh = host && !S.spec;
     const best = g.best || [], T = g.tally || {};
-    box.innerHTML = `${best.length ? `<div class="atwin">${atIcon('crown')}<b>${esc(S.winner || '')}</b><small>أحلى رسمة بتصويتكم</small></div>` : ''}<div class="atvh"><h2>معرض الرسومات</h2><span><a class="atbtn" href="/gallery.html" target="_blank">المعرض الدائم</a> <button class="atbtn" id="atLeave">اطلع</button>${atHost() && !S.spec ? ' <button class="atbtn ok" id="atLobby">رجوع للوبي</button>' : ''}</span></div><div class="atgal">${g.order.map((id, i) => { const p = S.players.find(q => q.id === id); return `<button data-i="${i}" class="${best.includes(id) ? 'best' : ''}">${best.includes(id) ? '<i class="atcrown">أحلى رسمة</i>' : ''}<img src="/art/${S.code}/${g.key}/${encodeURIComponent(id)}/final?k=${S.g.vk || ''}" alt=""><span>${esc(p ? p.name : 'لاعب')}${g.tally ? ` — ${atNum(T[id] || 0)} صوت` : ''}</span>${gh ? `<em class="atgalt${gs.has(id) ? ' on' : ''}" data-g="${id}">${gs.has(id) ? 'بالمعرض ✓' : '+ للمعرض'}</em>` : ''}</button>`; }).join('')}</div>
+    box.innerHTML = `${best.length ? `<div class="atwin">${atIcon('crown')}<b>${esc(S.winner || '')}</b><small>أحلى رسمة بتصويتكم</small></div>` : ''}<div class="atvh"><h2>معرض الرسومات</h2><span><a class="atbtn" href="/gallery.html" target="_blank">المعرض الدائم</a> <button class="atbtn" id="atLeave">اطلع</button>${atHost() && !S.spec ? ' <button class="atbtn ok" id="atLobby">رجوع للوبي</button>' : ''}</span></div><div class="atgal">${g.order.map((id, i) => { const p = S.players.find(q => q.id === id); return `<button data-i="${i}" class="${best.includes(id) ? 'best' : ''}">${best.includes(id) ? '<i class="atcrown">أحلى رسمة</i>' : ''}<img src="/art/${S.code}/${g.key}/${encodeURIComponent(id)}/final?k=${S.g.vk || ''}" alt=""><span>${esc(p ? p.name : 'لاعب')}${g.tally ? `، ${atNum(T[id] || 0)} صوت` : ''}</span>${gh ? `<em class="atgalt${gs.has(id) ? ' on' : ''}" data-g="${id}">${gs.has(id) ? 'بالمعرض ✓' : '+ للمعرض'}</em>` : ''}</button>`; }).join('')}</div>
       ${gh ? `<p class="atgalh">اختر الرسمات اللي تبيها تنحفظ بالمعرض الدائم (${atNum(gs.size)} مختارة). اللي ما تختارها ما تنحفظ.</p>` : ''}`;
     box.querySelectorAll('[data-i]').forEach(b => b.onclick = e => { const t = e.target.closest('[data-g]'); if (t) { e.stopPropagation(); return send({ t: 'agal', id: t.dataset.g, on: !gs.has(t.dataset.g) }); } ATV.view = +b.dataset.i; box.dataset.sig = ''; atShowUI(body); });
     document.getElementById('atLeave').onclick = () => document.getElementById('leave2b').click();
@@ -1836,7 +1836,7 @@ function atWatch(id) {
 }
 // المتفرج بالرسم الجماعي: يشوف اللوحة كاملة لايف
 function atSpecCollab(body) {
-  if (!body.querySelector('#atSpecC')) { body.innerHTML = '<div class="atstudio atspec" id="atSpec"><div class="atspecc"><b>الرسم الجماعي — لايف</b><canvas id="atSpecC"></canvas></div></div>'; AT.ready = false; }
+  if (!body.querySelector('#atSpecC')) { body.innerHTML = '<div class="atstudio atspec" id="atSpec"><div class="atspecc"><b>الرسم الجماعي، لايف</b><canvas id="atSpecC"></canvas></div></div>'; AT.ready = false; }
   if (!AT.ready || AT.key !== S.g.key) { AT.key = S.g.key; AT.groups = {}; AT.anim = null; AT.sel = null; AT.cur = 0; AT.done = true; atInitDoc(1600, 1200, atCollabLayers()); send({ t: 'aneed' });
     clearInterval(ATS.sv); ATS.sv = setInterval(() => { const c = document.getElementById('atSpecC'); if (!c) return clearInterval(ATS.sv); if (AT.needComp) { atCompose(AT.comp, null); AT.needComp = false; c.width = 1200; c.height = 900; c.getContext('2d').drawImage(AT.comp, 0, 0, 1200, 900); } }, 250); }
 }

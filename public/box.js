@@ -94,10 +94,10 @@ function bxDraw() {
       <button type="button" class="bxk jab" data-a="jab"${me.st < 7 ? ' disabled' : ''}>👊<small>جاب</small></button>
       <button type="button" class="bxk hook" data-a="hook"${me.st < 18 ? ' disabled' : ''}>💥<small>خطاف</small></button>
       <button type="button" class="bxk upper" data-a="upper"${me.st < 35 ? ' disabled' : ''}>🚀<small>أبركت</small></button>
-      <p class="bxkeys">${isMob() ? 'اضرب لما خصمك يحضّر ضربته = كاونتر 🔥' : 'J جاب · K خطاف · L أبركت · S/مسافة دفاع · A/D مراوغة — اضرب وهو يحضّر = كاونتر 🔥'}</p>`
-      : me ? '<p class="bxwait">استعد… 🥊</p>' : `<p class="bxwait">تتفرّج 👀 — شجّع بالإيموجي!</p>`;
+      <p class="bxkeys">${isMob() ? 'اضرب لما خصمك يحضّر ضربته = كاونتر 🔥' : 'J جاب · K خطاف · L أبركت · S/مسافة دفاع · A/D مراوغة، اضرب وهو يحضّر = كاونتر 🔥'}</p>`
+      : me ? '<p class="bxwait">استعد… 🥊</p>' : `<p class="bxwait">تتفرّج 👀، شجّع بالإيموجي!</p>`;
   }
-  // نحدّث التفعيل بس (بدون ما نعيد بناء الأزرار — عشان الدفاع المطوّل ما ينقطع)
+  // نحدّث التفعيل بس (بدون ما نعيد بناء الأزرار، عشان الدفاع المطوّل ما ينقطع)
   if (fighting) [['jab', 7], ['hook', 18], ['upper', 35]].forEach(([k, n]) => { const b = ctl.querySelector('.bxk.' + k); if (b) b.disabled = me.st < n; });
 }
 function bxEvent(e) {

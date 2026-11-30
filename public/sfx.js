@@ -1,4 +1,4 @@
-// أصوات اللعبة — مولّدة بالكود (Web Audio) بدون ملفات صوت
+// أصوات اللعبة، مولّدة بالكود (Web Audio) بدون ملفات صوت
 const sfx = (() => {
   let ctx, on = true, vol = 1, master = null;
   try { on = localStorage.getItem('tarteeb-mute') !== '1'; const v = parseFloat(localStorage.getItem('tarteeb-vol')); if (v >= 0 && v <= 1) vol = v; } catch {}
@@ -85,7 +85,7 @@ const sfx = (() => {
     coin: () => { tone(1319, 0, .08, 'square', .07); tone(1760, .07, .2, 'square', .07); },
     whistle: () => tone(1800, 0, .35, 'sine', .12, 2400)
   };
-  // ---- أصوات حقيقية مسجّلة (CC0: Kenney Casino Audio + freesound) — لو ما تحمّلت نرجع للصوت المركّب ----
+  // ---- أصوات حقيقية مسجّلة (CC0: Kenney Casino Audio + freesound)، لو ما تحمّلت نرجع للصوت المركّب ----
   const SMP = {
     card: [['card1', 'card2', 'card3'], .9], draw: [['slide1', 'slide2', 'slide3'], .8], shuffle: [['shuffle'], .75], fan: [['fan'], .8], shove: [['shove'], .8],
     pop: [['pop'], .55], gclick: [['click'], .6], tick: [['tick'], .5], bell: [['bell'], .6], whistle: [['whistle'], .55],

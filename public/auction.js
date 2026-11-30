@@ -32,13 +32,13 @@ function renderAuction(body) {
   } else {
     const mine = g.top === S.me, can = a => !S.spec && me && !mine && g.sub === 'bid' && g.price + a <= me.cash;
     const top = g.top && S.players.find(p => p.id === g.top);
-    bidEl.innerHTML = `<div class="auprice"><small>السعر الحالي</small><b class="${AU.bidN !== g.bidN ? 'bump' : ''}">${g.price ? auM(g.price) : '—'}</b><span>${top ? `${bmFace(top.id)} ${esc(top.name)}${mine ? ' (أنت)' : ''}` : g.sub === 'show' ? '…' : 'محد زايد للحين'}</span></div>
+    bidEl.innerHTML = `<div class="auprice"><small>السعر الحالي</small><b class="${AU.bidN !== g.bidN ? 'bump' : ''}">${g.price ? auM(g.price) : '-'}</b><span>${top ? `${bmFace(top.id)} ${esc(top.name)}${mine ? ' (أنت)' : ''}` : g.sub === 'show' ? '…' : 'محد زايد للحين'}</span></div>
       <div class="aucall" id="auCall"></div>
       <div class="aubtns">${[100, 500, 1000, 5000].map(a => `<button type="button" class="btn aub" data-a="${a}"${can(a) ? '' : ' disabled'}>+${auM(a)}</button>`).join('')}</div>
       <div class="aufeed">${g.bids.slice().reverse().map(b => `<span>${bmFace(b.id)} ${auM(b.a)}</span>`).join('')}</div>`;
   }
   // اللاعبين
-  $('#auPpl').innerHTML = [...S.players].filter(p => g.P[p.id]).map(p => { const P = g.P[p.id]; return `<div class="aup${p.id === g.top && g.sub === 'bid' ? ' top' : ''}${p.id === S.me ? ' me' : ''}"><span class="bmav">${bmFace(p.id)}</span><b class="nt">${esc(p.name)}</b><i>💰 ${auM(P.cash)}</i><small>${P.items.map(x => x.e).join('') || '—'}</small></div>`; }).join('');
+  $('#auPpl').innerHTML = [...S.players].filter(p => g.P[p.id]).map(p => { const P = g.P[p.id]; return `<div class="aup${p.id === g.top && g.sub === 'bid' ? ' top' : ''}${p.id === S.me ? ' me' : ''}"><span class="bmav">${bmFace(p.id)}</span><b class="nt">${esc(p.name)}</b><i>💰 ${auM(P.cash)}</i><small>${P.items.map(x => x.e).join('') || '-'}</small></div>`; }).join('');
   // أصوات
   if (g.bidN !== AU.bidN) { if (AU.bidN && g.sub === 'bid') sfx('coin'); AU.bidN = g.bidN; }
   if (g.sub !== AU.sub || g.k !== AU.k) { if (g.sub === 'sold') { sfx('slam'); setTimeout(() => sfx(g.top && it && it.v >= g.price ? 'win' : 'nope'), 700); } else if (g.sub === 'show') sfx('bell'); AU.sub = g.sub; AU.k = g.k; }

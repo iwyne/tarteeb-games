@@ -137,11 +137,11 @@ module.exports = H => {
         return;
       }
       // البث والرسم الجماعي
-      if (m.t === 'ast' && drawing && !p.spec) { // ضربة (بداية/نقاط/نهاية) — للجماعي
+      if (m.t === 'ast' && drawing && !p.spec) { // ضربة (بداية/نقاط/نهاية)، للجماعي
         if (!g.collab || !H.rate(p, 'ast', 20)) return 'quiet';
         relay(r, humans(r).filter(q => q !== p), { t: 'gnet', g: 'art', k: 'st', from: p.id, d: m.d }); return 'quiet';
       }
-      if (m.t === 'alyr' && drawing && !p.spec) { // لقطة طبقتي كاملة (الجماعي) — تنحفظ للي يدخل بعدين
+      if (m.t === 'alyr' && drawing && !p.spec) { // لقطة طبقتي كاملة (الجماعي)، تنحفظ للي يدخل بعدين
         if (!g.collab || !H.rate(p, 'alyr', 800) || String(m.d || '').length > LYR_MAX) return 'quiet';
         g.lyr[p.id] = { d: m.d, v: (g.lyr[p.id] ? g.lyr[p.id].v : 0) + 1, n: p.name };
         relay(r, humans(r).filter(q => q !== p), { t: 'gnet', g: 'art', k: 'lyr', from: p.id, d: m.d, n: p.name }); return 'quiet';

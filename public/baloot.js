@@ -28,7 +28,7 @@ function renderBaloot(body) {
   }
   const T = g.total || [0, 0];
   $('#blUs').textContent = T[myT]; $('#blThem').textContent = T[1 - myT]; $('#blTgt').textContent = `الهدف ${g.target}`;
-  $('#blCon').innerHTML = g.mode ? `<span class="${g.mode}">${g.mode === 'sun' ? '☀️ صن' : `حكم <i class="${BL_RED(g.trump) ? 'red' : ''}">${g.trump}</i>`}</span><small>${esc(nm(g.buyer))} ${g.buyer % 2 === myT ? '(لنا)' : '(لهم)'}</small>` : g.sub === 'bid' ? `<span>الشراء — الجولة ${g.bid ? g.bid.round : 1}</span>` : '';
+  $('#blCon').innerHTML = g.mode ? `<span class="${g.mode}">${g.mode === 'sun' ? '☀️ صن' : `حكم <i class="${BL_RED(g.trump) ? 'red' : ''}">${g.trump}</i>`}</span><small>${esc(nm(g.buyer))} ${g.buyer % 2 === myT ? '(لنا)' : '(لهم)'}</small>` : g.sub === 'bid' ? `<span>الشراء، الجولة ${g.bid ? g.bid.round : 1}</span>` : '';
   // المقاعد
   for (let s = 0; s < 4; s++) {
     const r = rel(s), el = $('#blS' + r); if (!el) continue;
@@ -86,7 +86,7 @@ function renderBaloot(body) {
   if (R) {
     const t = x => x === myT ? 'لنا' : 'لهم', row = (lbl, a) => `<tr><td>${lbl}</td><td>${a[myT]}</td><td>${a[1 - myT]}</td></tr>`;
     res.innerHTML = `<div class="blrc"><h3>${R.kab !== null ? 'كبوت! 🔥' : R.fail ? 'خسرانة 💥' : 'نهاية الصكة'}</h3>
-      <p>${R.mode === 'sun' ? '☀️ صن' : 'حكم ' + R.trump} — اشتراه ${esc(nm(R.buyer))} (${t(R.buyer % 2)})</p>
+      <p>${R.mode === 'sun' ? '☀️ صن' : 'حكم ' + R.trump}، اشتراه ${esc(nm(R.buyer))} (${t(R.buyer % 2)})</p>
       <table><tr><th></th><th>لنا</th><th>لهم</th></tr>${row('الأكل', R.raw)}${row('النقاط', R.gp)}${row('المشاريع', R.pj)}${R.bl[0] || R.bl[1] ? row('بلوت', R.bl) : ''}<tr class="sum"><td>تنحسب</td><td>+${R.add[myT]}</td><td>+${R.add[1 - myT]}</td></tr><tr class="tot"><td>المجموع</td><td>${T[myT]}</td><td>${T[1 - myT]}</td></tr></table>
       ${over ? `<h4>${S.winTeam === myT ? 'فزتوا! 🏆' : 'خسرتوا 😅'}</h4>` : '<small>الصكة الجاية بعد شوي…</small>'}</div>`;
   }

@@ -29,7 +29,7 @@ module.exports = H => {
     let w = koWinner; if (w == null) w = a.hp === b.hp ? (a.hits >= b.hits ? a : b) : a.hp > b.hp ? a : b;
     const l = w === a ? b : a;
     g.sub = 'ko'; g.res = { w: w.id, l: l.id, ko: koWinner != null }; g.wins[w.id] = (g.wins[w.id] || 0) + 1;
-    H.log(r, koWinner ? `💥 ضربة قاضية! ${name(r, w.id)} طيّح ${name(r, l.id)}` : `⏱ انتهى الوقت — ${name(r, w.id)} فاز بالنقاط`);
+    H.log(r, koWinner ? `💥 ضربة قاضية! ${name(r, w.id)} طيّح ${name(r, l.id)}` : `⏱ انتهى الوقت، ${name(r, w.id)} فاز بالنقاط`);
     H.cast(r, { t: 'gnet', g: 'boxing', k: 'end', w: w.id, ko: !!koWinner });
     g.champ = w.id; g.queue.push(l.id);
     H.setTimer(r, KO_MS, () => { if (g.wins[w.id] >= g.target) finish(r); else newMatch(r); });
@@ -39,7 +39,7 @@ module.exports = H => {
     const g = r.g; clearInterval(g.iv);
     const L = Object.entries(g.wins).sort((a, b) => b[1] - a[1]), top = L.length ? L[0][1] : 0;
     const ws = r.players.filter(p => (g.wins[p.id] || 0) === top && top > 0);
-    r.phase = 'over'; r.winner = ws.map(p => p.name).join(' و ') || '—'; H.win(r, ws);
+    r.phase = 'over'; r.winner = ws.map(p => p.name).join(' و ') || '-'; H.win(r, ws);
     H.log(r, `🏆 ${r.winner} بطل الحلبة!`); H.setTimer(r, 0, null);
   }
   // يبدأ حركة (لو يقدر)

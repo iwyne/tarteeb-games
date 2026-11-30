@@ -32,7 +32,7 @@ module.exports = H => {
   function allIn(r) { const g = r.g, d = drawer(r), need = r.players.filter(q => q !== d && !q.spec && q.online !== false); return need.length > 0 && need.every(q => g.guessed.includes(q.id)); }
   function endTurn(r, why) {
     const g = r.g; if (g.sub !== 'draw') return; clearTimeout(g.hintT);
-    g.sub = 'reveal'; H.log(r, g.word ? `${why} — الكلمة: ${g.word}` : why);
+    g.sub = 'reveal'; H.log(r, g.word ? `${why}، الكلمة: ${g.word}` : why);
     H.setTimer(r, REVEAL_MS, () => next(r));
   }
   function next(r) {
@@ -53,7 +53,7 @@ module.exports = H => {
       r.g = { order, turn: 0, sub: 'choose', scores: {}, guessed: [], guesses: [], strokes: [], n: 0, ver: 0, word: null, shown: new Set(), choices: null, hintT: null };
       r.players.forEach(p => { r.g.scores[p.id] = 0; });
       r.winner = null; r.winTeam = null; r.phase = 'play';
-      H.log(r, 'كل لاعب يرسم ويخمّنون — الأسرع يجمع نقاط أكثر');
+      H.log(r, 'كل لاعب يرسم ويخمّنون، الأسرع يجمع نقاط أكثر');
       startTurn(r);
     },
     act(r, p, m) {

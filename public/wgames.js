@@ -7,7 +7,7 @@ export const isGame = z => ZONES.includes(z);
 const PITCH = { x: 15, z: 9, goal: 2.4 }, RACE = { start: 40, fin: -38 };
 const OVAL = { a: 38, b: 22, w: 4.2, laps: 2 }, CP = [[-38, 0], [0, -22], [38, 0]]; // مضمار الهجن: نص القطر والعرض ونقاط التفتيش
 const TEAMC = ['#2a6fe0', '#e8362d'], TEAMN = ['الأزرق', 'الأحمر'];
-let H = null, G = null; // H: أدوات من world.js، G: حالة الخريطة الحالية
+let H = null, G = null; // H: أدوات من world.js, G: حالة الخريطة الحالية
 
 const N = v => String(v).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const lam = (c, o = {}) => new T.MeshLambertMaterial({ color: c, ...o });
@@ -296,7 +296,7 @@ function hud() {
   if (st.ph === 'wait') html += `<span>${players < 2 ? 'ننتظر لاعب ثاني… أو تدرّب لحالك' : 'تبدأ الجولة بعد شوي'}</span><button class="wb y" id="wgStart">${players < 2 ? (G.k === 'hide' ? 'تبي لاعبين' : 'تدريب') : 'ابدأ الحين'}</button>`;
   else if (st.ph === 'count') html += `<span class="wbig">${N(Math.max(1, left))}</span>`;
   else if (st.ph === 'play') {
-    if (G.k === 'ball') html += `<span><i style="color:${TEAMC[0]}">${TEAMN[0]} ${N(st.sc[0])}</i> — <i style="color:${TEAMC[1]}">${N(st.sc[1])} ${TEAMN[1]}</i></span><span>${mm}</span>${inGame() ? `<small>فريقك: ${TEAMN[st.team[H.W.me]]} · اضرب الكورة بـ «شوت» أو حرف F</small>` : '<small>تتفرّج، تدخل الجولة الجاية</small>'}`;
+    if (G.k === 'ball') html += `<span><i style="color:${TEAMC[0]}">${TEAMN[0]} ${N(st.sc[0])}</i>، <i style="color:${TEAMC[1]}">${N(st.sc[1])} ${TEAMN[1]}</i></span><span>${mm}</span>${inGame() ? `<small>فريقك: ${TEAMN[st.team[H.W.me]]} · اضرب الكورة بـ «شوت» أو حرف F</small>` : '<small>تتفرّج، تدخل الجولة الجاية</small>'}`;
     else if (G.k === 'camel') { const L = (st.laps && st.laps[H.W.me]) || 0; html += `<span>${mm}</span><span>اللفّة ${N(Math.min(OVAL.laps, L + 1))} / ${N(OVAL.laps)}</span><small>${st.fin.includes(H.W.me) ? 'وصلت مركز ' + N(st.fin.indexOf(H.W.me) + 1) : inGame() ? 'اتبع المضمار لين ترجع لخط البداية، الركض (Shift) أسرع والرمل برّا المضمار يبطّيك' : 'تتفرّج، تدخل الجولة الجاية'}${st.fin.length ? ` · وصل ${N(st.fin.length)}` : ''}</small>`; }
     else if (G.k === 'race') html += `<span>${mm}</span><small>${st.fin.length ? `وصل ${N(st.fin.length)}` : 'انط فوق الحواجز (مسافة) ودوّر على الفراغ'}${st.fin.includes(H.W.me) ? ' · وصلت مركز ' + N(st.fin.indexOf(H.W.me) + 1) : ''}</small>`;
     else if (G.k === 'hide') { const s = st.role[H.W.me]; const hl = st.ids.filter(id => st.role[id] === 'h').length; html += st.sub === 'hide' ? `<span>${s === 's' ? 'أنت اللي تدوّر! غمّض لين يخلص العد' : 'اختبي بسرعة!'}</span><span class="wbig">${N(Math.max(0, Math.ceil((st.left - (performance.now() - G.stAt) - (120e3 - 20e3)) / 1000)))}</span>` : `<span>${s === 's' ? 'دوّر عليهم والمسهم' : s === 'h' ? 'لا يلقونك!' : 'تتفرّج'}</span><span>${mm} · باقي ${N(hl)} مختبي</span>`; }

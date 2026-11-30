@@ -1830,7 +1830,7 @@ html.tt-lock,html.tt-lock body{overflow:hidden}
   .btn.rnd{margin-top:12px;padding:9px 16px;font-size:.95rem}
 }
 
-/* الشطرنج: الصف الفاضي كان ينضغط — نثبّت ارتفاع الصفوف */
+/* الشطرنج: الصف الفاضي كان ينضغط، نثبّت ارتفاع الصفوف */
 
 /* ---------- الثيمات: لون مميز لكل ثيم + ثيمين جدد ---------- */
 :root{--acc:var(--red);--acc2:var(--yellow)}
@@ -2185,7 +2185,7 @@ body.stf-on{overflow:hidden}
 /* مليونير: نرد أكبر + قائمة الأملاك */.rd{border-width:4px;border-radius:14px;box-shadow:4px 4px 0 #16130f}.rmtip.off{background:#e6e0d4;color:#16130f}
 .rmb.go{background:#1fa35c;color:#fff}.rmb.warn{background:#ffe1dc}
 @media(max-width:500px){.rd{width:clamp(44px,13vw,60px)}}
-/* ===== مليونير الديرة — التصميم الفخم ===== */
+/* ===== مليونير الديرة، التصميم الفخم ===== */
 .rt{border:0;border-radius:3px;background:linear-gradient(170deg,#fffdf6,#f2e7cb);box-shadow:inset 0 -2px 0 rgba(0,0,0,.08);padding:3px;gap:0;transition:transform .15s,filter .15s}
 .rt:hover{filter:none;transform:scale(1.04);z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .rt em{font-size:calc(var(--fs)*1.9);filter:drop-shadow(0 1px 0 rgba(0,0,0,.25))}
@@ -2238,7 +2238,7 @@ body.stf-on{overflow:hidden}
 .rp.cur{background:linear-gradient(90deg,#fff3c4,#ffe58a);box-shadow:3px 3px 0 var(--ink)}
 @media(max-width:500px){.rt .rpr{font-size:6px;padding:0 3px}.rt em{font-size:11px}.rt.corner em{font-size:18px}.rt.corner b{font-size:9px}}
 .rt:not(.owned) .rown{display:none}
-/* ===== بلوت — تصميم كبير يتمدد مع الشاشة (كل المقاسات بـ em) ===== */
+/* ===== بلوت، تصميم كبير يتمدد مع الشاشة (كل المقاسات بـ em) ===== */
 /* المقاعد */
 .blseat.s2{top:.8em}.blseat.s1{right:1.2em}.blseat.s3{left:1.2em}
 .blseat .bmav,.blme .bmav{width:3.3em;height:3.3em;font-size:1.25em;border-width:.17em;box-shadow:0 .25em .5em rgba(0,0,0,.4)}

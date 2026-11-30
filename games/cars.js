@@ -51,7 +51,7 @@ module.exports = H => {
     const g = r.g; clearInterval(g.iv);
     const L = plist(g).sort((a, b) => b.pts - a.pts), top = L.length ? L[0].pts : 0;
     const winners = r.players.filter(p => g.C[p.id] && g.C[p.id].pts === top);
-    r.phase = 'over'; r.winner = winners.map(p => p.name).join(' و ') || '—';
+    r.phase = 'over'; r.winner = winners.map(p => p.name).join(' و ') || '-';
     H.win(r, winners); H.log(r, `🏆 ${r.winner} فاز بـ${top} نقطة`); H.setTimer(r, 0, null);
   }
   function catchCar(r, h, v) {

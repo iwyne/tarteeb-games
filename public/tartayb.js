@@ -86,7 +86,7 @@ function renderTartayb(body) {
   const msg = $('#trMsg');
   if (g.sub === 'show' || over) {
     const w = g.win;
-    msg.innerHTML = over ? `🏆 ${esc(S.winner || '')}` : w ? `⚡ <b>${esc(pn(w.id))}</b> رتّبها بـ ${trNum((w.ms / 1000).toFixed(1))} ث${w.id === S.me ? ' — نقطة لك! 🎉' : ''}` : '⏱ خلص الوقت ومحد حلّها';
+    msg.innerHTML = over ? `🏆 ${esc(S.winner || '')}` : w ? `⚡ <b>${esc(pn(w.id))}</b> رتّبها بـ ${trNum((w.ms / 1000).toFixed(1))} ث${w.id === S.me ? '، نقطة لك! 🎉' : ''}` : '⏱ خلص الوقت ومحد حلّها';
     msg.className = 'trmsg on' + (w && w.id === S.me ? ' me' : '');
     if (msg.dataset.k !== String(g.k) + g.sub) { msg.dataset.k = String(g.k) + g.sub; if (!over) sfx(w && w.id === S.me ? 'win' : w ? 'bell' : 'thud', { gain: .6 }); }
   } else { msg.className = 'trmsg'; msg.innerHTML = g.sub === 'intro' ? 'أسرع واحد يرتّب الحروف ياخذ النقطة' : ''; }

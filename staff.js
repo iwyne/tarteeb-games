@@ -1,4 +1,4 @@
-// مكان التيم 🔐 — لوحة تحكم + غرف خاصة + إحصائيات + دردشة وملاحظات للتيم بس.
+// مكان التيم 🔐، لوحة تحكم + غرف خاصة + إحصائيات + دردشة وملاحظات للتيم بس.
 // الدخول: رمز سري من متغير البيئة TEAM_PIN (بدونه المكان مقفول). الرمز ما ينحفظ بالمتصفح:
 // نعطي توكن موقّع بـ HMAC صالح ٣٠ يوم، ولو غيّرت الرمز كل التوكنات القديمة تبطل.
 const crypto = require('crypto'), fs = require('fs'), path = require('path');
@@ -61,7 +61,7 @@ module.exports = S => {
     const k = m.k;
     if (k === 'info') return out(ws, { k: 'info', on: !!PIN, members: MEMBERS });
     if (k === 'login') {
-      if (!PIN) return out(ws, { k: 'bad', msg: 'مكان التيم مو مفعّل — لازم TEAM_PIN بإعدادات السيرفر' });
+      if (!PIN) return out(ws, { k: 'bad', msg: 'مكان التيم مو مفعّل، لازم TEAM_PIN بإعدادات السيرفر' });
       const ip = ws.ip || '?', now = Date.now(), t = tries.get(ip) || { n: 0, at: now };
       if (now - t.at > LOCK_MS) { t.n = 0; t.at = now; }
       if (t.n >= MAX_TRIES) return out(ws, { k: 'bad', msg: `محاولات كثير، جرّب بعد ${Math.ceil((LOCK_MS - (now - t.at)) / 60000)} دقيقة` });

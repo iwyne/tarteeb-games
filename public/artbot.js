@@ -1,6 +1,6 @@
-// الرسام الآلي: التحليل والتخطيط (حساب الضربات) — ملف واحد يشتغل كـ Worker (بالخلفية عشان الصفحة ما تعلّق)
+// الرسام الآلي: التحليل والتخطيط (حساب الضربات)، ملف واحد يشتغل كـ Worker (بالخلفية عشان الصفحة ما تعلّق)
 // أو بالصفحة نفسها لو المتصفح ما يدعم. كل شي هنا حسابات على مصفوفات، بدون canvas.
-// المدخل: cfg {style, det, mins, W, H, bg, box:[x,y,w,h] مكان الصورة باللوحة, cover} + imgs {key: {w,h,data}}
+// المدخل: cfg {style, det, mins, W, H, bg, box:[x,y,w,h] مكان الصورة باللوحة، cover} + imgs {key: {w,h,data}}
 // المخرج: { acts:[{pts,b,sz,col,L,ph,op,tool,slow,flat,thin}|{pause}], layers:[أسماء], clip }
 (function (root) {
   'use strict';
@@ -19,7 +19,7 @@
   }
 
   // ===== أدوات الصور =====
-  function boxBlur(src, w, h, r, ch) { // تغبيش سريع (٣ مرات صندوق ≈ غاوسي)، ch قنوات
+  function boxBlur(src, w, h, r, ch) { // تغبيش سريع (٣ مرات صندوق ≈ غاوسي), ch قنوات
     if (r < .5) return src.slice ? src.slice() : Float32Array.from(src);
     let a = Float32Array.from(src), b = new Float32Array(a.length); const R = Math.max(1, Math.round(r * .9));
     for (let pass = 0; pass < 3; pass++) {

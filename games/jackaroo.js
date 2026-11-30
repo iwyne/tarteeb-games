@@ -189,7 +189,7 @@ module.exports = H => {
       r.players.forEach((p, i) => { p.team = i % 2; });
       r.g = { marb: [0, 1, 2, 3].map(() => [-1, -1, -1, -1]), hands: {}, deck: newDeck(), turn: 3, split: null, last: null, dealt: 0, discard: null, rp: r.players.map(p => p.id), skip: null, burned: null };
       r.winTeam = null; r.winner = null; r.phase = 'play';
-      H.log(r, 'بدأت جاكارو — طلّع كراتك بالآص أو الشايب');
+      H.log(r, 'بدأت جاكارو، طلّع كراتك بالآص أو الشايب');
       deal(r); nextTurn(r);
     },
     act(r, p, m) {

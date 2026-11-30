@@ -1,4 +1,4 @@
-// ترتيب — سيرفر الألعاب (أونو)
+// ترتيب | سيرفر الألعاب (أونو)
 // تشغيل: npm install ثم npm start ثم افتح http://localhost:3000
 const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
@@ -216,7 +216,7 @@ function allVer() {
   const h = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'), fs2 = [...h.matchAll(/(?:src|href)="([\w\-/]+\.(?:js|css))"/g)].map(m => m[1]).concat(LAZY_FILES);
   return require('crypto').createHash('md5').update(fs2.map(verOf).join('')).digest('base64url').slice(0, 6);
 }
-// كاش بالذاكرة للملفات النصية مضغوطة (br + gzip) — يقلل حجم التحميل تقريباً للربع
+// كاش بالذاكرة للملفات النصية مضغوطة (br + gzip)، يقلل حجم التحميل تقريباً للربع
 const zlib = require('zlib');
 const ZIP = new Set(['.html', '.css', '.js', '.svg', '.json', '.webmanifest', '.txt', '.glb']); // glb: الموديلات المضغوطة بـ meshopt تصغر للنص تقريباً
 const BODY = new Map();
@@ -242,7 +242,7 @@ const wss = new WebSocketServer({ server, maxPayload: 3 * 1024 * 1024 }); // أ�
 const rooms = new Map();
 let PTS = null, WORLD = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
 let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms })); // لوحة الإدارة (admin.js)
-let STAFF = null, RX = null; // مكان التيم (staff.js) — يتجهّز تحت قبل ما نستقبل اتصالات
+let STAFF = null, RX = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
 const COLORS = ['red', 'yellow', 'green', 'blue'];
 const AR = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق' };
 const MAXSPEC = 30;
@@ -419,7 +419,7 @@ function play(r, p, id, color, target) {
   if (card.v === 'skip') { steps = 2; log(r, `${r.players[mod(r.turn + r.dir, n)].name} انمنع`); }
   if ((card.v === 'draw2' || card.v === 'wild4') && r.opts.stack) {
     r.owed += card.v === 'draw2' ? 2 : 4; r.owedBy = p.id;
-    log(r, `السحب صار ${r.owed} — ورّد عليه بنفس النوع أو اسحب`);
+    log(r, `السحب صار ${r.owed}، ورّد عليه بنفس النوع أو اسحب`);
   } else if (card.v === 'draw2' || card.v === 'wild4') {
     const v = r.players[mod(r.turn + r.dir, n)];
     const k = card.v === 'draw2' ? 2 : 4;
@@ -529,6 +529,7 @@ function kickPlayer(r, id) {
 }
 function closeRoom(r) {
   clearTimeout(r.timer); clearTimeout(r.botT); rooms.delete(r.code);
+  const g = r.g; if (g && typeof g === 'object') { try { (Array.isArray(g.bt) ? g.bt : []).forEach(clearTimeout); clearInterval(g.iv); clearTimeout(g.hintT); clearTimeout(g.tradeT); } catch {} }
   r.specs.forEach(s => { if (s.ws) { const w = s.ws; w.ctx = null; send(w, { t: 'left' }); } });
   r.specs = [];
 }
@@ -626,6 +627,8 @@ function leaveGame(r, p) {
 
 // ---- البوتات ----
 const rnd = n => Math.random() * n | 0;
+// أسماء البوتات (تبقى مكتوب قبلها «بوت» عشان الكل يعرف إنه بوت)
+const BOTN = ['دحيم', 'بو سعود', 'الشايب', 'سلوم', 'فهودي', 'جسوم', 'بو شلاخ', 'العنود', 'مشاري', 'نوير', 'حمدان', 'بو فيصل', 'شهوده', 'منور', 'عزوز', 'بدور'];
 // البوت يكتب بالشات مثل أي لاعب
 function botSay(r, b, text) { if (!b || rooms.get(r.code) !== r) return; const msg = { from: b.id, name: b.name, text }; r.chat.push(msg); if (r.chat.length > 30) r.chat.shift(); cast(r, { t: 'chat', ...msg }); }
 const OUT_ANS = ['إيه أحبه 😄', 'يعتمد على المزاج', 'مرة بالأسبوع تقريباً', 'لا والله ما أحبه', 'كل يوم تقريباً!', 'أكيد، مع الربع', 'حسب الوقت', 'آخر مرة كانت من زمان', 'إيه بس مو كثير', 'هههه سؤال صعب', 'أحس عادي', 'أحياناً'];
@@ -692,7 +695,7 @@ function botAction(r) {
     }
     if (g.sub === 'vote') {
       const b = bots.find(q => !g.votes[q.id]); if (!b) return null;
-      // التصويت: أول بوت ياخذ وقته، والباقين ورا بعض بسرعة — ولو كل اللاعبين الحقيقيين صوّتوا نخلص على طول
+      // التصويت: أول بوت ياخذ وقته، والباقين ورا بعض بسرعة، ولو كل اللاعبين الحقيقيين صوّتوا نخلص على طول
       const humansVoted = r.players.filter(q => !q.bot && q.online).every(q => g.votes[q.id]);
       const anyBotVoted = bots.some(q => g.votes[q.id]);
       return { d: humansVoted ? 500 + rnd(500) : anyBotVoted ? 800 + rnd(1400) : 2000 + rnd(2500), fn() { if (r.g !== g || g.sub !== 'vote' || g.votes[b.id]) return; const o = r.players.filter(q => q.id !== b.id), t = o[rnd(o.length)]; if (Math.random() < .45) botSay(r, b, OUT_SUS(t.name)); GAMES.outside.act(r, b, { t: 'vote', id: t.id }); } };
@@ -791,20 +794,20 @@ function modInfo(r, p) {
       case 'uno': others.forEach(q => L.push(`${q.name}: ${q.hand.map(cname).join('، ')}`)); L.push('الكومة الجاية: ' + r.deck.slice(-3).reverse().map(cname).join('، ')); break;
       case 'flip': { const CA = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق', pink: 'وردي', teal: 'تركوازي', orange: 'برتقالي', purple: 'بنفسجي', wild: 'ملوّن' }, VA = { draw1: '+١', draw5: '+٥', wd2: '+٢ ملوّن', wdc: 'سحب لون', flip: 'قلب', skip: 'منع', skipall: 'منع الكل', reverse: 'عكس', wild: 'ملوّن' }, nmC = c => { const f = c[g.side]; return f.c === 'wild' ? (VA[f.v] || f.v) : `${VA[f.v] || f.v} ${CA[f.c] || f.c}`; }; others.forEach(q => L.push(`${q.name}: ${q.hand.map(nmC).join('، ')}`)); break; }
       case 'baloot': case 'jackaroo': { const cn = c => `${({ A: 'آص', K: 'شايب', Q: 'بنت', J: 'ولد' })[c.r] || c.r}${c.s}`; r.players.forEach((q, i) => { if (q === p) return; const h = r.game === 'baloot' ? g.hands[i] : g.hands[q.id]; L.push(`${q.name}: ${(h || []).map(cn).join(' ')}`); }); if (r.game === 'baloot' && g.up) L.push('المكشوفة: ' + cn(g.up)); break; }
-      case 'liars': others.forEach(q => L.push(`${q.name}: ${(q.hand || []).map(c => c.t).join(' ')}${q.alive ? ` · الطلقة بعد ${Math.max(0, q.bomb - q.pulls) + 1} سحبة` : ''}`)); if (g.last) L.push(`آخر لعبة (${nm(g.last.by)}): ${g.last.cards.map(c => c.t).join(' ')} — ${g.last.cards.every(c => c.t === g.table || c.t === 'J') ? 'صادق' : 'كذّاب'}`); L.push(`طلقتك أنت بعد ${p.bomb >= 90 ? '— (محمي)' : Math.max(0, p.bomb - p.pulls) + 1} سحبة`); break;
+      case 'liars': others.forEach(q => L.push(`${q.name}: ${(q.hand || []).map(c => c.t).join(' ')}${q.alive ? ` · الطلقة بعد ${Math.max(0, q.bomb - q.pulls) + 1} سحبة` : ''}`)); if (g.last) L.push(`آخر لعبة (${nm(g.last.by)}): ${g.last.cards.map(c => c.t).join(' ')}، ${g.last.cards.every(c => c.t === g.table || c.t === 'J') ? 'صادق' : 'كذّاب'}`); L.push(`طلقتك أنت بعد ${p.bomb >= 90 ? '، (محمي)' : Math.max(0, p.bomb - p.pulls) + 1} سحبة`); break;
       case 'qfl': { const QV = { swap: 'تبديل', eye: 'عين', mix: 'خلط', ss: 'شوف وبدّل', take: 'خذ', any: 'أي قدرة' }, qv = c => QV[c.v] || c.v; others.forEach(q => L.push(`${q.name}: ${(g.hands[q.id] || []).map(qv).join(' ')}`)); L.push('أوراقك: ' + (g.hands[p.id] || []).map(qv).join(' ')); break; }
       case 'qfl_old': others.forEach(q => L.push(`${q.name}: ${(g.hands[q.id] || []).map(c => c.v).join(' ')}`)); L.push('أوراقك: ' + (g.hands[p.id] || []).map(c => c.v).join(' ')); break;
       case 'hive': L.push(g.q ? `الجواب: ${g.q.a.join(' / ')}` : 'ما فيه سؤال الحين'); break;
       case 'fib': L.push(g.q ? `الصح: ${g.q.a}` : 'ما فيه سؤال الحين'); break;
       case 'feud': case 'jwb': L.push(g.q ? g.q.a.map(a => Array.isArray(a) ? `${a[0]} (${a[1]})` : a).join(' · ') : 'ما فيه سؤال الحين'); break;
-      case 'flags': L.push(g.q ? `الجواب: ${g.q.opts[g.q.ok].n}${g.q.kind === 'cap' ? ' — ' + (g.q.opts[g.q.ok].cap || '') : ''}` : 'ما فيه سؤال الحين'); break;
+      case 'flags': L.push(g.q ? `الجواب: ${g.q.opts[g.q.ok].n}${g.q.kind === 'cap' ? '، ' + (g.q.opts[g.q.ok].cap || '') : ''}` : 'ما فيه سؤال الحين'); break;
       case 'elim': L.push(g.q ? `الجواب: ${g.q.opts[g.q.ok]}` : 'ما فيه سؤال الحين'); break;
       case 'emo': L.push(g.cur ? `الجواب: ${g.cur.text}` : 'ما فيه مثل الحين'); break;
       case 'rxg': L.push(g.cur ? `الجواب: ${g.cur.it.n}` : 'ما فيه رياكشن الحين'); break;
       case 'tartayb': L.push(g.cur ? `الكلمة: ${g.cur.w}` : 'ما فيه كلمة الحين'); break;
       case 'draw': L.push(g.word ? `الكلمة: ${g.word}` : 'ما اختاروا كلمة للحين'); break;
       case 'outside': L.push(`الكلمة: ${g.word}`, `برا السالفة: ${nm(g.spy)}`); break;
-      case 'auction': if (g.it) L.push(`القطعة الحين: ${g.it.name} — قيمتها الحقيقية ${g.it.v}`); g.deck.slice(g.k, g.k + 3).forEach((x, i) => L.push(`بعدها ${i + 1}: ${x.name} — ${x.v}`)); break;
+      case 'auction': if (g.it) L.push(`القطعة الحين: ${g.it.name}، قيمتها الحقيقية ${g.it.v}`); g.deck.slice(g.k, g.k + 3).forEach((x, i) => L.push(`بعدها ${i + 1}: ${x.name}، ${x.v}`)); break;
       case 'mafia': Object.entries(g.P).forEach(([id, P]) => L.push(`${nm(id)}: ${P.role === 'mafia' ? 'مافيا' : P.role === 'god' ? 'الأب الروحي' : P.role === 'doc' ? 'الطبيب' : P.role === 'det' ? 'المحقق' : P.role === 'sniper' ? 'القناص' : P.role === 'mayor' ? 'العمدة' : P.role === 'jester' ? 'المهرج' : 'مواطن'}${P.alive === false ? ' (ميت)' : ''}`)); break;
       case 'sus': L.push('المندسين: ' + Object.entries(g.P).filter(([, P]) => P.imp).map(([id]) => nm(id)).join('، ')); break;
       case 'haunt': L.push('الشبح: ' + Object.entries(g.P).filter(([, P]) => P.ghost).map(([id]) => nm(id)).join('، ')); break;
@@ -814,7 +817,7 @@ function modInfo(r, p) {
       case 'ludo': L.push('اختار رقم النرد تحت، وبعدها ارمِ عادي'); break;
       case 'rich': L.push('اختار الرمية الجاية تحت'); break;
       case 'chess': L.push('«أفضل نقلة» يحسبها البوت الصعب'); break;
-      default: L.push('هذي اللعبة ما فيها شي مخفي يتكشف');
+      default: L.push(MOD_ACTS[r.game] || (g && g.scores) ? 'ما فيه شي مخفي، استخدم الأزرار تحت' : 'هذي اللعبة ما فيها شي مخفي يتكشف');
     }
   } catch (e) { L.push('ما قدرنا نقرا اللعبة الحين'); }
   return L;
@@ -822,7 +825,9 @@ function modInfo(r, p) {
 const MOD_ACTS = { uno: [['w4', '+٤ ملوّن ليدي'], ['wild', 'ملوّن ليدي'], ['drop', 'ارمِ ورقة من يدي'], ['draw4', 'خلّه يسحب ٤', 1]], liars: [['safe', 'احمني من الرصاصة'], ['shoot', 'الطلقة الجاية عليه', 1]], rich: [['dice', 'الرمية الجاية'], ['cash+', '+٥٠٠ لي'], ['cash-', '−٥٠٠ منه', 1]], ludo: [['die', 'رقم النرد'], ['home', 'رجّع أبعد قطعة له للبيت', 1]], chess: [['hint', 'أفضل نقلة'], ['auto', 'العبها عني']],
   bomb: [['life+', '+قلب لي'], ['life-', '−قلب منه', 1]], elim: [['life+', '+قلب لي'], ['life-', '−قلب منه', 1]],
   boxing: [['hp+', 'رجّع دمي كامل'], ['hp-', '−٢٥ من دمه', 1]], brawl: [['hp+', 'رجّع دمي كامل'], ['hp-', '−٢٥ من دمه', 1]],
-  auction: [['cash+', '+٢٠٠٠ لي'], ['cash-', '−٢٠٠٠ منه', 1]], baloot: [['team+', '+٢٠ لفريقي'], ['team-', '−٢٠ من فريقه', 1]], feud: [['team+', '+٥٠ لفريقي'], ['team-', '−٥٠ من فريقه', 1]] };
+  auction: [['cash+', '+٢٠٠٠ لي'], ['cash-', '−٢٠٠٠ منه', 1]],
+  hive: [['ans', 'جاوب عني صح']], tartayb: [['ans', 'جاوب عني صح']], flags: [['ans', 'جاوب عني صح']], elim: [['ans', 'جاوب عني صح']], emo: [['ans', 'جاوب عني صح']], rxg: [['ans', 'جاوب عني صح']], jwb: [['ans', 'حط أقوى جواب']], typing: [['ans', 'اكتبها عني']],
+  bingo: [['stack', 'أرقامي تطلع الجاية'], ['markall', 'علّم أرقامي']], chairs: [['seat', 'كرسي محجوز لي']], redlight: [['rlsafe', 'الحمرا ما تطلّعني']], mafia: [['shield', 'محد يقدر يقتلني']], sus: [['shield', 'محد يقدر يقتلني']], baloot: [['team+', '+٢٠ لفريقي'], ['team-', '−٢٠ من فريقه', 1]], feud: [['team+', '+٥٠ لفريقي'], ['team-', '−٥٠ من فريقه', 1]] };
 const modActs = r => { const L = (MOD_ACTS[r.game] || []).slice(); const g = r.g; if (g && g.scores && typeof g.scores === 'object' && !['rich', 'auction'].includes(r.game)) L.push(['pts', 'نقاط'], ['pts+', '+نقاط لي'], ['pts-', '−نقاط منه', 1]); return L; };
 async function modMsg(r, p, ws, m) {
   if (!p.boss) return;
@@ -835,6 +840,24 @@ async function modMsg(r, p, ws, m) {
   else if (r.game === 'uno' && m.op === 'drop') { if (p.hand.length > 1) { const c = p.hand.find(x => x.color !== 'wild') || p.hand[0]; p.hand = p.hand.filter(x => x !== c); r.deck.unshift(c); msg = 'رميت ' + cname(c); } else msg = 'باقي لك ورقة وحدة'; }
   else if (r.game === 'liars' && m.op === 'safe') { p.bomb = 99; msg = 'صرت محمي من الرصاصة هالجولة'; }
   else if (r.game === 'rich' && m.op === 'dice') { const a = Math.min(6, Math.max(1, m.a | 0)), b = Math.min(6, Math.max(1, m.b | 0)); (g.modDice = g.modDice || {})[p.id] = [a, b]; msg = `رميتك الجاية ${a} و ${b}`; }
+  else if (m.op === 'ans') { // يجاوب عنك بالجواب الصح عن طريق اللعبة نفسها
+    let q = null;
+    if (r.game === 'hive' && g.q) q = { t: 'answer', text: g.q.a[0] };
+    else if (r.game === 'tartayb' && g.cur) q = { t: 'tw', w: g.cur.w };
+    else if (r.game === 'flags' && g.q) q = { t: 'fans', i: g.q.ok };
+    else if (r.game === 'elim' && g.q) q = { t: 'ea', a: g.q.ok };
+    else if (r.game === 'emo' && g.cur) q = { t: 'eg', w: g.cur.text };
+    else if (r.game === 'rxg' && g.cur) q = g.mode === 'pick' ? { t: 'xa', i: g.cur.ok } : { t: 'xg', w: g.cur.it.n };
+    else if (r.game === 'jwb' && g.q) { const mine = (g.ans && g.ans[p.id] || []).map(String); const a = g.q.a.map(x => Array.isArray(x) ? x[0] : x).find(x => !mine.includes(x)); if (a) q = { t: 'jans', text: a }; }
+    else if (r.game === 'typing' && g.text) q = { t: 'type', text: g.text };
+    if (!q) msg = 'ما فيه سؤال الحين';
+    else { Object.keys(p).filter(k => k[0] === '_').forEach(k => delete p[k]); /* نشيل حد السرعة عشان يجاوب على طول */ try { GAMES[r.game].act(r, p, q); } catch (e) { console.error('mod ans', e); } msg = 'جاوبت عنك'; }
+  }
+  else if (r.game === 'bingo' && m.op === 'stack') { const c = g.cards[p.id] || [], mine = c.filter(n => n && !g.called.includes(n)); g.bag = g.bag.filter(n => !mine.includes(n)).concat(H.shuffle(mine)); msg = 'أرقامك بتطلع الجاية'; }
+  else if (r.game === 'bingo' && m.op === 'markall') { const c = g.cards[p.id] || []; c.forEach(n => { if (n && g.called.includes(n)) g.marks[p.id].add(n); }); msg = 'علّمت كل أرقامك اللي طلعت'; }
+  else if (r.game === 'chairs' && m.op === 'seat') { g.modSeat = p.id; msg = 'لك كرسي محجوز كل جولة'; }
+  else if (r.game === 'redlight' && m.op === 'rlsafe') { (g.modSafe = g.modSafe || []).push(p.id); msg = 'الحمرا ما تطلّعك'; }
+  else if ((r.game === 'mafia' || r.game === 'sus') && m.op === 'shield') { const P = g.P && g.P[p.id]; if (P) { P.modShield = true; msg = 'محد يقدر يقتلك'; } else msg = 'مو باللعبة'; }
   else if (r.game === 'chess' && (m.op === 'hint' || m.op === 'auto')) { const mv = await GAMES.chess.hint(r, p, m.op === 'auto'); msg = mv ? (m.op === 'auto' ? 'انلعبت: ' : 'أفضل نقلة: ') + mv : 'مو دورك'; }
   else {
     // أفعال على لاعب ثاني (قلوب، دم، فلوس، نقاط...)
@@ -873,9 +896,9 @@ function saveInfo(r) { // سطر صغير يوضح وين وصلتوا
   if (r.game === 'uno') return r.players.map(q => `${q.name} ${q.hand.length}`).join(' · ') + ' ورقة';
   if (r.game === 'chess') return g.T.map(t => `نقلة ${Math.ceil(t.c.history().length / 2)}`).join(' · ');
   if (r.game === 'ludo') return g.order.map(id => { const q = r.players.find(x => x.id === id); return `${q ? q.name : '؟'} ${g.pcs[id].filter(x => x === 56).length}/٤`; }).join(' · ');
-  if (r.game === 'baloot') return `لنا ${g.total[0]} — لهم ${g.total[1]}`;
+  if (r.game === 'baloot') return `لنا ${g.total[0]}، لهم ${g.total[1]}`;
   if (r.game === 'rich') return `الجولة ${g.round}`;
-  if (r.game === 'jackaroo') return `دخلت ${[0, 1].map(t => g.marb[t].concat(g.marb[t + 2]).filter(x => x >= 80).length).join(' — ')}`;
+  if (r.game === 'jackaroo') return `دخلت ${[0, 1].map(t => g.marb[t].concat(g.marb[t + 2]).filter(x => x >= 80).length).join('، ')}`;
   return '';
 }
 async function saveMsg(r, p, ws, m) {
@@ -929,7 +952,7 @@ async function saveMsg(r, p, ws, m) {
     statStart(r); PTS.start(r); r.votes = new Map(); r.log = []; r.recorded = false; r.svSid = sv.sid;
     try { if (sv.game === 'uno') unoLoad(r, data); else { fixTeams(r); GAMES[sv.game].load(r, data); } }
     catch (e) { console.error('load', sv.game, e); r.phase = 'lobby'; r.g = null; return err('السيف خربان، ما قدرنا نكمّله'); }
-    log(r, `💾 كمّلنا اللعبة المحفوظة${missing.length ? ' — بوت مكان: ' + missing.join('، ') : ''}`);
+    log(r, `💾 كمّلنا اللعبة المحفوظة${missing.length ? '، بوت مكان: ' + missing.join('، ') : ''}`);
     return after(r);
   }
 }
@@ -1177,7 +1200,7 @@ wss.on('connection', (ws, req) => {
       }
       case 'addbot':
         if (r.host === p.id && r.phase === 'lobby' && META[r.game].bots && r.players.length < maxOf(r)) {
-          const bp = addPlayer(r, 'بوت ' + (r.players.filter(q => q.bot).length + 1), '🤖'); bp.bot = true; bp.look = randLook();
+          const used = new Set(r.players.map(q => q.name)), nmB = BOTN.filter(n => !used.has('بوت ' + n)), bp = addPlayer(r, 'بوت ' + (nmB.length ? nmB[rnd(nmB.length)] : r.players.filter(q => q.bot).length + 1), '🤖'); bp.bot = true; bp.look = randLook();
         }
         break;
       case 'teams':
@@ -1231,11 +1254,14 @@ wss.on('connection', (ws, req) => {
       return setTimeout(() => { if (!p.online && r.specs.includes(p)) { r.specs = r.specs.filter(q => q !== p); broadcast(r); } }, 60000);
     }
     if (r.phase === 'lobby') {
-      // قبل كان ينشال من اللوبي على طول — فلو الجوال قطع ثانية (طلع من التطبيق مثلاً) يرجع متفرج أو يطلب كلمة السر
+      // قبل كان ينشال من اللوبي على طول، فلو الجوال قطع ثانية (طلع من التطبيق مثلاً) يرجع متفرج أو يطلب كلمة السر
       broadcast(r);
       return setTimeout(() => { if (!p.online && r.phase === 'lobby' && r.players.includes(p) && rooms.get(r.code) === r) removePlayer(r, p); }, 60000);
     }
-    if (r.players.every(q => !q.online)) setTimeout(() => { if (r.players.every(q => !q.online)) rooms.delete(r.code); }, 10 * 60 * 1000);
+    // كل الناس (مو البوتات) طلعوا وسط اللعبة؟ نعطيهم ٥ دقايق يرجعون، وبعدها نقفل الغرفة ونوقف مؤقتاتها
+    // (قبل كانت البوتات تحسب «موجودين» فالغرفة تبقى للأبد وتاكل ذاكرة ومعالج)
+    const humansOn = () => r.players.some(q => !q.bot && q.online) || r.specs.some(q => q.online);
+    if (!humansOn()) setTimeout(() => { if (!humansOn() && rooms.get(r.code) === r) closeRoom(r); }, +process.env.ROOM_IDLE_MS || 5 * 60e3);
     after(r);
   });
 });

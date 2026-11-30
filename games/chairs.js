@@ -18,6 +18,7 @@ module.exports = H => {
   function stop(r) {
     const g = r.g; if (g.sub !== 'music') return;
     g.sub = 'grab'; g.stopAt = Date.now();
+    if (g.modSeat && g.alive.includes(g.modSeat) && !g.seats.includes(g.modSeat)) { const i = g.seats.indexOf(null); if (i >= 0) g.seats[i] = g.modSeat; } // منيو المود: كرسي محجوز
     H.cast(r, { t: 'gnet', g: 'chairs', k: 'stop' });
     H.setTimer(r, GRAB_MS * SCALE, () => resolve(r));
     r.players.filter(p => p.bot && g.alive.includes(p.id)).forEach(b => g.bt.push(setTimeout(() => {

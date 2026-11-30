@@ -224,7 +224,7 @@ function renderLobby() {
   const sb = $('#svBanner'), sp = window.svPend; sb.hidden = !(sp && isHost && !S.spec);
   if (!sb.hidden) {
     const here = S.players.filter(p => !p.bot).map(p => p.name), miss = sp.names.filter(n => !here.includes(n));
-    sb.innerHTML = `<div><b>تكمّلون «${esc(GNAME[sp.game] || sp.game)}» المحفوظة</b><small>${esc(sp.info || '')}</small><small>${miss.length ? `ننتظر: ${esc(miss.join('، '))} — اللي ما يجي ياخذ مكانه بوت` : 'الكل موجود، جاهزين'}</small></div><div class="row"><button type="button" class="btn green" id="svGoNow">كمّل اللعبة</button><button type="button" class="btn sm" id="svCancel">لا، لعبة جديدة</button></div>`;
+    sb.innerHTML = `<div><b>تكمّلون «${esc(GNAME[sp.game] || sp.game)}» المحفوظة</b><small>${esc(sp.info || '')}</small><small>${miss.length ? `ننتظر: ${esc(miss.join('، '))}، اللي ما يجي ياخذ مكانه بوت` : 'الكل موجود، جاهزين'}</small></div><div class="row"><button type="button" class="btn green" id="svGoNow">كمّل اللعبة</button><button type="button" class="btn sm" id="svCancel">لا، لعبة جديدة</button></div>`;
     $('#svGoNow').onclick = () => { send({ t: 'gload', sid: sp.sid }); window.svPend = null; };
     $('#svCancel').onclick = () => { window.svPend = null; renderLobby(); };
   }
@@ -248,14 +248,14 @@ function renderTeams(isHost) {
   $('#shuffleBtn').hidden = !S.teams;
   const sl = $('#scoreline');
   sl.hidden = !(S.teams && S.score[0] + S.score[1] > 0);
-  sl.textContent = `النتيجة — فريق أ ${S.score[0]} : ${S.score[1]} فريق ب`;
-  if (S.teams) $('#hint').textContent += ' — الفرق تتناوب بالجلوس: لاعب منكم ولاعب منهم';
+  sl.textContent = `النتيجة، فريق أ ${S.score[0]} : ${S.score[1]} فريق ب`;
+  if (S.teams) $('#hint').textContent += '، الفرق تتناوب بالجلوس: لاعب منكم ولاعب منهم';
 }
 
 // ---------- الكروت ----------
 function cardEl(c, tag = 'div') {
   const el = document.createElement(tag);
-  if (c.color === 'power') { const w = PWR[c.v] || ['✨', 'قدرة', '']; el.className = 'card power p-' + c.v; el.title = w[1] + ' — ' + w[2]; el.innerHTML = `<span class="tl">✨</span><span class="mid"><span>${w[0]}</span></span><span class="pn">${w[1]}</span>`; return el; }
+  if (c.color === 'power') { const w = PWR[c.v] || ['✨', 'قدرة', '']; el.className = 'card power p-' + c.v; el.title = w[1] + '، ' + w[2]; el.innerHTML = `<span class="tl">✨</span><span class="mid"><span>${w[0]}</span></span><span class="pn">${w[1]}</span>`; return el; }
   const lab = /^\d$/.test(c.v) ? c.v : SYM[c.v];
   el.className = 'card ' + c.color;
   el.innerHTML = `<span class="tl">${lab}</span><span class="mid"><span>${lab}</span></span><span class="br">${lab}</span>`;
@@ -296,7 +296,7 @@ $$('#colorModal [data-c]').forEach(b => b.onclick = () => {
 // اختيار اللاعب للقدرة
 function pickTarget(c) {
   const w = PWR[c.v], m = $('#pwrModal');
-  m.querySelector('h3').textContent = `${w[0]} ${w[1]} — على مين؟`;
+  m.querySelector('h3').textContent = `${w[0]} ${w[1]}، على مين؟`;
   m.querySelector('p').textContent = w[2];
   const L = m.querySelector('.pwrlist'); L.innerHTML = '';
   S.players.filter(p => p.id !== S.me).forEach(p => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.innerHTML = `${esc(p.av || '')} ${esc(p.name)} <small>${p.n} 🂠</small>`; b.onclick = () => { m.hidden = true; send({ t: 'play', id: c.id, target: p.id }); }; L.appendChild(b); });
@@ -370,7 +370,7 @@ function renderGame() {
   if (chal) { t.className = 'turn' + (vic ? ' mine' : ''); }
   t.innerHTML = chal ? (vic ? `${esc(S.players.find(p => p.id === FL.chal.by)?.name || '')} لعب ${FL.chal.kind === 'wd2' ? '+٢ ملوّن' : 'ملوّن سحب لون'}: تقبل أو تتحدّاه؟ <span class="cd"></span>` : `${esc(S.players.find(p => p.id === FL.chal.victim)?.name || '')} يقرر: يقبل أو يتحدّى… <span class="cd"></span>`) : !playing ? '' : must ? 'ما عندك ورقة تنفع، اسحب من الكومة! <span class="cd"></span>'
     : mine ? (S.pending !== null ? 'العب الورقة اللي سحبتها أو مرّر' : S.owed > 0 ? `رد بـ +${S.top && S.top.v === 'wild4' ? '٤' : '٢'} أو اسحب ${S.owed}!` : 'دورك!') + ' <span class="cd"></span>'
-    : `دور ${esc(S.players.find(p => p.id === S.turn)?.name || '')}${S.owed > 0 ? ` — عليه يسحب ${S.owed}` : ''} <span class="cd"></span>`;
+    : `دور ${esc(S.players.find(p => p.id === S.turn)?.name || '')}${S.owed > 0 ? `، عليه يسحب ${S.owed}` : ''} <span class="cd"></span>`;
   tick();
   $('#log').innerHTML = S.log.slice(-2).map(esc).join('<br>');
 
@@ -610,7 +610,7 @@ function isMyTurn(s) {
 function notifyTurn() {
   if (!notifyOn || !document.hidden) return;
   if (isMyTurn(S) && !(prevS && prevS.game === S.game && isMyTurn(prevS))) {
-    try { new Notification('ترتيب — دورك!', { body: 'ارجع للعبة', tag: 'turn', icon: 'icons/icon-192.png' }); } catch {}
+    try { new Notification('ترتيب | دورك!', { body: 'ارجع للعبة', tag: 'turn', icon: 'icons/icon-192.png' }); } catch {}
     if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
   }
 }

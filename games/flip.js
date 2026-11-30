@@ -92,7 +92,7 @@ module.exports = H => {
     let steps = 1;
     if (f.v === 'reverse') { g.dir *= -1; steps = r.players.length === 2 ? 2 : 1; }
     else if (f.v === 'skip') { steps = 2; H.log(r, `${next.name} انمنع`); }
-    else if (f.v === 'skipall') { steps = 0; H.log(r, 'الكل انمنع — تلعب مرة ثانية'); }
+    else if (f.v === 'skipall') { steps = 0; H.log(r, 'الكل انمنع، تلعب مرة ثانية'); }
     else if (f.v === 'draw1' || f.v === 'draw5') { const k = f.v === 'draw1' ? 1 : 5; drawCards(r, next, k); steps = 2; H.log(r, `${next.name} سحب ${k} وانمنع`); }
     else if (f.v === 'flip') {
       g.side = g.side === 'L' ? 'D' : 'L'; g.color = face(g, card).c; g.flips++;
@@ -140,7 +140,7 @@ module.exports = H => {
       let c; for (let guard = 0; guard < 300; guard++) { c = g.deck.pop(); if (/^\d$/.test(c.L.v)) break; g.deck.unshift(c); }
       g.disc.push(c); g.color = c.L.c; g.turn = Math.random() * r.players.length | 0;
       r.winner = null; r.winTeam = null; r.phase = 'play';
-      H.log(r, 'بدأت اللعبة — الوجه الفاتح');
+      H.log(r, 'بدأت اللعبة، الوجه الفاتح');
       H.setTimer(r, TURN_MS, () => timeoutDraw(r));
     },
     act(r, p, m) {

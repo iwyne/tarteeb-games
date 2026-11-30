@@ -293,7 +293,7 @@ module.exports = H => {
       g.auc = { card: { id: g.nid++, k: 'wild' }, top: null, v: 0, end: Date.now() + ms(AUC_MS), back: g.sub };
       g.sub = 'auc'; H.setTimer(r, ms(AUC_MS), () => aucEnd(r)); bots(r);
     }
-    g.ev = ev; feed(r, { k: 'event', ev }); H.log(r, `📰 حدث: ${ev.n} — ${ev.d}`);
+    g.ev = ev; feed(r, { k: 'event', ev }); H.log(r, `📰 حدث: ${ev.n}، ${ev.d}`);
   }
   function bid(r, pl, v) {
     const g = r.g, a = g.auc; if (g.sub !== 'auc' || !a) return;

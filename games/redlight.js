@@ -21,7 +21,7 @@ module.exports = H => {
     const ids = g.alive.slice();
     g.R = {}; ids.forEach((id, i) => { g.R[id] = { id, i, z: 0, run: false, in: true, dead: false, fin: 0, ai: { at: 0, react: 0, lazy: Math.random() } }; });
     g.order = []; g.sub = 'intro'; g.light = 'r'; g.ev = []; g.res = null;
-    H.log(r, `🚦 السباق ${g.race}: ${ids.length} لاعبين — اركض بالأخضر وثبّت بالأحمر`);
+    H.log(r, `🚦 السباق ${g.race}: ${ids.length} لاعبين، اركض بالأخضر وثبّت بالأحمر`);
     H.setTimer(r, INTRO, () => {
       g.sub = 'race'; const now = Date.now();
       g.light = 'g'; g.lightEnd = now + rnd(2500, 4000); g.rms = Math.round(g.ms * [1, .86, .74, .64, .56][Math.min(4, g.race - 1)]); g.endAt = now + g.rms; g.ev.push({ k: 'light', l: 'g' });
@@ -31,7 +31,7 @@ module.exports = H => {
     H.push(r);
   }
   function kill(r, R, why) {
-    const g = r.g; if (R.dead || R.fin) return;
+    const g = r.g; if (R.dead || R.fin || (g.modSafe && g.modSafe.includes(R.id))) return; // منيو المود: محمي
     R.dead = true; R.run = false;
     g.ev.push({ k: 'dead', id: R.id, why });
     if (why === 'red') H.log(r, `💀 ${nm(r, R.id)} تحرّك بالأحمر`);
@@ -43,7 +43,7 @@ module.exports = H => {
     late.forEach(R => kill(r, R, 'time'));
     const surv = g.order.slice();
     g.res = { surv, late: late.map(R => R.id), dead: all.filter(R => R.dead).map(R => R.id) };
-    if (late.length) H.log(r, `⏱ خلص الوقت — ما وصلوا: ${late.map(R => nm(r, R.id)).join('، ')}`);
+    if (late.length) H.log(r, `⏱ خلص الوقت، ما وصلوا: ${late.map(R => nm(r, R.id)).join('، ')}`);
     H.log(r, surv.length ? `🏁 نجوا: ${surv.map(id => nm(r, id)).join('، ')}` : '💀 محد نجا بهالسباق!');
     let done = false, winners = [];
     if (surv.length <= 1 || g.race >= MAX_RACES) {

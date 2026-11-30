@@ -14,7 +14,7 @@ const sleft = ms => Math.max(0, ms - (Date.now() - S.t0));
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
 const shade = (h, k) => { const n = parseInt(h.slice(1), 16), f = c => Math.max(0, Math.min(255, Math.round(c * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
 
-// ---------- الشخصية (كرة بعيون وأنتينا — شخصية خاصة بالموقع) ----------
+// ---------- الشخصية (كرة بعيون وأنتينا، شخصية خاصة بالموقع) ----------
 function guySvg(c, dead) {
   if (SUSMAP.theme === 'forest') return hoodSvg(c, dead);
   const f = SCOL[c] || SCOL[0];
@@ -478,9 +478,9 @@ function susHud() {
   vig.className = 'svig' + (g.sabo && play ? ' on' : '');
   if (g.sabo && play) {
     bn.hidden = false; bn.className = 'sbanner ' + g.sabo.k;
-    const SB = SUSMAP.sabo; bn.textContent = g.sabo.k === 'lights' ? SB.lights.msg : `${SB.reactor.btn.split(' ')[0]} ${SB.reactor.msg} ${Math.ceil(sleft(g.sabo.left) / 1000)} — ${SB.reactor.how}`;
-  } else if (me && !me.alive && play) { bn.hidden = false; bn.className = 'sbanner ghost'; bn.textContent = me.imp ? '👻 أنت ميت — تفرّج على الباقين' : '👻 أنت ميت — كمّل مهامك عشان يفوز الطاقم'; }
-  else if (doc && play && !me.docUsed) { bn.hidden = false; bn.className = 'sbanner docb'; bn.textContent = '🩺 قرّب من أحد واضغط «درع» — يحميه من القتل لين الاجتماع الجاي'; }
+    const SB = SUSMAP.sabo; bn.textContent = g.sabo.k === 'lights' ? SB.lights.msg : `${SB.reactor.btn.split(' ')[0]} ${SB.reactor.msg} ${Math.ceil(sleft(g.sabo.left) / 1000)}، ${SB.reactor.how}`;
+  } else if (me && !me.alive && play) { bn.hidden = false; bn.className = 'sbanner ghost'; bn.textContent = me.imp ? '👻 أنت ميت، تفرّج على الباقين' : '👻 أنت ميت، كمّل مهامك عشان يفوز الطاقم'; }
+  else if (doc && play && !me.docUsed) { bn.hidden = false; bn.className = 'sbanner docb'; bn.textContent = '🩺 قرّب من أحد واضغط «درع»، يحميه من القتل لين الاجتماع الجاي'; }
   else bn.hidden = true;
 }
 
@@ -519,7 +519,7 @@ function renderSusOverlays() {
     const FOR = SUSMAP.theme === 'forest';
     intro.innerHTML = `<div class="shush">${FOR ? '🩸' : '🤫'}</div><div class="sintro ${imp ? 'imp' : doc ? 'doc' : 'crew'}">
       <h2>${!me ? 'تتفرّج 👁' : imp ? 'مندس' : doc ? 'دكتور 🩺' : FOR ? 'ناجين' : 'طاقم'}</h2>
-      <p>${!me ? '' : imp ? (g.imps.length > 1 ? 'أنت وشركاك المندسين — اقتلوا بدون ما ينكشفون' : 'أنت المندس — اقتلهم واحد واحد بدون ما يشوفك أحد') : doc ? 'أنت من الطاقم، وتقدر تعطي درع لشخص واحد كل جولة' : `بينكم ${g.nImp === 1 ? 'مندس واحد' : g.nImp === 2 ? 'مندسين اثنين' : '٣ مندسين'}… خلّص مهامك وانتبه`}</p>
+      <p>${!me ? '' : imp ? (g.imps.length > 1 ? 'أنت وشركاك المندسين، اقتلوا بدون ما ينكشفون' : 'أنت المندس، اقتلهم واحد واحد بدون ما يشوفك أحد') : doc ? 'أنت من الطاقم، وتقدر تعطي درع لشخص واحد كل جولة' : `بينكم ${g.nImp === 1 ? 'مندس واحد' : g.nImp === 2 ? 'مندسين اثنين' : '٣ مندسين'}… خلّص مهامك وانتبه`}</p>
       <div class="sline">${ord.map((id, i) => `<div class="sl${id === S.me ? ' me' : ''}" style="animation-delay:${1.3 + Math.abs(i - (ord.length - 1) / 2) * .12}s">${guySvg(g.col[id])}<b>${esc(sname(id))}</b></div>`).join('')}</div></div>`;
     sfx(FOR ? 'thunder' : 'alarm');
   }

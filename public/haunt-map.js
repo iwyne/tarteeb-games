@@ -44,14 +44,14 @@
     R(3, 'العلّية', 19, 1, 14, 10, 'worn_planks', 'weathered_plank_siding', { k: 'attic' })
   ];
   ROOMS.forEach((r, i) => { r.i = i; });
-  // الأبواب: [طابق، x، y، رقم القفل (اختياري)]
+  // الأبواب: [طابق، x, y، رقم القفل (اختياري)]
   const DOORS = [
     [0, 21, 18], [0, 28, 18], [0, 21, 20], [0, 21, 24], [0, 28, 24], [0, 26, 22],
     [1, 5, 11], [1, 13, 11], [1, 14, 5, 'study'], [1, 21, 11], [1, 29, 11], [1, 25, 5], [1, 6, 14], [1, 16, 14], [1, 17, 14], [1, 27, 14], [1, 27, 19], [1, 12, 19], [1, 12, 20], [1, 21, 16], [1, 21, 22],
     [2, 4, 11], [2, 13, 11], [2, 13, 6], [2, 21, 11], [2, 28, 11, 'attic'], [2, 6, 14, 'master'], [2, 14, 14], [2, 19, 14], [2, 27, 14], [2, 3, 21], [2, 9, 21], [2, 24, 20], [2, 30, 20], [2, 21, 17]
   ].map(([lv, x, y, lock], i) => ({ i, lv, x, y, lock: lock || null }));
   const EXIT = [[1, 16, 25], [1, 17, 25]];
-  // الدرج: lo = الطابق اللي تحت، x0..x1 أعمدة، y0 = آخر صف فوق (يطلع شمال)، y1 = أول صف تحت
+  // الدرج: lo = الطابق اللي تحت، x0..x1 أعمدة، y0 = آخر صف فوق (يطلع شمال), y1 = أول صف تحت
   const STAIRS = [
     { lo: 1, x0: 16, x1: 17, y0: 17, y1: 20, n: 'الدرج الكبير' },
     { lo: 0, x0: 31, x1: 32, y0: 21, y1: 24, n: 'درج القبو' },
@@ -70,16 +70,16 @@
   const doorAt = (lv, x, y) => DOORS.find(d => d.lv === lv && d.x === x && d.y === y);
 
   // ---------- الأثاث (تصادم) ----------
-  // كل قطعة: {lv, m: اسم الموديل, x, z بالمتر, r: دوران (0..3 × 90°), w, d: الحجم} — نعبّيها من haunt-props (الحجم) وقت البناء
+  // كل قطعة: {lv, m: اسم الموديل، x, z بالمتر، r: دوران (0..3 × 90°), w, d: الحجم}، نعبّيها من haunt-props (الحجم) وقت البناء
   const PROPS = [];
-  const PR = {}; // أحجام الموديلات (من props.json) — يعبيها setSizes
+  const PR = {}; // أحجام الموديلات (من props.json)، يعبيها setSizes
   function setSizes(meta) { Object.assign(PR, meta); PROPS.forEach(p => fitProp(p)); PB = null; if (typeof calcFloors === 'function') calcFloors(); }
   function fitProp(p) {
     const m = PR[p.m]; if (!m) return;
     const sx = (m.max[0] - m.min[0]) * (p.s || 1), sz = (m.max[2] - m.min[2]) * (p.s || 1), rot = (p.r || 0) % 2;
     p.w = rot ? sz : sx; p.d = rot ? sx : sz; p.h = (m.max[1] - m.min[1]) * (p.s || 1);
   }
-  // r: 0 = الوجه جنوب (+z)، 1 = غرب، 2 = شمال، 3 = شرق (الدوران = -r × 90°). c: يتصادم (افتراضي نعم)، tall: يحجب النظر، hide: تختبي فيه
+  // r: 0 = الوجه جنوب (+z)، 1 = غرب، 2 = شمال، 3 = شرق (الدوران = -r × 90°). c: يتصادم (افتراضي نعم), tall: يحجب النظر، hide: تختبي فيه
   const P = (lv, m, x, z, r, o) => PROPS.push(Object.assign({ lv, m, x, z, r: r || 0, c: true }, o || {}));
   const tx = v => v * T; // مربع → متر (ركن المربع)
   // --- القبو
@@ -144,7 +144,7 @@
   const stairP = (s, z) => Math.max(0, Math.min(1, ((s.y1 + 1) * T - z) / ((s.y1 - s.y0 + 1) * T)));
   const heightAt = (lv, x, z) => { const s = stairAt(x, z); if (s && (lv === s.lo || lv === s.lo + 1)) return baseY(s.lo) + stairP(s, z) * FLOOR_H; return baseY(lv); };
   const propBlocks = (lv, x, z, r) => PROPS.some(p => p.lv === lv && p.c && !p.wall && p.w && Math.abs(x - p.x) < p.w / 2 + r && Math.abs(z - p.z) < p.d / 2 + r);
-  // يقدر يكون هنا؟ open = أقفال الأبواب المفتوحة (Set)، exitOpen = الباب الأمامي
+  // يقدر يكون هنا؟ open = أقفال الأبواب المفتوحة (Set), exitOpen = الباب الأمامي
   function walk(lv, x, z, o) {
     o = o || {};
     if (o.free) return x > .3 && z > .3 && x < W * T - .3 && z < H * T - .3 && lv >= 0 && lv < LV;
@@ -191,7 +191,7 @@
   const center = (x, y) => [x * T + T / 2, y * T + T / 2];
   // ---------- المسارات (للبوتات): عقد = (طابق، مربع) ----------
   const key = (lv, x, y) => (lv * H + y) * W + x;
-  // كاش لفحص الأثاث (ثابت بعد setSizes) — كان أثقل شي بالسيرفر لما البوتات تدوّر مسارات
+  // كاش لفحص الأثاث (ثابت بعد setSizes)، كان أثقل شي بالسيرفر لما البوتات تدوّر مسارات
   var PB = null; const NBD = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const pbEdge = (lv, x, y, d) => {
     if (!PB) PB = new Int8Array(LV * H * W * 4).fill(-1);

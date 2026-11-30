@@ -1,4 +1,4 @@
-// ================= حيوان جماد (اسم، جماد، حيوان، بلاد، نبات) — سبورة =================
+// ================= حيوان جماد (اسم، جماد، حيوان، بلاد، نبات)، سبورة =================
 const BW = { k: -1, t: {}, endT: 0, tm: 0 };
 const BWEMO = ['🙂', '📦', '🐾', '🌍', '🌿'];
 const bwNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -24,7 +24,7 @@ function bwWrite(g) {
     const h = g.hist || [], tot = h.reduce((a, r) => a + r.p, 0);
     const tag = st => st === 1 ? '<small class="s1">١٠</small>' : st === 2 ? '<small class="s2">٥</small>' : '';
     box.innerHTML = `<div class="bwtbl bwpaper"><table class="nt-cells"><thead><tr><th>حرف</th>${g.cols.map(c => `<th>${esc(c)}</th>`).join('')}<th>مجموع</th></tr></thead><tbody>
-      ${h.map(r => `<tr><th class="bwlt">${esc(r.L)}</th>${r.a.map((w, i) => `<td class="st${r.s[i]}"><span class="nt">${w ? esc(w) : '—'}</span>${tag(r.s[i])}</td>`).join('')}<td class="tot">${bwNum(r.p)}</td></tr>`).join('')}
+      ${h.map(r => `<tr><th class="bwlt">${esc(r.L)}</th>${r.a.map((w, i) => `<td class="st${r.s[i]}"><span class="nt">${w ? esc(w) : '-'}</span>${tag(r.s[i])}</td>`).join('')}<td class="tot">${bwNum(r.p)}</td></tr>`).join('')}
       <tr class="bwnow"><th class="bwlt">${esc(g.L)}</th>${g.cols.map((c, i) => `<td class="bwin"><input type="text" id="bwI${i}" data-c="${i}" maxlength="24" autocomplete="off" spellcheck="false" aria-label="${esc(c)}" value="${esc(mine[i] || '')}"><i class="bwok"></i></td>`).join('')}<td class="tot">…</td></tr>
       ${h.length ? `<tr class="bwsum"><th colspan="${g.cols.length + 1}">المجموع الكلي</th><td class="tot">${bwNum(tot)}</td></tr>` : ''}</tbody></table></div>
       <div class="bwfoot"><div class="bwprog" id="bwProg"></div><button type="button" class="bwstop" id="bwStop">ستوب</button></div>`;
@@ -56,16 +56,16 @@ function bwReview(g) {
     const w = g.all[id][c], s = g.st[id][c], vk = id + ':' + c, v = g.votes[vk], kn = g.kn && g.kn[id] ? g.kn[id][c] : true;
     const tag = s === 1 ? '<small class="s1">+١٠</small>' : s === 2 ? '<small class="s2">+٥</small>' : s === 3 ? '<small class="s3">✗</small>' : s === 4 ? '<small class="s4">؟</small>' : '';
     const canVote = g.sub === 'rev' && id !== S.me && w && !S.spec && s !== 3 || (g.sub === 'rev' && id !== S.me && !S.spec && v && v.me);
-    const tip = kn ? 'اضغط لو الجواب غلط' : 'مو بالقاموس — اضغط لو هي صح عشان تنقبل';
-    return `<td class="st${s}${v && v.me ? ' voted' : ''}${kn ? '' : ' unk'}"${canVote ? ` data-vote="${vk}" title="${tip}"` : ''}><span class="nt">${w ? esc(w) : '—'}</span>${tag}${v ? `<em>${kn ? '👎' : '👍'}${bwNum(v.n)}</em>` : ''}</td>`;
+    const tip = kn ? 'اضغط لو الجواب غلط' : 'مو بالقاموس، اضغط لو هي صح عشان تنقبل';
+    return `<td class="st${s}${v && v.me ? ' voted' : ''}${kn ? '' : ' unk'}"${canVote ? ` data-vote="${vk}" title="${tip}"` : ''}><span class="nt">${w ? esc(w) : '-'}</span>${tag}${v ? `<em>${kn ? '👎' : '👍'}${bwNum(v.n)}</em>` : ''}</td>`;
   };
   box.innerHTML = `<div class="bwtbl"><table class="nt-cells"><thead><tr><th>حرف «${esc(g.L)}»</th>${g.cols.map((c, i) => `<th>${esc(c)}</th>`).join('')}<th>المجموع</th></tr></thead>
     <tbody>${ids.map(id => `<tr class="${id === S.me ? 'me' : ''}"><th>${esc(pn(id))}${g.stopBy === id ? ' ✋' : ''}</th>${g.cols.map((_, c) => cell(id, c)).join('')}<td class="tot">${bwNum(g.pts[id] || 0)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="bwnote">${g.sub === 'rev' ? '+١٠ صح · +٥ مكرر · ✗ غلط · ؟ مو بالقاموس — شايف جواب غلط؟ اضغط عليه وينلغي لو صوّت أغلب اللاعبين. والكلمة اللي عليها ؟ ما تنحسب إلا لو أغلب الباقين ضغطوا إنها صح' : '⭐ انضافت النقاط — الجولة الجاية بعد شوي'}</p>`;
+    <p class="bwnote">${g.sub === 'rev' ? '+١٠ صح · +٥ مكرر · ✗ غلط · ؟ مو بالقاموس، شايف جواب غلط؟ اضغط عليه وينلغي لو صوّت أغلب اللاعبين. والكلمة اللي عليها ؟ ما تنحسب إلا لو أغلب الباقين ضغطوا إنها صح' : '⭐ انضافت النقاط، الجولة الجاية بعد شوي'}</p>`;
 }
 function bwSheet(g) {
   const h = g.hist || []; if (!h.length) return '';
-  const cell = (w, st) => `<td class="st${st}"><span class="nt">${w ? esc(w) : '—'}</span></td>`;
+  const cell = (w, st) => `<td class="st${st}"><span class="nt">${w ? esc(w) : '-'}</span></td>`;
   return `<div class="bwsheet"><h4>ورقتك</h4><div class="bwtbl"><table class="nt-cells"><thead><tr><th>حرف</th>${g.cols.map(c => `<th>${esc(c)}</th>`).join('')}<th>مجموع</th></tr></thead><tbody>${h.map(r => `<tr><th class="bwlt">${esc(r.L)}</th>${r.a.map((w, i) => cell(w, r.s[i])).join('')}<td class="tot">${bwNum(r.p)}</td></tr>`).join('')}<tr class="me"><th colspan="${g.cols.length + 1}">المجموع الكلي</th><td class="tot">${bwNum(h.reduce((a, r) => a + r.p, 0))}</td></tr></tbody></table></div></div>`;
 }
 function renderBwb(body) {
@@ -73,8 +73,8 @@ function renderBwb(body) {
   const g = S.g, over = S.phase === 'over';
   $('#bwL').textContent = g.L || '؟';
   if (BW.k !== g.k) { BW.k = g.k; const L = $('#bwL'); L.classList.remove('pop'); void L.offsetWidth; L.classList.add('pop'); sfx('whistle'); }
-  $('#bwTitle').textContent = over ? '🏆 انتهت اللعبة' : g.sub === 'write' ? `حرف «${g.L}»` : g.sub === 'stopping' ? `✋ ${pn(g.stopBy)} ضغط ستوب!` : `النتائج — الجولة ${bwNum(g.k)}`;
-  $('#bwSub').textContent = over ? (S.winner || '') : g.sub === 'write' ? `الجولة ${bwNum(g.k)} من ${bwNum(g.count)} · اكتب كلمة تبدأ بـ «${g.L}» بكل خانة` : g.sub === 'stopping' ? 'باقي ثواني وتنقفل الخانات — كمّل بسرعة!' : `الجولة ${bwNum(g.k)} من ${bwNum(g.count)}`;
+  $('#bwTitle').textContent = over ? '🏆 انتهت اللعبة' : g.sub === 'write' ? `حرف «${g.L}»` : g.sub === 'stopping' ? `✋ ${pn(g.stopBy)} ضغط ستوب!` : `النتائج، الجولة ${bwNum(g.k)}`;
+  $('#bwSub').textContent = over ? (S.winner || '') : g.sub === 'write' ? `الجولة ${bwNum(g.k)} من ${bwNum(g.count)} · اكتب كلمة تبدأ بـ «${g.L}» بكل خانة` : g.sub === 'stopping' ? 'باقي ثواني وتنقفل الخانات، كمّل بسرعة!' : `الجولة ${bwNum(g.k)} من ${bwNum(g.count)}`;
   $('#bwBoard').classList.toggle('stopping', g.sub === 'stopping');
   if (g.sub === 'write' || g.sub === 'stopping') bwWrite(g); else if (g.all) bwReview(g);
   let sh = $('#bwSheet'); if (!sh) { sh = document.createElement('div'); sh.id = 'bwSheet'; $('#bwBoard').appendChild(sh); }

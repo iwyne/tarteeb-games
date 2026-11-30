@@ -1,4 +1,4 @@
-/* chess.js 1.4.0 — https://github.com/jhlywa/chess.js
+/* chess.js 1.4.0, https://github.com/jhlywa/chess.js
 Copyright (c) 2025, Jeff Hlywa (jhlywa@gmail.com)
 All rights reserved.
 

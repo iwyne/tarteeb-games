@@ -1,4 +1,4 @@
-/* rxg: خمّن الرياكشن — ستايل تيك توك غامق (تنحمّل مع اللعبة) */
+/* rxg: خمّن الرياكشن، ستايل تيك توك غامق (تنحمّل مع اللعبة) */
 .rxw{--cy:#25f4ee;--pk:#fe2c55;--W:min(980px,calc(100vw - 16px));width:var(--W);margin-inline:calc((100% - var(--W)) / 2);display:grid;grid-template-columns:minmax(0,1fr) 15em;gap:1em;align-items:start;font-family:Tajawal,system-ui,sans-serif;font-weight:700}
 .rxcard{display:flex;flex-direction:column;gap:.6em;background:#000;border-radius:22px;padding:8px;box-shadow:-4px 0 0 var(--cy),4px 0 0 var(--pk),0 0 0 3px #16130f;color:#fff;max-width:560px;width:100%;justify-self:center}
 .rxframe{position:relative;height:min(68dvh,calc((100vw - 32px) * 1.25));min-height:300px;border-radius:16px;overflow:hidden;background:#111}

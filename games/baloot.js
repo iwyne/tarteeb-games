@@ -84,7 +84,7 @@ module.exports = H => {
     g.bid = { round: 1, turn: (g.dealer + 1) % 4, hokmBy: null, hokmSuit: null, said: {} };
     g.proj = null; g.res = null; g.sub = 'bid'; g.turn = g.bid.turn;
     g.hands.forEach(h => sortHand(g, h));
-    H.log(r, `صكة جديدة — الورقة المكشوفة: ${cardName(g.up)}`);
+    H.log(r, `صكة جديدة، الورقة المكشوفة: ${cardName(g.up)}`);
     askBid(r);
   }
   function askBid(r) {
@@ -108,7 +108,7 @@ module.exports = H => {
     if (B.hokmBy !== null && B.turn === B.hokmBy) return buy(r, B.hokmBy, 'hokm', B.hokmSuit);
     if (B.hokmBy === null && B.turn === (g.dealer + 1) % 4) {
       if (B.round === 1) { B.round = 2; B.said = {}; H.log(r, 'محد اشترى… الجولة الثانية'); }
-      else { H.log(r, 'محد اشترى — نعيد التوزيع'); H.setTimer(r, 1200 * SCALE, () => newHand(r)); g.sub = 'redeal'; return true; }
+      else { H.log(r, 'محد اشترى، نعيد التوزيع'); H.setTimer(r, 1200 * SCALE, () => newHand(r)); g.sub = 'redeal'; return true; }
     }
     askBid(r); return true;
   }
@@ -131,7 +131,7 @@ module.exports = H => {
     const name = r.players[s] ? r.players[s].name : '';
     H.log(r, `${name} اشترى ${mode === 'sun' ? 'صن ☀️' : 'حكم ' + trump}`);
     const pl = g.proj.list.map((l, i) => l.length ? `${r.players[i].name}: ${l.map(x => x.t).join(' + ')}` : '').filter(Boolean);
-    if (pl.length) H.log(r, '📜 مشاريع — ' + pl.join(' · '));
+    if (pl.length) H.log(r, '📜 مشاريع، ' + pl.join(' · '));
     g.turn = (g.dealer + 1) % 4;
     askPlay(r);
     return true;
@@ -174,7 +174,7 @@ module.exports = H => {
     g.total[0] += add[0]; g.total[1] += add[1];
     g.res = { mode: g.mode, trump: g.trump, buyer: g.buyer, raw: g.raw.slice(), gp, pj, bl, add, fail, kab };
     g.sub = 'res';
-    H.log(r, fail ? `خسرانة! 💥 الفريق المشتري ما جاب النص` : kab !== null ? `كبوت! 🔥` : `لنا ${add[0]} — لهم ${add[1]}`);
+    H.log(r, fail ? `خسرانة! 💥 الفريق المشتري ما جاب النص` : kab !== null ? `كبوت! 🔥` : `لنا ${add[0]}، لهم ${add[1]}`);
     const top = Math.max(...g.total);
     if (top >= TARGET && g.total[0] !== g.total[1]) {
       const wt = g.total[0] > g.total[1] ? 0 : 1;
@@ -251,7 +251,7 @@ module.exports = H => {
       r.players.forEach((p, i) => { p.team = i % 2; });
       r.g = { dealer: rnd(4), handN: 0, hands: [[], [], [], []], deck: [], up: null, mode: null, trump: null, buyer: null, trick: [], last: null, won: [0, 0], raw: [0, 0], total: [0, 0], bid: null, proj: null, res: null, sub: 'deal', turn: 0, bt: [] };
       r.winTeam = null; r.winner = null; r.phase = 'play';
-      H.log(r, 'بدأ البلوت — اللي يوصل ١٥٢ أول يفوز');
+      H.log(r, 'بدأ البلوت، اللي يوصل ١٥٢ أول يفوز');
       newHand(r);
     },
     act(r, p, m) {
