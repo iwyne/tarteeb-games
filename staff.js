@@ -120,5 +120,5 @@ module.exports = S => {
   // وين الناس يطلعون: لاعب حقيقي طلع وسط الجولة، والجولات اللي كملت لين النهاية
   function onQuit(r) { const s = D.stats; s.quit = s.quit || {}; s.quit[r.game] = (s.quit[r.game] || 0) + 1; save(); }
   function onDone(r) { const s = D.stats; s.done = s.done || {}; s.done[r.game] = (s.done[r.game] || 0) + 1; save(); }
-  return { handle, check, onStart, onQuit, onDone, onClose: ws => subs.delete(ws), log, live, stats: () => D.stats, roomsList };
+  return { members: MEMBERS, handle, check, onStart, onQuit, onDone, onClose: ws => subs.delete(ws), log, live, stats: () => D.stats, roomsList };
 };

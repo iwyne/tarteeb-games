@@ -223,6 +223,7 @@
     if (!s.on) {
       const nn = BANK ? BANK.nn : 30, N = BANK ? BANK.nights : {};
       put(el, `<div class="sec"><h3>ابدأ حلقة</h3><label>الليلة<select id="hn">${Array.from({ length: nn }, (_, i) => { const n = N[i + 1] || {}; return `<option value="${i + 1}">الليلة ${i + 1}${n.t ? ' · ' + esc(n.t) : ''} (${(n.ord || []).length} سؤال)${n.done ? ' · انعرضت' : ''}</option>`; }).join('')}</select></label>
+        <div class="row"><label style="flex:1">وقت البداية <span class="mut">(العداد بشاشة الانتظار)</span><input type="datetime-local" id="hat"></label><button class="btn sm" id="hats">احفظ الوقت</button><button class="btn sm" id="hatx">شيل العداد</button></div>
         <div><b>المتسابقين</b> <span class="mut">(الموجودين بالصفحة الحين)</span></div><div class="grid" id="hcs">${(s.ppl || []).map(p => `<label class="row" style="font-weight:700"><input type="checkbox" value="${esc(p.key)}"> ${esc(p.n)}</label>`).join('') || '<div class="mut">ما فيه أحد</div>'}</div>
         <button class="btn k" id="hgo">ابدأ الحلقة</button></div>${brkCtl(s)}${tvCtl()}`, sig);
       return;
@@ -311,6 +312,7 @@
       if ((op === 'end' && !confirm('تخلّص الحلقة وتعلن الفايز؟')) || (op === 'reset' && !confirm('تصفّر الغرفة؟ الحلقة الحالية ما تنحفظ'))) return;
       return hs(op, o);
     }
+    if (e.target.id === 'hats' || e.target.id === 'hatx') { const at = e.target.id === 'hatx' ? 0 : fromRiy($('#hat').value); if (e.target.id === 'hats' && !at) return toast('اختر الوقت'); send({ k: 'night', n: +$('#hn').value, at }); toast(at ? 'انحفظ الوقت' : 'انشال العداد'); }
     if (e.target.id === 'hgo') { const cs = [...document.querySelectorAll('#hcs input:checked')].map(x => x.value); hs('start', { night: +$('#hn').value, cs }); }
   });
 
@@ -330,7 +332,7 @@
       <div class="grid"><b style="font-size:.9rem">خيارات <span class="mut">(${q.seg === 'tot' ? 'لازم ثنتين' : 'اختياري، لين ٤، والجواب الصح ينضاف لحاله لو مو منها'})</span></b><div class="row">${[0, 1, 2, 3].map(i => `<input type="text" name="o${i + 1}" value="${esc(q.op[i] || '')}" placeholder="خيار ${i + 1}" style="flex:1;min-width:120px">`).join('')}</div></div>
       <label>الجواب الصح<input type="text" name="a" maxlength="120" value="${esc(q.a)}"></label>
       <label>أجوبة ثانية تنقبل <span class="mut">(افصل بفاصلة)</span><input type="text" name="alt" value="${esc((q.alt || []).join('، '))}"></label>
-      <div class="row imgr ${q.seg === 'img' ? '' : 'hide'}"><label>الصورة<input type="file" name="file" accept="image/*"></label><input type="hidden" name="img" value="${esc(q.img || '')}"><span class="pv">${q.img ? `<img src="/fzimg/${esc(q.img)}" style="max-height:70px">` : ''}</span></div></div>`;
+      <div class="row imgr"><label>صورة <span class="mut">(لازم لتحدي الصور، واختيارية لأي سؤال)</span><input type="file" name="file" accept="image/*"></label>${q.img ? '<button type="button" class="btn sm" data-imgdel>شيل الصورة</button>' : ''}<input type="hidden" name="img" value="${esc(q.img || '')}"><span class="pv">${q.img ? `<img src="/fzimg/${esc(q.img)}" style="max-height:70px">` : ''}</span></div></div>`;
   }
   function readForm(el) {
     const g = n => el.querySelector(`[name="${n}"]`), o = { seg: g('seg').value, q: g('q').value, a: g('a').value, alt: g('alt').value, img: g('img').value };
@@ -339,7 +341,8 @@
   }
   function wireForm(el) {
     const g = n => el.querySelector(`[name="${n}"]`);
-    g('seg').onchange = () => { el.querySelector('.imgr').classList.toggle('hide', g('seg').value !== 'img'); };
+    g('seg').onchange = () => { void el.querySelector('.imgr').classList.toggle('hide', g('seg').value !== 'img'); };
+    const dl = el.querySelector('[data-imgdel]'); if (dl) dl.onclick = () => { g('img').value = ''; el.querySelector('.pv').innerHTML = ''; dl.remove(); };
     g('file').onchange = () => { const f = g('file').files[0]; if (f) upImg(f, id => { g('img').value = id; el.querySelector('.pv').innerHTML = `<img src="/fzimg/${id}" style="max-height:70px">`; toast('انرفعت الصورة'); }); };
   }
   function bank() {
@@ -384,6 +387,9 @@
 
   // ===== الليالي =====
   let OPEN_N = 0;
+  const toRiy = ms => ms ? new Date(ms + 3 * 3600e3).toISOString().slice(0, 16) : '';
+  const fromRiy = v => { if (!v) return 0; const [d, t] = v.split('T'), [y, mo, da] = d.split('-').map(Number), [h, mi] = t.split(':').map(Number); return Date.UTC(y, mo - 1, da, h, mi) - 3 * 3600e3; };
+  const showAt = ms => ms ? new Date(ms).toLocaleString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '';
   function nights() {
     const B = BANK, N = B.nights, qs = i => B.Q.find(q => q.id === i);
     const per = ls.get('fz-per') || { fz: 4, img: 1, math: 2, tot: 2, bet: 1 };
@@ -393,13 +399,13 @@
       <div class="mut">التوزيع يكمّل كل ليلة لين توصل العدد، وما يحط سؤال كاتبه واحد من متسابقين الليلة.</div></div><div class="nights">`;
     for (let n = 1; n <= B.nn; n++) {
       const x = N[n] || { t: '', cs: [], ord: [] }, c = {}; x.ord.forEach(i => { const q = qs(i); if (q) c[q.seg] = (c[q.seg] || 0) + 1; });
-      h += `<div class="nt ${x.done ? 'done' : ''}" data-n="${n}"><h3>الليلة ${n}${x.t ? ' · ' + esc(x.t) : ''}</h3><div class="mut">${x.cs && x.cs.length ? esc(x.cs.join(' ضد ')) : 'المتسابقين بعدين'}${x.done ? ' · انعرضت' : ''}</div><div class="cnt">${Object.keys(SEG).map(k => c[k] ? `<span class="chip ${k}">${SEG[k].n} ${c[k]}</span>` : '').join('') || '<span class="mut">فاضية</span>'}</div></div>`;
+      h += `<div class="nt ${x.done ? 'done' : ''}" data-n="${n}"><h3>الليلة ${n}${x.t ? ' · ' + esc(x.t) : ''}</h3><div class="mut">${x.cs && x.cs.length ? esc(x.cs.join(' ضد ')) : 'المتسابقين بعدين'}${x.done ? ' · انعرضت' : ''}${x.at ? '<br>' + esc(showAt(x.at)) : ''}</div><div class="cnt">${Object.keys(SEG).map(k => c[k] ? `<span class="chip ${k}">${SEG[k].n} ${c[k]}</span>` : '').join('') || '<span class="mut">فاضية</span>'}</div></div>`;
     }
     h += `</div></div>`;
     if (OPEN_N) {
       const x = N[OPEN_N] || { t: '', cs: [], ord: [] };
       h += `<div class="pause" style="font:inherit;align-items:start;overflow:auto;padding:20px" id="nov"><div class="b grid" style="width:min(760px,96vw);color:var(--ink);text-align:start"><div class="row"><h2 style="margin-inline-end:auto">الليلة ${OPEN_N}</h2><button class="btn" id="nclose">سكّر</button></div>
-        <div class="row"><label style="flex:1">عنوان<input type="text" id="nt" value="${esc(x.t)}" maxlength="60" placeholder="اختياري"></label><label style="flex:1">المتسابقين <span class="mut">(افصل بفاصلة)</span><input type="text" id="ncs" value="${esc((x.cs || []).join('، '))}"></label><button class="btn k" id="nsave">حفظ</button>${x.done ? '<button class="btn sm" id="nredo">رجّعها ما انعرضت</button>' : ''}</div>
+        <div class="row"><label style="flex:1">عنوان<input type="text" id="nt" value="${esc(x.t)}" maxlength="60" placeholder="اختياري"></label><label style="flex:1">المتسابقين <span class="mut">(افصل بفاصلة)</span><input type="text" id="ncs" value="${esc((x.cs || []).join('، '))}"></label><label style="flex:1">وقت البداية <span class="mut">(بتوقيت الرياض، للعداد)</span><input type="datetime-local" id="nat" value="${toRiy(x.at)}"></label><button class="btn k" id="nsave">حفظ</button>${x.done ? '<button class="btn sm" id="nredo">رجّعها ما انعرضت</button>' : ''}</div>
         <div class="grid">${x.ord.map((i, j) => { const q = qs(i); if (!q) return ''; const mine = q.by && (x.cs || []).some(c => norm(c) === norm(q.by)); return `<div class="row" style="border-bottom:1.5px dashed #cfc5b3;padding:4px 0"><b>${j + 1}</b><span class="chip ${q.seg}">${SEG[q.seg].n}</span><span style="flex:1">${esc(q.q)} <b style="color:var(--ok)">${esc(q.a)}</b>${mine ? ' <span class="chip" style="background:#f4d2cc">كاتبه متسابق الليلة!</span>' : ''}</span><button class="btn sm" data-mv="-1" data-id="${i}">فوق</button><button class="btn sm" data-mv="1" data-id="${i}">تحت</button><button class="btn sm" data-rm="${i}">شيل</button></div>`; }).join('') || '<div class="mut">فاضية. حط أسئلة من البنك أو بالتوزيع</div>'}</div></div></div>`;
     }
     $('#root').innerHTML = h;
@@ -409,7 +415,7 @@
     document.querySelectorAll('.nt').forEach(e => e.onclick = () => { OPEN_N = +e.dataset.n; nights(); });
     if (OPEN_N) {
       $('#nclose').onclick = () => { OPEN_N = 0; nights(); };
-      $('#nsave').onclick = () => send({ k: 'night', n: OPEN_N, t: $('#nt').value, cs: $('#ncs').value.split(/[،,]/) });
+      $('#nsave').onclick = () => send({ k: 'night', n: OPEN_N, tt: $('#nt').value, cs: $('#ncs').value.split(/[،,]/), at: fromRiy($('#nat').value) });
       const r = $('#nredo'); if (r) r.onclick = () => send({ k: 'night', n: OPEN_N, redo: 1 });
       document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => send({ k: 'qmove', night: OPEN_N, id: b.dataset.id, dir: +b.dataset.mv }));
       document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => send({ k: 'qnight', id: b.dataset.rm, night: 0 }));
@@ -424,6 +430,7 @@
   }
 
   // ===== الإعدادات =====
+  const phNames = () => { const B = BANK, S = new Set(B.members || []); Object.values(B.nights || {}).forEach(n => (n.cs || []).forEach(x => S.add(x))); Object.keys(B.ph || {}).forEach(x => S.add(x)); return [...S]; };
   function settings() {
     const B = BANK;
     $('#root').innerHTML = `<div class="grid"><div class="b grid"><h2>مين يشوف الفوازير</h2>
@@ -432,8 +439,14 @@
       <label class="row"><input type="checkbox" id="sbuzz" ${B.buzz ? 'checked' : ''}> زر «عندي الجواب» للمتسابقين <span class="mut">(مطفي = اللي يقولها أول بالديسكورد وأنت تحدد)</span></label>
       <div class="mut">بنك الأسئلة والليالي والسجل لك ولبشرى بس، حتى لو فتحت الاستوديو.</div>
       <div class="mut">الرابط: ${esc(location.origin)}/fz</div></div>
+      <div class="b grid"><h2>الصور</h2><div class="mut">صورة كل متسابق وصورتك تطلع بشاشة العرض مكان الحرف. الاسم لازم يكون نفس الاسم اللي يدخل فيه.</div>
+        <div class="phs">${phNames().map(n => `<div class="ph"><div class="pi">${B.ph[n] ? `<img src="/fzimg/${esc(B.ph[n])}" alt="">` : esc(n.charAt(0))}</div><b>${esc(n)}</b><label class="btn sm">${B.ph[n] ? 'غيّر' : 'ارفع'}<input type="file" accept="image/*" data-phn="${esc(n)}" hidden></label>${B.ph[n] ? `<button class="btn sm" data-phx="${esc(n)}">شيل</button>` : ''}</div>`).join('')}</div>
+        <div class="row"><input type="text" id="phnew" placeholder="اسم ثاني (لو مو من التيم)" style="flex:1"><label class="btn sm">ارفع صورته<input type="file" accept="image/*" id="phnewf" hidden></label></div></div>
       <div class="b grid"><h2>إعلان بالديسكورد</h2>${B.dc ? '' : '<div class="err">لازم تحط DISCORD_WEBHOOK بريندر أول</div>'}<textarea id="dct" maxlength="400" placeholder="مثال: الليلة ٧ من فوازير ترتيب: مازن ضد بشرى، الساعة ١٠ بعد التراويح"></textarea><button class="btn k" id="dcs" ${B.dc ? '' : 'disabled'}>أرسل</button></div>
       <div class="b grid"><h2>ترتيب الجمهور</h2>${(B.aud || []).slice(0, 20).map((a, i) => `<div>${i + 1}. ${esc(a.n)} · ${num(a.p)}</div>`).join('') || '<div class="mut">فاضي</div>'}<button class="btn r sm" id="ares" style="justify-self:start">صفّر ترتيب الجمهور</button></div></div>`;
+    document.querySelectorAll('[data-phn]').forEach(i => i.onchange = () => { const f = i.files[0]; if (f) upImg(f, id => send({ k: 'photo', n: i.dataset.phn, img: id })); });
+    document.querySelectorAll('[data-phx]').forEach(b => b.onclick = () => send({ k: 'photo', n: b.dataset.phx, img: '' }));
+    $('#phnewf').onchange = e => { const n = $('#phnew').value.trim(), f = e.target.files[0]; if (!n) return toast('اكتب الاسم أول'); if (f) upImg(f, id => send({ k: 'photo', n, img: id })); };
     $('#sopen').onchange = e => send({ k: 'set', open: e.target.checked });
     $('#ssub').onchange = e => send({ k: 'set', sub: e.target.checked });
     $('#sbuzz').onchange = e => send({ k: 'set', buzz: e.target.checked });

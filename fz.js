@@ -18,7 +18,7 @@ const norm = s => String(s || '').toLowerCase().replace(/[ً-ٰٟـ]/g, '').repl
 const matches = (txt, q) => { const t = norm(txt); return !!t && [q.a, ...(q.alt || [])].some(x => norm(x) === t); };
 
 module.exports = S => {
-  let D = { open: false, sub: false, buzz: false, nn: 30, Q: [], nights: {}, aud: {}, eps: [], seeded: 0 };
+  let D = { open: false, sub: false, buzz: false, ph: {}, nn: 30, Q: [], nights: {}, aud: {}, eps: [], seeded: 0 };
   let ready = false, saveT = null;
   const save = () => { clearTimeout(saveT); saveT = setTimeout(() => S.STORE.put('fz', D), 1500); };
   const seed = () => { // بنك الأسئلة الجاهز يدخل مرة وحدة
@@ -58,10 +58,10 @@ module.exports = S => {
       pred: { open: L.pred.open, mine: L.pred.v[me.key] || null, n: Object.values(L.pred.v).reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {}) },
       aa: { mine: L.aa[me.key] || '', n: Object.keys(L.aa).length, ok: L.rev ? L.aok : null },
       wheelSegs: WHEEL.map(x => x.n),
-      last: L.last, host: L.ep ? L.ep.by : '',
+      last: L.last, host: L.ep ? L.ep.by : '', phs: Object.fromEntries(Object.entries(D.ph || {}).map(([n, i]) => [n, '/fzimg/' + i])),
       brk: L.brk && { at: L.brk.at, end: L.brk.end, msg: L.brk.msg, off: L.brk.off || 0 }
     };
-    if (me.role === 'tv') { const n = L.on ? L.night : (() => { for (let i = 1; i <= D.nn; i++) if (!night(i).done) return i; return 1; })(); v.next = { n, t: night(n).t, cs: night(n).cs }; }
+    if (me.role === 'tv') { const n = L.on ? L.night : (() => { for (let i = 1; i <= D.nn; i++) if (!night(i).done) return i; return 1; })(); v.next = { n, t: night(n).t, cs: night(n).cs, at: night(n).at || 0 }; }
     if (boss) {
       v.list = L.list.map(i => { const q = qById(i); return q ? { id: q.id, seg: q.seg, q: q.q.slice(0, 80), a: q.a } : { id: i, seg: '', q: '(انحذف)', a: '' }; });
       v.ppl = [...online()].map(([key, n]) => ({ key, n }));
@@ -229,7 +229,7 @@ module.exports = S => {
   }
   function bankOp(w, m) {
     const k = m.k, who = w.fz.n;
-    if (k === 'bank') return out(w, { k: 'bank', Q: D.Q, nights: D.nights, nn: D.nn, open: D.open, sub: D.sub, buzz: !!D.buzz, seg: SEG, aud: Object.entries(D.aud).map(([key, a]) => ({ key, ...a })).sort((a, b) => b.p - a.p).slice(0, 100), dc: !!process.env.DISCORD_WEBHOOK });
+    if (k === 'bank') return out(w, { k: 'bank', Q: D.Q, nights: D.nights, nn: D.nn, open: D.open, sub: D.sub, buzz: !!D.buzz, ph: D.ph || {}, members: (S.STAFF && S.STAFF.members) || [], seg: SEG, aud: Object.entries(D.aud).map(([key, a]) => ({ key, ...a })).sort((a, b) => b.p - a.p).slice(0, 100), dc: !!process.env.DISCORD_WEBHOOK });
     if (k === 'eps') return out(w, { k: 'eps', eps: D.eps });
     if (k === 'qadd') { const q = qFields({ id: id(), seg: 'fz', q: '', a: '', alt: [], op: [], img: '', v: 0, src: 'host', by: who, st: 'ok', night: 0, used: '', at: Date.now() }, m, true); if (!m.v) q.v = SEG[q.seg].v; if (!q.q || (!q.a && q.seg !== 'img')) return out(w, { k: 'msg', msg: 'اكتب السؤال والجواب' }); D.Q.push(q); if (m.night) setNight(q, m.night); save(); return bankOp(w, { k: 'bank' }); }
     const q = m.id && qById(String(m.id));
@@ -239,7 +239,7 @@ module.exports = S => {
     if (k === 'qnight' && q) { setNight(q, m.night); save(); return bankOp(w, { k: 'bank' }); }
     if (k === 'qunuse' && q) { q.used = ''; save(); return bankOp(w, { k: 'bank' }); }
     if (k === 'qmove') { const N = night(+m.night), i = N.ord.indexOf(String(m.id)), j = i + (m.dir > 0 ? 1 : -1); if (i < 0 || j < 0 || j >= N.ord.length) return; [N.ord[i], N.ord[j]] = [N.ord[j], N.ord[i]]; save(); return bankOp(w, { k: 'bank' }); }
-    if (k === 'night') { const N = night(Math.max(1, Math.min(60, +m.n || 1))); if (m.t != null) N.t = clean(m.t, 60); if (Array.isArray(m.cs)) N.cs = m.cs.map(x => clean(x, 24)).filter(Boolean).slice(0, 6); if (m.redo) N.done = 0; save(); return bankOp(w, { k: 'bank' }); }
+    if (k === 'night') { const N = night(Math.max(1, Math.min(60, +m.n || 1))); if (m.tt != null) N.t = clean(m.tt, 60); /* tt مو t لأن t نوع الرسالة */ if (Array.isArray(m.cs)) N.cs = m.cs.map(x => clean(x, 24)).filter(Boolean).slice(0, 6); if (m.redo) N.done = 0; if (m.at != null) N.at = Math.max(0, Math.round(+m.at || 0)); if (m.at != null) cast(); save(); return bankOp(w, { k: 'bank' }); }
     if (k === 'nn') { D.nn = Math.max(1, Math.min(60, +m.n || 30)); save(); return bankOp(w, { k: 'bank' }); }
     if (k === 'auto') { // يوزّع الأسئلة اللي بدون ليلة على الليالي حسب العدد المطلوب من كل فقرة
       const per = m.per || {}, from = Math.max(1, +m.from || 1), to = Math.min(D.nn, +m.to || D.nn); let moved = 0;
@@ -252,6 +252,7 @@ module.exports = S => {
       save(); out(w, { k: 'msg', msg: `توزّع ${moved} سؤال` }); return bankOp(w, { k: 'bank' });
     }
     if (k === 'set') { if (m.buzz != null) { D.buzz = !!m.buzz; save(); cast(); return bankOp(w, { k: 'bank' }); } if (m.open != null) D.open = !!m.open; if (m.sub != null) D.sub = !!m.sub; save(); S.STAFF && S.STAFF.log && S.STAFF.log(who, `الفوازير: ${D.open ? 'مفتوحة للكل' : 'للتيم بس'}، استقبال الأسئلة ${D.sub ? 'مفتوح' : 'مقفول'}`); return bankOp(w, { k: 'bank' }); }
+    if (k === 'photo') { const n = clean(m.n, 24); if (!n) return; D.ph = D.ph || {}; if (m.img && /^[a-f0-9]{10}$/.test(m.img)) D.ph[n] = m.img; else delete D.ph[n]; save(); cast(); return bankOp(w, { k: 'bank' }); }
     if (k === 'audreset') { D.aud = {}; save(); return bankOp(w, { k: 'bank' }); }
     if (k === 'dc') {
       const url = String(process.env.DISCORD_WEBHOOK || '').trim(), text = clean(m.text, 400);
@@ -289,7 +290,7 @@ module.exports = S => {
     if (k === 'bye') return onClose(ws);
     if (me.role === 'boss') {
       if (k === 'h') return hostOp(ws, m);
-      if (['bank', 'eps', 'qadd', 'qedit', 'qdel', 'qst', 'qnight', 'qunuse', 'qmove', 'night', 'nn', 'auto', 'set', 'audreset', 'dc'].includes(k)) return bankOp(ws, m);
+      if (['bank', 'eps', 'qadd', 'qedit', 'qdel', 'qst', 'qnight', 'qunuse', 'qmove', 'night', 'nn', 'auto', 'set', 'audreset', 'dc', 'photo'].includes(k)) return bankOp(ws, m);
     }
     if (k === 'img') return img(ws, m);
     if (k === 'send') { // أرسل فزورة: تروح لصندوق المراجعة

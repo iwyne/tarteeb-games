@@ -18,7 +18,10 @@
   if ($('#gate')) $('#gate').onclick = () => { try { AC = new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {} intro.load(); $('#gate').remove(); };
   function tone(f, d = .15, type = 'square', v = .08, at = 0) { if (!AC || EMBED) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
   const play = a => { if (EMBED) return; try { a.currentTime = 0; a.volume = 1; a.play().catch(() => {}); } catch {} };
-  const SFX = {
+  // مؤثرات رمضانية (دربوكة ورق وقانون على مقام الحجاز، والمدفع لما يخلص الوقت) من public/fz/sfx
+  const FX = {}; ['ok', 'no', 'rev', 'q', 'open', 'buzz', 'spin', 'drum', 'win', 'time'].forEach(k => { const a = new Audio('/fz/sfx/' + k + '.mp3'); a.preload = 'auto'; FX[k] = a; });
+  const fx = (k, alt) => { if (EMBED) return; const a = FX[k]; if (!a) return alt && alt(); try { const b = a.cloneNode(); b.volume = k === 'spin' ? .7 : .9; b.play().catch(() => alt && alt()); } catch { alt && alt(); } };
+  const SFX0 = {
     buzz: () => { tone(220, .35, 'sawtooth', .12); tone(330, .35, 'sawtooth', .08); },
     ok: () => [523, 659, 784].forEach((f, i) => tone(f, .18, 'triangle', .12, i * .09)),
     no: () => { tone(180, .4, 'square', .09); tone(150, .45, 'square', .07, .12); },
@@ -29,6 +32,7 @@
     intro: () => { introAt = Date.now(); play(intro); },
     win: () => { play(intro); [523, 659, 784, 1046].forEach((f, i) => tone(f, .3, 'triangle', .12, i * .14)); }
   };
+  const SFX = { ...Object.fromEntries(['ok', 'no', 'rev', 'q', 'open', 'buzz', 'spin', 'drum', 'time'].map(k => [k, () => fx(k, SFX0[k])])), intro: SFX0.intro, win: () => { fx('win'); setTimeout(() => play(intro), 4200); } };
   function cues() {
     const c = ST.cue; if (!c || c.at <= lastCue) return; const first = lastCue === 0; lastCue = c.at;
     const age = Date.now() + skew - c.at; if (age > 4000 && !(c.c === 'intro' && age < 15000)) return;
@@ -38,15 +42,17 @@
 
   // ===== المشاهد =====
   const fill = (h, o) => h.replace(/\{\{(\w+)\}\}/g, (_, k) => o[k] != null ? o[k] : '');
-  const photo = (n, big) => `<span style="font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:${big || 110}px;line-height:1;color:#f1e7c6;opacity:.55">${esc((n || '؟').trim().charAt(0))}</span>`;
+  const photo = (n, big) => ST && ST.phs && ST.phs[(n || '').trim()] ? `<img class="ph" src="${esc(ST.phs[n.trim()])}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : `<span style="font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:${big || 110}px;line-height:1;color:#f1e7c6;opacity:.55">${esc((n || '؟').trim().charAt(0))}</span>`;
   const cs = () => { const c = ST.cs.length ? ST.cs : (ST.next && ST.next.cs || []).map(n => ({ n, s: 0, key: n })); return [c[0] || { n: '؟', s: 0 }, c[1] || { n: '؟', s: 0 }]; };
   const tag = () => { const n = ST.on ? ST.night : ST.next ? ST.next.n : 1, t = ST.on ? ST.title : ST.next && ST.next.t; return `الليلة ${ar(n)}${t ? ' · ' + esc(t) : ''}`; };
   function mount(key, css, html) {
     const old = ST0.querySelector('.sc:not(.old)'); if (old) { old.classList.add('old'); setTimeout(() => old.remove(), 520); }
     const host = document.createElement('div'); host.className = 'sc'; ST0.appendChild(host);
     root = host.attachShadow({ mode: 'open' }); root.innerHTML = `<style>${css}</style>${html}`; SCN = key;
+    fixPh(root);
   }
   const q = s => root && root.querySelector(s);
+  function fixPh(r) { r.querySelectorAll('img.ph').forEach(i => { const p = i.parentElement; if (p.classList.contains('in')) { p.style.inset = '0'; p.style.border = '0'; p.style.borderRadius = '4px'; p.style.overflow = 'hidden'; } else { if (getComputedStyle(p).position === 'static') p.style.position = 'relative'; p.style.overflow = 'hidden'; } }); }
 
   function sceneIntro() {
     const [a, b] = cs();
@@ -61,8 +67,10 @@
   function waitUp() {
     const [a, b] = cs(), P = ST.pred.n || {}, A = P[a.key] || 0, Bn = P[b.key] || 0, tot = A + Bn;
     const lbl = root.querySelector('span[style*="font-size:20px"]'), clk = root.querySelector('span[style*="Baloo"][style*="font-size:76px"]');
-    if (lbl) lbl.textContent = ST.on ? 'الحلقة بتبدأ' : 'الحلقة الجاية';
-    if (clk) clk.textContent = ST.on ? 'يلا!' : 'قريباً';
+    const at = !ST.on && ST.next && ST.next.at, box = clk && clk.parentElement;
+    if (ST.on) { if (lbl) lbl.textContent = 'الحلقة بتبدأ'; if (clk) clk.textContent = 'يلا!'; if (box) box.style.display = ''; }
+    else if (at) { const tickW = () => { const x = Math.max(0, Math.round((at - (Date.now() + skew)) / 1000)); if (lbl) lbl.textContent = x ? 'الحلقة تبدأ بعد' : 'الحلقة بتبدأ'; if (clk) clk.textContent = x ? (x >= 3600 ? Math.floor(x / 3600) + ':' : '') + String(Math.floor(x % 3600 / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0') : 'الحين!'; }; tickW(); clearInterval(waitUp.h); waitUp.h = setInterval(() => { if (SCN.startsWith('wait')) tickW(); else clearInterval(waitUp.h); }, 500); if (box) box.style.display = ''; }
+    else { clearInterval(waitUp.h); if (lbl) lbl.textContent = ''; if (box) box.style.display = 'none'; }
     const pr = q('.pred'); if (!pr) return; pr.style.display = ST.on && (ST.pred.open || tot) ? 'flex' : 'none';
     const sp = pr.querySelectorAll('span'); const pa = tot ? Math.round(A / tot * 100) : 50;
     if (sp[0]) sp[0].textContent = `توقعات الجمهور: ${ar(pa)}٪ ${a.n}`; if (sp[1]) sp[1].textContent = `${ar(100 - pa)}٪ ${b.n}`;
@@ -94,16 +102,18 @@
 .tb{height:8px;border-radius:6px;background:#dccfa6;overflow:hidden;direction:ltr}.tb i{display:block;height:100%;background:#607a3b;width:0}
 .ans{position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:#f2cf63;border:4px solid #2e2a1c;border-radius:12px;padding:2px 24px;font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:30px;white-space:nowrap;animation:apop .6s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes apop{from{transform:translateX(-50%) scale(0) rotate(-8deg)}to{transform:translateX(-50%) scale(1) rotate(-2deg)}}
+@keyframes avbob{0%,100%{transform:translateX(-50%) rotate(-3deg)}50%{transform:translateX(-50%) translateY(-4px) rotate(2deg)}}
 .open{position:absolute;top:-16px;right:20px;background:#607a3b;color:#f1e7c6;border:3px solid #2e2a1c;border-radius:999px;padding:0 14px;font-weight:800;font-size:15px;animation:blink 1s infinite}`;
+  const AV = { 'علي': '/fz/av-ali.webp' }; // الشخصية الكرتونية تحت إطار المقدم (مثل أبو عمر)
   function sceneMain() {
     const C = B.main, [a, b] = cs();
     const frame = (c, i) => `<div style="position:relative" id="c${i}"><div class="fr"><div class="dots">${'<i></i>'.repeat(6)}</div><div class="in">${photo(c.n)}</div></div><div class="plate"><b>${arn(c.s)}</b></div><span class="nm">${esc(c.n)}</span></div>`;
     const html = `<div dir="rtl" style="width:1280px;height:720px;position:relative;overflow:hidden;background:#607a3b;font-family:Tajawal,sans-serif;color:#2e2a1c">
-      <div style="position:absolute;top:34px;right:40px;left:40px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:34px">
+      <div id="row" style="position:absolute;top:34px;right:40px;left:40px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:34px;transition:grid-template-columns .5s">
         ${frame(a, 0)}
         <div style="position:relative"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 46 46" style="position:absolute;top:-26px;left:50%;margin-left:-23px;transform-origin:23px 0;animation:sway 4s ease-in-out infinite;z-index:2"><path d="M30 5C17 6 8 17 10 29c2 11 13 17 24 13-8-1-15-8-15-18 0-9 5-16 11-19z" fill="#f2cf63" stroke="#2e2a1c" stroke-width="2.5" stroke-linejoin="round"></path></svg>
           <div class="fr" id="mid"><div style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 46px,rgba(241,231,198,.06) 46px 48px)"></div><div class="in" id="midin"></div></div>
-          <div style="margin:-22px auto 0;width:160px;height:44px;background:#f1e7c6;border:3px solid #2e2a1c;border-radius:999px;display:grid;place-items:center;position:relative;z-index:2"><span style="font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:20px">${esc(ST.host || 'علي')} يقدّم</span></div></div>
+          ${AV[ST.host || 'علي'] ? `<img src="${AV[ST.host || 'علي']}" alt="" style="position:absolute;left:50%;top:222px;height:150px;transform:translateX(-50%) rotate(-3deg);z-index:3;animation:avbob 3.2s ease-in-out infinite">` : `<div style="margin:-22px auto 0;width:160px;height:44px;background:#f1e7c6;border:3px solid #2e2a1c;border-radius:999px;display:grid;place-items:center;position:relative;z-index:2"><span style="font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:20px">${esc(ST.host || 'علي')} يقدّم</span></div>`}</div>
         ${frame(b, 1)}
       </div>
       <div style="position:absolute;right:40px;bottom:40px;width:300px;display:flex;flex-direction:column;align-items:center;gap:6px">
@@ -127,7 +137,8 @@
     });
     if (s.last) PLUS = Math.max(PLUS, s.last.at);
     const Q = s.q, card = q('#card'), mid = q('#midin'); if (!card) return;
-    mid.innerHTML = Q && Q.img ? `<img src="${esc(Q.img)}" alt="">` : photo(s.host || 'علي');
+    const want = Q && Q.img ? `<img src="${esc(Q.img)}" alt="">` : photo(s.host || 'علي'); if (mid.dataset.k !== want) { mid.dataset.k = want; mid.innerHTML = want; mid.style.inset = ''; mid.style.border = ''; if (Q && Q.img) { mid.style.inset = '0'; mid.style.border = '0'; } fixPh(root); }
+    const row = q('#row'); if (row) row.style.gridTemplateColumns = Q && Q.img ? '.8fr 1.9fr .8fr' : '1fr 1fr 1fr';
     const sig = JSON.stringify([Q && Q.id, s.rev, s.bet, Q && Q.op, s.solo]); const opsOnly = QID && sig !== QID && JSON.parse(QID)[0] === (Q && Q.id);
     if (sig !== QID) {
       const fresh = !opsOnly; QID = sig;
@@ -200,12 +211,12 @@
   function render() {
     const s = ST; let want;
     if (s.on && s.ph === 'intro' && Date.now() - introAt < 15000) want = 'intro' + introAt;
-    else if (!s.on || s.ph === 'intro') want = 'wait';
+    else if (!s.on || s.ph === 'intro') want = 'wait' + JSON.stringify([cs().map(c => c.n), s.phs]).replace(/\d/g, ''); // تتبدل لو تغيرت الأسماء أو الصور
     else if (s.ph === 'wheel' && s.wheel) want = 'wheel' + s.wheel.at;
     else if (s.ph === 'end') want = 'win';
     else want = 'main';
-    if (want !== SCN) { ({ intro: sceneIntro, wait: sceneWait, wheel: sceneWheel, win: sceneWin, main: sceneMain })[want.replace(/\d+$/, '')](); }
-    else if (want === 'wait') waitUp(); else if (want === 'main') mainUp(); else if (want.startsWith('wheel')) wheelUp();
+    if (want !== SCN) { ({ intro: sceneIntro, wait: sceneWait, wheel: sceneWheel, win: sceneWin, main: sceneMain })[want.match(/^[a-z]+/)[0]](); SCN = want; }
+    else if (want.startsWith('wait')) waitUp(); else if (want === 'main') mainUp(); else if (want.startsWith('wheel')) wheelUp();
     if (want.startsWith('intro')) { clearTimeout(render.h); render.h = setTimeout(render, 15000 - (Date.now() - introAt) + 50); }
     $('#pz').textContent = s.pause === 'المقدم' ? 'متوقف مؤقتاً' : 'ننتظر ' + s.pause + ' يرجع'; $('#pz').classList.toggle('on', !!(s.pause && s.on));
     brk();
