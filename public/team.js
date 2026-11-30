@@ -23,6 +23,17 @@
     <div class="tt-stage">${TEAM.map((m, i) => `<button type="button" class="tt-card" data-i="${i}" style="--c:${m.c};--k:${i}" aria-label="${m.n}">
       <span class="tt-in">${face(m)}</span><i class="tt-shine"></i><span class="tt-name"><b>${m.n}</b></span></button>`).join('')}</div>`;
   const stage = root.querySelector('.tt-stage');
+  // أعضاء التيم بالموقع (اللي علي وبشرى عطوهم أغراض التيم): يطلعون تحت بشاراتهم، والضغط يفتح ملفه
+  const ROLE = {}; // الاسم → الدور
+  fetch('/api/team').then(r => r.json()).then(d => {
+    const L = (d && d.list) || []; if (!L.length) return;
+    L.forEach(x => { ROLE[x.n] = d.roles[x.role] || ''; });
+    stage.querySelectorAll('.tt-card').forEach(c => { const m = TEAM[+c.dataset.i], r = ROLE[m.n]; if (r) c.querySelector('.tt-name').insertAdjacentHTML('beforeend', `<small class="tt-role">${window.tmBadge ? tmBadge('team') : ''}${r}</small>`); });
+    const box = document.createElement('div'); box.className = 'tt-live';
+    box.innerHTML = `<small>بالموقع الحين بشارة التيم</small><div>${L.map(x => { const f = x.eq && x.eq.fr; return `<button type="button" data-pid="${x.pid}">${x.eq && x.eq.tb && window.tmBadge ? tmBadge(x.role) : ''}${f ? `<span class="nf nf-${f.slice(3)}">${esc(x.n)}</span>` : esc(x.n)}<em>${esc(d.roles[x.role] || '')}</em></button>`; }).join('')}</div>`;
+    root.appendChild(box);
+    box.addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (b && typeof openProfile === 'function') openProfile(b.dataset.pid); });
+  }).catch(() => {});
 
   // ---- النابض: نحسب منحنى الحركة من معادلة (كتلة + نابض + احتكاك) ----
   function springCurve(k = 210, c = 20, m = 1) {
@@ -56,7 +67,7 @@
     ov = document.createElement('div'); ov.className = 'tt-ov'; ov.style.setProperty('--c', m.c);
     ov.innerHTML = `<div class="tt-back"><i class="tt-glow"></i><i class="tt-rays"></i><b class="tt-big" aria-hidden="true">${m.n}</b></div>
       <div class="tt-fly" style="--c:${m.c}"><div class="tt-tilt"><span class="tt-in">${face(m, 'big')}</span><i class="tt-glare"></i></div></div>
-      <div class="tt-cap"><em>TRTB TEAM</em><h3><span>${m.n}</span></h3></div>
+      <div class="tt-cap"><em>TRTB TEAM${ROLE[m.n] ? ' · ' + ROLE[m.n] : ''}</em><h3><span>${m.n}</span></h3></div>
       <button type="button" class="tt-x" aria-label="سكّر">✕</button>`;
     document.body.appendChild(ov);
     const fly = ov.querySelector('.tt-fly');

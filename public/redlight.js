@@ -1,27 +1,27 @@
 // ================= إشارة حمرا خضرا، شارع ثري دي بشخصيات حقيقية =================
-// نستخدم نفس محرك الشخصيات حق البيت المسكون (haunt-chars.js + Three.js من vendor)، وينحمل بس لما تفتح اللعبة.
+// الشخصيات من عالم ترتيب (wavatar.js + av.glb)، وتنحمل بس لما تفتح اللعبة.
 const RL = { T: null, HC: null, libs: null, built: false, scene: null, cam: null, ren: null, chars: {}, P: {}, light: 'r', run: false, raf: 0, clock: null, lamps: null, glow: null, endT: 0, lastLight: '', cam0: null, keyRun: false, padRun: false, btnRun: false, sz: '' };
 const RLZ = 0.72, RLLEN = 100 * RLZ; // طول الشارع بوحدات العالم
 const rlNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const rlHash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 function rlLibs() {
-  return RL.libs || (RL.libs = Promise.all([import('./vendor/three.module.min.js'), import('./haunt-chars.js')]).then(async ([T, HC]) => {
-    RL.T = T; RL.HC = HC; await HC.load(); return true;
+  // شخصيات عالم ترتيب (نفس شكلك بالعالم لو سويته، وإلا شكل ثابت من اسمك)
+  return RL.libs || (RL.libs = Promise.all([import('./vendor/three.module.min.js'), import('./wavatar.js')]).then(async ([T, AV]) => {
+    RL.T = T; RL.AV = AV; await AV.load(); return true;
   }));
 }
 // شكل اللاعب: اللي اختاره بالبيت المسكون، أو شكل ثابت من اسمه
 function rlLook(p) {
-  if (p && p.lk) return p.lk;
-  const h = rlHash(p ? p.id + p.name : 'x'), HC = RL.HC;
-  return HC.cleanLook({ b: h % 2, s: (h >> 2) % HC.SKINS.length, h: 1 + (h >> 4) % (HC.HAIRS.length - 1), hc: (h >> 7) % HC.HAIRC.length, o: 4 + (h >> 10) % 3, c1: (h >> 12) % HC.PAL.length, c2: (h >> 16) % HC.PAL.length, bd: (h >> 20) % 3 === 0 ? 1 : 0 });
+  if (p && p.wv) return p.wv;
+  return RL.AV.fromName(p ? p.name + p.id : 'x');
 }
 function rlCanvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new RL.T.CanvasTexture(c); t.colorSpace = RL.T.SRGBColorSpace; return t; }
 function rlBuildWorld() {
   const T = RL.T, sc = RL.scene = new T.Scene();
   sc.background = rlCanvasTex(16, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1a1236'); g.addColorStop(.45, '#7a2f5c'); g.addColorStop(.7, '#ff7a59'); g.addColorStop(1, '#ffb36b'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
   sc.fog = new T.Fog(0x4a2140, 40, 150);
-  sc.add(new T.HemisphereLight(0xffd2b0, 0x2a2440, 1.5));
-  const sun = new T.DirectionalLight(0xffc49a, 1.4); sun.position.set(-20, 30, -10); sc.add(sun);
+  sc.add(new T.HemisphereLight(0xffe2c4, 0x4a4060, 2.2));
+  const sun = new T.DirectionalLight(0xffd2aa, 2); sun.position.set(-20, 30, -10); sc.add(sun);
   const mat = c => new T.MeshLambertMaterial({ color: c });
   // الشارع
   const road = new T.Mesh(new T.PlaneGeometry(20, RLLEN + 90), mat(0x2b2d33)); road.rotation.x = -Math.PI / 2; road.position.z = RLLEN / 2 + 15; sc.add(road);
@@ -72,7 +72,7 @@ function rlInit(stage) {
   RL.ren.setPixelRatio(Math.min(devicePixelRatio || 1, matchMedia('(pointer:coarse)').matches ? 1.25 : 1.5));
   RL.ren.outputColorSpace = T.SRGBColorSpace;
   RL.cam = new T.PerspectiveCamera(58, 16 / 9, .1, 400); RL.cam.position.set(0, 9, -14); RL.cam.lookAt(0, 1, 20);
-  RL.clock = new T.Clock(); rlBuildWorld(); RL.chars = {}; RL.built = true;
+  RL.AV.setCam(RL.cam); RL.clock = new T.Clock(); rlBuildWorld(); RL.chars = {}; RL.built = true;
 }
 function rlTag(name, me) {
   return rlCanvasTex(256, 64, (x, w, h) => { x.font = '900 34px Tajawal, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; const tw = Math.min(w - 8, x.measureText(name).width + 28); x.fillStyle = me ? '#ffc928' : 'rgba(22,19,15,.75)'; x.beginPath(); x.roundRect((w - tw) / 2, 8, tw, 48, 24); x.fill(); x.fillStyle = me ? '#16130f' : '#fff'; x.fillText(name, w / 2, 33); });
@@ -83,10 +83,11 @@ function rlSyncChars() {
   for (const id in RL.chars) if (!keep.has(id)) { RL.scene.remove(RL.chars[id].g); delete RL.chars[id]; }
   ids.forEach((id, i) => {
     if (RL.chars[id]) { RL.chars[id].i = i; return; }
-    const p = S.players.find(q => q.id === id), ch = RL.HC.makeChar(rlLook(p)), grp = new T.Group();
-    grp.add(ch.root); ch.root.scale.setScalar(1.15); ch.root.rotation.y = Math.PI;
-    const tag = new T.Sprite(new T.SpriteMaterial({ map: rlTag(p ? p.name : '؟', id === S.me), depthTest: false, transparent: true }));
-    tag.scale.set(2.6, .65, 1); tag.position.y = 2.65; tag.renderOrder = 9; grp.add(tag);
+    const p = S.players.find(q => q.id === id), ch = RL.AV.build(rlLook(p)), grp = new T.Group();
+    grp.add(ch.root); ch.set(0);
+    // الأسماء: بالجوال أصغر، وكل ثاني واحد أعلى شوي عشان ما تركب على بعض
+    const small = matchMedia('(max-width:700px)').matches || ids.length > 8, tag = new T.Sprite(new T.SpriteMaterial({ map: rlTag(p ? p.name : '؟', id === S.me), depthTest: false, transparent: true }));
+    tag.scale.set(small ? 1.9 : 2.4, small ? .48 : .6, 1); tag.position.y = 2.35 + (i % 2) * (small ? .42 : .5); tag.renderOrder = 9; grp.add(tag);
     if (id === S.me) { const ring = new T.Mesh(new T.RingGeometry(.55, .8, 28), new T.MeshBasicMaterial({ color: 0xffc928, transparent: true, opacity: .9 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; grp.add(ring); }
     RL.scene.add(grp);
     RL.chars[id] = { g: grp, ch, i, z: 0, st: '' };
@@ -113,8 +114,8 @@ function rlFrame() {
     c.z += (tz - c.z) * Math.min(1, dt * 8);
     c.g.position.set(ln.x, 0, c.z);
     const dead = P[2] & 1, fin = P[2] & 2, run = P[2] & 4;
-    const want = dead ? 'Death01' : fin ? 'Dance_Loop' : run ? 'Sprint_Loop' : 'Idle_Loop';
-    if (c.st !== want) { c.st = want; c.ch.play(want, .15, want === 'Sprint_Loop' ? 1.1 : 1); }
+    const want = dead ? 6 : fin ? 4 : run ? 3 : 0; // طلع = يقعد بالأرض، وصل = يرقص، يركض، واقف
+    if (c.st !== want) { c.st = want; c.ch.set(want); const tg = c.g.children.find(o => o.isSprite); if (tg) tg.material.opacity = dead ? .4 : 1; } // المواد مشتركة بين الشخصيات، فنخفف الاسم بس
     c.ch.update(dt);
     if (!dead) { sumZ += c.z; cnt++; minZ = Math.min(minZ, c.z); }
     if (id === S.me) me = c;
@@ -123,7 +124,7 @@ function rlFrame() {
   const meP = RL.P[S.me], alive = me && meP && !(meP[2] & 1) && !(meP[2] & 2);
   const cp = new T.Vector3(), lk = new T.Vector3();
   if (alive) { cp.set(me.g.position.x * .55, 4.4, me.z - 7.8); lk.set(me.g.position.x * .3, 1.4, me.z + 12); }
-  else { const az = cnt ? sumZ / cnt : 0; cp.set(0, 13, Math.max(-16, (cnt ? minZ : 0) - 15)); lk.set(0, 0, az + 14); }
+  else { let maxZ = -1e9; for (const id in RL.chars) { const P = RL.P[id]; if (P && !(P[2] & 3)) maxZ = Math.max(maxZ, RL.chars[id].z); } if (maxZ < -1e8) maxZ = cnt ? sumZ / cnt : 0; cp.set(0, 7.5, Math.max(-12, maxZ - 11)); lk.set(0, .5, maxZ + 10); } // تتفرج: الكاميرا ورا اللي بالمقدمة
   if (!RL.cam0) RL.cam0 = { p: cp.clone(), l: lk.clone() };
   RL.cam0.p.lerp(cp, Math.min(1, dt * 3)); RL.cam0.l.lerp(lk, Math.min(1, dt * 3));
   RL.cam.position.copy(RL.cam0.p); RL.cam.lookAt(RL.cam0.l);
@@ -132,7 +133,7 @@ function rlFrame() {
 // التحكم: اضغط مطوّل تركض
 function rlSetRun() {
   const on = !!(RL.keyRun || RL.btnRun || RL.padRun);
-  if (on === RL.run) return; RL.run = on; send({ t: 'rl', on });
+  if (on === RL.run) return; RL.run = on; send({ t: 'rl', on, ls: RL.ls || 0, rt: RL.light === 'r' && RL.redAt ? Math.round(performance.now() - RL.redAt) : 0 }); // rt: كم تأخرت أنت من لحظة ما شفت الأحمر
   const b = document.getElementById('rlRun'); if (b) b.classList.toggle('on', on);
 }
 addEventListener('keydown', e => {
@@ -155,8 +156,9 @@ window.net_redlight = m => {
   if (!S || S.game !== 'redlight') return;
   if (m.k === 'st') {
     (m.P || []).forEach(p => { RL.P[p[0]] = p; });
+    if (m.ls) RL.ls = m.ls;
     if (m.L && m.L !== RL.light) {
-      RL.light = m.L;
+      RL.light = m.L; if (m.L === 'r') RL.redAt = performance.now();
       if (m.sub === 'race') {
         if (m.L === 'g') { rlBanner('🟢 اركض!', 'g', 1300); sfx('chime'); }
         else if (m.L === 'y') { rlBanner('🟡 انتبه…', 'y', 900); sfx('gclick'); }

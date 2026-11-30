@@ -16,15 +16,15 @@ export const HDC = ['#1a1a1f', '#f4f1ea', '#e8362d', '#2a5bd7', '#1f9d55', '#ffc
 export const OPTS = {
   g: ['ولد', 'بنت'], ey: ['عادية', 'مبسوط', 'نعسان'], br: ['عادية', 'حادة', 'عريضة'], mo: ['ابتسامة', 'ضحكة', 'مستغرب'],
   hr: ['قصير', 'كيرلي', 'طويل', 'كعكة', 'مشوّك', 'بدون', 'طويل ناعم'], bd: ['بدون', 'سكسوكة', 'كاملة', 'شنب'],
-  ok: ['ثوب', 'ثوب + بشت', 'ثوب + فروة', 'عباية', 'هودي', 'تيشيرت', 'جاكيت', 'رياضي', 'زي القائدة'], lw: ['بنطلون', 'شورت'], sh: ['نعال', 'جزمة رياضية', 'بوت', 'بوت طويل'],
-  hd: ['شماغ أحمر', 'غترة بيضاء', 'شيلة', 'كاب', 'طاقية شتوية', 'تاج', 'سماعات', 'بدون', 'كاب ضابط'], gl: ['بدون', 'طبية', 'شمسية'], bg: ['بدون', 'شنطة ظهر'], pet: ['بدون', 'قطة', 'صقر', 'غزال', 'خروف']
+  ok: ['ثوب', 'ثوب + بشت', 'ثوب + فروة', 'عباية', 'هودي', 'تيشيرت', 'جاكيت', 'رياضي', 'زي القائدة', 'بشت التيم'], lw: ['بنطلون', 'شورت'], sh: ['نعال', 'جزمة رياضية', 'بوت', 'بوت طويل'],
+  hd: ['شماغ أحمر', 'غترة بيضاء', 'شيلة', 'كاب', 'طاقية شتوية', 'تاج', 'سماعات', 'بدون', 'كاب ضابط', 'تاج الكريستال'], gl: ['بدون', 'طبية', 'شمسية'], bg: ['بدون', 'شنطة ظهر'], pet: ['بدون', 'قطة', 'صقر', 'غزال', 'خروف']
 };
-export const LIM = { pet: 5, g: 2, sk: SKIN.length, ey: 3, ec: EYEC.length, br: 3, mo: 3, hr: 7, hc: HAIRC.length, bd: 4, ok: 9, oc: OCOL.length, o2: O2.length, lw: 2, sh: 4, sc: SHOEC.length, hd: 9, hdc: HDC.length, gl: 3, bg: 2, bgc: HDC.length };
+export const LIM = { pet: 5, g: 2, sk: SKIN.length, ey: 3, ec: EYEC.length, br: 3, mo: 3, hr: 7, hc: HAIRC.length, bd: 4, ok: 10, oc: OCOL.length, o2: O2.length, lw: 2, sh: 4, sc: SHOEC.length, hd: 10, hdc: HDC.length, gl: 3, bg: 2, bgc: HDC.length };
 export const DEF = { pet: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
 // اللي يحتاج غرض من الباس (نفس أسماء prog.js)
-export const NEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer' };
+export const NEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer', 'ok:9': 'av:tm-bisht', 'hd:9': 'av:tm-crown' };
 // وش يفتح كل غرض (يطلع تحت القفل)
-export const HOW = { 'av:officer': 'ينفتح لما توصل رانك ماسي بأي لعبة' };
+export const HOW = { 'av:officer': 'ينفتح لما توصل رانك ماسي بأي لعبة', 'av:tm-bisht': 'لتيم ترتيب بس', 'av:tm-crown': 'لتيم ترتيب بس' };
 // الشكل القديم (قبل بليندر) يتحوّل للجديد
 function migrate(l) {
   if (!l || l.v === 2) return l;
@@ -100,6 +100,24 @@ function merge(list) { // list: [[flat,...] لكل مجموعة لون]
 const grad = (() => { const d = new Uint8Array([95, 175, 255]); const t = new T.DataTexture(d, 3, 1, T.RedFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })();
 const MC = {};
 const M = (c, map) => { const k = c + (map ? 'm' : ''); return MC[k] || (MC[k] = new T.MeshToonMaterial({ color: new T.Color(c), gradientMap: grad, side: T.DoubleSide, map: map || null })); };
+// خامة التيم: لون يتموّج بين الوردي والبنفسجي والسماوي والنعناعي حسب زاوية الشوف والوقت (مثل الكريستال)
+const IRI_T = { value: 0 }; let IRI_M = null, IRI_RAF = 0;
+const IRI = () => {
+  if (IRI_M) return IRI_M;
+  IRI_M = new T.MeshToonMaterial({ color: 0xffffff, gradientMap: grad, side: T.DoubleSide });
+  IRI_M.onBeforeCompile = sh => {
+    sh.uniforms.uT = IRI_T;
+    sh.fragmentShader = 'uniform float uT;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float fr = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)));
+      float h = fract(fr * 1.3 + uT * 0.12 + vViewPosition.y * 0.35);
+      vec3 P0 = vec3(1.0, 0.24, 0.55), P1 = vec3(0.48, 0.36, 1.0), P2 = vec3(0.13, 0.83, 0.93), P3 = vec3(0.24, 0.94, 0.65);
+      float q = h * 4.0; vec3 c = q < 1.0 ? mix(P0, P1, q) : q < 2.0 ? mix(P1, P2, q - 1.0) : q < 3.0 ? mix(P2, P3, q - 2.0) : mix(P3, P0, q - 3.0);
+      diffuseColor.rgb = mix(c, vec3(1.0), pow(fr, 3.0) * 0.5);
+      totalEmissiveRadiance += c * 0.38;`);
+  };
+  const tick = () => { IRI_T.value = performance.now() / 1000; IRI_RAF = requestAnimationFrame(tick); }; if (!IRI_RAF) tick();
+  return IRI_M;
+};
 const INK = new T.MeshBasicMaterial({ color: 0x16130f, side: T.BackSide });
 INK.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += objectNormal * 0.0042;'); };
 let RED = null;
@@ -109,19 +127,21 @@ const redMap = () => RED || (RED = (() => { const c = document.createElement('ca
 const FACE = /^(eyes_|brow_|mouth_|glasses_)/;
 export function partsOf(L) {
   const P = ['b_base', 'headm', 'eyes_' + L.ey, 'brow_' + L.br, 'mouth_' + L.mo], k = L.ok;
-  if (k <= 3) { if (k === 3) P.push('abaya'); else { P.push('thobe', 'thobe_collar'); if (k === 1) P.push('bisht', 'bisht_trim'); if (k === 2) P.push('farwa', 'farwa_fur'); } }
+  if (k === 9) P.push('thobe', 'thobe_collar', 'bisht', 'bisht_trim@tm');
+  else if (k <= 3) { if (k === 3) P.push('abaya'); else { P.push('thobe', 'thobe_collar'); if (k === 1) P.push('bisht', 'bisht_trim'); if (k === 2) P.push('farwa', 'farwa_fur'); } }
   else if (k === 8) P.push('officer_jacket', 'officer_gold', 'officer_tie', 'cape', 'cape_in', 'sword', 'gloves', 'pants');
   else { P.push(['hoodie', 'tshirt', 'jacket', 'jersey'][k - 4]); if (k === 4) P.push('hoodie_hood'); if (k === 5 || k === 7) P.push('b_farm'); P.push(L.lw ? 'shorts' : 'pants'); if (L.lw) P.push('b_shin'); }
   P.push(k === 8 ? 'boots_tall' : ['sandals', 'sneakers', 'boots', 'boots_tall'][L.sh]); if (L.sh === 0 && k !== 8) P.push('b_feet');
   const hd = L.hd;
   if (hd > 2 && L.hr !== 5) P.push(L.hr === 6 ? 'hair_5' : 'hair_' + ((hd === 3 || hd === 4) && (L.hr === 1 || L.hr === 4) ? 0 : L.hr));
   if (!L.g && L.bd) P.push(...[[], ['beard_1'], ['beard_2', 'mus'], ['mus']][L.bd]);
-  if (hd <= 1) P.push('shmagh', 'agal'); else if (hd === 2) P.push('shayla'); else if (hd < 7) P.push(['cap', 'beanie', 'crown', 'headphones'][hd - 3]); else if (hd === 8) P.push('officer_cap');
+  if (hd <= 1) P.push('shmagh', 'agal'); else if (hd === 2) P.push('shayla'); else if (hd < 7) P.push(['cap', 'beanie', 'crown', 'headphones'][hd - 3]); else if (hd === 8) P.push('officer_cap'); else if (hd === 9) P.push('crown@tm');
   if (L.gl) P.push('glasses_' + L.gl); if (L.bg) P.push('backpack');
   return P;
 }
 // صنف اللون لكل قطعة/خامة
 function cls(part, mat) {
+  if (part.endsWith('@tm')) return 'iri'; // قطع التيم: خامة تتلوّن
   if (mat === 'skin') return 'skin'; if (mat === 'hair') return 'hair'; if (mat === 'k_iris') return 'iris';
   if (/^(cap|beanie|shayla|headphones)$/.test(part)) return 'hdc'; if (part === 'shmagh') return 'shmagh'; if (part === 'backpack') return 'bag';
   if (mat === 'main' || mat === 'second' || mat === 'shoe') return mat;
@@ -131,7 +151,7 @@ function colorOf(c, L, fixed) {
   switch (c) {
     case 'skin': return SKIN[L.sk]; case 'hair': return HAIRC[L.hc]; case 'iris': return EYEC[L.ec];
     case 'main': return (L.ok === 3 || L.ok === 8) && L.oc === 0 ? '#1a1a1f' : OCOL[L.oc];
-    case 'second': return L.ok === 8 && L.o2 === 0 ? '#4a5233' : O2[L.o2]; case 'shoe': return SHOEC[L.sc]; case 'hdc': return HDC[L.hdc]; case 'bag': return HDC[L.bgc];
+    case 'second': return L.ok === 9 ? '#17142a' : L.ok === 8 && L.o2 === 0 ? '#4a5233' : O2[L.o2]; case 'shoe': return SHOEC[L.sc]; case 'hdc': return HDC[L.hdc]; case 'bag': return HDC[L.bgc];
     case 'shmagh': return '#ffffff';
   }
   return fixed;
@@ -140,7 +160,7 @@ const GEO = new Map();
 function geoFor(L) {
   const P = partsOf(L), key = P.join(','); let e = GEO.get(key); if (e) return e;
   const groups = new Map(), ink = [];
-  for (const pn of P) for (const s of TPL.parts[pn] || []) {
+  for (const pn of P) for (const s of TPL.parts[pn.replace('@tm', '')] || []) {
     const c = cls(pn, s.mat); if (!groups.has(c)) groups.set(c, { list: [], fixed: s.col }); groups.get(c).list.push(s.geo);
     if (!FACE.test(pn)) ink.push(s.geo);
   }
@@ -174,7 +194,7 @@ export function build(L0) {
     const e = geoFor(L), rg = new T.Group(), rb = cloneBones(TPL.rig.children.find(c => c.isBone) || TPL.rig.getObjectByName('root'));
     rg.add(rb); const byName = {}; rb.traverse(b => { byName[b.name] = b; });
     const skel = new T.Skeleton(TPL.bones.map(n => byName[n]), TPL.inv);
-    const mats = e.cs.map((c, i) => c === 'shmagh' ? M(L.hd === 0 ? '#ffffff' : '#ffffff', L.hd === 0 ? redMap() : null) : M(colorOf(c, L, e.fixed[i])));
+    const mats = e.cs.map((c, i) => c === 'iri' ? IRI() : c === 'shmagh' ? M(L.hd === 0 ? '#ffffff' : '#ffffff', L.hd === 0 ? redMap() : null) : M(colorOf(c, L, e.fixed[i])));
     const m = new T.SkinnedMesh(e.geo, mats); m.frustumCulled = false; m.castShadow = true; rg.add(m); m.bind(skel, new T.Matrix4());
     const ink = new T.SkinnedMesh(e.ink, INK); ink.frustumCulled = false; rg.add(ink); ink.bind(skel, new T.Matrix4());
     rg.scale.setScalar(SCALE); root.add(rg); st.ink = ink; ch.head = byName.head;

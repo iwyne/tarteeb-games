@@ -1,7 +1,7 @@
 // إشارة حمرا خضرا: الكل يركض نحو الإشارة. أخضر = اركض، أصفر = انتبه، أحمر = ثبّت. اللي يتحرك بالأحمر يطلع.
 // كل سباق: اللي يوصل خط النهاية ينجا، والباقين يطلعون. السباقات تصعب لين يبقى واحد (أو ٥ سباقات).
 const SCALE = +process.env.REDLIGHT_SCALE || 1;
-const TICK = 100, LEN = 100, SPEED = 7.2, GRACE = 420, INTRO = 4200 * SCALE, RES = 5200 * SCALE, MAX_RACES = 5;
+const TICK = 100, LEN = 100, SPEED = 7.2, GRACE = 420, REACT = 480, WAIT = 1400, INTRO = 4200 * SCALE, RES = 5200 * SCALE, MAX_RACES = 5;
 module.exports = H => {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const nm = (r, id) => { const p = r.players.find(q => q.id === id); return p ? p.name : '؟'; };
@@ -14,7 +14,7 @@ module.exports = H => {
     if (g.light === 'g') { if (k >= 2 && Math.random() < .2 + k * .05) { g.light = 'r'; g.redAt = now; g.lightEnd = now + rnd(2200, 3800); } else { g.light = 'y'; g.lightEnd = now + Math.max(380, 750 - k * 90); } }
     else if (g.light === 'y') { g.light = 'r'; g.redAt = now; g.lightEnd = now + rnd(2200, 3800); }
     else { g.light = 'g'; g.lightEnd = now + rnd(Math.max(700, 1800 - k * 260), Math.max(1800, 5000 - k * 700)); }
-    g.ev.push({ k: 'light', l: g.light });
+    g.ls = (g.ls || 0) + 1; g.ev.push({ k: 'light', l: g.light });
   }
   function newRace(r) {
     const g = r.g; g.race++;
@@ -24,7 +24,7 @@ module.exports = H => {
     H.log(r, `🚦 السباق ${g.race}: ${ids.length} لاعبين، اركض بالأخضر وثبّت بالأحمر`);
     H.setTimer(r, INTRO, () => {
       g.sub = 'race'; const now = Date.now();
-      g.light = 'g'; g.lightEnd = now + rnd(2500, 4000); g.rms = Math.round(g.ms * [1, .86, .74, .64, .56][Math.min(4, g.race - 1)]); g.endAt = now + g.rms; g.ev.push({ k: 'light', l: 'g' });
+      g.ls = (g.ls || 0) + 1; g.light = 'g'; g.lightEnd = now + rnd(2500, 4000); g.rms = Math.round(g.ms * [1, .86, .74, .64, .56][Math.min(4, g.race - 1)]); g.endAt = now + g.rms; g.ev.push({ k: 'light', l: 'g' });
       H.setTimer(r, g.rms, () => endRace(r, 'time'));
       H.push(r);
     });
@@ -82,8 +82,10 @@ module.exports = H => {
         if (isBot(r, R.id)) bot(r, R, now);
         if (!R.run) continue;
         if (g.light === 'r') {
-          if (now - g.redAt > GRACE) { kill(r, R, 'red'); continue; }
-          continue; // فترة السماح: ما يتقدم بس ما يموت
+          // اللاعب الحقيقي: الإشارة توصله متأخرة حسب نته، فنستنى رسالة وقوفه (فيها كم تأخر هو من لحظة ما شاف الأحمر) لين WAIT
+          // البوت: بوقت السيرفر عادي
+          if (now - g.redAt > (isBot(r, R.id) ? GRACE : WAIT)) { kill(r, R, 'red'); continue; }
+          continue; // ما يتقدم بالأحمر
         }
         R.z = Math.min(LEN, R.z + SPEED * dt * (g.light === 'y' ? .85 : 1));
         if (R.z >= LEN) { R.fin = g.order.length + 1; R.run = false; g.order.push(R.id); g.ev.push({ k: 'fin', id: R.id, n: R.fin }); H.log(r, `🏁 ${nm(r, R.id)} وصل ${R.fin === 1 ? 'الأول' : 'رقم ' + R.fin}`); }
@@ -94,7 +96,7 @@ module.exports = H => {
     if (g.R) {
       const P = runners(g).map(R => [R.id, Math.round(R.z * 10) / 10, (R.dead ? 1 : 0) | (R.fin ? 2 : 0) | (R.run ? 4 : 0)]);
       const ev = g.ev.splice(0), key = JSON.stringify([g.sub, g.light, P]);
-      if (key !== g._k || ev.length) { g._k = key; H.cast(r, { t: 'gnet', g: 'redlight', k: 'st', sub: g.sub, L: g.light, P, ev, left: g.sub === 'race' ? Math.max(0, g.endAt - now) : 0 }); }
+      if (key !== g._k || ev.length) { g._k = key; H.cast(r, { t: 'gnet', g: 'redlight', k: 'st', sub: g.sub, L: g.light, ls: g.ls || 0, P, ev, left: g.sub === 'race' ? Math.max(0, g.endAt - now) : 0 }); }
     }
   }
   return {
@@ -110,7 +112,12 @@ module.exports = H => {
     act(r, p, m) {
       const g = r.g; if (!g || r.phase !== 'play' || m.t !== 'rl') return 'quiet';
       const R = g.R && g.R[p.id]; if (!R || R.dead || R.fin || !H.rate(p, 'rl', 30)) return 'quiet';
-      R.run = !!m.on;
+      const on = !!m.on, ls = +m.ls || 0, rt = Math.max(0, +m.rt || 0);
+      if (g.sub === 'race' && g.light === 'r' && R.run && !on) { // وقف بالأحمر: نحكم بتأخره هو
+        if (ls === g.ls && rt > REACT) { kill(r, R, 'red'); return 'quiet'; }
+      }
+      if (g.sub === 'race' && g.light === 'r' && on && ls === g.ls) { kill(r, R, 'red'); return 'quiet'; } // ضغط يركض وهو شايف الأحمر
+      R.run = on;
       return 'quiet';
     },
     view(r) {

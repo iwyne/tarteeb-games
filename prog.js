@@ -120,6 +120,18 @@ module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, gra
       (out.passUp = out.passUp || []).push({ l: p.lv, t: r.t, bal: r.bal });
     }
   }
+  // ===== تحدي اليوم: نفسه لكل الناس، يتغير ١٢ بالليل بالرياض =====
+  const DC_XP = 250, DC_BAL = 150, DCN = {}; // DCN: كم واحد خلّصه اليوم (بالذاكرة)
+  function daily() {
+    const dn = dayN(), R = seeded('dc|' + dn), g = POP[Math.floor(R() * POP.length)], kind = R() < .55 ? 'wg' : 'pg', n = kind === 'wg' ? (R() < .7 ? 1 : 2) : 3;
+    const x = { d: dn, g, t: kind, n }; return { ...x, text: missionText(x, GN), xp: DC_XP, bal: DC_BAL, cnt: DCN[dn] || 0, left: 864e5 - ((Date.now() + 3 * 3600e3) % 864e5) };
+  }
+  function dcTick(u, ev, out) {
+    const c = daily(); let m = u.dc; if (!m || m.d !== c.d) m = u.dc = { d: c.d, p: 0, done: 0 };
+    if (m.done || ev.g !== c.g || (c.t === 'wg' && !ev.won)) return;
+    m.p = Math.min(c.n, m.p + 1);
+    if (m.p >= c.n) { m.done = 1; u.bal = (u.bal || 0) + DC_BAL; addXp(u, DC_XP, out); DCN[c.d] = (DCN[c.d] || 0) + 1; for (const k in DCN) if (+k < c.d) delete DCN[k]; out.dc = { t: c.text, bal: DC_BAL, xp: DC_XP }; }
+  }
   // المهام: تتجدد كل يوم/أسبوع (نفسها للاعب بنفس اليوم)
   function missions(u, k) {
     const dn = dayN(), wk = week(); let m = u.ms;
@@ -176,6 +188,7 @@ module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, gra
       u.bigmax = Math.max(u.bigmax || 0, humans);
       addXp(u, (humans >= 2 ? 25 : 10) + (x.won ? (humans >= 2 ? 25 : 10) : 0), out);
       tick(u, x.k, { g: G, won: x.won, humans }, out);
+      dcTick(u, { g: G, won: x.won }, out);
       achCheck(u, out);
       out.pass = { lv: pass(u).lv, xp: pass(u).xp - pass(u).lv * PASS_XP, need: PASS_XP };
     }
@@ -229,7 +242,8 @@ module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, gra
       season: { s, end: seasonEnd(s) }, rk, best: rk.find(x => x.tid !== 'un') || null,
       pass: { lv: p.lv, xp: p.xp, per: PASS_XP, max: PASS_LV, got: p.got },
       ms: { d: ms(m.dl), w: ms(m.wl), dLeft: dayLeft, wLeft: (week() + 7) * 864e5 - 3 * 3600e3 - Date.now() },
-      ac: u.ac || {}, sh: u.sh || [], rw: u.rw || [], mk: mk.mine(k)
+      ac: u.ac || {}, sh: u.sh || [], rw: u.rw || [], mk: mk.mine(k),
+      dc: (() => { const c = daily(), m = u.dc && u.dc.d === c.d ? u.dc : { p: 0, done: 0 }; return { ...c, p: m.p, done: !!m.done }; })()
     };
   }
   // أعلى رانك (لعرضه جنب الاسم)
@@ -254,5 +268,5 @@ module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, gra
   // اللاعب يملك جوائز الباس والموسم (عشان يلبسها)
   const ownsExtra = (u, id) => !!u && ((u.sp && u.sp.got || []).includes(id) || (u.rw || []).includes(id));
   const meta = { tiers: TIERS.map(([id, t, e]) => ({ id, t, e })), place: PLACE, pass: PASS_R, passItems: PASS_ITEMS, ach: ACH.map(a => ({ id: a.id, cat: a.cat, t: a.t, d: a.d, lv: a.lv, xp: a.xp })) };
-  return { round, view, badgeOf, rankBoard, seasonRoll, mk, meta, ownsExtra, PASS_ITEMS, tierOf, tierName };
+  return { round, view, daily, badgeOf, rankBoard, seasonRoll, mk, meta, ownsExtra, PASS_ITEMS, tierOf, tierName };
 };

@@ -14,7 +14,7 @@ if (!ON) { try { KV = JSON.parse(fs.readFileSync(KVF, 'utf8')) || {}; } catch {}
 let kvT = null; const kvSave = () => { clearTimeout(kvT); kvT = setTimeout(() => { try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(KVF, JSON.stringify(KV)); } catch (e) { console.error('store save', e.message); } }, 1500); };
 
 // الكتابة تتجمّع وتنرسل دفعة وحدة كل ثانيتين
-const dirty = new Map(); let flushT = null, flushing = null;
+const dirty = new Map(); let flushT = null, flushing = null; const HS = { okAt: 0, errAt: 0, err: '', writes: 0 }; // صحة الحفظ للوحة الأدمن
 async function flush() {
   flushT = null; if (!dirty.size) return;
   const rows = [...dirty].map(([k, v]) => ({ k, v, t: new Date().toISOString() })); dirty.clear();
@@ -23,13 +23,17 @@ async function flush() {
     try {
       const r = await fetch(`${SB}/rest/v1/kv`, { method: 'POST', headers: H({ 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(part) });
       if (!r.ok) throw new Error(r.status + ' ' + (await r.text()).slice(0, 200));
-    } catch (e) { console.error('store flush', e.message); part.forEach(x => { if (!dirty.has(x.k)) dirty.set(x.k, x.v); }); schedule(15000); return; }
+      HS.okAt = Date.now(); HS.writes += part.length;
+    } catch (e) { console.error('store flush', e.message); HS.errAt = Date.now(); HS.err = String(e.message).slice(0, 120); part.forEach(x => { if (!dirty.has(x.k)) dirty.set(x.k, x.v); }); schedule(15000); return; }
   }
 }
 function schedule(ms = 2000) { if (!flushT) flushT = setTimeout(() => { flushing = flush(); }, ms); }
 
 module.exports = {
   on: ON,
+  health() { return { on: ON, pending: dirty.size, ...HS }; },
+  // فحص حي: نكتب مفتاح صغير ونقراه
+  async probe() { const k = 'health:probe', v = Date.now(); if (!ON) return { ok: true, local: true }; try { this.put(k, v); await this.flushNow(); const got = await this.get(k); return { ok: got === v }; } catch (e) { return { ok: false, err: String(e.message).slice(0, 120) }; } },
   // كل المفاتيح اللي تبدأ بـ prefix
   async load(prefix) {
     if (!ON) { const o = {}; for (const k in KV) if (k.startsWith(prefix)) o[k] = KV[k]; return o; }

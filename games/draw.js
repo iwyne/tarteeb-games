@@ -47,9 +47,10 @@ module.exports = H => {
   }
   return {
     min: 2, max: 42,
+    WORDS, DRAW_MS,
     start(r) {
-      const cycles = r.players.length <= 4 ? 2 : 1;
-      let order = []; for (let c = 0; c < cycles; c++) order = order.concat(H.shuffle(r.players.map(p => p.id)));
+      const hum = r.players.filter(p => !p.bot), cycles = hum.length <= 4 ? 2 : 1; // البوتات ما يرسمون، بس يخمّنون
+      let order = []; for (let c = 0; c < cycles; c++) order = order.concat(H.shuffle((hum.length ? hum : r.players).map(p => p.id)));
       r.g = { order, turn: 0, sub: 'choose', scores: {}, guessed: [], guesses: [], strokes: [], n: 0, ver: 0, word: null, shown: new Set(), choices: null, hintT: null };
       r.players.forEach(p => { r.g.scores[p.id] = 0; });
       r.winner = null; r.winTeam = null; r.phase = 'play';

@@ -7,10 +7,12 @@ const FILE = process.env.TEAM_DATA || path.join(__dirname, 'data', 'team.json');
 const MEMBERS = ['بشرى', 'مازن', 'أفراح', 'سلمان', 'ايزن', 'حميد', 'علي', 'هدهد', 'لافي', 'دانية', 'بانا', 'اشجان'];
 const DAY = 864e5, TOK_DAYS = 30, MAX_TRIES = 5, LOCK_MS = 15 * 60 * 1000;
 
-let D = { chat: [], notes: [], stats: { total: 0, games: {}, days: {}, hours: Array(24).fill(0), peak: 0, peakAt: 0 } };
+let D = { chat: [], notes: [], stats: { total: 0, games: {}, days: {}, hours: Array(24).fill(0), peak: 0, peakAt: 0, dau: {}, quit: {}, done: {} } };
 try { const j = JSON.parse(fs.readFileSync(FILE, 'utf8')); D = { ...D, ...j, stats: { ...D.stats, ...(j.stats || {}) } }; } catch {}
 let saveT = null;
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(D)); } catch (e) { console.error('team save', e.message); } }, 3000); };
+let STOREx = null; // لو فيه حفظ دائم (سوبابيس) نحفظ فيه بعد، لأن ملفات data/ تنمسح مع كل نشر بريندر
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(D)); } catch (e) { console.error('team save', e.message); } if (STOREx && STOREx.on) STOREx.put('team', D); }, 3000); };
+const DKEYS = {}; // مين لعب اليوم (للاعبين المختلفين)، بالذاكرة بس
 
 const riyadh = (t = Date.now()) => new Date(t + 3 * 3600e3); // توقيت الرياض للإحصائيات
 const sign = s => crypto.createHmac('sha256', 'tarteeb-team|' + PIN).update(s).digest('base64url');
@@ -26,6 +28,7 @@ function pinOk(p) { const a = crypto.createHash('sha256').update(String(p || '')
 const tries = new Map(); // IP → محاولات غلط (ضد التخمين)
 
 module.exports = S => {
+  if (S.STORE) { STOREx = S.STORE; if (STOREx.on) STOREx.get('team').then(j => { if (j && typeof j === 'object') { D = { ...D, ...j, stats: { ...D.stats, ...(j.stats || {}) } }; } }).catch(() => {}); }
   const subs = new Set(); // اتصالات التيم المفتوحة على اللوحة
   const out = (ws, o) => S.send(ws, { t: 'staff', ...o });
   const toAll = o => subs.forEach(w => w.readyState === 1 ? out(w, o) : subs.delete(w));
@@ -52,6 +55,10 @@ module.exports = S => {
   function onStart(r) {
     const s = D.stats, d = riyadh(), day = d.toISOString().slice(0, 10);
     s.total++; s.games[r.game] = (s.games[r.game] || 0) + 1; s.days[day] = (s.days[day] || 0) + 1; s.hours[d.getUTCHours()]++;
+    // لاعبين مختلفين باليوم (بالجهاز أو الحساب، مو بالاسم)
+    s.dau = s.dau || {}; const set = DKEYS[day] || (DKEYS[day] = new Set()); for (const k in DKEYS) if (k !== day) delete DKEYS[k];
+    r.players.forEach(p => { if (!p.bot) { const k = p.uid || p.dev || p.id; if (!set.has(k)) { set.add(k); s.dau[day] = (s.dau[day] || 0) + 1; } } });
+    s.dau = Object.fromEntries(Object.keys(s.dau).sort().slice(-60).map(k => [k, s.dau[k]]));
     const keep = Object.keys(s.days).sort().slice(-60); s.days = Object.fromEntries(keep.map(k => [k, s.days[k]])); // آخر ٦٠ يوم بس
     save();
   }
@@ -110,5 +117,8 @@ module.exports = S => {
   }
   // سجل أفعال الإدارة يطلع بدردشة التيم
   function log(who, text) { const msg = { who, text: '🛠 ' + clean(text, 300), at: Date.now() }; D.chat.push(msg); if (D.chat.length > 300) D.chat.splice(0, D.chat.length - 300); save(); toAll({ k: 'chat', msg }); }
-  return { handle, check, onStart, onClose: ws => subs.delete(ws), log, live, stats: () => D.stats, roomsList };
+  // وين الناس يطلعون: لاعب حقيقي طلع وسط الجولة، والجولات اللي كملت لين النهاية
+  function onQuit(r) { const s = D.stats; s.quit = s.quit || {}; s.quit[r.game] = (s.quit[r.game] || 0) + 1; save(); }
+  function onDone(r) { const s = D.stats; s.done = s.done || {}; s.done[r.game] = (s.done[r.game] || 0) + 1; save(); }
+  return { handle, check, onStart, onQuit, onDone, onClose: ws => subs.delete(ws), log, live, stats: () => D.stats, roomsList };
 };

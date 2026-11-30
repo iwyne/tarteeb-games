@@ -8,7 +8,7 @@
   const meta = () => ME.meta || (ME.meta = fetch('/api/shop').then(r => r.json()));
   const avCol = s => ['#7fb2ff', '#ff9aa8', '#7fd6a4', '#ffd27f', '#c9b3ff', '#ffc3a0', '#9fe3e0'][[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % 7];
   const av = (u, sz = '') => u.a ? `<img class="meav${sz}" src="${esc(u.a)}" alt="">` : `<span class="meav${sz}" style="background:${avCol(u.n)}">${esc([...String(u.n || '؟').trim()][0] || '؟')}</span>`;
-  const nm = u => { const f = u.eq && u.eq.fr; return f ? `<span class="nf nf-${f.slice(3)}">${esc(u.n)}</span>` : esc(u.n); };
+  const nm = u => { const f = u.eq && u.eq.fr, b = u.eq && u.eq.tb ? tmBadge((u.team && u.team.role) || 'team') : ''; return b + (f ? `<span class="nf nf-${f.slice(3)}">${esc(u.n)}</span>` : esc(u.n)); };
   const gname = g => (typeof GNAME !== 'undefined' && GNAME[g]) || g;
 
   function ov(html, cls = '') {
@@ -20,10 +20,14 @@
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   const loading = t => ov(`<div class="meload">${t || 'نحمّل…'}</div>`);
   window.meOv = ov; window.meLoading = loading;
-  const TTN = { 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'tt:slegend': 'أسطوري موسم' };
+  const TTN = window.TTNAME || {};
+  // علي وبشرى (من مكان التيم): نقرا اسمه من التوكن، والسيرفر يتأكد
+  const staffWho = () => { try { const t = window.teamTok && teamTok(); return t ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))).who : null; } catch { return null; } };
+  const isBoss = () => ['علي', 'بشرى'].includes(staffWho());
+  const TMI = { 'tb:team': 'شارة تيم ترتيب', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما', 'nc:tm-aurora': 'اسم الشفق', 'nc:tm-sunset': 'اسم الغروب', 'nc:tm-holo': 'اسم الهولو', 'cb:tm-aurora': 'بطاقة الشفق', 'cb:tm-night': 'بطاقة الليل' };
 
   // ===== الملف =====
-  async function profile(pid) {
+  async function profile(pid, admTab) {
     loading();
     let u, mine = false;
     try {
@@ -39,18 +43,23 @@
     const winp = u.games ? Math.round(u.wins / u.games * 100) : 0;
     const top = Object.entries(u.g).sort((a, b) => b[1].p - a[1].p).slice(0, 6);
     const since = u.since ? new Date(u.since).toLocaleDateString('ar-SA-u-nu-arab', { month: 'long', year: 'numeric' }) : '';
-    ov(`<div class="mepf">
-      <div class="mehd">${av(u, ' big')}<div><div class="menm">${nm(u)}${u.best && typeof tierSvg === 'function' ? `<span class="mebest" title="${esc(u.best.tier)} بـ${esc(gname(u.best.g))}">${tierSvg(u.best.tid, (/\s(I{1,3})$/.exec(u.best.tier) || ['', ''])[1].length, 30)}</span>` : ''}</div>${u.tt ? `<div class="mett">${esc(TTN[u.tt] || '')}</div>` : ''}<div class="memut">${since ? `عضو من ${since} · ` : ''}مستوى ${N(u.lvl)}${u.rank.week ? ` · المركز ${N(u.rank.week)} بالأسبوع` : ''}</div>
+    const tm = u.team, cb = tm && u.eq && u.eq.cb;
+    const tmSince = tm ? new Date(tm.at).toLocaleDateString('ar-SA-u-nu-arab', { month: 'long', year: 'numeric', calendar: 'gregory' }) : '';
+    ov(`<div class="mepf${cb ? ' tmcard ' + cb.replace(':', '-') : ''}">
+      <div class="mehd">${av(u, ' big')}<div><div class="menm">${nm(u)}${u.best && typeof tierSvg === 'function' ? `<span class="mebest" title="${esc(u.best.tier)} بـ${esc(gname(u.best.g))}">${tierSvg(u.best.tid, (/\s(I{1,3})$/.exec(u.best.tier) || ['', ''])[1].length, 30)}</span>` : ''}</div>${u.tt ? `<div class="mett${u.tt.startsWith('tt:tm-') ? ' tmt' : u.tt === 'tt:custom' ? ' ctt' : ''}"><span>${esc(u.tt === 'tt:custom' ? u.ctt || '' : TTN[u.tt] || '')}</span></div>` : ''}${tm ? `<div><span class="metmst">${tmBadge(tm.role)}عضو رسمي بتيم ترتيب · من ${esc(tmSince)}</span></div>` : ''}<div class="memut">${since ? `عضو من ${since} · ` : ''}مستوى ${N(u.lvl)}${u.rank.week ? ` · المركز ${N(u.rank.week)} بالأسبوع` : ''}</div>
         <div class="melvbar"><i style="width:${Math.round(u.into / u.need * 100)}%"></i></div><small class="memut">باقي ${N(u.need - u.into)} للمستوى ${N(u.lvl + 1)}</small></div></div>
       <div class="mestats"><div><b>${NN(u.pts)}</b>نقطة</div><div><b>${NN(u.games)}</b>جولة</div><div><b>${NN(u.wins)}</b>فوز</div><div><b>${N(winp)}٪</b>نسبة الفوز</div></div>
       ${u.season ? `<div class="meprog"><div><small>الموسم ${N(u.season)}</small><b>باس ${N(u.pass || 0)}</b></div><div><small>أعلى رانك</small><b>${u.best ? esc(u.best.tier) : 'ما تحدد'}</b></div><div><small>الإنجازات</small><b>${N(u.acn || 0)}</b></div></div>` : ''}
       ${(u.rk || []).length ? `<div class="mesec">الرانك</div><div class="merk">${u.rk.map(x => `<span>${typeof tierSvg === 'function' ? tierSvg(x.tid, (/\s(I{1,3})$/.exec(x.tier) || ['', ''])[1].length, 26) : ''}<b>${esc(gname(x.g))}</b><small>${esc(x.tier)}</small></span>`).join('')}</div>` : ''}
       ${top.length ? `<div class="mesec">ألعابه</div><div class="megl">${top.map(([g, x]) => { const p = x.p ? Math.round(x.w / x.p * 100) : 0; return `<span>${esc(gname(g))}</span><div class="mebar"><i style="width:${p}%"></i></div><span>${N(p)}٪</span><small>${N(x.w)} فوز من ${N(x.p)}</small>`; }).join('')}</div>` : ''}
+      ${(u.cb || []).length ? `<div class="mesec">شارات خاصة <small>من تيم ترتيب</small></div><div class="meribs">${u.cb.map(b => `<div><span class="rib rib-c" style="--rc:${esc(b.c)}">${esc(b.t)}</span><small>${esc(b.d || '')}</small></div>`).join('')}</div>` : ''}
       <div class="mesec">الشارات <small>${N(have.size)} من ${N(M.badges.length)}</small></div>
       <div class="meribs">${M.badges.slice().sort((a, b) => have.has(b.id) - have.has(a.id)).map(b => `<div class="${have.has(b.id) ? '' : 'lock'}"><span class="rib rib-${b.id}">${esc(b.t)}</span><small>${esc(b.d)}</small></div>`).join('')}</div>
       ${u.run > 1 ? `<div class="memut" style="margin-top:8px">يلعب ${N(u.run)} أيام ورا بعض (أكثر شي ${N(u.best)})</div>` : ''}
       <div class="mebtns">${mine && !IN_DISCORD ? `<span class="mebal">رصيدك للمتجر <b>${NN(u.bal)}</b></span><button class="btn yellow" id="meShop">المتجر</button>` : ''}${mine && !IN_DISCORD ? '<button class="btn yellow" id="meSea">الموسم والمهام</button><button class="btn" id="meMk">السوق</button>' : ''}<button class="btn" id="meAch">${mine ? 'إنجازاتي' : 'الرانك'}</button><button class="btn" id="meArt">رسوماته بالمعرض</button><button class="btn" id="meLb">الترتيب</button></div>
+      ${isBoss() ? '<div class="metmadm" id="tmAdm"></div>' : ''}
     </div>`, 'mepro');
+    if (isBoss()) await admPanel(u, admTab || 'team');
     const s = document.getElementById('meShop'); if (s) s.onclick = () => shop();
     const $i = id => document.getElementById(id);
     if ($i('meSea')) $i('meSea').onclick = () => window.progOpen('season');
@@ -86,15 +95,15 @@
     if (!M || !u || u.none) return ov('<div class="meempty"><b>العب جولة أول</b><p>النقاط اللي تجمعها تصير رصيد تشتري فيه.</p></div>');
     const own = new Set([...u.own, ...(u.extra || [])]), eq = u.eq || {}, haveB = new Set(u.b.map(x => x.id));
     const PI = (await (window.progMeta ? window.progMeta() : Promise.resolve({})).catch(() => ({}))).passItems || {};
-    for (const id of u.extra || []) { const k = id.split(':')[0]; if (['fr', 'nc', 'tt'].includes(k) && !M.items.some(x => x.id === id)) M.items.push({ id, t: PI[id] || id, c: 0, k, prize: 1 }); }
+    for (const id of u.extra || []) { const k = id.split(':')[0]; if (['fr', 'nc', 'tt', 'tb', 'cb'].includes(k) && !M.items.some(x => x.id === id)) M.items.push({ id, t: id === 'tt:custom' ? u.ctt || 'لقب خاص' : TMI[id] || TTN[id] || PI[id] || id, c: 0, k, prize: 1 }); }
     const isOwn = it => own.has(it.id) || (it.only && haveB.has(it.only));
-    const prev = it => it.k === 'fr' ? `<span class="nf nf-${it.id.slice(3)}">${esc(u.n)}</span>` : it.k === 'nc' ? `<span class="menc" style="color:${NCOL[it.id]}">${esc(u.n)}</span>` : `<span class="meludo ml-${it.id.slice(5)}"></span>`;
+    const prev = it => it.k === 'fr' ? `<span class="nf nf-${it.id.slice(3)}">${esc(u.n)}</span>` : it.k === 'nc' ? `<span class="menc" ${ncAttr(it.id)}>${esc(u.n)}</span>` : it.k === 'tb' ? tmBadge('team') : it.k === 'cb' ? `<span class="mecbp ${it.id.replace(':', '-')}"></span>` : `<span class="meludo ml-${it.id.slice(5)}"></span>`;
     const sec = (k, t, hint) => { const its = M.items.filter(x => x.k === k); return `<div class="mesec">${t} <small>${hint}</small></div><div class="meshop">
-      <div class="meit${!eq[k] ? ' on' : ''}" data-eq="" data-k="${k}">${k === 'fr' ? `<span class="nf0">${esc(u.n)}</span>` : k === 'nc' ? `<span class="menc">${esc(u.n)}</span>` : '<span class="meludo ml-sadu"></span>'}<b>${k === 'ludo' ? 'سدو' : 'عادي'}</b><span class="mepr">${!eq[k] ? 'لابسه' : 'البس'}</span></div>
+      <div class="meit${!eq[k] ? ' on' : ''}" data-eq="" data-k="${k}">${k === 'fr' ? `<span class="nf0">${esc(u.n)}</span>` : k === 'nc' ? `<span class="menc">${esc(u.n)}</span>` : k === 'tb' || k === 'cb' ? '<span class="mett">بدون</span>' : '<span class="meludo ml-sadu"></span>'}<b>${k === 'ludo' ? 'سدو' : k === 'tb' || k === 'cb' ? 'بدون' : 'عادي'}</b><span class="mepr">${!eq[k] ? 'لابسه' : 'البس'}</span></div>
       ${its.map(it => { const o = isOwn(it); return `<div class="meit${eq[k] === it.id ? ' on' : ''}${!o && it.only ? ' lock' : ''}" ${o ? `data-eq="${it.id}" data-k="${k}"` : it.only ? '' : `data-buy="${it.id}"`}>${prev(it)}<b>${esc(it.t.replace(/^إطار |^اسم |^لودو /, ''))}</b><span class="mepr">${eq[k] === it.id ? 'لابسه' : o ? 'البس' : it.only ? 'بالبطولة بس' : NN(it.c) + ' نقطة'}</span></div>`; }).join('')}</div>`; };
-    const ttSec = () => { const its = M.items.filter(x => x.k === 'tt'); return its.length ? `<div class="mesec">اللقب <small>يطلع تحت اسمك بالملف (من الباس والمواسم)</small></div><div class="meshop"><div class="meit${!eq.tt ? ' on' : ''}" data-eq="" data-k="tt"><span class="mett">بدون</span><b>بدون لقب</b><span class="mepr">${!eq.tt ? 'لابسه' : 'البس'}</span></div>${its.map(it => `<div class="meit${eq.tt === it.id ? ' on' : ''}" data-eq="${it.id}" data-k="tt"><span class="mett">${esc(it.t)}</span><b>${esc(it.t)}</b><span class="mepr">${eq.tt === it.id ? 'لابسه' : 'البس'}</span></div>`).join('')}</div>` : ''; };
+    const ttSec = () => { const its = M.items.filter(x => x.k === 'tt'); return its.length ? `<div class="mesec">اللقب <small>يطلع تحت اسمك بالملف (من الباس والمواسم)</small></div><div class="meshop"><div class="meit${!eq.tt ? ' on' : ''}" data-eq="" data-k="tt"><span class="mett">بدون</span><b>بدون لقب</b><span class="mepr">${!eq.tt ? 'لابسه' : 'البس'}</span></div>${its.map(it => `<div class="meit${eq.tt === it.id ? ' on' : ''}" data-eq="${it.id}" data-k="tt"><span class="mett${it.id.startsWith('tt:tm-') ? ' tmt' : ''}"><span>${esc(it.t)}</span></span><b>${esc(it.t)}</b><span class="mepr">${eq.tt === it.id ? 'لابسه' : 'البس'}</span></div>`).join('')}</div>` : ''; };
     ov(`<div class="meshp"><h2>متجر التجميل</h2><div class="mebal big">رصيدك <b>${NN(u.bal)}</b> نقطة <small>(الشراء ما ينقص ترتيبك)</small></div>
-      ${sec('fr', 'إطار الاسم', 'يطلع باللوبي والملف والترتيب')}${sec('nc', 'لون اسمك بالشات', '')}${sec('ludo', 'شكل رقعة اللودو', 'يتغيّر عندك أنت')}${ttSec()}
+      ${u.team ? `${sec('tb', 'شارة تيم ترتيب', 'جنب اسمك بكل مكان، وهالة تحتك بالعالم')}${sec('cb', 'بطاقة ملفك', 'خلفية راس ملفك')}` : ''}${sec('fr', 'إطار الاسم', 'يطلع باللوبي والملف والترتيب')}${sec('nc', 'لون اسمك بالشات', '')}${sec('ludo', 'شكل رقعة اللودو', 'يتغيّر عندك أنت')}${ttSec()}
       <div class="mebtns"><button class="btn" id="meBack">ملفي</button><button class="btn" id="meMk2">السوق</button></div></div>`, 'mewide');
     document.getElementById('meMk2').onclick = () => window.progOpen('mkt');
     document.getElementById('meBack').onclick = () => profile('me');
@@ -133,5 +142,72 @@
     draw();
   }
 
+  // ===== لوحة علي وبشرى بملف أي لاعب: التيم، الشارات، الفوزات والنقاط، الأغراض، اللقب =====
+  async function admPanel(u, tab) {
+    const box = document.getElementById('tmAdm'); if (!box) return;
+    const tpost = (path, o) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ teamTok: teamTok(), pid: u.pid, ...o }) }).then(r => r.json()).catch(() => ({ err: 'صار خطأ' }));
+    box.innerHTML = '<small class="memut">نحمّل…</small>';
+    const [M, TD, PM, pk] = await Promise.all([meta().catch(() => ({ badges: [], items: [] })), fetch('/api/team').then(r => r.json()).catch(() => ({ cb: {}, cbcol: [] })), fetch('/api/prog/meta').then(r => r.json()).catch(() => ({})), tpost('/api/team/edit', { op: 'peek' })]);
+    if (pk.err) { box.innerHTML = `<small class="memut">${esc(pk.err)}</small>`; return; }
+    const me = pk.me || {}, haveB = new Set((me.b || []).map(x => x.id).concat((me.cb || []).map(x => x.id))), own = new Set([...(me.own || []), ...(me.extra || [])]), tm = me.team;
+    const TABS = [['team', 'التيم'], ['badge', 'الشارات'], ['stat', 'الفوزات والنقاط'], ['item', 'الأغراض'], ['title', 'لقب خاص']];
+    const done = async (r, msg) => { if (r.err) return toast(r.err); try { sfx('pop'); } catch {} if (msg) toast(msg); const mb = box.closest('.mebox'), sc = mb ? mb.scrollTop : 0; await profile(u.pid, tab); const mb2 = document.querySelector('#meOv .mebox'); if (mb2) mb2.scrollTop = sc; };
+    const head = `<div class="tmtabs">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    let body = '';
+    if (tab === 'team') body = `<small class="memut">${tm ? 'بالتيم، تقدر تغيّر دوره أو تسحب منه' : 'اختر دوره وأعطه، توصله الأغراض على طول وتتركب'}</small><div class="roles">${Object.entries(window.TMROLE || {}).map(([k, v]) => `<button type="button" data-role="${k}" class="${tm && tm.role === k ? 'on' : ''}">${esc(v)}</button>`).join('')}</div><div class="acts"><button class="btn yellow" id="tmGive">${tm ? 'غيّر الدور' : 'أعطه'}</button>${tm ? '<button class="btn" id="tmTake">اسحب منه</button>' : ''}</div>`;
+    if (tab === 'badge') {
+      const cb = Object.entries(TD.cb || {});
+      body = `<small class="memut">اضغط على الشارة تعطيه أو تسحبها منه</small><div class="tmchips">${M.badges.map(b => `<button type="button" data-bd="${b.id}" class="${haveB.has(b.id) ? 'on' : ''}"><span class="rib rib-${b.id}">${esc(b.t)}</span></button>`).join('')}</div>
+        <div class="mesec" style="font-size:1rem">شارات خاصة</div>${cb.length ? `<div class="tmchips">${cb.map(([id, b]) => `<button type="button" data-bd="${id}" class="${haveB.has(id) ? 'on' : ''}" title="${esc(b.d || '')}"><span class="rib rib-c" style="--rc:${esc(b.c)}">${esc(b.t)}</span><i data-cbdel="${id}" title="احذفها من الكل">✕</i></button>`).join('')}</div>` : '<small class="memut">ما سويت شارات خاصة للحين</small>'}
+        <div class="tmform"><input id="cbT" maxlength="24" placeholder="اسم الشارة (مثل: أسطورة السيرفر)"><input id="cbD" maxlength="60" placeholder="وصف قصير (اختياري)"><div class="tmcols">${(TD.cbcol || []).map((c, i) => `<button type="button" data-col="${c}" class="${i ? '' : 'on'}" style="background:${c}"></button>`).join('')}</div><button class="btn yellow" id="cbNew">سوّ الشارة</button></div>`;
+    }
+    if (tab === 'stat') {
+      const gs = typeof GNAME !== 'undefined' ? Object.keys(GNAME) : [];
+      body = `<small class="memut">زيادة أو نقص (اكتب بالسالب للنقص). الحالي: ${N(me.wins || 0)} فوز · ${NN(me.pts || 0)} نقطة</small>
+        <div class="tmform"><select id="stG"><option value="all">كل الألعاب (العام)</option>${gs.map(g => `<option value="${g}">${esc(gname(g))}${me.g && me.g[g] ? ` (${N(me.g[g].w)} فوز)` : ''}</option>`).join('')}</select>
+        <label>فوزات <input id="stW" type="number" inputmode="numeric" placeholder="مثلاً 1 أو -1"></label><label>نقاط <input id="stP" type="number" inputmode="numeric" placeholder="مثلاً 50"></label>
+        <label class="tmchk"><input type="checkbox" id="stLb"> النقاط تدخل بترتيب الأسبوع والشهر</label><input id="stWhy" maxlength="80" placeholder="السبب (ينكتب بسجل التيم)"><button class="btn yellow" id="stGo">طبّق</button></div>`;
+    }
+    if (tab === 'item') {
+      const PI = PM.passItems || {}, shopIt = (M.items || []).filter(x => !x.only && x.k !== 'ludo');
+      const chip = (id, t) => `<button type="button" data-it="${id}" class="${own.has(id) ? 'on' : ''}">${esc(t)}</button>`;
+      body = `<small class="memut">اضغط تعطيه أو تسحب. اللي عنده الحين ملوّن</small><div class="mesec" style="font-size:1rem">أغراض الباس والمواسم</div><div class="tmchips txt">${Object.entries(PI).map(([id, t]) => chip(id, t)).join('')}</div>
+        <div class="mesec" style="font-size:1rem">أغراض المتجر (مجاناً)</div><div class="tmchips txt">${shopIt.map(x => chip(x.id, x.t)).join('')}</div>`;
+    }
+    if (tab === 'title') body = `<small class="memut">لقب له بس، يطلع تحت اسمه بالملف وبالعالم ويتلبس على طول</small><div class="tmform"><input id="ttT" maxlength="24" value="${esc(me.ctt || '')}" placeholder="مثلاً: صاحب أسرع إيد"><div class="acts"><button class="btn yellow" id="ttGo">حطه</button>${me.ctt ? '<button class="btn" id="ttDel">شيله</button>' : ''}</div></div>`;
+    box.innerHTML = `<b>لوحة التيم</b> <small class="memut">لك ولبشرى بس · كل شي ينكتب بسجل التيم</small>${head}<div class="tmbody">${body}</div>`;
+    const $ = id => document.getElementById(id), Q = sel => box.querySelectorAll(sel);
+    Q('[data-tab]').forEach(b => b.onclick = () => admPanel(u, b.dataset.tab));
+    if (tab === 'team') {
+      let role = tm ? tm.role : null; const R = Q('[data-role]');
+      R.forEach(b => b.onclick = () => { role = b.dataset.role; R.forEach(x => x.classList.toggle('on', x === b)); });
+      $('tmGive').onclick = async () => { if (!role) return toast('اختر دوره أول'); const r = await tpost('/api/team/grant', { role }); if (!r.err) try { sfx('win'); } catch {} done(r, tm ? 'تغيّر دوره' : 'انضم للتيم ووصلته أغراضه'); };
+      if ($('tmTake')) $('tmTake').onclick = async () => { if (!confirm(`تسحب أغراض التيم من ${u.n}؟`)) return; done(await tpost('/api/team/revoke', {}), 'انسحبت منه'); };
+    }
+    if (tab === 'badge') {
+      Q('[data-bd]').forEach(b => b.onclick = async e => { if (e.target.dataset.cbdel) return; done(await tpost('/api/team/edit', { op: 'badge', id: b.dataset.bd, on: !b.classList.contains('on') })); });
+      Q('[data-cbdel]').forEach(x => x.onclick = async e => { e.stopPropagation(); if (!confirm('تحذف هالشارة من الكل؟')) return; done(await tpost('/api/team/edit', { op: 'cbdel', id: x.dataset.cbdel }), 'انحذفت'); });
+      let col = (TD.cbcol || [])[0]; const C = Q('[data-col]'); C.forEach(b => b.onclick = () => { col = b.dataset.col; C.forEach(x => x.classList.toggle('on', x === b)); });
+      $('cbNew').onclick = async () => { const t = $('cbT').value.trim(); if (!t) return toast('اكتب اسم الشارة'); done(await tpost('/api/team/edit', { op: 'cbnew', t, d: $('cbD').value, c: col }), 'انسوت، اضغط عليها تعطيه'); };
+    }
+    if (tab === 'stat') $('stGo').onclick = async () => {
+      const w = +$('stW').value || 0, p = +$('stP').value || 0; if (!w && !p) return toast('اكتب رقم');
+      if (!confirm(`متأكد؟ ${w ? (w > 0 ? '+' : '') + w + ' فوز ' : ''}${p ? (p > 0 ? '+' : '') + p + ' نقطة' : ''} لـ${u.n}`)) return;
+      done(await tpost('/api/team/edit', { op: 'stat', g: $('stG').value, w, pts: p, lb: $('stLb').checked, why: $('stWhy').value }), 'تعدّل');
+    };
+    if (tab === 'item') Q('[data-it]').forEach(b => b.onclick = async () => done(await tpost('/api/team/edit', { op: 'item', id: b.dataset.it, on: !b.classList.contains('on') })));
+    if (tab === 'title') { $('ttGo').onclick = async () => done(await tpost('/api/team/edit', { op: 'title', t: $('ttT').value }), 'انحط اللقب'); if ($('ttDel')) $('ttDel').onclick = async () => done(await tpost('/api/team/edit', { op: 'title', t: '' }), 'انشال'); }
+  }
+  // وصلته هدية التيم
+  window.teamGift = m => {
+    const R = (window.TMROLE || {})[m.role] || 'تيم ترتيب';
+    if (!m.fresh) { toast(`${m.by} غيّر دورك بالتيم: ${R}`); return; }
+    const me = (S && S.players && S.players.find(x => x.id === S.me)) || {}, n = esc(me.name || (typeof store !== 'undefined' && store.get('tarteeb-name')) || 'اسمك');
+    try { sfx('win'); } catch {}
+    ov(`<div class="tmg"><i class="tmb big"></i><h2>صرت من تيم ترتيب</h2><p>${esc(m.by)} ضمّك للتيم بدور <b>${esc(R)}</b>، وهذي أغراضك لابسها الحين:</p>
+      <ul><li>${tmBadge(m.role)} شارة التيم جنب اسمك بكل مكان</li><li><span class="nf nf-tm-aurora">${n}</span> إطار الشفق</li><li><span class="nct nct-aurora">${n}</span> لون اسمك بالشات</li><li><span class="mett tmt"><span>${esc(R)}</span></span> لقبك تحت اسمك</li><li>بشت التيم وتاج الكريستال لشخصيتك بالعالم</li></ul>
+      <div class="mebtns"><button class="btn yellow" id="tmgMe">شوف ملفي</button><button class="btn" id="tmgShop">غيّر أغراضي</button></div></div>`, 'tmgift');
+    document.getElementById('tmgMe').onclick = () => profile('me'); document.getElementById('tmgShop').onclick = () => shop();
+  };
   window.meProfile = profile; window.meBoard = board; window.meShop = shop; window.meTut = tut;
 })();

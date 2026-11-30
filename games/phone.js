@@ -16,6 +16,30 @@ function cleanDraw(v) {
   }
   return out;
 }
+// ===== البوت: يكتب جمل من الأفكار، ويرسم رسمة بسيطة (أشكال)، ويوصف الرسمة بتخمين مضحك =====
+function doodle() {
+  const S = [], col = () => rnd(10), circ = (cx, cy, r, c) => { const a = [c, 3]; for (let i = 0; i <= 24; i++) { const t = i / 24 * Math.PI * 2; a.push(cx + Math.cos(t) * r | 0, cy + Math.sin(t) * r | 0); } S.push(a); };
+  const line = (c, w, ...p) => S.push([c, w, ...p.map(v => v | 0)]);
+  const shapes = [
+    () => { const x = 200 + rnd(600), y = 200 + rnd(300); circ(x, y, 60, 0); line(0, 3, x, y + 60, x, y + 220); line(0, 3, x - 70, y + 120, x + 70, y + 120); line(0, 3, x, y + 220, x - 60, y + 330); line(0, 3, x, y + 220, x + 60, y + 330); }, // شخص
+    () => { const x = 150 + rnd(500), y = 400 + rnd(250), w = 260; line(col(), 3, x, y, x + w, y, x + w, y + 200, x, y + 200, x, y); line(1, 3, x - 20, y, x + w / 2, y - 150, x + w + 20, y); line(3, 3, x + 100, y + 200, x + 100, y + 110, x + 160, y + 110, x + 160, y + 200); }, // بيت
+    () => { const x = 750 - rnd(200), y = 160 + rnd(100); circ(x, y, 70, 4); for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2; line(4, 2, x + Math.cos(t) * 90, y + Math.sin(t) * 90, x + Math.cos(t) * 130, y + Math.sin(t) * 130); } }, // شمس
+    () => { const y = 800 + rnd(120), c = 5; const a = [c, 3]; for (let x = 40; x <= 960; x += 40) a.push(x, y + (x / 40 % 2 ? -30 : 30)); S.push(a); }, // موج
+    () => { const x = 200 + rnd(600), y = 300 + rnd(400); const a = [col(), 3]; for (let i = 0; i <= 10; i++) { const t = i / 10 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 40 : 100; a.push(x + Math.cos(t) * r | 0, y + Math.sin(t) * r | 0); } S.push(a); }, // نجمة
+    () => { const x = 150 + rnd(600), y = 500 + rnd(250); line(col(), 3, x, y, x + 300, y, x + 280, y - 90, x + 40, y - 90, x, y); circ(x + 70, y + 30, 35, 0); circ(x + 230, y + 30, 35, 0); }, // سيارة
+    () => { const x = 300 + rnd(400), y = 300 + rnd(300); circ(x, y, 130, col()); circ(x - 45, y - 30, 14, 0); circ(x + 45, y - 30, 14, 0); line(0, 3, x - 60, y + 40, x, y + 75, x + 60, y + 40); } // وجه
+  ];
+  const n = 2 + rnd(2), used = new Set();
+  while (used.size < n) used.add(rnd(shapes.length));
+  used.forEach(i => shapes[i]());
+  return S;
+}
+const GUESS = ['واحد يركض ورا شي', 'بيت بالليل', 'شمس على البحر', 'سيارة طايرة', 'وجه زعلان', 'نجمة طاحت', 'رجال واقف عند بيته', 'يوم حار مرة', 'سباق بالشارع', 'واحد مستانس'];
+function botText(g, c) { // وصف الرسمة: ناخذ الجملة اللي قبلها بخطوتين ونخربها شوي، أو تخمين عشوائي
+  const prev = g.chains[c] && g.chains[c][g.step - 2], words = prev && prev.v ? String(prev.v).split(' ') : null;
+  if (words && words.length > 2 && Math.random() < .6) { words[rnd(words.length)] = GUESS[rnd(GUESS.length)].split(' ')[0]; return words.join(' '); }
+  return g.step === 0 ? IDEAS[rnd(IDEAS.length)] : GUESS[rnd(GUESS.length)];
+}
 module.exports = H => {
   const byId = (r, id) => r.players.find(p => p.id === id);
   const who = (g, c, s) => g.order[(c + s) % g.n];
@@ -80,6 +104,8 @@ module.exports = H => {
   const brief = it => it && { by: it.by, k: it.k, v: it.k === 'w' ? it.v : null, auto: !!it.auto };
   return {
     min: 3, max: 42,
+    botMove(r, p) { const g = r.g; if (!g || g.sub !== 'play' || g.done[p.id]) return; const c = myChain(g, p.id, g.step); if (c < 0) return; submit(r, p, { v: kind(g.step) === 'write' ? botText(g, c) : doodle() }); },
+    botKind(g) { return kind(g.step); },
     start(r) {
       const order = H.shuffle(r.players.map(p => p.id)), n = order.length;
       const ps = [4, 6, 8].includes(r.opts.psteps) ? r.opts.psteps : 0;

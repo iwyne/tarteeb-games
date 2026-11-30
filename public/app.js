@@ -81,10 +81,11 @@ function on(m) {
   } else if (m.t === 'saveAsk') { if (confirm(`${m.extra.join('، ')} ${m.extra.length > 1 ? 'مو موجودين' : 'مو موجود'} باللعبة المحفوظة، بيصيرون متفرجين.${m.missing.length ? ' وبوت ياخذ مكان: ' + m.missing.join('، ') + '.' : ''} نكمّل؟`)) send({ t: 'gload', sid: m.sid, force: true });
   } else if (m.t === 'staff') {
     if (window.onStaff) onStaff(m);
+  } else if (m.t === 'teamgift') { if (window.teamGift) teamGift(m); else loadGame('_me').then(() => window.teamGift && teamGift(m));
   } else if (m.t === 'announce') {
     if (window.onAnnounce) onAnnounce(m);
   } else if (m.t === 'left') {
-    reset(); window.svPend = null; if (typeof svLoad === 'function') svLoad();
+    reset(); window._wvSent = 0; window.svPend = null; if (typeof svLoad === 'function') svLoad();
   } else if (m.t === 'kicked') {
     toast('طردك المضيف من الغرفة'); reset();
   } else if (m.t === 'chathist') {
@@ -116,6 +117,7 @@ function on(m) {
   } else if (m.t === 'state') {
     if (window.rpHook && rpHook(m)) return; // وقت إعادة آخر لحظة
     m.t0 = Date.now(); flipAdapt(m); prevS = S; S = m; renderSoon(); notifyTurn(); lvUpdate();
+    { const mi = m.players.find(q => q.id === m.me); if (mi && !mi.wv && !m.spec && !window._wvSent) { window._wvSent = 1; try { const v = JSON.parse(localStorage.getItem('tarteeb-wav') || 'null'); if (v && typeof v === 'object') send({ t: 'wav', v }); } catch {} } } // شكلك بعالم ترتيب للألعاب الثري دي
     const mine = m.players.find(q => q.id === m.me); if (mine && mine.cs) { try { localStorage.setItem('tludo-skin', mine.cs.ld || 'sadu'); } catch {} } // شكل اللودو اللي شراه
     if (m.phase !== 'lobby') { const t = document.querySelector('#meOv.metutov:not([hidden])'); if (t) { t.hidden = true; document.body.classList.remove('meopen'); } }
     else if (!m.spec && (!prevS || prevS.game !== m.game || prevS.phase !== 'lobby') && !(store.get('tarteeb-tut') || {})[m.game]) setTimeout(() => { if (S && S.phase === 'lobby' && S.game === m.game) meApi().then(() => window.meTut(m.game)); }, 700); // شرح أول مرة
@@ -546,7 +548,13 @@ $('#emojiBtn').onclick = () => { const W = $('#emojiBar'); W.hidden = !W.hidden;
 function badge() { const u = $('#unread'); u.hidden = !unread; u.textContent = unread; }
 // تجميل الاسم (إطار ولون من متجر النقاط) وفتح الملف والترتيب
 const NCOL = { 'nc:red': '#ff5a52', 'nc:blue': '#5b9bff', 'nc:green': '#3fd18a', 'nc:gold': '#ffc928', 'nc:pink': '#ff7ab8', 'nc:purple': '#a77bff', 'nc:cyan': '#2fd4e0' };
-function nmTag(p) { const f = p.cs && p.cs.fr, rk = p.cs && p.cs.rk ? `<i class="rkdot rk-${p.cs.rk}" title="رانكه"></i>` : ''; return rk + (f ? `<span class="nf nf-${f.slice(3)}">${esc(p.name)}</span>` : esc(p.name)); }
+// تيم ترتيب: الأدوار والشارة (مشتركة مع me.js وworld.js)
+const TMROLE = { founder: 'المؤسس', dev: 'المطوّر', design: 'المصمم', mod: 'المشرف', creator: 'صانع المحتوى', art: 'الرسّام', team: 'تيم ترتيب' };
+const TTNAME = { 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'tt:slegend': 'أسطوري موسم', 'tt:wkchamp': 'بطل الأسبوع', ...Object.fromEntries(Object.entries(TMROLE).map(([k, v]) => ['tt:tm-' + k, v])) };
+const tmBadge = role => role ? `<i class="tmb" title="تيم ترتيب${TMROLE[role] && role !== 'team' ? ' · ' + TMROLE[role] : ''}"></i>` : '';
+const ncAttr = nc => nc && nc.startsWith('nc:tm-') ? `class="nct nct-${nc.slice(6)}"` : nc && NCOL[nc] ? `style="color:${NCOL[nc]}"` : '';
+window.TMROLE = TMROLE; window.TTNAME = TTNAME; window.tmBadge = tmBadge; window.ncAttr = ncAttr;
+function nmTag(p) { const f = p.cs && p.cs.fr, rk = p.cs && p.cs.rk ? `<i class="rkdot rk-${p.cs.rk}" title="رانكه"></i>` : ''; return tmBadge(p.cs && p.cs.tb) + rk + (f ? `<span class="nf nf-${f.slice(3)}">${esc(p.name)}</span>` : esc(p.name)); }
 function meApi() { return loadGame('_me'); }
 function openProfile(pid) { meApi().then(() => window.meProfile(pid)); }
 function openBoard() { meApi().then(() => window.meBoard()); }
@@ -570,7 +578,7 @@ function drawMsgs() {
   const box = $('#msgs');
   const ids = S ? S.players.map(p => p.id) : [], CC = ['#c62828', '#7b3fc7', '#1c5fd0', '#1f8f52', '#e07a1f', '#c2185b', '#00838f', '#6b5634'];
   box.innerHTML = chatLog.map(m => { const me = S && m.from === S.me, c = CC[Math.max(0, ids.indexOf(m.from)) % CC.length];
-    return `<div class="msg${me ? ' me' : ''}"><span class="mav" style="background:${me ? '#2fbf6a' : c}">${esc([...String(m.name).trim()][0] || '؟')}</span><div class="mtx"><b style="color:${(() => { const q = S && S.players.find(x => x.id === m.from); return q && q.cs && q.cs.nc ? NCOL[q.cs.nc] : me ? '#ffc928' : c; })()}">${esc(m.name)}</b><span class="nt">${esc(m.text)}</span></div></div>`; }).join('');
+    return `<div class="msg${me ? ' me' : ''}"><span class="mav" style="background:${me ? '#2fbf6a' : c}">${esc([...String(m.name).trim()][0] || '؟')}</span><div class="mtx">${(() => { const q = S && S.players.find(x => x.id === m.from), nc = q && q.cs && q.cs.nc; return `<b ${nc ? ncAttr(nc) : `style="color:${me ? '#ffc928' : c}"`}>${tmBadge(q && q.cs && q.cs.tb)}${esc(m.name)}</b>`; })()}<span class="nt">${esc(m.text)}</span></div></div>`; }).join('');
   const cc = $('#chatCount'); if (cc) cc.textContent = S ? `${(S.players || []).length + (S.specs || []).length} بالغرفة` : '';
   box.scrollTop = box.scrollHeight;
 }
@@ -685,6 +693,53 @@ async function startActivity() {
     msg.textContent = 'ما قدرنا نربط مع الديسكورد، جرّب تعيد تشغيل اللعبة';
   }
 }
+
+// ---------- صورة النتيجة: تنرسل للقروب أو الديسكورد ----------
+async function resImage(suf) {
+  try { await document.fonts.load('400 80px Lalezar'); await document.fonts.load('800 40px Tajawal'); } catch {}
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const ink = '#16130f', cream = '#f6ecd8', red = '#e8362d', yel = '#ffc928';
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.roundRect(X, Y, w, h, r); };
+  x.fillStyle = cream; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(22,19,15,.06)'; for (let i = 0; i < 40; i++) for (let j = 0; j < 50; j++) if ((i + j) % 2) x.fillRect(i * 28, j * 28, 3, 3); // نقش خفيف
+  x.direction = 'rtl'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  // الشعار واسم اللعبة
+  x.fillStyle = ink; x.font = '400 120px Lalezar, Tajawal, sans-serif'; x.fillText('ترتيب', W / 2, 140);
+  x.fillStyle = red; x.beginPath(); x.arc(W / 2 - 190, 160, 14, 0, 7); x.fill();
+  const gname = (typeof GNAME !== 'undefined' && GNAME[S.game]) || S.game;
+  x.font = '800 44px Tajawal, sans-serif'; const gw = x.measureText(gname).width + 60;
+  rr(W / 2 - gw / 2 + 6, 236, gw, 74, 37); x.fillStyle = ink; x.fill(); rr(W / 2 - gw / 2, 230, gw, 74, 37); x.fillStyle = yel; x.fill(); x.lineWidth = 5; x.strokeStyle = ink; x.stroke();
+  x.fillStyle = ink; x.fillText(gname, W / 2, 268);
+  // العنوان (الفايز)
+  const title = ($('#winner' + suf).textContent || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').trim();
+  rr(96, 360, W - 180, 190, 34); x.fillStyle = ink; x.fill(); rr(84, 348, W - 180, 190, 34); x.fillStyle = '#fffaf0'; x.fill(); x.lineWidth = 6; x.stroke();
+  x.fillStyle = ink; let fs = 86; x.font = `400 ${fs}px Lalezar, Tajawal, sans-serif`; while (x.measureText(title).width > W - 260 && fs > 40) { fs -= 4; x.font = `400 ${fs}px Lalezar, Tajawal, sans-serif`; }
+  x.fillText(title, W / 2 - 6, 443);
+  const sub = $('#winteam' + suf); if (sub && !sub.hidden && sub.textContent.trim()) { x.font = '700 34px Tajawal, sans-serif'; x.fillStyle = '#5a5248'; x.fillText(sub.textContent.trim().slice(0, 60), W / 2, 590); }
+  // الترتيب
+  const rows = [...document.querySelectorAll('#board' + suf + ' li')].slice(0, 8).map(li => ({ n: (li.querySelector('span') || li).textContent.trim(), v: (li.querySelector('b') || {}).textContent || '', me: li.classList.contains('me') }));
+  let y = 650;
+  rows.forEach((r, i) => {
+    const h = 74; rr(140, y, W - 280, h, 20); x.fillStyle = r.me ? yel : i === 0 ? '#fff2c2' : '#fffaf0'; x.fill(); x.lineWidth = 4; x.strokeStyle = ink; x.stroke();
+    x.fillStyle = ink; x.textAlign = 'right'; x.font = '800 36px Tajawal, sans-serif'; x.fillText(`${'١٢٣٤٥٦٧٨'[i]}.  ${r.n}`.slice(0, 26), W - 170, y + h / 2 + 2);
+    x.textAlign = 'left'; x.font = '800 32px Tajawal, sans-serif'; x.fillText(r.v.replace(/[^\d٠-٩]/g, '') ? r.v.replace('🏆', '').trim() + ' فوز' : '', 170, y + h / 2 + 2);
+    x.textAlign = 'center'; y += h + 14;
+  });
+  // التذييل
+  x.fillStyle = ink; x.fillRect(0, H - 120, W, 120);
+  x.fillStyle = cream; x.font = '800 38px Tajawal, sans-serif'; x.fillText('تعال العب معنا: ' + location.host, W / 2, H - 72);
+  x.font = '700 26px Tajawal, sans-serif'; x.fillStyle = yel; x.fillText(new Date().toLocaleDateString('ar-SA', { day: 'numeric', month: 'long', year: 'numeric', calendar: 'gregory' }), W / 2, H - 30);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+document.querySelectorAll('.shareres').forEach(b => b.onclick = async () => {
+  b.disabled = true; const t = b.textContent; b.textContent = 'نجهّزها…';
+  try {
+    const blob = await resImage(b.dataset.res), f = new File([blob], 'tarteeb-result.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: 'نتيجة ترتيب' }).catch(() => {});
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'tarteeb-result.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('نزّلت الصورة، ارسلها للقروب'); }
+  } catch (e) { console.error(e); toast('ما قدرنا نسوي الصورة'); }
+  b.disabled = false; b.textContent = t;
+});
 
 // ---------- منيو المود (علي وبشرى بس، السيرفر يتأكد) ----------
 let modT = null, modData = null;

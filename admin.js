@@ -33,6 +33,7 @@ module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms }) => {
       if (p === 'mural') return json(res, 200, art().MURAL);
       if (p === 'players') return json(res, 200, { list: PTS.search(u.searchParams.get('q') || '', 60), total: PTS.count() });
       if (p === 'event') return json(res, 200, WORLD && WORLD.api ? (await WORLD.api('/api/world/mg', {}, null)) : {});
+      if (p === 'store') return json(res, 200, { ...STORE.health(), probe: u.searchParams.get('probe') ? await STORE.probe() : null });
       if (p === 'speed') { const m = process.memoryUsage(); return json(res, 200, { up: Math.round(process.uptime()), rss: Math.round(m.rss / 1048576), heap: Math.round(m.heapUsed / 1048576), heapMax: Math.round(m.heapTotal / 1048576), lag: Math.round(lag), lagMax: Math.round(lagMax), sockets: wss.clients.size, rooms: rooms.size, store: STORE.on ? 'supabase' : 'files', node: process.version, world: WORLD && WORLD.counts ? WORLD.counts() : null }); }
       return json(res, 404, {});
     }

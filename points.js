@@ -54,6 +54,9 @@ const BADGES = [
   ['tour', 'بطل البطولة', 'تفوز ببطولة', null]
 ];
 const BMAP = Object.fromEntries(BADGES.map(b => [b[0], b]));
+// شارات خاصة يسويها علي وبشرى بأيديهم (ما تنطلع باللعب): id → {t, d, c}
+let CB = {}; ST.get('meta:cbadges').then(v => { if (v && typeof v === 'object') CB = v; }).catch(() => {});
+const CBCOL = ['#ff3d8b', '#7b5cff', '#22d3ee', '#3ef0a6', '#ff7a45', '#e8362d', '#2a5bd7', '#1f9d55'];
 function grant(u, id) { u.b = u.b || {}; if (u.b[id]) return false; u.b[id] = Date.now(); return true; }
 
 // ===== متجر التجميل =====
@@ -63,6 +66,16 @@ const SHOP = {
   'fr:fire': { t: 'إطار النار', c: 1500, k: 'fr' }, 'fr:ice': { t: 'إطار الثلج', c: 1500, k: 'fr' },
   'ludo:wood': { t: 'لودو خشب', c: 600, k: 'ludo' }, 'ludo:marble': { t: 'لودو رخام', c: 600, k: 'ludo' }, 'ludo:neon': { t: 'لودو نيون', c: 900, k: 'ludo' }
 };
+// ===== تيم ترتيب: أغراض ما تنشرى، علي وبشرى يعطونها (u.team = {role, at}) =====
+const TEAM_ROLES = { founder: 'المؤسس', dev: 'المطوّر', design: 'المصمم', mod: 'المشرف', creator: 'صانع المحتوى', art: 'الرسّام', team: 'تيم ترتيب' };
+const TEAM_ITEMS = {
+  'tb:team': 'شارة تيم ترتيب', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما',
+  'nc:tm-aurora': 'اسم الشفق', 'nc:tm-sunset': 'اسم الغروب', 'nc:tm-holo': 'اسم الهولو', 'cb:tm-aurora': 'بطاقة الشفق', 'cb:tm-night': 'بطاقة الليل',
+  'av:tm-bisht': 'بشت التيم', 'av:tm-crown': 'تاج الكريستال'
+};
+const TEAM_EQ = { tb: 'tb:team', fr: 'fr:tm-aurora', nc: 'nc:tm-aurora', cb: 'cb:tm-aurora' }; // يتلبس على طول أول ما ينعطى
+const ownsTeam = (u, id) => !!(u && u.team && (TEAM_ITEMS[id] || id === 'tt:tm-' + u.team.role || id === 'tt:tm-team'));
+const isTeamId = id => !!TEAM_ITEMS[id] || /^tt:tm-/.test(String(id));
 const owns = (u, id) => !!(u && ((u.own || []).includes(id) || (SHOP[id] && SHOP[id].only && u.b && u.b[SHOP[id].only])));
 const equipped = u => (u && u.eq) || {};
 
@@ -71,7 +84,7 @@ function pub(k, full) { // الملف اللي يشوفه الكل
   const o = { pid: pidOf(k), n: u.n, a: u.a || '', dc: k.startsWith('d:'), pts: u.pts || 0, ...L, wins: u.wins || 0, games: u.games || 0, since: u.since || 0, run: u.days ? u.days.run : 0, best: u.days ? u.days.best : 0,
     rank: { week: rankOf(k, 'week'), month: rankOf(k, 'month'), all: rankOf(k, 'all') }, eq: equipped(u),
     g: Object.fromEntries(Object.entries(u.g || {}).map(([g, x]) => [g, { w: x.w || 0, p: x.p || 0, pts: x.pts || 0 }])),
-    b: Object.entries(u.b || {}).filter(([id]) => BMAP[id]).map(([id, t]) => ({ id, t })) };
+    b: Object.entries(u.b || {}).filter(([id]) => BMAP[id]).map(([id, t]) => ({ id, t })), cb: Object.entries(u.b || {}).filter(([id]) => CB[id]).map(([id, t]) => ({ id, t, ...CB[id] })), ctt: u.ctt || '', team: u.team ? { role: u.team.role, at: u.team.at } : null };
   if (full) { o.bal = u.bal || 0; o.own = u.own || []; }
   return o;
 }
@@ -81,7 +94,7 @@ const GN = (() => { try { const t = require('fs').readFileSync(require('path').j
 
 module.exports = ({ send }) => {
   const PROG = require('./prog')({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games: Object.keys(GN), grant, owns: (u, id) => owns(u, id), SHOP, send });
-  const ownsAny = (u, id) => owns(u, id) || PROG.ownsExtra(u, id);
+  const ownsAny = (u, id) => owns(u, id) || PROG.ownsExtra(u, id) || ownsTeam(u, id) || (id === 'tt:custom' && !!(u && u.ctt));
   // تبديل الأسبوع/الشهر: نعلن الفايز بالديسكورد ونعطيه شارة (نتأكد كل ١٠ دقايق)
   async function rollover() {
     if (!loaded) return;
@@ -104,7 +117,7 @@ module.exports = ({ send }) => {
 
   return {
     keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN,
-    pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || [])]; return o; },
+    pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? [...Object.keys(TEAM_ITEMS), 'tt:tm-' + u.team.role, ...(u.team.role !== 'team' ? ['tt:tm-team'] : [])] : []), ...(u.ctt ? ['tt:custom'] : [])]; return o; },
     user: k => D[k] || null,
     // لوحة الإدارة: بحث بالاسم (بدون مفاتيح الأجهزة)
     search(q, n = 40) { q = String(q || '').trim().toLowerCase(); const L = []; for (const k in D) { const u = D[k]; if (q && !String(u.n || '').toLowerCase().includes(q) && pidOf(k) !== q) continue; L.push({ pid: pidOf(k), n: u.n || '؟', bal: u.bal || 0, pts: u.pts || 0, lvl: lvl(u.pts || 0).lvl, dc: k.startsWith('d:'), at: u.at || 0 }); } return L.sort((a, b) => b.pts - a.pts).slice(0, n); },
@@ -116,7 +129,52 @@ module.exports = ({ send }) => {
       return board(per2, g || 'all', 50).map((x, i) => { const u = D[x.k], prev = per2 === 'week' && (!g || g === 'all') ? SNAP.r[x.k] : 0; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl, d: prev ? prev - (i + 1) : null }; });
     },
     // تجميل اللاعب داخل الغرفة (إطار الاسم ولونه)
-    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]); return { pid: pidOf(k), fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]) }; },
+    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { pid: pidOf(k), tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]) }; },
+    // تيم ترتيب: إعطاء وسحب (التحقق إن اللي يعطي علي أو بشرى بـ server.js)
+    TEAM_ROLES, TEAM_ITEMS,
+    teamGrant(pid, role, by) {
+      const k = PID[pid], u = k && D[k]; if (!u) return { err: 'ما لقينا اللاعب، لازم يلعب جولة وحدة أول' };
+      if (!TEAM_ROLES[role]) return { err: 'اختر دوره' };
+      const fresh = !u.team; u.team = { role, at: fresh ? Date.now() : u.team.at, by: String(by || '').slice(0, 24) };
+      u.eq = u.eq || {}; if (fresh) Object.assign(u.eq, TEAM_EQ); if (fresh || isTeamId(u.eq.tt)) u.eq.tt = 'tt:tm-' + role; save(k);
+      return { ok: true, k, fresh, n: u.n };
+    },
+    teamRevoke(pid) {
+      const k = PID[pid], u = k && D[k]; if (!u || !u.team) return { err: 'هذا مو بالتيم' };
+      delete u.team; const e = u.eq || {}; for (const x of Object.keys(e)) if (isTeamId(e[x])) delete e[x];
+      if (u.av && u.av.look) { if (u.av.look.ok === 9) u.av.look.ok = 0; if (u.av.look.hd === 9) u.av.look.hd = 1; }
+      save(k); return { ok: true, k };
+    },
+    // تعديل ملف لاعب (علي وبشرى): شارات، شارات خاصة، فوزات ونقاط، أغراض الباس، لقب خاص
+    CB: () => CB, CBCOL,
+    teamEdit(pid, m) {
+      const op = String(m.op || '');
+      if (op === 'cbnew') { const t = String(m.t || '').replace(/\s+/g, ' ').trim().slice(0, 24), d = String(m.d || '').replace(/\s+/g, ' ').trim().slice(0, 60); if (!t) return { err: 'اكتب اسم الشارة' }; if (Object.keys(CB).length >= 60) return { err: 'وصلت الحد (٦٠ شارة)' };
+        const id = 'cb_' + crypto.randomBytes(4).toString('hex'); CB[id] = { t, d, c: CBCOL.includes(m.c) ? m.c : CBCOL[0] }; ST.put('meta:cbadges', CB); return { ok: true, log: `سوّى شارة خاصة «${t}»` }; }
+      if (op === 'cbdel') { const id = String(m.id || ''), b = CB[id]; if (!b) return { err: 'ما لقيناها' }; delete CB[id]; ST.put('meta:cbadges', CB); for (const k in D) if (D[k].b && D[k].b[id]) { delete D[k].b[id]; save(k); } return { ok: true, log: `حذف الشارة الخاصة «${b.t}» من الكل` }; }
+      const k = PID[pid], u = k && D[k]; if (!u) return { err: 'ما لقينا اللاعب' };
+      let log = '';
+      if (op === 'peek') return { ok: true, k, log: '' };
+      if (op === 'badge') { const id = String(m.id || ''), b = BMAP[id] ? BMAP[id][1] : CB[id] ? CB[id].t : null; if (!b) return { err: 'شارة غلط' };
+        u.b = u.b || {}; if (m.on) { u.b[id] = Date.now(); log = `أعطى ${u.n} شارة «${b}»`; } else { delete u.b[id]; log = `سحب من ${u.n} شارة «${b}»`; } }
+      else if (op === 'stat') {
+        const g = String(m.g || 'all'), w = Math.round(+m.w || 0), pt = Math.round(+m.pts || 0), lb = !!m.lb, wk = week(), mo = month();
+        if (g !== 'all' && !GN[g]) return { err: 'لعبة غلط' }; if (!w && !pt) return { err: 'اكتب رقم' }; if (Math.abs(w) > 1000 || Math.abs(pt) > 100000) return { err: 'الرقم كبير' };
+        const per = o => { if (o.wk !== wk) { o.wk = wk; o.wp = 0; } if (o.mo !== mo) { o.mo = mo; o.mp = 0; } o.wp = Math.max(0, (o.wp || 0) + pt); o.mp = Math.max(0, (o.mp || 0) + pt); };
+        u.wins = Math.max(0, (u.wins || 0) + w); u.games = Math.max(u.games || 0, u.wins); u.pts = Math.max(0, (u.pts || 0) + pt); if (lb && pt) per(u);
+        if (g !== 'all') { const x = (u.g = u.g || {})[g] = u.g[g] || { w: 0, p: 0, pts: 0, wk, wp: 0, mo, mp: 0 }; x.w = Math.max(0, x.w + w); x.p = Math.max(x.p, x.w); x.pts = Math.max(0, (x.pts || 0) + pt); if (lb && pt) per(x); }
+        BADGES.forEach(b => b[3] && b[3](u) && grant(u, b[0]));
+        log = `عدّل ${u.n}${g !== 'all' ? ' بـ' + (GN[g] || g) : ''}: ${w ? (w > 0 ? '+' : '') + w + ' فوز' : ''}${w && pt ? '، ' : ''}${pt ? (pt > 0 ? '+' : '') + pt + ' نقطة' + (lb ? ' (تدخل بالترتيب)' : '') : ''}${m.why ? ' · السبب: ' + String(m.why).slice(0, 80) : ''}`;
+      }
+      else if (op === 'item') { const id = String(m.id || ''), shop = SHOP[id] && !SHOP[id].only, t = shop ? SHOP[id].t : PROG.PASS_ITEMS[id]; if (!t) return { err: 'غرض غلط' };
+        const L = shop ? (u.own = u.own || []) : (u.rw = u.rw || []);
+        if (m.on) { if (!L.includes(id)) L.push(id); log = `أعطى ${u.n} «${t}»`; } else { const i = L.indexOf(id); if (i > -1) L.splice(i, 1); const e = u.eq || {}; for (const x in e) if (e[x] === id) delete e[x]; log = `سحب من ${u.n} «${t}»`; } }
+      else if (op === 'title') { const t = String(m.t || '').replace(/\s+/g, ' ').trim().slice(0, 24); u.eq = u.eq || {};
+        if (t) { u.ctt = t; u.eq.tt = 'tt:custom'; log = `عطى ${u.n} لقب «${t}»`; } else { delete u.ctt; if (u.eq.tt === 'tt:custom') delete u.eq.tt; log = `شال لقب ${u.n} الخاص`; } }
+      else return { err: 'غلط' };
+      save(k); return { ok: true, k, log };
+    },
+    teamList() { const L = []; for (const k in D) { const u = D[k]; if (u.team) L.push({ pid: pidOf(k), n: u.n, a: u.a || '', role: u.team.role, at: u.team.at, eq: equipped(u) }); } return L.sort((a, b) => a.at - b.at); },
     // المتجر: شراء ولبس
     buy(k, id) {
       const u = D[k], it = SHOP[id]; if (!u || !it) return { err: 'ما لقينا الغرض' };
@@ -127,7 +185,7 @@ module.exports = ({ send }) => {
     },
     equip(k, id, kind) {
       const u = D[k]; if (!u) return { err: 'العب جولة وحدة أول' };
-      if (!['fr', 'nc', 'ludo', 'tt', 'av'].includes(kind)) return { err: 'غلط' };
+      if (!['fr', 'nc', 'ludo', 'tt', 'av', 'tb', 'cb'].includes(kind)) return { err: 'غلط' };
       if (id && (!ownsAny(u, id) || id.split(':')[0] !== kind || (kind === 'ludo' && SHOP[id].k !== 'ludo'))) return { err: 'ما تملكه' };
       u.eq = u.eq || {}; if (id) u.eq[kind] = id; else delete u.eq[kind]; save(k); return { ok: true, me: pub(k, true) };
     },

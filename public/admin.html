@@ -94,7 +94,7 @@ async function render(soft) {
   if (soft && TAB === 'home') { const L = S.live; const c = M.querySelectorAll('.stat b'); if (c.length) { c[0].textContent = nn(L.rooms || 0); c[1].textContent = nn(L.players || 0); } return; }
   if (!soft) M.innerHTML = '<div class="empty">نحمّل…</div>';
   try {
-    if (TAB === 'home') { const d = await api('overview'); if (my !== busy) return; NAMES = d.names || {}; M.innerHTML = homeHTML(d); bindCm(); }
+    if (TAB === 'home') { const d = await api('overview'); if (my !== busy) return; NAMES = d.names || {}; M.innerHTML = homeHTML(d); bindCm(); storeCard(); }
     if (TAB === 'gal') { const d = await api('gallery'); if (my !== busy) return; M.innerHTML = galHTML(d); bindCm(); bindArt(); }
     if (TAB === 'mural') { const d = await api('mural'); if (my !== busy) return; M.innerHTML = muralHTML(d); bindMural(); }
     if (TAB === 'players') { M.innerHTML = `<h2>اللاعبين والنقاط</h2><div class="bar"><input id="pq" placeholder="دوّر باسم اللاعب أو رقمه"></div><div class="card" id="pl"><div class="empty">نحمّل…</div></div>`; const q = $('#pq'); let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => players(q.value), 300); }; players(''); }
@@ -108,13 +108,30 @@ function homeHTML(d) {
   const days = []; for (let i = 6; i >= 0; i--) { const t = new Date(Date.now() + 3 * 3600e3 - i * 864e5), k = t.toISOString().slice(0, 10); days.push({ n: DAYN[t.getUTCDay()], v: st.days[k] || 0 }); }
   const mx = Math.max(1, ...days.map(x => x.v)), gs = Object.entries(st.games || {}).sort((a, b) => b[1] - a[1]).slice(0, 5), gm = Math.max(1, ...gs.map(g => g[1]));
   const w = d.world || {}, inWorld = Object.values(w).reduce((a, b) => a + b, 0);
+  const dau = []; for (let i = 6; i >= 0; i--) { const t = new Date(Date.now() + 3 * 3600e3 - i * 864e5), k = t.toISOString().slice(0, 10); dau.push({ n: DAYN[t.getUTCDay()], v: (st.dau || {})[k] || 0 }); }
+  const dmx = Math.max(1, ...dau.map(x => x.v));
+  const quits = Object.keys({ ...(st.quit || {}), ...(st.done || {}) }).map(g => { const q = (st.quit || {})[g] || 0, dn = (st.done || {})[g] || 0; return { g, q, d: dn, p: q + dn ? Math.round(q / (q + dn) * 100) : 0 }; }).filter(x => x.q + x.d >= 3).sort((a, b) => b.p - a.p).slice(0, 6);
   return `<h2>نظرة عامة</h2><div class="cards">
     <div class="card stat"><small>غرف شغّالة</small><b>${nn(L.rooms || 0)}</b></div><div class="card stat"><small>أونلاين بالغرف</small><b>${nn(L.players || 0)}</b></div>
     <div class="card stat"><small>جولات اليوم</small><b>${nn(st.days[today] || 0)}</b></div><div class="card stat"><small>بعالم ترتيب الحين</small><b class="g">${nn(inWorld)}</b></div></div>
     <div class="row2"><div class="card"><h3>الجولات بالأسبوع</h3><div class="bars">${days.map(x => `<div><em>${nn(x.v)}</em><i style="height:${Math.round(x.v / mx * 100)}%"></i><span>${x.n}</span></div>`).join('')}</div></div>
     <div class="card"><h3>أكثر الألعاب لعب</h3><div class="hb">${gs.length ? gs.map(([g, v]) => `<div><small>${esc(NAMES[g] || g)} · ${nn(v)}</small><p><i style="width:${Math.round(v / gm * 100)}%"></i></p></div>`).join('') : '<div class="empty">ما فيه جولات للحين</div>'}</div></div></div>
     <div class="card"><h3>آخر التعليقات بالمعرض</h3>${cmList(d.comments)}</div>
-    <div class="cards" style="margin-top:12px;grid-template-columns:repeat(3,1fr)"><div class="card stat"><small>كل الحسابات</small><b>${num(d.users)}</b></div><div class="card stat"><small>أعلى عدد بنفس الوقت</small><b>${nn(st.peak || 0)}</b></div><div class="card stat"><small>كل الجولات</small><b>${num(st.total || 0)}</b></div></div>`;
+    <div class="cards" style="margin-top:12px;grid-template-columns:repeat(3,1fr)"><div class="card stat"><small>كل الحسابات</small><b>${num(d.users)}</b></div><div class="card stat"><small>أعلى عدد بنفس الوقت</small><b>${nn(st.peak || 0)}</b></div><div class="card stat"><small>كل الجولات</small><b>${num(st.total || 0)}</b></div></div>
+    <div class="row2" style="margin-top:12px"><div class="card"><h3>لاعبين مختلفين باليوم</h3><div class="bars">${dau.map(x => `<div><em>${nn(x.v)}</em><i style="height:${Math.round(x.v / dmx * 100)}%"></i><span>${x.n}</span></div>`).join('')}</div><small class="muted">اليوم: ${nn(dau[6].v)} لاعب</small></div>
+    <div class="card"><h3>وين الناس يطلعون من اللعبة</h3>${quits.length ? `<div class="hb">${quits.map(q => `<div><small>${esc(NAMES[q.g] || q.g)} · طلع ${nn(q.q)} من ${nn(q.q + q.d)} جولة (${nn(q.p)}٪)</small><p><i style="width:${q.p}%;background:#e8362d"></i></p></div>`).join('')}</div>` : '<div class="empty">للحين ما فيه بيانات كفاية</div>'}<small class="muted">نسبة الجولات اللي طلع فيها لاعب حقيقي قبل ما تخلص</small></div></div>
+    <div class="card" style="margin-top:12px" id="storeCard"><h3>الحفظ الدائم (النقاط والملفات)</h3><div id="storeBody">نشيّك…</div></div>`;
+}
+// هل النقاط تنحفظ فعلاً؟ (بدون ما يطلع أي مفتاح)
+async function storeCard(probe) {
+  const el = document.getElementById('storeBody'); if (!el) return;
+  try {
+    const h = await api('store' + (probe ? '?probe=1' : '')), ago2 = t => t ? ago(t) : 'ما صار';
+    const ok = h.on && (!h.errAt || h.okAt > h.errAt) && (!h.probe || h.probe.ok);
+    el.innerHTML = !h.on ? `<p style="color:#e8362d;font-weight:800">مو مفعّل: النقاط والمعرض ينحفظون بملفات السيرفر بس، وينمسحون مع كل نشر أو إعادة تشغيل بريندر.</p><small class="muted">الحل: ضيف SUPABASE_URL و SUPABASE_KEY بإعدادات Render (Environment).</small>`
+      : `<p style="font-weight:800;color:${ok ? '#1f9d55' : '#e8362d'}">${ok ? 'شغّال ✓ النقاط تنحفظ بسوبابيس' : 'فيه مشكلة بالحفظ'}</p><small class="muted">آخر حفظ ناجح: ${ago2(h.okAt)} · ينتظر الحفظ: ${nn(h.pending)} · انحفظ من تشغيل السيرفر: ${nn(h.writes)}${h.errAt ? ` · آخر خطأ: ${ago2(h.errAt)} (${esc(h.err)})` : ''}${h.probe ? ` · الفحص: ${h.probe.ok ? 'نجح' : 'فشل ' + esc(h.probe.err || '')}` : ''}</small><div style="margin-top:8px"><button class="b" id="stProbe">افحص الحين</button></div>`;
+    const b = document.getElementById('stProbe'); if (b) b.onclick = () => { el.innerHTML = 'نفحص…'; storeCard(1); };
+  } catch { el.textContent = 'ما قدرنا نشيّك'; }
 }
 const cmList = L => L && L.length ? `<div class="list">${L.map(c => `<div class="li" data-c="${esc(c.d)}|${c.i}|${esc(c.id)}"><img loading="lazy" src="/gal/${encodeURIComponent(c.d)}/${c.i}.img" alt=""><div class="tx">${esc(c.n)} على رسمة ${esc(c.art)}: «${esc(c.x)}»<small>${ago(c.t)}${c.ban ? ' · محظور' : ''}</small></div>
   <button class="b" data-a="ok">خلّه</button><button class="b r" data-a="del">احذف</button><button class="b" data-a="ban" data-p="${esc(c.p)}" data-n="${esc(c.n)}"${c.ban ? ' disabled' : ''}>احظر المعلّق</button></div>`).join('')}</div>` : '<div class="empty">ما فيه تعليقات جديدة</div>';

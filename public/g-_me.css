@@ -133,3 +133,61 @@
 .meprog small{display:block;font-size:.72rem}.meprog b{font:400 1.2rem Lalezar,Tajawal,sans-serif}
 .merk{display:flex;flex-wrap:wrap;gap:6px}.merk span{display:flex;align-items:center;gap:6px;border:2px solid var(--ink);border-radius:10px;padding:3px 8px 3px 4px;background:var(--surf2)}.merk small{opacity:.75;font-size:.75rem}
 @media (max-width:560px){.pvn{flex-basis:64px}.pvn.big{flex-basis:90px}.msr{grid-template-columns:20px 1fr auto;}.msr .msp{display:none}}
+
+/* ===== تيم ترتيب: البطاقة والهدية ولوحة الإعطاء ===== */
+.mett.tmt{background:#14111f;border:2px solid transparent;background:linear-gradient(#14111f,#14111f) padding-box,conic-gradient(from var(--tma),#ff3d8b,#7b5cff,#22d3ee,#3ef0a6,#ff3d8b) border-box;animation:tmspin 4s linear infinite}
+.mett.tmt span{background:linear-gradient(90deg,#ff7ab8,#a98bff,#5fe3f5,#6ff5b8,#ff7ab8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:tmslide 3s linear infinite}
+.mepf.tmcard .mehd{position:relative;overflow:hidden;border-radius:18px;padding:18px 16px;color:#fff;border:3px solid #14111f;box-shadow:4px 4px 0 var(--ink)}
+.mepf.tmcard .mehd>*{position:relative;z-index:1}
+.mepf.tmcard .mehd::before{content:'TRTB TEAM';position:absolute;z-index:0;left:-10px;bottom:-18px;font:900 4.2rem/1 system-ui,sans-serif;letter-spacing:-2px;color:#ffffff10;white-space:nowrap}
+.mepf.cb-tm-aurora .mehd{background:radial-gradient(120% 140% at 0% 0%,#ff3d8b55,transparent 55%),radial-gradient(120% 140% at 100% 100%,#22d3ee55,transparent 55%),radial-gradient(90% 90% at 70% 10%,#7b5cff66,transparent 60%),#14111f}
+.mepf.cb-tm-night .mehd{background:radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 70% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 85% 70%,#fff,transparent),radial-gradient(2px 2px at 40% 80%,#fffa,transparent),linear-gradient(160deg,#0b1030,#2a1060 60%,#0e3b4a)}
+.mepf.tmcard .memut{opacity:.8;color:#e9e4ff}
+.mepf.tmcard .melvbar{border-color:#ffffff55;background:#ffffff14}
+.mepf.tmcard .melvbar i{background:linear-gradient(90deg,#ff3d8b,#7b5cff,#22d3ee)}
+.mepf.tmcard .meav{border-color:#fff;box-shadow:0 0 0 3px #7b5cff,0 0 16px #22d3ee99}
+.metmst{display:inline-flex;align-items:center;gap:2px;margin:6px 0 2px;padding:3px 12px 3px 10px;border-radius:999px;background:#ffffff1a;border:1.5px solid #ffffff33;font-weight:700;font-size:.85rem;color:#fff}
+.metmadm{margin-top:14px;border:2.5px dashed var(--ink);border-radius:14px;padding:12px;background:var(--surf2)}
+.metmadm b{font:400 1.15rem Lalezar,Tajawal,sans-serif}
+.metmadm .roles{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.metmadm .roles button{border:2px solid var(--ink);border-radius:999px;padding:4px 12px;background:var(--surf);font:700 .9rem Tajawal,sans-serif;cursor:pointer;color:var(--ink)}
+.metmadm .roles button.on{background:#14111f;color:#fff;box-shadow:0 0 0 2px #7b5cff}
+.metmadm .acts{display:flex;gap:8px;flex-wrap:wrap}
+.meit .tmb{font-size:1.6rem;margin:4px}
+.mecbp{display:block;width:100%;height:34px;border-radius:9px;border:2px solid var(--ink)}
+.mecbp.cb-tm-aurora{background:radial-gradient(120% 140% at 0% 0%,#ff3d8b88,transparent 55%),radial-gradient(120% 140% at 100% 100%,#22d3ee88,transparent 55%),#14111f}
+.mecbp.cb-tm-night{background:linear-gradient(160deg,#0b1030,#2a1060 60%,#0e3b4a)}
+/* الهدية */
+.meov.tmgift .mebox{background:#0f0c1c;color:#fff;border-color:#0f0c1c;box-shadow:0 0 0 3px #7b5cff,0 0 60px #7b5cff88;text-align:center;overflow:hidden}
+.meov.tmgift .mex{background:#ffffff14;color:#fff;border-color:#ffffff44}
+.tmg{position:relative;padding:10px 4px 4px}
+.tmg::before{content:'';position:absolute;inset:-120px;z-index:0;background:conic-gradient(from var(--tma),#ff3d8b33,#7b5cff33,#22d3ee33,#3ef0a633,#ff3d8b33);animation:tmspin 8s linear infinite;filter:blur(30px)}
+.tmg>*{position:relative;z-index:1}
+.tmg .big{font-size:4.6rem;margin:10px auto 6px;display:block;width:1em;height:1em}
+.tmg h2{font:400 2.2rem Lalezar,Tajawal,sans-serif;margin:6px 0 2px;background:linear-gradient(90deg,#ff7ab8,#a98bff,#5fe3f5,#6ff5b8,#ff7ab8);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:tmslide 3s linear infinite}
+.tmg p{opacity:.85;margin:4px 0 14px}
+.tmg ul{list-style:none;padding:0;margin:0 auto 16px;display:grid;gap:8px;max-width:360px;text-align:start}
+.tmg li{display:flex;align-items:center;gap:10px;background:#ffffff0f;border:1.5px solid #ffffff22;border-radius:12px;padding:8px 12px;font-weight:700}
+.tmg li .nf{font-size:.9rem}
+.tmg .btn{min-width:120px}
+/* لوحة علي وبشرى */
+.tmtabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.tmtabs button{border:2px solid var(--ink);border-radius:10px;padding:5px 12px;background:var(--surf);font:800 .9rem Tajawal,sans-serif;color:var(--ink);cursor:pointer}
+.tmtabs button.on{background:var(--ink);color:var(--surf)}
+.tmbody{display:grid;gap:8px}
+.tmchips{display:flex;flex-wrap:wrap;gap:8px}
+.tmchips button{position:relative;border:none;background:none;padding:2px;cursor:pointer;opacity:.38;filter:grayscale(.8);transition:.15s}
+.tmchips button.on{opacity:1;filter:none}
+.tmchips button.on::after{content:'✓';position:absolute;top:-6px;left:-4px;width:18px;height:18px;border-radius:50%;background:var(--green);color:#fff;font:800 .7rem/18px Tajawal,sans-serif;border:2px solid var(--ink)}
+.tmchips button i{position:absolute;top:-8px;right:-6px;width:18px;height:18px;border-radius:50%;background:#e8362d;color:#fff;font:800 .65rem/16px sans-serif;font-style:normal;border:1.5px solid var(--ink);opacity:1}
+.tmchips.txt button{border:2px solid var(--ink);border-radius:999px;padding:4px 12px;background:var(--surf);font:700 .85rem Tajawal,sans-serif;color:var(--ink)}
+.tmchips.txt button.on{background:var(--yellow)}
+.tmform{display:grid;gap:8px;margin-top:4px}
+.tmform input:not([type=checkbox]),.tmform select{width:100%;box-sizing:border-box;border:2.5px solid var(--ink);border-radius:10px;padding:8px 10px;font:600 .95rem Tajawal,sans-serif;background:var(--surf);color:var(--ink)}
+.tmform label{display:grid;gap:4px;font-weight:700;font-size:.9rem}
+.tmform label.tmchk{display:flex;align-items:center;gap:8px}
+.tmcols{display:flex;gap:8px;flex-wrap:wrap}
+.tmcols button{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--ink);cursor:pointer}
+.tmcols button.on{box-shadow:0 0 0 3px var(--surf),0 0 0 5px var(--ink)}
+.rib.rib-c{background:linear-gradient(100deg,var(--rc),color-mix(in srgb,var(--rc) 55%,#fff));color:#fff;text-shadow:0 1px 0 #0005}
+.mett.ctt{background:#fff;color:#16130f;border:2px solid #16130f;box-shadow:2px 2px 0 #ff3d8b}

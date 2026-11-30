@@ -4,12 +4,12 @@
 const crypto = require('crypto');
 
 // الشكل (نفس public/wavatar.js): الحدود، واللي يحتاج غرض من الباس
-const AVLIM = { pet: 5, g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 7, hc: 10, bd: 4, ok: 9, oc: 12, o2: 10, lw: 2, sh: 4, sc: 8, hd: 9, hdc: 10, gl: 3, bg: 2, bgc: 10 };
+const AVLIM = { pet: 5, g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 7, hc: 10, bd: 4, ok: 10, oc: 12, o2: 10, lw: 2, sh: 4, sc: 8, hd: 10, hdc: 10, gl: 3, bg: 2, bgc: 10 };
 const AVDEF = { pet: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
 // الحيوانات الأليفة: تنشرى بالرصيد (u.pets)
 const PETS = { 1: ['pet:cat', 250], 2: ['pet:falcon', 600], 3: ['pet:gazelle', 400], 4: ['pet:sheep', 250] };
 const SOUQ_N = 24, SOUQ_PRICE = 800; // دكاكين سوق المدينة (نفس public/wcity.js)
-const AVNEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer' };
+const AVNEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer', 'ok:9': 'av:tm-bisht', 'hd:9': 'av:tm-crown' };
 // الشكل القديم (قبل شخصيات بليندر) يتحوّل للجديد، نفس migrate بـ public/wavatar.js
 function avMigrate(l) {
   if (l.v === 2 || !Object.keys(l).length) return l;
@@ -50,7 +50,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
   let nextId = 1;
   let SOUQ = {}; ST.get('souq').then(v => { if (v) SOUQ = v; }).catch(() => {}); // i → {pid, n, title, t}
   const DECO = () => process.env.WORLD_DECO || decoNow();
-  const ownsAv = (u, id) => !!u && ((u.sp && u.sp.got || []).includes(id) || (u.rw || []).includes(id));
+  const ownsAv = (u, id) => !!u && ((u.sp && u.sp.got || []).includes(id) || (u.rw || []).includes(id) || (!!u.team && /^av:tm-/.test(id)));
   function cleanAv(l, u) {
     const o = { v: 2 }; l = avMigrate(l && typeof l === 'object' ? l : {});
     for (const k in AVLIM) { let v = +l[k]; if (!(Number.isInteger(v) && v >= 0 && v < AVLIM[k])) v = AVDEF[k]; const n = AVNEED[k + ':' + v]; if (n && !ownsAv(u, n)) v = AVDEF[k]; if (k === 'pet' && v && !(u && (u.pets || []).includes(PETS[v][0]))) v = 0; o[k] = v; }
@@ -58,7 +58,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
   }
   const CITY_H = 46; // نفس public/wcity.js
   const zoneOf = z => z === 'plaza' || z === 'city' || (MG && MG.isGame(z)) || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
-  const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, x: w.x, z: w.z, y: w.y || 0, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt });
+  const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, x: w.x, z: w.z, y: w.y || 0, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt, tb: w.tb, ctt: w.ctt });
   const cast = (zone, o, except) => { const m = Z.get(zone); if (!m) return; const s = JSON.stringify(o); for (const ws of m.keys()) if (ws !== except && ws.readyState === 1) ws.send(s); };
   MG = require('./wgames')({ Z, cast, send, PTS, all });
   function leave(ws) {
@@ -78,7 +78,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     const fromCity = zone === 'plaza' && m.from === 'city';
     const sx = home ? 0 : (Math.random() - .5) * 5, sz = home ? HOME_D / 2 - 1.5 : zone === 'city' ? CITY_H - 6 - Math.random() * 2 : fromCity ? -30 - Math.random() : 26 + Math.random() * 2;
     const gsp = MG.isGame(zone) ? MG.spawn(zone) : null;
-    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: gsp ? gsp[0] : sx, z: gsp ? gsp[2] : sz, y: gsp ? gsp[1] : 0, ry: fromCity ? 0 : Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, dirty: true, mv: 0 };
+    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: gsp ? gsp[0] : sx, z: gsp ? gsp[2] : sz, y: gsp ? gsp[1] : 0, ry: fromCity ? 0 : Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, tb: lk.tb || null, ctt: lk.ctt || null, dirty: true, mv: 0 };
     if (!Z.has(zone)) Z.set(zone, new Map());
     Z.get(zone).set(ws, w);
     const ps = [...Z.get(zone).values()].map(pubRec);
@@ -177,7 +177,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
       if (u.dly === day) return { err: 'فتحت صندوق اليوم، تعال بكرة', done: true };
       const c = [10, 15, 20, 25, 30, 50][(Math.random() * 6) | 0]; u.dly = day; u.bal = (u.bal || 0) + c; PTS.saveUser(k); return { ok: true, c, bal: u.bal };
     }
-    if (path === '/api/world/me') { if (!u) return { none: true }; return { av: u.av || null, furn: u.furn || [], bal: u.bal || 0, pid: PTS.pidOf(k), own: [...(u.sp && u.sp.got || []), ...(u.rw || [])], pets: u.pets || [] }; }
+    if (path === '/api/world/me') { if (!u) return { none: true }; return { av: u.av || null, furn: u.furn || [], bal: u.bal || 0, pid: PTS.pidOf(k), own: [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? ['av:tm-bisht', 'av:tm-crown'] : [])], pets: u.pets || [] }; }
     if (path === '/api/world/buy') {
       if (!u) return { err: 'العب جولة أول' }; const f = FMAP[String(m.f || '')]; if (!f || !f.c) return { err: 'ما لقيناه' };
       if ((u.furn || []).includes(f.id)) return { err: 'عندك هذا' }; if (f.deco && f.deco !== DECO()) return { err: 'هذا بموسمه بس' };
@@ -187,5 +187,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     return null;
   }
   const counts = () => { const o = {}; for (const [z, m] of Z) o[z.startsWith('h:') ? 'homes' : z] = (o[z.startsWith('h:') ? 'homes' : z] || 0) + m.size; return o; };
-  return { act, close: leave, api, decoNow, counts, event: (z, mins) => MG.force(z, mins) };
+  // تغيّرت أغراضه (انعطى أو انسحب منه التيم): ننظّف شكله ونرسل للمنطقة
+  function relook(ws, u) { const w = ws.w; if (!w) return; w.look = cleanAv(w.look, u); if (u && u.av) u.av.look = w.look; cast(w.zone, { t: 'wlk', id: w.id, look: w.look, tt: w.tt, tb: w.tb, ctt: w.ctt }); }
+  return { act, relook, close: leave, api, decoNow, counts, event: (z, mins) => MG.force(z, mins) };
 };

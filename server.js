@@ -72,8 +72,10 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/rank') return json(200, { list: PTS.PROG.rankBoard(String(u.searchParams.get('g') || 'uno')) });
   if (req.method === 'GET' && (u.pathname === '/api/world/meta' || u.pathname === '/api/world/homes' || u.pathname === '/api/world/mg' || u.pathname === '/api/world/souq')) { WORLD.api(u.pathname, {}, null).then(o => json(200, o)); return; }
   if (req.method === 'GET' && u.pathname === '/api/mkt') return json(200, { list: PTS.PROG.mk.list() });
+  if (req.method === 'GET' && u.pathname === '/api/daily') return json(200, PTS.PROG.daily()); // تحدي اليوم (نفسه للكل)
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
-  if (req.method !== 'POST' || !['/api/me', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs'].includes(u.pathname)) return json(404, {});
+  if (req.method === 'GET' && u.pathname === '/api/team') return json(200, { list: PTS.teamList(), roles: PTS.TEAM_ROLES, items: PTS.TEAM_ITEMS, cb: PTS.CB(), cbcol: PTS.CBCOL });
+  if (req.method !== 'POST' || !['/api/me', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -82,6 +84,16 @@ function apiRoute(req, res) {
       const game = GAMES[m.game] ? m.game : 'uno', r = newRoom(newCode(), game); r.pend = true; rooms.set(r.code, r);
       setTimeout(() => { if (rooms.get(r.code) === r && !r.players.length) rooms.delete(r.code); }, 30 * 60e3);
       return json(200, { code: r.code, game, url: reqOrigin(req) + '/?room=' + r.code });
+    }
+    if (u.pathname.startsWith('/api/team/')) { // تيم ترتيب: علي وبشرى بس يعطون ويسحبون
+      const who = STAFF && STAFF.check(m.teamTok); if (who !== 'علي' && who !== 'بشرى') return json(403, { err: 'هذي لعلي وبشرى بس' });
+      const pid = String(m.pid || '').slice(0, 20);
+      if (u.pathname === '/api/team/edit') { const o = PTS.teamEdit(pid, m); if (o.err) return json(400, o); if (o.log) STAFF.log(who, o.log); if (o.k && o.log) { refreshLooks(o.k); worldRelook(o.k); } return json(200, { ok: true, me: o.k ? PTS.pub(o.k, true) : null, cb: PTS.CB() }); }
+      const o = u.pathname === '/api/team/grant' ? PTS.teamGrant(pid, String(m.role || ''), who) : PTS.teamRevoke(pid);
+      if (o.err) return json(400, o);
+      refreshLooks(o.k); worldRelook(o.k);
+      if (u.pathname === '/api/team/grant') { sockOf(o.k).forEach(ws => send(ws, { t: 'teamgift', by: who, role: String(m.role), fresh: o.fresh })); STAFF.log && STAFF.log(who, `${o.fresh ? 'ضم' : 'غيّر دور'} ${o.n} (${PTS.TEAM_ROLES[m.role]})`); }
+      return json(200, { ok: true, me: PTS.pub(o.k) });
     }
     const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40), k = d ? 'd:' + d.id : dev ? 'v:' + dev : null;
     if (!k) return json(400, { err: 'ما نعرفك' });
@@ -111,6 +123,10 @@ function apiRoute(req, res) {
 }
 const apiHits = new Map();
 function apiRate(ip) { const now = Date.now(), h = apiHits.get(ip) || { t: now, n: 0 }; if (now - h.t > 10000) { h.t = now; h.n = 0; } h.n++; apiHits.set(ip, h); if (apiHits.size > 5000) apiHits.clear(); return h.n <= 60; }
+// كل اتصالات لاعب (بالغرف وبالعالم)
+function sockOf(k) { const S = new Set(); for (const r of rooms.values()) for (const q of r.players.concat(r.specs)) if (q.ws && PTS.keyOf(q) === k) S.add(q.ws); wss.clients.forEach(c => { if (c.w && c.w.k === k) S.add(c); }); return [...S]; }
+// بالعالم: نحدّث شارته ولقبه بدون ما يطلع ويدخل
+function worldRelook(k) { const u = PTS.user(k); wss.clients.forEach(c => { const w = c.w; if (!w || w.k !== k) return; const lk = PTS.look({ uid: k.startsWith('d:') ? k.slice(2) : null, dev: k.startsWith('v:') ? k.slice(2) : null }) || {}; w.tt = lk.tt || null; w.tb = lk.tb || null; w.ctt = lk.ctt || null; if (WORLD.relook) WORLD.relook(c, u); }); }
 // بعد ما يغيّر تجميله: نحدّث الغرف اللي هو فيها
 function refreshLooks(k) { for (const r of rooms.values()) if (r.players.concat(r.specs).some(q => PTS.keyOf(q) === k)) broadcast(r); }
 
@@ -293,7 +309,7 @@ const H = {
 };
 const GAMES = { uno: { min: 2, max: 8 } };
 for (const k of ['codes', 'hive', 'liars', 'outside', 'typing', 'jackaroo', 'draw', 'flip', 'sus', 'haunt', 'mafia', 'phone', 'fib', 'bomb', 'auction', 'feud', 'flags', 'mimic', 'chess', 'jwb', 'baloot', 'cars', 'rich', 'boxing', 'brawl', 'tartayb', 'redlight', 'bwb', 'elim', 'emo', 'chairs', 'deal', 'qfl', 'ludo', 'bingo', 'art', 'rxg']) GAMES[k] = require('./games/' + k)(H);
-const META = { uno: { bots: true }, codes: { teams: true }, hive: { teams: true, bots: true }, liars: { bots: true }, outside: { bots: true }, typing: { bots: true }, jackaroo: { teams: true, bots: true }, draw: {}, flip: { bots: true }, sus: { bots: true }, haunt: { bots: true }, mafia: { bots: true }, phone: {}, fib: { bots: true }, bomb: { bots: true }, auction: { bots: true }, feud: { teams: true, bots: true }, flags: { bots: true }, mimic: {}, chess: { bots: true }, jwb: { bots: true }, baloot: { teams: true, bots: true }, cars: { bots: true }, rich: { bots: true }, boxing: { bots: true }, brawl: { bots: true }, tartayb: { bots: true }, redlight: { bots: true }, bwb: { bots: true }, elim: { bots: true }, emo: { bots: true }, chairs: { bots: true }, deal: { bots: true }, qfl: { bots: true }, ludo: { bots: true }, bingo: { bots: true }, art: {}, rxg: { bots: true } };
+const META = { uno: { bots: true }, codes: { teams: true, bots: true }, hive: { teams: true, bots: true }, liars: { bots: true }, outside: { bots: true }, typing: { bots: true }, jackaroo: { teams: true, bots: true }, draw: { bots: true }, flip: { bots: true }, sus: { bots: true }, haunt: { bots: true }, mafia: { bots: true }, phone: { bots: true }, fib: { bots: true }, bomb: { bots: true }, auction: { bots: true }, feud: { teams: true, bots: true }, flags: { bots: true }, mimic: {}, chess: { bots: true }, jwb: { bots: true }, baloot: { teams: true, bots: true }, cars: { bots: true }, rich: { bots: true }, boxing: { bots: true }, brawl: { bots: true }, tartayb: { bots: true }, redlight: { bots: true }, bwb: { bots: true }, elim: { bots: true }, emo: { bots: true }, chairs: { bots: true }, deal: { bots: true }, qfl: { bots: true }, ludo: { bots: true }, bingo: { bots: true }, art: {}, rxg: { bots: true } };
 const AVATARS = ['😎', '🦁', '🐪', '🦅', '🐺', '🦊', '🐯', '🐼', '🦄', '🐸', '👑', '🔥', '⚡', '🌙', '🎩', '🤠'];
 const cleanAv = a => AVATARS.includes(a) ? a : '';
 // شكل الشخصية بالبيت المسكون: جسم، بشرة، شعر، لون الشعر، اللبس، لونين، لحية
@@ -469,7 +485,7 @@ function view(r, p) {
   if (r.game !== 'uno') {
     return {
       t: 'state', game: r.game, min: GAMES[r.game].min, max: maxOf(r), code: r.code, phase: r.phase, me: p.id, spec: !!p.spec, specs: r.specs.map(s => ({ id: s.id, name: s.name })), vt: votesView(r, p), boss: !!p.boss, ab: !!p.artBot,
-      players: r.players.map((q, i) => ({ id: q.id, name: q.name, n: q.hand ? q.hand.length : 0, on: q.online, h: q.id === r.host, tm: r.phase === 'lobby' ? i % 2 : q.team, w: q.wins || 0, av: q.av || '', bot: !!q.bot, lk: q.look || null, cs: PTS.look(q) })),
+      players: r.players.map((q, i) => ({ id: q.id, name: q.name, n: q.hand ? q.hand.length : 0, on: q.online, h: q.id === r.host, tm: r.phase === 'lobby' ? i % 2 : q.team, w: q.wins || 0, av: q.av || '', bot: !!q.bot, lk: q.look || null, wv: q.wav || null, cs: PTS.look(q) })),
       opts: optsView(r, p), teams: !!META[r.game].teams, score: r.score, winTeam: r.winTeam, hand: [], top: null, color: null, dir: 1, turn: null, deck: 0,
       left: r.phase === 'play' && r.deadline ? Math.max(0, r.deadline - Date.now()) : 0, ok: [], pending: null, catch: null,
       log: r.log.slice(-4), winner: r.winner, g: r.phase === 'lobby' ? null : GAMES[r.game].view(r, p), tour: tourView(r), tourOk: tourOk(r.game)
@@ -545,6 +561,7 @@ function fill(r) {
 
 function leaveOther(r, p) {
   const idx = r.players.indexOf(p); if (idx < 0) return;
+  if (r.phase === 'play' && !p.bot) try { if (STAFF) STAFF.onQuit(r); } catch {}
   p._idx = idx; p.hand = [];
   r.players.splice(idx, 1);
   if (!r.players.some(q => !q.bot)) return closeRoom(r);
@@ -607,6 +624,7 @@ const statStart = r => { try { if (STAFF) STAFF.onStart(r); } catch (e) { consol
 
 function leaveGame(r, p) {
   if (r.game !== 'uno') return leaveOther(r, p);
+  if (r.phase === 'play' && !p.bot) try { if (STAFF) STAFF.onQuit(r); } catch {}
   const idx = r.players.indexOf(p);
   if (idx < 0) return;
   const wasTurn = r.phase === 'play' && r.turn === idx;
@@ -629,6 +647,13 @@ function leaveGame(r, p) {
 const rnd = n => Math.random() * n | 0;
 // أسماء البوتات (تبقى مكتوب قبلها «بوت» عشان الكل يعرف إنه بوت)
 const BOTN = ['بشرى', 'مازن', 'أفراح', 'سلمان', 'عبدالرحمن', 'حميد', 'علي']; // أسماء فريق ترتيب
+// إعلانات البطولة بروم الديسكورد: حط رابط الويبهوك بـ DISCORD_WEBHOOK بإعدادات Render (من إعدادات الروم ← Integrations ← Webhooks)
+let dcLast = 0, dcPrev = '';
+function dcHook(text) {
+  const url = String(process.env.DISCORD_WEBHOOK || '').trim(); if (!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(url) || !text || text === dcPrev || Date.now() - dcLast < 15000) return;
+  dcLast = Date.now(); dcPrev = text; const site = process.env.SITE_URL || 'https://tarteeb-games.onrender.com';
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'عالم ترتيب', content: `${text}\n${site}`, allowed_mentions: { parse: [] } }) }).catch(e => console.error('discord hook', e.message));
+}
 // البوت يكتب بالشات مثل أي لاعب
 function botSay(r, b, text) { if (!b || rooms.get(r.code) !== r) return; const msg = { from: b.id, name: b.name, text }; r.chat.push(msg); if (r.chat.length > 30) r.chat.shift(); cast(r, { t: 'chat', ...msg }); }
 const OUT_ANS = ['إيه أحبه 😄', 'يعتمد على المزاج', 'مرة بالأسبوع تقريباً', 'لا والله ما أحبه', 'كل يوم تقريباً!', 'أكيد، مع الربع', 'حسب الوقت', 'آخر مرة كانت من زمان', 'إيه بس مو كثير', 'هههه سؤال صعب', 'أحس عادي', 'أحياناً'];
@@ -732,6 +757,34 @@ function botAction(r) {
       const b = GAMES.jackaroo.bot(r, p); if (b) GAMES.jackaroo.move(r, p, b);
     } };
   }
+  if (r.game === 'phone') { // التلفون: البوت يكتب أو يرسم أشكال بسيطة
+    const g = r.g; if (!g || g.sub !== 'play') return null;
+    const b = bots.find(q => !g.done[q.id]); if (!b) return null;
+    return { d: (GAMES.phone.botKind(g) === 'write' ? 4000 : 9000) + rnd(5000), fn() { GAMES.phone.botMove(r, b); } };
+  }
+  if (r.game === 'draw') { // رسم وخمّن: البوتات يخمّنون بس (يغلطون أول، ويصيبون أكثر كل ما مر الوقت وانكشفت حروف)
+    const g = r.g; if (!g || g.sub !== 'draw' || !g.word) return null;
+    const d = r.players.find(q => q.id === g.order[g.turn]), wait = bots.filter(q => q !== d && !g.guessed.includes(q.id));
+    if (!wait.length) return null; const b = wait[rnd(wait.length)];
+    if (!g.n) return { d: 3000, fn() {} }; // ما رسم شي للحين: نرجع نشيّك بعد شوي (الرسم ما ينادي after)
+    return { d: 2500 + rnd(4000), fn() {
+      if (r.g !== g || g.sub !== 'draw' || g.guessed.includes(b.id)) return;
+      const el = 1 - Math.max(0, r.deadline - Date.now()) / GAMES.draw.DRAW_MS, pr = .1 + el * .7 + g.shown.size * .12 + Math.min(.15, g.n / 300);
+      const W = GAMES.draw.WORDS; GAMES.draw.act(r, b, { t: 'guess', text: Math.random() < pr ? g.word : W[rnd(W.length)] });
+    } };
+  }
+  if (r.game === 'codes') { // كلمة السر: البوت القائد يعطي تلميح، والبوتات تخمّن لو فريقهم ما فيه ناس يخمّنون
+    const g = r.g; if (!g) return null;
+    const spy = r.players.find(q => q.id === g.spy[g.turn]);
+    if (g.sub === 'clue' && spy && spy.bot) return { d: 2500 + rnd(2000), fn() { if (g.sub === 'clue' && r.g === g) GAMES.codes.act(r, spy, { t: 'clue', ...GAMES.codes.botClue(g) }); } };
+    if (g.sub === 'guess') {
+      const guessers = r.players.filter(q => q.team === g.turn && (q.id !== g.spy[g.turn] || r.players.filter(x => x.team === g.turn).length === 1));
+      if (guessers.some(q => !q.bot)) return null; // الناس يخمّنون بنفسهم
+      const b = guessers.find(q => q.bot); if (!b) return null;
+      return { d: 2200 + rnd(1800), fn() { if (g.sub !== 'guess' || r.g !== g) return; const i = GAMES.codes.botPick(g); GAMES.codes.act(r, b, i < 0 ? { t: 'end' } : { t: 'guess', i }); } };
+    }
+    return null;
+  }
   if (r.game === 'hive') {
     const g = r.g, hum = t => r.players.some(q => !q.bot && q.team === t);
     if (g.sub === 'pick' && !hum(g.turn)) {
@@ -767,7 +820,7 @@ function after(r) {
 }
 function afterInner(r) {
   if (r.phase === 'lobby') { fill(r); fixTeams(r); }
-  if (r.phase === 'over' && r.pts && !r.pts.done) { try { PTS.end(r); } catch (e) { console.error('points', e); } }
+  if (r.phase === 'over' && r.pts && !r.pts.done) { try { if (STAFF) STAFF.onDone(r); } catch {} try { PTS.end(r); } catch (e) { console.error('points', e); } }
   if (r.phase === 'over' && r.tourAll && !r.tourT) r.tourT = setTimeout(() => { if (rooms.get(r.code) === r && r.tourAll && r.phase === 'over') { tourBack(r); after(r); } }, 7000);
   if (r.game === 'uno' && r.phase === 'play' && r.armed !== r.turnSeq) { r.armed = r.turnSeq; armTurn(r); }
   else if (r.phase !== 'play') clearTimeout(r.timer);
@@ -1042,8 +1095,8 @@ WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName,
   // رسومات لاعب من المعرض (لدكانه بالسوق): أكثر ٣ لايكات
   artsOf: pid => { const G = GAMES.art && GAMES.art.GALS, X = GAMES.art && GAMES.art.GALX, L = []; if (!G) return L; for (const d in G) for (const it of G[d].items) if (it.pid === pid) L.push({ d, i: it.i, lk: (X[d] && X[d][it.i] ? X[d][it.i].lk.length : 0) + (it.best ? 5 : 0) }); return L.sort((a, b) => b.lk - a.lk).slice(0, 3).map(({ d, i }) => ({ d, i })); },
   // إعلان لكل اللي بالموقع (فعالية الأسبوع)
-  all: msg => wss.clients.forEach(c => send(c, msg)) });
-STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer });
+  all: msg => { wss.clients.forEach(c => send(c, msg)); if (msg.t === 'announce') dcHook(msg.text); } });
+STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer, STORE });
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
 
 wss.on('connection', (ws, req) => {
@@ -1090,11 +1143,14 @@ wss.on('connection', (ws, req) => {
     else if (p.spec && !['chat', 'emoji', 'leave'].includes(m.t) && !(r.game === 'deal' && ['dst', 'dsv'].includes(m.t)) && !(r.game === 'art' && ['avote', 'awatch', 'acheer', 'aneed'].includes(m.t))) return; // المتفرّج يشوف ويسولف بس
     if (['gsave', 'gsaves', 'gload', 'gdel'].includes(m.t)) return saveMsg(r, p, ws, m);
     if (m.t === 'mod') return modMsg(r, p, ws, m);
-    if (r.game !== 'uno' && !['start', 'teams', 'shuffle', 'again', 'leave', 'kick', 'chat', 'emoji', 'setgame', 'opt', 'addbot', 'tolobby', 'look'].includes(m.t)) { if (GAMES[r.game].act(r, p, m) === 'quiet') return; return after(r); }
+    if (r.game !== 'uno' && !['start', 'teams', 'shuffle', 'again', 'leave', 'kick', 'chat', 'emoji', 'setgame', 'opt', 'addbot', 'tolobby', 'wav', 'look'].includes(m.t)) { if (GAMES[r.game].act(r, p, m) === 'quiet') return; return after(r); }
     switch (m.t) {
       case 'start': if (r.host === p.id && r.phase === 'lobby' && r.players.length >= GAMES[r.game].min) startGame(r); break;
       case 'play': play(r, p, m.id, m.color, typeof m.target === 'string' ? m.target : null); break;
       case 'look': { const l = cleanLook(m.v); if (l && rate(p, 'lk', 400)) p.look = l; else return; break; }
+      case 'wav': { // شكل اللاعب بعالم ترتيب (أرقام صغيرة بس) عشان يطلع نفسه بالألعاب الثري دي
+        const v = m.v && typeof m.v === 'object' && !Array.isArray(m.v) ? m.v : null; if (!v || !rate(p, 'wv', 1500)) return;
+        const o = {}; let n = 0; for (const [k, x] of Object.entries(v)) { if (n++ > 30 || !/^[a-z0-9]{1,4}$/.test(k) || !Number.isInteger(x) || x < 0 || x > 99) continue; o[k] = x; } p.wav = o; break; }
       case 'emoji':
         if (EMOJIS.includes(m.e) && rate(p, 'e', 700)) cast(r, { t: 'react', from: p.id, e: m.e, c: ['abu', 'umm', 'jad', 'hmd'].includes(m.c) ? m.c : 'abu' });
         return;

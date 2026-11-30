@@ -34,6 +34,9 @@ const CSS = `
 #wOv .wtag b.me{background:#ffc928;color:#16130f}
 #wOv .wtag i.rkdot{display:inline-block;width:.75em;height:.85em;margin-inline-end:4px;vertical-align:-1px;border:2px solid #fff;border-radius:2px 2px 50% 50%}
 #wOv .wtag small{background:#16130f;color:#ffc928;border-radius:6px;padding:0 6px;font-size:.68rem}
+#wOv .wtag.tm b{color:#fff;border:1.5px solid transparent;background:linear-gradient(#14111fe6,#14111fe6) padding-box,conic-gradient(from var(--tma),#ff3d8b,#7b5cff,#22d3ee,#3ef0a6,#ff3d8b) border-box;animation:tmspin 3.5s linear infinite;box-shadow:0 0 10px #7b5cff88}
+#wOv .wtag.tm b.me{color:#fff}
+#wOv .wtag small.tmt{background:#14111f;color:#a98bff;border:1px solid #7b5cff88}
 #wOv .wbub{background:#fff;border:2.5px solid #16130f;border-radius:14px;padding:4px 10px;max-width:220px;white-space:normal;text-align:center;font-size:.9rem;box-shadow:2px 2px 0 #16130f;animation:wpop .25s}
 @keyframes wpop{from{transform:scale(.6);opacity:0}}
 #wOv .wbot{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;width:min(560px,calc(100% - 24px))}
@@ -341,7 +344,8 @@ function syncHome(items) {
 function nameTag(p) {
   const d = document.createElement('div'); d.className = 'wtag';
   const rkc = { br: '#c98a55', si: '#b8c2cc', go: '#ffc928', pl: '#5fd0c0', di: '#7fb2ff', le: '#ff5a7a' }[p.rk];
-  d.innerHTML = `<span class="wbubs"></span>${p.tt ? `<small>${ES({ 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'tt:slegend': 'أسطوري موسم', 'tt:wkchamp': 'بطل الأسبوع' }[p.tt] || '')}</small>` : ''}<b class="${p.id === W.me ? 'me' : ''}">${rkc ? `<i class="rkdot" style="background:${rkc}"></i>` : ''}${ES(p.n)}</b>`;
+  if (p.tb) d.classList.add('tm');
+  d.innerHTML = `<span class="wbubs"></span>${p.tt ? `<small class="${String(p.tt).startsWith('tt:tm-') ? 'tmt' : ''}">${ES(p.tt === 'tt:custom' ? p.ctt || '' : (window.TTNAME || {})[p.tt] || '')}</small>` : ''}<b class="${p.id === W.me ? 'me' : ''}">${p.tb && window.tmBadge ? tmBadge(p.tb) : ''}${rkc ? `<i class="rkdot" style="background:${rkc}"></i>` : ''}${ES(p.n)}</b>`;
   $w('wTags').appendChild(d); return d;
 }
 function addPlayer(p) {
@@ -351,7 +355,18 @@ function addPlayer(p) {
   const o = { ...p, ch, g, tag: nameTag(p), tx: p.x, tz: p.z, ty: p.y || 0, y: p.y || 0, try: p.ry, anim: -1 };
   if (W.zone === 'm:camel') { const cols = [0xc8935a, 0xe0b98a, 0x8a5a32, 0xf0dcc0, 0xa06a3a]; let hsh = 0; for (const c of String(p.id)) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0; o.camel = PL.makeCamel(sadu(), cols[hsh % cols.length]); g.add(o.camel.g); ch.root.position.y = 2.05; o.lx = p.x; o.lz = p.z; } // كل واحد على جمل
   const pk = p.look && +p.look.pet; if (pk && !MGC.isGame(W.zone)) { o.pet = PL.makePet(pk); o.pet.g.position.set(p.x + .8, 0, p.z - .8); W.scene.add(o.pet.g); } // الحيوان الأليف
+  if (p.tb) { o.aura = tmAura(); g.add(o.aura); } // هالة تيم ترتيب تحت رجوله
   W.P.set(p.id, o); setAnim(o, p.a || 0); return o;
+}
+let AURA_TEX = null;
+function tmAura() {
+  if (!AURA_TEX) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), cols = ['#ff3d8b', '#7b5cff', '#22d3ee', '#3ef0a6'];
+    for (let i = 0; i < 360; i += 2) { const a = i * Math.PI / 180, col = cols[Math.floor(i / 90) % 4]; x.strokeStyle = col; x.globalAlpha = 1; x.lineWidth = 16; x.beginPath(); x.arc(128, 128, 100, a, a + .05); x.stroke(); }
+    const r = x.createRadialGradient(128, 128, 30, 128, 128, 112); r.addColorStop(0, 'rgba(123,92,255,0)'); r.addColorStop(.75, 'rgba(123,92,255,.35)'); r.addColorStop(1, 'rgba(34,211,238,0)'); x.globalAlpha = 1; x.fillStyle = r; x.fillRect(0, 0, 256, 256);
+    AURA_TEX = new T.CanvasTexture(c); }
+  const m = new T.Mesh(new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ map: AURA_TEX, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = .05; m.renderOrder = 2; m.onBeforeRender = () => { m.rotation.z = performance.now() / 1600; const k = 1 + Math.sin(performance.now() / 500) * .05; m.scale.set(k, k, 1); };
+  return m;
 }
 function removePlayer(id) { const o = W.P.get(id); if (!o) return; W.scene.remove(o.g); if (o.pet) W.scene.remove(o.pet.g); o.tag.remove(); W.P.delete(id); }
 function buildCityScene() {
@@ -413,7 +428,7 @@ function net(m) {
   if (['wgo', 'wgb', 'wgt', 'wgoal', 'wcaught'].includes(m.t)) return MGC.onMsg(m);
   if (m.t === 'wsay') { const o = W.P.get(m.id); if (!o) return; const b = document.createElement('div'); b.className = 'wbub'; b.textContent = m.x; const box = o.tag.querySelector('.wbubs'); box.innerHTML = ''; box.appendChild(b); clearTimeout(o.bt); o.bt = setTimeout(() => b.remove(), 6000); try { sfx('pop'); } catch {} return; }
   if (m.t === 'wsouq') { if (W.zone === 'city') loadSouq(); return; }
-  if (m.t === 'wlk') { const o = W.P.get(m.id); if (o) { const p = { id: o.id, n: o.n, look: m.look, x: o.g.position.x, z: o.g.position.z, ry: o.g.rotation.y, a: o.anim, rk: o.rk, tt: o.tt, pid: o.pid }; removePlayer(m.id); addPlayer(p); } return; }
+  if (m.t === 'wlk') { const o = W.P.get(m.id); if (o) { const p = { id: o.id, n: o.n, look: m.look, x: o.g.position.x, z: o.g.position.z, ry: o.g.rotation.y, a: o.anim, rk: o.rk, tt: 'tt' in m ? m.tt : o.tt, tb: 'tb' in m ? m.tb : o.tb, ctt: 'ctt' in m ? m.ctt : o.ctt, pid: o.pid }; removePlayer(m.id); addPlayer(p); } return; }
   if (m.t === 'whome') return syncHome(m.items);
   if (m.t === 'wlikes') { $w('wLike').textContent = `♥ ${N(m.n)}`; return; }
   if (m.t === 'wliked') { $w('wLike').classList.toggle('y', m.on); return; }
@@ -666,7 +681,7 @@ async function lookPanel() {
     $w('wRnd').onclick = () => { for (const k in AV.LIM) { let v, n = 0; do { v = Math.floor(Math.random() * AV.LIM[k]); } while (locked(k, v) && ++n < 20); L[k] = locked(k, v) ? 0 : v; } if (L.g) { L.bd = 0; } preview(); draw(); };
     $w('wSaveLook').onclick = () => { LS.set('tarteeb-wav', L); send({ t: 'wlook', look: L }); panel(null); toast('انحفظت شخصيتك'); };
   };
-  const preview = () => { const o = W.P.get(W.me); if (!o) return; const p = { id: o.id, n: o.n, look: L, x: o.g.position.x, z: o.g.position.z, ry: o.g.rotation.y, a: 0, rk: o.rk, tt: o.tt }; removePlayer(o.id); addPlayer(p); W.yaw = p.ry + Math.PI; };
+  const preview = () => { const o = W.P.get(W.me); if (!o) return; const p = { id: o.id, n: o.n, look: L, x: o.g.position.x, z: o.g.position.z, ry: o.g.rotation.y, a: 0, rk: o.rk, tt: o.tt, tb: o.tb, ctt: o.ctt }; removePlayer(o.id); addPlayer(p); W.yaw = p.ry + Math.PI; };
   draw(); W.yaw = (cur ? cur.g.rotation.y : 0) + Math.PI; W.dist = 4.5; W.pitch = .2;
 }
 async function homesPanel() {
