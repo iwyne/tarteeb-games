@@ -112,6 +112,25 @@ label{font-weight:700;font-size:.9rem;display:grid;gap:4px}
 .hide{display:none!important}
 @font-face{font-family:Blaka;src:url(/fz/blaka.woff2) format('woff2');font-display:block}
 @font-face{font-family:BalooB;font-weight:800;src:url(/fz/baloo.woff2) format('woff2');font-display:block}
+/* شكل الفوازير للمتسابقين والجمهور */
+body.rm{background:#607a3b;--paper:#607a3b;--card:#f1e7c6;--ink:#2e2a1c;--line:#2e2a1c;--acc:#607a3b}
+body.rm .top{background:#4c6330;border-color:#2e2a1c}
+body.rm .top h1{font-family:Blaka,Lalezar;font-size:2rem;color:#f2cf63;-webkit-text-stroke:1px #2e2a1c}
+body.rm .who{color:#f1e7c6}
+body.rm .tabs button{border-color:#f1e7c6;color:#f1e7c6}body.rm .tabs button.on{background:#f2cf63;color:#2e2a1c;border-color:#2e2a1c}
+body.rm .cs{background:#4c6330;color:#f1e7c6;border:5px solid #f1e7c6}
+body.rm .cs .n,body.rm .cs .s{font-family:BalooB,Tajawal}
+body.rm .cs.lock{background:#e98a3b;color:#2e2a1c;border-color:#2e2a1c}
+body.rm .stage .seg{color:#607a3b;font-family:Tajawal;font-weight:800}
+body.rm .stage .qt{font-family:BalooB,Tajawal}
+body.rm .stage .ans{color:#2e2a1c;background:#f2cf63;border:3px solid #2e2a1c;font-family:BalooB,Tajawal}
+body.rm .buzzer{background:#e98a3b;color:#2e2a1c;border:6px solid #2e2a1c;font-family:BalooB,Tajawal;font-weight:800}
+body.rm .buzzer.mine{background:#f2cf63}
+body.rm .buzzer:disabled{background:#4c6330;color:#f1e7c6;border-color:#f1e7c6;opacity:.8}
+body.rm .buzzer.mine:disabled{background:#f2cf63;color:#2e2a1c;border-color:#2e2a1c;opacity:1}
+.buzzer.mine:disabled{background:var(--acc2);color:#fff}
+body.rm .mut{color:#5d5644}body.rm #act>.grid>.mut{color:#f1e7c6}
+body.rm .login .b h2{font-family:BalooB,Tajawal}
 /* الاستراحة */
 .bk{--u:min(1vw,1.78vh);position:fixed;inset:0;z-index:40;background:#607a3b;overflow:hidden;color:#f1e7c6;font-family:Tajawal,sans-serif;animation:bkin .9s ease-out both}
 .bk.out{animation:bkout 1.1s ease-in both}

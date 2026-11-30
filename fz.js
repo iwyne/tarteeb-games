@@ -38,9 +38,9 @@ module.exports = S => {
   const night = n => D.nights[n] || (D.nights[n] = { t: '', cs: [], ord: [], done: 0 });
   const qById = i => D.Q.find(q => q.id === i);
   const csOf = key => L.cs.find(c => c.key === key);
-  const online = () => { const m = new Map(); subs.forEach(w => { if (w.fz && w.readyState === 1) m.set(w.fz.key, w.fz.n); }); return m; };
+  const online = () => { const m = new Map(); subs.forEach(w => { if (w.fz && w.fz.role !== 'tv' && w.readyState === 1) m.set(w.fz.key, w.fz.n); }); return m; };
   const log = (e, o = {}) => { if (!L.ep) return; L.ep.ev.push({ at: Date.now(), e, ...o }); if (L.ep.ev.length > 500) L.ep.ev.shift(); };
-  const qPub = (q, full) => q && { id: q.id, seg: q.seg, sn: SEG[q.seg] ? SEG[q.seg].n : '', q: q.q, op: q.op || [], img: q.img ? '/fzimg/' + q.img : '', v: L.solo ? L.solo.v : q.v, ...(full ? { a: q.a, alt: q.alt || [] } : {}) };
+  const qPub = (q, full) => q && { id: q.id, seg: q.seg, sn: SEG[q.seg] ? SEG[q.seg].n : '', q: q.q, op: q.op || [], img: q.img ? '/fzimg/' + q.img : '', v: L.solo ? L.solo.v : q.v, by: q.src === 'aud' ? q.by : '', ...(full ? { a: q.a, alt: q.alt || [] } : {}) };
 
   function view(w) {
     const me = w.fz, boss = me.role === 'boss', full = boss || L.rev, my = csOf(me.key);
@@ -58,8 +58,10 @@ module.exports = S => {
       pred: { open: L.pred.open, mine: L.pred.v[me.key] || null, n: Object.values(L.pred.v).reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {}) },
       aa: { mine: L.aa[me.key] || '', n: Object.keys(L.aa).length, ok: L.rev ? L.aok : null },
       wheelSegs: WHEEL.map(x => x.n),
+      last: L.last, host: L.ep ? L.ep.by : '',
       brk: L.brk && { at: L.brk.at, end: L.brk.end, msg: L.brk.msg, off: L.brk.off || 0 }
     };
+    if (me.role === 'tv') { const n = L.on ? L.night : (() => { for (let i = 1; i <= D.nn; i++) if (!night(i).done) return i; return 1; })(); v.next = { n, t: night(n).t, cs: night(n).cs }; }
     if (boss) {
       v.list = L.list.map(i => { const q = qById(i); return q ? { id: q.id, seg: q.seg, q: q.q.slice(0, 80), a: q.a } : { id: i, seg: '', q: '(انحذف)', a: '' }; });
       v.ppl = [...online()].map(([key, n]) => ({ key, n }));
@@ -72,7 +74,7 @@ module.exports = S => {
   const cast = () => { if (castT) return; castT = setTimeout(() => { castT = null; subs.forEach(w => { if (w.readyState !== 1) return subs.delete(w); if (w.fz) out(w, { k: 'st', s: view(w) }); }); }, 30); };
   const cue = c => { L.cue = { c, at: Date.now() }; };
 
-  function award(key, d, why) { const c = csOf(key); if (!c) return; d = Math.max(d, -c.s); if (!d) return; c.s += d; /* النتيجة ما تنزل تحت الصفر */ log('pts', { n: c.n, d, why }); }
+  function award(key, d, why) { const c = csOf(key); if (!c) return; d = Math.max(d, -c.s); if (!d) return; c.s += d; L.last = { key, d, at: Date.now() }; /* النتيجة ما تنزل تحت الصفر */ log('pts', { n: c.n, d, why }); }
   function closeBuzz() { if (L.buzz) { clearTimeout(L.buzz.win); L.buzz.open = false; } }
   function pickBuzz() { // اللي ضغطوا بنفس اللحظة تقريباً: الأسرع بزمن الرد عنده (عشان النت البطيء ما يظلم أحد)
     const b = L.buzz; if (!b || !b.pend.length || b.lock) return;
@@ -257,6 +259,7 @@ module.exports = S => {
     if (k === 'hello') {
       if (!ready) return setTimeout(() => handle(ws, m), 500);
       const who = S.STAFF && S.STAFF.check(m.tok);
+      if (m.tv) { if (!BOSS.includes(who)) return out(ws, { k: 'closed' }); ws.fz = { key: 'tv:' + who + ':' + id(), n: who, role: 'tv' }; subs.add(ws); out(ws, { k: 'hi', role: 'tv', n: who, seg: SEG }); return cast(); }
       if (who) ws.fz = { key: 'st:' + who, n: who, role: BOSS.includes(who) ? 'boss' : 'team' };
       else if (D.open && m.dev) { const n = clean(m.name, 20); if (!n) return out(ws, { k: 'name' }); ws.fz = { key: 'v:' + clean(m.dev, 40), n, role: 'pub' }; }
       else return out(ws, { k: 'closed' });
@@ -264,7 +267,7 @@ module.exports = S => {
       const c = csOf(ws.fz.key); if (c && L.pause === c.n) log('back', { n: c.n });
       return cast();
     }
-    const me = ws.fz; if (!me) return out(ws, { k: 'closed' });
+    const me = ws.fz; if (!me) return out(ws, { k: 'closed' }); if (me.role === 'tv') return;
     if (k === 'bye') return onClose(ws);
     if (me.role === 'boss') {
       if (k === 'h') return hostOp(ws, m);

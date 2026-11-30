@@ -27,7 +27,7 @@
   function onMsg(m) {
     if (m.k === 'closed') { WS.send(JSON.stringify({ t: 'staff', k: 'info' })); return; }
     if (m.k === 'name') return nameUI();
-    if (m.k === 'hi') { ME = m; SEG = m.seg || {}; $('#who').textContent = m.n + (m.role === 'boss' ? ' · المقدم' : ''); tabs(); if (ME.role === 'boss') send({ k: 'bank' }); return; }
+    if (m.k === 'hi') { ME = m; SEG = m.seg || {}; document.body.classList.toggle('rm', m.role !== 'boss'); $('#who').textContent = m.n + (m.role === 'boss' ? ' · المقدم' : ''); tabs(); if (ME.role === 'boss') send({ k: 'bank' }); return; }
     if (m.k === 'st') { const first = !ST; ST = m.s; skew = ST.now - Date.now(); cues(); brk(); if (TAB === 'studio') studio(first); return; }
     if (m.k === 'msg') return toast(m.msg);
     if (m.k === 'bank') { BANK = m; if (TAB === 'bank') bank(); if (TAB === 'nights') nights(); if (TAB === 'set') settings(); if (TAB === 'studio') { delete SIG.hp; studio(); } return; }
@@ -83,13 +83,13 @@
     intro: () => { try { intro.currentTime = 0; intro.play().catch(() => {}); } catch {} },
     win: () => { try { intro.currentTime = 0; intro.play().catch(() => {}); } catch {} [523, 659, 784, 1046].forEach((f, i) => tone(f, .3, 'triangle', .12, i * .14)); }
   };
-  function cues() { const c = ST.cue; if (!c || c.at <= lastCue) return; const fresh = lastCue !== 0 && Date.now() + skew - c.at < 4000; lastCue = c.at; if (fresh && SFX[c.c]) SFX[c.c](); }
+  function cues() { return; const c = ST.cue; if (!c || c.at <= lastCue) return; const fresh = lastCue !== 0 && Date.now() + skew - c.at < 4000; lastCue = c.at; if (fresh && SFX[c.c]) SFX[c.c](); }
 
   // ===== الاستراحة: شاشة بستايل الفوازير + موسيقى تدخل وتطلع بهدوء =====
   const bmus = new Audio('/fz/break.mp3'); bmus.loop = true; bmus.preload = 'none'; let bfade = null, BK = 0, bmin = false, bclock = null;
   function fadeTo(v, ms, done) { clearInterval(bfade); const v0 = bmus.volume, t0 = performance.now(); bfade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); bmus.volume = Math.max(0, Math.min(1, v0 + (v - v0) * k)); if (k >= 1) { clearInterval(bfade); done && done(); } }, 40); }
-  function musOn() { bmus.volume = 0; const p = bmus.play(); if (p) p.then(() => { fadeTo(.8, 2500); const x = $('#bkplay'); if (x) x.remove(); }).catch(() => { const x = $('#bkplay'); if (x) x.hidden = false; }); }
-  const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  function musOn() { return; bmus.volume = 0; const p = bmus.play(); if (p) p.then(() => { fadeTo(.8, 2500); const x = $('#bkplay'); if (x) x.remove(); }).catch(() => { const x = $('#bkplay'); if (x) x.hidden = false; }); }
+  const ar = n => String(n);
   const bunting = () => { let p = ''; const C = ['#f2cf63', '#f1e7c6', '#e98a3b', '#f1e7c6']; for (let i = 0; i < 40; i++) p += `<path d="M${i * 58 + 4} 36 L${i * 58 + 54} 36 L${i * 58 + 29} 70z" fill="${C[i % 4]}" stroke="#2e2a1c" stroke-width="2" stroke-linejoin="round"/>`; return `<svg class="bkbun" viewBox="0 0 2320 74" preserveAspectRatio="xMinYMin slice"><path d="M0 30 Q1160 54 2320 30" stroke="#2e2a1c" stroke-width="2.5" fill="none"/>${p}</svg>`; };
   const lantern = (x, len, col, dur, del) => `<div class="bklan" style="left:${x}%;animation-duration:${dur}s;animation-delay:${del}s"><svg viewBox="0 0 36 ${len + 56}" style="height:calc(var(--u)*${(len + 56) / 7.2})"><line x1="18" y1="0" x2="18" y2="${len}" stroke="#f1e7c6" stroke-width="2"/><path d="M6 ${len + 2}h24l-4 7v28l4 7h-24l4-7v-28z" fill="${col}" stroke="#2e2a1c" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 ${len + 16}h16M10 ${len + 28}h16" stroke="#2e2a1c" stroke-width="1.5"/><path d="M12 ${len + 2}l6-8l6 8" fill="${col}" stroke="#2e2a1c" stroke-width="2"/></svg></div>`;
   const star = (x, y, sz, col, del) => `<svg class="bkst" viewBox="-17 -17 34 34" style="left:${x}%;top:${y}%;width:calc(var(--u)*${sz});animation-delay:${del}s"><path d="M0-15C2-3 3-2 15 0C3 2 2 3 0 15C-2 3-3 2-15 0C-3-2-2-3 0-15Z" fill="${col}" stroke="#2e2a1c" stroke-width="2" stroke-linejoin="round"/></svg>`;
@@ -104,14 +104,14 @@
         ${star(18, 34, 3, '#f2cf63', .3)}${star(80, 40, 2.6, '#f1e7c6', 1)}${star(11, 78, 2.4, '#f1e7c6', 1.6)}${star(88, 80, 3.2, '#f2cf63', .8)}${star(28, 88, 2, '#f2cf63', 2.1)}${star(70, 16, 2, '#f1e7c6', 1.3)}
         <div class="bkmain"><span class="bklogo">فوازير ترتيب</span><span class="bkcard">استراحة</span><span class="bksub" id="bksub"></span><div class="bkdots"><i></i><i></i><i></i></div><div class="bkclock" id="bkclock" hidden></div></div>
         <div class="bkscore" id="bkscore"></div>
-        <button class="bkplay" id="bkplay" hidden>شغّل الموسيقى</button>
+        
         ${ME && ME.role === 'boss' ? `<div class="bkhost"><select id="bkm">${[[0, 'بدون عداد'], [1, 'دقيقة'], [3, '٣ دقايق'], [5, '٥ دقايق'], [10, '١٠ دقايق']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select><button id="bkmin">غيّر العداد</button><button id="bkmini">صغّر</button><button data-h="brk" data-on="0" class="go">كمّل الحلقة</button></div>` : ''}`;
-      el.querySelector('#bkplay').onclick = musOn; const mi = el.querySelector('#bkmini'); if (mi) mi.onclick = () => { bmin = !bmin; el.classList.toggle('mini', bmin); mi.textContent = bmin ? 'كبّر' : 'صغّر'; };
+      const mi = el.querySelector('#bkmini'); if (mi) mi.onclick = () => { bmin = !bmin; el.classList.toggle('mini', bmin); mi.textContent = bmin ? 'كبّر' : 'صغّر'; };
       if (bmin) el.classList.add('mini');
       musOn();
     }
     $('#bksub').textContent = B.msg || 'ونكمّل بعد شوي';
-    $('#bkscore').innerHTML = ST.on && ST.cs.length ? ST.cs.map(c => `<span><b>${esc(c.n)}</b>${ar(num(c.s)).replace(/,/g, '٬')}</span>`).join('') : '';
+    $('#bkscore').innerHTML = ST.on && ST.cs.length ? ST.cs.map(c => `<span><b>${esc(c.n)}</b>${num(c.s)}</span>`).join('') : '';
     clearInterval(bclock); const ck = $('#bkclock');
     const t = () => { const left = B.end - (Date.now() + skew); if (!B.end) { ck.hidden = true; return; } ck.hidden = false; const x = Math.max(0, Math.ceil(left / 1000)); ck.textContent = ar(String(Math.floor(x / 60)).padStart(2, '0')) + ':' + ar(String(x % 60).padStart(2, '0')); ck.classList.toggle('late', x === 0); };
     t(); if (B.end) bclock = setInterval(t, 250);
@@ -221,7 +221,7 @@
       const nn = BANK ? BANK.nn : 30, N = BANK ? BANK.nights : {};
       put(el, `<div class="sec"><h3>ابدأ حلقة</h3><label>الليلة<select id="hn">${Array.from({ length: nn }, (_, i) => { const n = N[i + 1] || {}; return `<option value="${i + 1}">الليلة ${i + 1}${n.t ? ' · ' + esc(n.t) : ''} (${(n.ord || []).length} سؤال)${n.done ? ' · انعرضت' : ''}</option>`; }).join('')}</select></label>
         <div><b>المتسابقين</b> <span class="mut">(الموجودين بالصفحة الحين)</span></div><div class="grid" id="hcs">${(s.ppl || []).map(p => `<label class="row" style="font-weight:700"><input type="checkbox" value="${esc(p.key)}"> ${esc(p.n)}</label>`).join('') || '<div class="mut">ما فيه أحد</div>'}</div>
-        <button class="btn k" id="hgo">ابدأ الحلقة</button></div>${brkCtl(s)}`, sig);
+        <button class="btn k" id="hgo">ابدأ الحلقة</button></div>${brkCtl(s)}${tvCtl()}`, sig);
       return;
     }
     const csBtns = (op, lbl) => s.cs.map(c => `<button class="btn sm" data-h="${op}" data-key="${esc(c.key)}">${lbl} ${esc(c.n)}</button>`).join('');
@@ -248,12 +248,13 @@
     h += `<div class="sec"><h3>العجلة</h3><div class="row">${csBtns('spin', 'لفّ لـ')}</div>${s.wheel ? `<div>طلعت: <b>${esc(s.wheel.res || '')}</b></div>` : ''}</div>
       <div class="sec"><h3>النقاط يدوي</h3>${s.cs.map(c => `<div class="row"><b style="min-width:70px">${esc(c.n)}</b>${[-1000, -500, 500, 1000].map(d => `<button class="btn sm" data-h="pts" data-key="${esc(c.key)}" data-d="${d}">${d > 0 ? '+' : ''}${d}</button>`).join('')}</div>`).join('')}</div>
       <div class="sec"><h3>أجوبة الجمهور <span class="mut" id="aac"></span></h3><div class="aal" id="aal"></div></div>
-      <div class="sec row"><button class="btn k" data-h="end">خلّص الحلقة وأعلن الفايز</button><button class="btn r sm" data-h="reset">صفّر الغرفة</button></div>`;
+      ${tvCtl()}<div class="sec row"><button class="btn k" data-h="end">خلّص الحلقة وأعلن الفايز</button><button class="btn r sm" data-h="reset">صفّر الغرفة</button></div>`;
     if (put(el, h, sig)) { const xi = $('#xq'); if (xi) xi.oninput = () => extraSearch(xi.value); }
     // أجوبة الجمهور تتحدث لحالها بدون ما نعيد بناء اللوحة
     const A = s.aans || []; $('#aac').textContent = A.length ? `(${A.length})` : '';
     put($('#aal'), A.map(a => `<div><span>${esc(a.n)}</span><span class="${a.ok ? 'ok' : ''}">${esc(a.t)}</span></div>`).join('') || '<div class="mut">ما فيه</div>', JSON.stringify(A));
   }
+  const tvCtl = () => `<div class="sec"><div class="row"><b style="margin-inline-end:auto">شاشة العرض</b><a class="btn sm" href="/fz/tv" target="fztv" rel="opener">افتحها</a></div><div class="mut" style="font-size:.85rem">افتحها بنافذة ثانية، اضغط عليها مرة عشان الصوت، وشاركها بالديسكورد. هي اللي فيها التصاميم والموسيقى.</div></div>`;
   function brkCtl(s, inner) {
     const on = s.brk && !s.brk.off;
     const h = `<div class="row"><b>استراحة</b><select id="bmin" style="width:auto">${[[0, 'بدون عداد'], [1, 'دقيقة'], [3, '٣ دقايق'], [5, '٥ دقايق'], [10, '١٠ دقايق']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select><button class="btn ${on ? '' : 'k'} sm" id="bgo2">${on ? 'غيّر العداد' : 'ابدأ الاستراحة'}</button>${on ? '<button class="btn g sm" data-h="brk" data-on="0">كمّل الحلقة</button>' : ''}</div>`;

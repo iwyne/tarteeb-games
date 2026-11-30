@@ -170,7 +170,7 @@ const server = http.createServer((req, res) => {
     return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/gallery.html', '/rx.html', '/privacy.html', '/terms.html'].map(u => `<url><loc>${o}${u}</loc></url>`).join('')}</urlset>`);
   }
   let p = decodeURIComponent(req.url.split('?')[0]);
-  if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; if (p === '/admin') p = '/admin.html'; if (p === '/fz') p = '/fz.html'; // صفحة رفع الرياكشنات
+  if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; if (p === '/admin') p = '/admin.html'; if (p === '/fz') p = '/fz.html'; if (p === '/fz/tv') p = '/fz/tv.html'; // صفحة رفع الرياكشنات
   const f = path.normalize(path.join(PUB, p));
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   fs.stat(f, (se, st) => {
