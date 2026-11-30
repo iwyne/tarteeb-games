@@ -161,6 +161,13 @@ module.exports = S => {
     }
     if (op === 'reveal') { L.opsOn = L.opsOn || false; reveal(); return cast(); }
     if (op === 'ops') { if (!L.q) return; let a = (Array.isArray(m.list) ? m.list : []).map(x => clean(x, 80)).filter(Boolean); a = [...new Set(a)].slice(0, 6); if (a.length && !a.some(x => norm(x) === norm(L.q.a))) a.splice(Math.floor(Math.random() * (a.length + 1)), 0, L.q.a); L.ops = a; if (!a.length) L.opsOn = false; log('ops', { ops: a.join(' / ') }); return cast(); }
+    if (op === 'ans') { // تعديل الجواب وسط الحلقة: ينحفظ بالبنك بعد، والخيارات تتبدل معه
+      if (!L.q) return; const na = clean(m.a, 120); if (!na) return; const old = L.q.a;
+      L.q.a = na; if (m.alt != null) L.q.alt = String(m.alt).split(/[،,\n]/).map(x => clean(x, 80)).filter(Boolean).slice(0, 12);
+      const swap = A => { const r = []; A.map(x => norm(x) === norm(old) ? na : x).forEach(x => { if (!r.some(y => norm(y) === norm(x))) r.push(x); }); if (A.length && !r.some(x => norm(x) === norm(na))) r.push(na); return r; };
+      L.ops = swap(L.ops); if (L.q.op && L.q.op.length) L.q.op = swap(L.q.op);
+      log('ans', { from: old, to: na }); save(); return cast();
+    }
     if (op === 'opsOn') { if (!L.q || !L.ops.length) return; L.opsOn = !!m.on; if (L.opsOn) { log('opsOn'); cue('q'); } return cast(); }
     if (op === 'say') { // بدون زر: المقدم يحدد مين قالها أول
       const c = csOf(String(m.key)); if (!c || !L.q || L.rev || L.ph !== 'q') return;

@@ -217,7 +217,7 @@
   // ===== لوحة المقدم =====
   function hostUI(s) {
     const el = $('#hp'), b = s.buzz;
-    const sig = JSON.stringify([s.buzzOn, s.q && s.q.op, s.q && s.q.opsOn, s.brk && !s.brk.off, s.on, s.ph, s.qi, s.list, b, s.bet, s.wheel && s.wheel.at, s.pred.open, s.ppl, s.cs.map(c => [c.key, c.n]), s.rev, !!s.pause, BANK && BANK.nn, s.tm && !!s.tm.end, s.solo]);
+    const sig = JSON.stringify([s.q && s.q.a, s.q && s.q.alt, s.buzzOn, s.q && s.q.op, s.q && s.q.opsOn, s.brk && !s.brk.off, s.on, s.ph, s.qi, s.list, b, s.bet, s.wheel && s.wheel.at, s.pred.open, s.ppl, s.cs.map(c => [c.key, c.n]), s.rev, !!s.pause, BANK && BANK.nn, s.tm && !!s.tm.end, s.solo]);
     if (!s.on) {
       const nn = BANK ? BANK.nn : 30, N = BANK ? BANK.nights : {};
       put(el, `<div class="sec"><h3>ابدأ حلقة</h3><label>الليلة<select id="hn">${Array.from({ length: nn }, (_, i) => { const n = N[i + 1] || {}; return `<option value="${i + 1}">الليلة ${i + 1}${n.t ? ' · ' + esc(n.t) : ''} (${(n.ord || []).length} سؤال)${n.done ? ' · انعرضت' : ''}</option>`; }).join('')}</select></label>
@@ -230,7 +230,8 @@
       ${brkCtl(s, true)}<div class="row"><button class="btn sm" data-h="cue" data-c="intro">موسيقى الافتتاح</button><button class="btn sm" data-h="pred" data-open="${s.pred.open ? 0 : 1}">${s.pred.open ? 'قفّل التوقعات' : 'افتح التوقعات'}</button></div></div>`;
     // السؤال الحالي
     const cur = s.qi >= 0 && s.list[s.qi];
-    h += `<div class="sec"><h3>السؤال ${s.qi + 1 > 0 ? s.qi + 1 : '-'} من ${s.list.length}</h3>${s.q ? `<div><b>${esc(s.q.q)}</b><br>الجواب: <b style="color:var(--ok)">${esc(s.q.a)}</b>${s.q.alt && s.q.alt.length ? ` <span class="mut">(${esc(s.q.alt.join('، '))})</span>` : ''}</div>` : ''}
+    h += `<div class="sec"><h3>السؤال ${s.qi + 1 > 0 ? s.qi + 1 : '-'} من ${s.list.length}</h3>${s.q ? `<div><b>${esc(s.q.q)}</b><br>الجواب: <b style="color:var(--ok)">${esc(s.q.a)}</b>${s.q.alt && s.q.alt.length ? ` <span class="mut">(${esc(s.q.alt.join('، '))})</span>` : ''} <button class="btn sm" id="aed">عدّل الجواب</button></div>
+      <div class="grid hide" id="aedf"><input type="text" id="aedA" value="${esc(s.q.a)}" placeholder="الجواب الصح"><input type="text" id="aedL" value="${esc((s.q.alt || []).join('، '))}" placeholder="أجوبة ثانية تنقبل (افصل بفاصلة)"><div class="row"><button class="btn k sm" id="aeds">احفظ</button><span class="mut">ينحفظ بالبنك بعد</span></div></div>` : ''}
       <div class="row"><button class="btn k" data-h="go" data-i="next">السؤال اللي بعده</button>${s.q && !s.rev ? '<button class="btn" data-h="reveal">اكشف الجواب</button>' : ''}</div>`;
     if (s.ph === 'q' && s.q && !s.rev && !s.buzzOn) {
       h += `<div class="grid"><b>مين قالها أول؟</b>${s.cs.map(c => `<div class="row"><b style="min-width:70px">${esc(c.n)}</b><button class="btn g sm" data-h="say" data-key="${esc(c.key)}" data-ok="1" ${b && b.tried.includes(c.key) ? 'disabled' : ''}>صح</button><button class="btn r sm" data-h="say" data-key="${esc(c.key)}" data-ok="0" ${b && b.tried.includes(c.key) ? 'disabled' : ''}>غلط</button></div>`).join('')}</div>`;
@@ -271,6 +272,8 @@
     const id = e.target.id; if (!ST || !ME || ME.role !== 'boss') return;
     if (id === 'opadd') { const v = $('#opnew').value.trim(); if (!v) return; hs('ops', { list: [...opsList(), v] }); }
     if (id === 'opsave') hs('ops', { list: opsList() });
+    if (id === 'aed') $('#aedf').classList.toggle('hide');
+    if (id === 'aeds') hs('ans', { a: $('#aedA').value, alt: $('#aedL').value });
     if (id === 'opmix') hs('ops', { list: opsList().sort(() => Math.random() - .5) });
     const d = e.target.closest('[data-opdel]'); if (d) { const L = opsList(); L.splice(+d.dataset.opdel, 1); hs('ops', { list: L }); }
   });
@@ -412,7 +415,7 @@
   }
 
   // ===== السجل =====
-  const EVN = { start: e => `بدت الحلقة: ${e.cs}`, q: e => `سؤال: ${e.q}`, buzz: e => `${e.n} ضغط (${e.rt}ms)`, wrong: e => `${e.n} غلط`, pts: e => `${e.n} ${e.d > 0 ? '+' : ''}${e.d} (${e.why})`, rev: e => `الجواب: ${e.a} · الجمهور ${e.aud}`, wheel: e => `العجلة لـ${e.n}: ${e.res}`, dbl: e => `${e.n} استخدم الدبل`, dblset: e => `${e.n} معه دبل`, solo: e => `سؤال ١٥٠٠ لـ${e.n}`, wagers: e => `المراهنات: ${e.w}`, pause: e => `توقف: ${e.n}`, back: e => `رجع ${e.n}`, resume: () => 'كمّلت', end: e => `الفايز: ${e.win}`, ops: e => `الخيارات: ${e.ops}`, opsOn: () => 'انكشفت الخيارات' };
+  const EVN = { start: e => `بدت الحلقة: ${e.cs}`, q: e => `سؤال: ${e.q}`, buzz: e => `${e.n} ضغط (${e.rt}ms)`, wrong: e => `${e.n} غلط`, pts: e => `${e.n} ${e.d > 0 ? '+' : ''}${e.d} (${e.why})`, rev: e => `الجواب: ${e.a} · الجمهور ${e.aud}`, wheel: e => `العجلة لـ${e.n}: ${e.res}`, dbl: e => `${e.n} استخدم الدبل`, dblset: e => `${e.n} معه دبل`, solo: e => `سؤال ١٥٠٠ لـ${e.n}`, wagers: e => `المراهنات: ${e.w}`, pause: e => `توقف: ${e.n}`, back: e => `رجع ${e.n}`, resume: () => 'كمّلت', end: e => `الفايز: ${e.win}`, ops: e => `الخيارات: ${e.ops}`, opsOn: () => 'انكشفت الخيارات', ans: e => `تعدّل الجواب: ${e.from} ← ${e.to}` };
   function logs() {
     const t = x => new Date(x).toLocaleString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' });
     $('#root').innerHTML = `<div class="grid">${(EPS || []).map(ep => `<details class="b"><summary><b>الليلة ${ep.night}</b> · ${t(ep.at)} · ${esc((ep.cs || []).map(c => c.n + ' ' + num(c.s)).join(' / '))} · الفايز: ${esc(ep.win || '')}</summary>${ep.ev.map(e => `<div class="ev"><span class="mut">${new Date(e.at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh' })}</span> ${esc((EVN[e.e] || (() => e.e))(e))}</div>`).join('')}</details>`).join('') || '<div class="b mut">ما فيه حلقات للحين</div>'}</div>`;
