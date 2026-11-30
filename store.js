@@ -76,3 +76,5 @@ module.exports = {
     try { await fetch(`${SB}/storage/v1/object/${BUCKET}`, { method: 'DELETE', headers: H({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: list }) }); } catch (e) { console.error('store delFiles', e.message); }
   }
 };
+// نبقي سوبابيس صاحي: المشروع المجاني يوقف لو ما صار عليه نشاط أسبوع، فنكتب مفتاح صغير كل ١٢ ساعة
+if (ON) { const ping = () => module.exports.put('health:alive', Date.now()); setTimeout(ping, 60e3); setInterval(ping, 12 * 3600e3).unref(); }
