@@ -124,7 +124,7 @@
   function studio(first) {
     if (!ST) return;
     const boss = ME.role === 'boss';
-    if (first || !$('#stg')) { for (const k in SIG) delete SIG[k]; $('#root').innerHTML = `<div class="studio ${boss ? 'host' : ''}"><div class="grid"><div class="score" id="sc"></div><div class="b stage" id="stg"></div><div id="act"></div></div>${boss ? '<div class="hp" id="hp"></div>' : ''}</div><div id="pz"></div>`; }
+    if (first || !$('#stg')) { for (const k in SIG) delete SIG[k]; $('#root').innerHTML = `<div class="studio ${boss ? 'host' : ''}"><div class="grid">${boss ? '' : '<div class="tvf"><iframe src="/fz/tv?embed=1" title="شاشة الفوازير"></iframe></div>'}<div class="score ${boss ? '' : 'hide'}" id="sc"></div><div class="b stage ${boss ? '' : 'hide'}" id="stg"></div><div id="act"></div></div>${boss ? '<div class="hp" id="hp"></div>' : ''}</div><div id="pz"></div>`; }
     const s = ST, b = s.buzz;
     const open = !!(b && b.open && !b.lock);
     if (open && !wasOpen) buzzOpenAt = performance.now(); wasOpen = open;
@@ -152,7 +152,7 @@
     // تحت المسرح: الزر للمتسابق، والجواب للجمهور
     actUI(s);
     if (boss) hostUI(s);
-    $('#pz').innerHTML = s.pause && s.on ? `<div class="pause"><div>متوقف مؤقتاً<br><small style="font-size:1.1rem">${s.pause === 'المقدم' ? 'المقدم وقّف الحلقة' : 'ننتظر ' + esc(s.pause) + ' يرجع'}</small>${boss ? '<br><button class="btn" id="pzr">كمّل</button>' : ''}</div></div>` : '';
+    $('#pz').innerHTML = s.pause && s.on && boss ? `<div class="pause"><div>متوقف مؤقتاً<br><small style="font-size:1.1rem">${s.pause === 'المقدم' ? 'المقدم وقّف الحلقة' : 'ننتظر ' + esc(s.pause) + ' يرجع'}</small>${boss ? '<br><button class="btn" id="pzr">كمّل</button>' : ''}</div></div>` : '';
     const pz = $('#pzr'); if (pz) pz.onclick = () => hs('resume');
     tick();
   }
@@ -176,6 +176,8 @@
     el.style.transition = `transform ${(left - 300) / 1000}s cubic-bezier(.12,.75,.12,1)`; el.style.transform = `rotate(${target}deg)`;
     clearTimeout(spinWheel.h); spinWheel.h = setTimeout(() => { delete SIG.stg; studio(); }, left + 80);
   }
+  // سطر السؤال والخيارات تحت شاشة العرض (للجوال، لأن الشاشة تصغر)
+  const qline = (s, cs) => s.q ? `<div class="mq">${esc(s.q.q)}</div>${s.q.op && s.q.op.length ? `<div class="ops">${s.q.op.map(o => `<span class="${s.rev && s.q.a === o ? 'ok' : ''}" ${!s.rev && !cs ? `data-pick="${esc(o)}" style="cursor:pointer"` : ''}>${esc(o)}</span>`).join('')}</div>` : ''}` : '';
   function actUI(s) {
     const el = $('#act'), me = s.me, c = s.cs.find(x => x.key === me.key), b = s.buzz;
     if (!s.on || s.ph === 'end' || s.ph === 'intro' || s.ph === 'wheel') return put(el, '', 'x' + s.ph);
@@ -185,13 +187,13 @@
         if (s.bet.st === 'q') { const a = s.bet.ans[me.key]; return put(el, `<div class="b aud"><b>جوابك</b><input type="text" id="ba" maxlength="80" value="${esc(typeof a === 'string' ? a : '')}"><button class="btn k" id="bgo">أرسل</button></div>`, 'ba' + s.q.id); }
         return put(el, '', 'bd');
       }
-      if (!s.buzzOn) return put(el, `<div class="b aud"><b>${b && b.lock === me.key && s.rev ? 'جبتها!' : b && b.tried.includes(me.key) && !s.rev ? 'غلط، انتظر السؤال الجاي' : 'اللي يقولها أول بالديسكورد ياخذ النقاط'}</b></div>`, JSON.stringify(['say', s.q && s.q.id, b, s.rev]));
+      if (!s.buzzOn) return put(el, `<div class="b aud">${qline(s, 1)}<b>${b && b.lock === me.key && s.rev ? 'جبتها!' : b && b.tried.includes(me.key) && !s.rev ? 'غلط، انتظر السؤال الجاي' : 'اللي يقولها أول بالديسكورد ياخذ النقاط'}</b></div>`, JSON.stringify(['say', s.q && s.q.id, s.q && s.q.op, b, s.rev]));
       const can = b && b.open && !b.lock && !b.mine && !s.pause && (!s.solo || s.solo.key === me.key);
       if (s.rev || s.ph !== 'q') return put(el, `<div class="grid" style="justify-items:center"><button class="buzzer" id="bz" disabled>انتظر</button></div>`, 'bzw' + (s.q && s.q.id));
       return put(el, `<div class="grid" style="justify-items:center"><button class="buzzer ${b && b.lock === me.key ? 'mine' : ''}" id="bz" ${can ? '' : 'disabled'}>${b && b.lock === me.key ? 'جاوب!' : b && b.lock ? 'سبقك' : can ? 'عندي الجواب' : 'انتظر'}</button><div class="mut">أو اضغط مسافة</div></div>`, JSON.stringify(['bz', can, b && b.lock, s.q && s.q.id]));
     }
     // جمهور
-    if (s.ph === 'q' && s.q && !s.rev) return put(el, `<div class="b aud"><b>جاوب بالسر وتاخذ نقاط للجمهور</b><input type="text" id="aa" maxlength="60" value="${esc(s.aa.mine)}" placeholder="جوابك"><button class="btn k" id="ago">حفظ</button><div class="mut" id="aan">${s.aa.mine ? 'محفوظ' : ''}</div></div>`, 'aa' + s.q.id);
+    if (s.ph === 'q' && s.q && !s.rev) return put(el, `<div class="b aud">${qline(s)}<b>جاوب بالسر وتاخذ نقاط للجمهور</b><input type="text" id="aa" maxlength="60" value="${esc(s.aa.mine)}" placeholder="جوابك"><button class="btn k" id="ago">حفظ</button><div class="mut" id="aan">${s.aa.mine ? 'محفوظ' : ''}</div></div>`, 'aa' + s.q.id + JSON.stringify(s.q.op));
     if (s.rev && s.q && s.aa.mine) return put(el, `<div class="b aud"><b>${norm(s.aa.mine) && [s.q.a, ...(s.q.alt || [])].some(x => norm(x) === norm(s.aa.mine)) ? 'جوابك صح! +١٠٠' : 'جوابك: ' + esc(s.aa.mine)}</b></div>`, 'ar' + s.q.id);
     put(el, '', 'n' + s.ph);
   }

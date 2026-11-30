@@ -5,18 +5,19 @@
   const ar = n => String(n); // الأرقام إنجليزية مثل باقي الموقع (الصفر العربي يبان نقطة)
   const arn = n => ar(Math.round(+n || 0));
   const tok = () => { try { return (JSON.parse(localStorage.getItem('tarteeb-staff')) || {}).tok || ''; } catch { return ''; } };
-  const B = window.FZB, ST0 = $('#st');
+  const B = window.FZB, ST0 = $('#st'), EMBED = /[?&]embed=1/.test(location.search); // embed: داخل صفحة المتسابق، بدون صوت
+  if (EMBED) { $('#gate').remove(); document.body.style.background = 'transparent'; }
   let WS, ST = null, skew = 0, SCN = '', root = null, introAt = 0, lastCue = 0;
 
   // المسرح ١٢٨٠×٧٢٠ يتكبّر على قد النافذة
-  const fit = () => { const k = Math.min(innerWidth / 1280, innerHeight / 720); ST0.style.transform = `scale(${k})`; };
+  const fit = () => { const k = Math.min(innerWidth / 1280, innerHeight / 720); ST0.style.transform = `translate(-50%,-50%) scale(${k})`; };
   addEventListener('resize', fit); fit();
 
   // ===== الصوت (هنا بس، عشان ما يتكرر عند الناس) =====
   let AC = null; const intro = new Audio('/fz/intro.mp3'), bmus = new Audio('/fz/break.mp3'); bmus.loop = true;
-  $('#gate').onclick = () => { try { AC = new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {} intro.load(); $('#gate').remove(); };
-  function tone(f, d = .15, type = 'square', v = .08, at = 0) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
-  const play = a => { try { a.currentTime = 0; a.volume = 1; a.play().catch(() => {}); } catch {} };
+  if ($('#gate')) $('#gate').onclick = () => { try { AC = new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {} intro.load(); $('#gate').remove(); };
+  function tone(f, d = .15, type = 'square', v = .08, at = 0) { if (!AC || EMBED) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
+  const play = a => { if (EMBED) return; try { a.currentTime = 0; a.volume = 1; a.play().catch(() => {}); } catch {} };
   const SFX = {
     buzz: () => { tone(220, .35, 'sawtooth', .12); tone(330, .35, 'sawtooth', .08); },
     ok: () => [523, 659, 784].forEach((f, i) => tone(f, .18, 'triangle', .12, i * .09)),
@@ -186,7 +187,7 @@
         <svg class="bkmoon" viewBox="0 0 100 100"><path d="M62 10a40 40 0 1 0 28 62a32 32 0 1 1-28-62z" fill="#f2cf63" stroke="#2e2a1c" stroke-width="3" stroke-linejoin="round"/></svg>
         ${star(18, 34, 3, '#f2cf63', .3)}${star(80, 40, 2.6, '#f1e7c6', 1)}${star(11, 78, 2.4, '#f1e7c6', 1.6)}${star(88, 80, 3.2, '#f2cf63', .8)}${star(28, 88, 2, '#f2cf63', 2.1)}${star(70, 16, 2, '#f1e7c6', 1.3)}
         <div class="bkmain"><span class="bklogo">فوازير ترتيب</span><span class="bkcard">استراحة</span><span class="bksub" id="bksub"></span><div class="bkdots"><i></i><i></i><i></i></div><div class="bkclock" id="bkclock" hidden></div></div><div class="bkscore" id="bkscore"></div>`;
-      bmus.volume = 0; bmus.play().then(() => fadeTo(.8, 2500)).catch(() => {});
+      if (!EMBED) bmus.volume = 0, bmus.play().then(() => fadeTo(.8, 2500)).catch(() => {});
     }
     $('#bksub').textContent = K.msg || 'ونكمّل بعد شوي';
     $('#bkscore').innerHTML = ST.on && ST.cs.length ? ST.cs.map(c => `<span><b>${esc(c.n)}</b>${arn(c.s)}</span>`).join('') : '';
@@ -220,7 +221,7 @@
     WS = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
     WS.onopen = () => WS.send(JSON.stringify({ t: 'fz', k: 'hello', tv: 1, tok: tok() }));
     WS.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t !== 'fz') return;
-      if (m.k === 'closed') { ST0.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-items:center;color:#f1e7c6;font:800 28px Tajawal;text-align:center">شاشة العرض لعلي وبشرى بس.<br>ادخل من صفحة /fz أول بنفس المتصفح</div>'; WS.onclose = null; return; }
+      if (m.k === 'closed') { ST0.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-items:center;color:#f1e7c6;font:800 28px Tajawal;text-align:center">ادخل من صفحة /fz أول بنفس المتصفح</div>'; WS.onclose = null; return; }
       if (m.k === 'st') { ST = m.s; skew = ST.now - Date.now(); cues(); render(); } };
     WS.onclose = () => setTimeout(connect, 1500);
   }

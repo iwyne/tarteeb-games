@@ -277,7 +277,7 @@ module.exports = S => {
     if (k === 'hello') {
       if (!ready) return setTimeout(() => handle(ws, m), 500);
       const who = S.STAFF && S.STAFF.check(m.tok);
-      if (m.tv) { if (!BOSS.includes(who)) return out(ws, { k: 'closed' }); ws.fz = { key: 'tv:' + who + ':' + id(), n: who, role: 'tv' }; subs.add(ws); out(ws, { k: 'hi', role: 'tv', n: who, seg: SEG }); return cast(); }
+      if (m.tv) { if (!who && !D.open) return out(ws, { k: 'closed' }); /* شاشة العرض: للمقدم، وتنحط بصفحة المتسابقين والجمهور بعد */ ws.fz = { key: 'tv:' + (who || 'pub') + ':' + id(), n: who || '', role: 'tv' }; subs.add(ws); out(ws, { k: 'hi', role: 'tv', n: who, seg: SEG }); return cast(); }
       if (who) ws.fz = { key: 'st:' + who, n: who, role: BOSS.includes(who) ? 'boss' : 'team' };
       else if (D.open && m.dev) { const n = clean(m.name, 20); if (!n) return out(ws, { k: 'name' }); ws.fz = { key: 'v:' + clean(m.dev, 40), n, role: 'pub' }; }
       else return out(ws, { k: 'closed' });

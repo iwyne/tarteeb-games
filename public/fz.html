@@ -113,7 +113,10 @@ label{font-weight:700;font-size:.9rem;display:grid;gap:4px}
 @font-face{font-family:Blaka;src:url(/fz/blaka.woff2) format('woff2');font-display:block}
 @font-face{font-family:BalooB;font-weight:800;src:url(/fz/baloo.woff2) format('woff2');font-display:block}
 /* شكل الفوازير للمتسابقين والجمهور */
-body.rm{background:#607a3b;--paper:#607a3b;--card:#f1e7c6;--ink:#2e2a1c;--line:#2e2a1c;--acc:#607a3b}
+html:has(body.rm){background:#607a3b}
+.mq{display:none;font:800 1.15rem/1.5 Tajawal;text-align:center}@media(max-width:760px){.mq{display:block}}
+.tvf{width:100%;max-width:1100px;margin:0 auto;aspect-ratio:16/9;border:4px solid #2e2a1c;border-radius:14px;overflow:hidden;background:#607a3b}.tvf iframe{width:100%;height:100%;border:0;display:block}
+body.rm{min-height:100vh;background:#607a3b;--paper:#607a3b;--card:#f1e7c6;--ink:#2e2a1c;--line:#2e2a1c;--acc:#607a3b}
 body.rm .top{background:#4c6330;border-color:#2e2a1c}
 body.rm .top h1{font-family:Blaka,Lalezar;font-size:2rem;color:#f2cf63;-webkit-text-stroke:1px #2e2a1c}
 body.rm .who{color:#f1e7c6}
