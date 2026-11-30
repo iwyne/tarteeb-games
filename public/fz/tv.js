@@ -82,9 +82,14 @@
 .plus{position:absolute;top:-30px;right:-34px;background:#f2cf63;border:3px solid #2e2a1c;border-radius:999px;padding:0 12px;font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:22px;animation:plus 1.8s both}
 .plus.neg{background:#e98a3b}
 .dbl{position:absolute;bottom:-14px;left:-12px;background:#e98a3b;border:3px solid #2e2a1c;border-radius:8px;padding:0 10px;font-weight:800;font-size:15px;transform:rotate(-6deg)}
-.card{position:absolute;left:300px;right:380px;bottom:40px;height:186px;background:#f1e7c6;border-radius:14px;padding:18px 26px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;animation:rise .7s .2s both}
+.card{position:absolute;left:300px;right:380px;bottom:40px;min-height:186px;max-height:330px;background:#f1e7c6;border-radius:14px;padding:18px 26px;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;animation:rise .7s .2s both}
 .qt{flex:1;display:flex;align-items:center;font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;line-height:1.25;animation:wipe 1.1s .3s both}
-.ops{display:flex;gap:12px}.ops span{border:3px solid #2e2a1c;border-radius:10px;padding:0 14px;font-weight:800;font-size:20px;background:#fff8e6}.ops span.ok{background:#f2cf63}
+.ops{display:flex;gap:12px;flex-wrap:wrap}.ops span{border:3px solid #2e2a1c;border-radius:10px;padding:0 14px;font-weight:800;font-size:20px;background:#fff8e6}.ops span.ok{background:#f2cf63}
+.opl{text-align:center;font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:40px;line-height:1.2;color:#607a3b}.opl span{display:inline-block;white-space:nowrap;animation:chIn .45s both}.opl b{color:#2e2a1c;font-weight:800}
+.qt.big{justify-content:center;font-size:52px!important;color:#607a3b;animation:apop2 .6s cubic-bezier(.2,1.4,.4,1) both}@keyframes apop2{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.chs{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.chs span{display:flex;align-items:center;gap:10px;border:3px solid #2e2a1c;border-radius:12px;padding:2px 12px;background:#fff8e6;font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:22px;line-height:1.3;animation:chIn .45s both}.chs span i{font-style:normal;width:30px;height:30px;border-radius:50%;background:#607a3b;color:#f1e7c6;display:grid;place-items:center;font-size:17px;flex:none}
+.chs span.ok{background:#f2cf63;animation:chIn .45s both,okp .6s .1s both}.chs span.no{opacity:.4}.chs.one span{grid-column:1/-1}
+@keyframes chIn{from{transform:translateY(14px) scale(.9);opacity:0}to{transform:none;opacity:1}}@keyframes okp{50%{transform:scale(1.06)}}
 .tb{height:8px;border-radius:6px;background:#dccfa6;overflow:hidden;direction:ltr}.tb i{display:block;height:100%;background:#607a3b;width:0}
 .ans{position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:#f2cf63;border:4px solid #2e2a1c;border-radius:12px;padding:2px 24px;font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:30px;white-space:nowrap;animation:apop .6s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes apop{from{transform:translateX(-50%) scale(0) rotate(-8deg)}to{transform:translateX(-50%) scale(1) rotate(-2deg)}}
@@ -122,18 +127,19 @@
     if (s.last) PLUS = Math.max(PLUS, s.last.at);
     const Q = s.q, card = q('#card'), mid = q('#midin'); if (!card) return;
     mid.innerHTML = Q && Q.img ? `<img src="${esc(Q.img)}" alt="">` : photo(s.host || 'علي');
-    const sig = JSON.stringify([Q && Q.id, s.rev, s.bet, Q && Q.op, s.solo]);
+    const sig = JSON.stringify([Q && Q.id, s.rev, s.bet, Q && Q.op, s.solo]); const opsOnly = QID && sig !== QID && JSON.parse(QID)[0] === (Q && Q.id);
     if (sig !== QID) {
-      const fresh = !QID.startsWith(JSON.stringify([Q && Q.id]).slice(0, -1)); QID = sig;
+      const fresh = !opsOnly; QID = sig;
       let body = '';
       if (!Q) body = `<span class="qt" style="font-size:44px">جاهزين؟</span>`;
       else if (s.bet && s.bet.st === 'wager') body = `<span class="qt" style="font-size:38px;animation:none">كل متسابق يحدد كم يراهن قبل ما يشوف السؤال</span>`;
-      else { const L = Q.q.length, fs = L > 70 ? 28 : L > 45 ? 34 : 44; body = `<span class="qt" style="font-size:${fs}px;${fresh ? '' : 'animation:none'}">${esc(Q.q)}</span>${Q.op && Q.op.length ? `<div class="ops">${Q.op.map(o => `<span class="${s.rev && Q.a === o ? 'ok' : ''}">${esc(o)}</span>`).join('')}</div>` : ''}`; }
+      else { const L = Q.q.length, k = Q.op && Q.op.length ? .85 : 1, fs = Math.round((L > 70 ? 28 : L > 45 ? 34 : 44) * k); body = `<span class="qt" style="font-size:${fs}px;${fresh ? '' : 'animation:none'}">${esc(Q.q)}</span>${Q.op && Q.op.length ? `<div class="opl" dir="${Q.op.every(o => /^[\d\s.,٠-٩]+$/.test(o)) ? 'ltr' : 'rtl'}" style="font-size:${(t => t > 34 ? 26 : t > 24 ? 32 : 40)(Q.op.join('').length + Q.op.length * 3)}px">${Q.op.map((o, i) => `<span style="animation-delay:${i * .15}s">${esc(o)}</span>`).join('<b> - </b>')}</div>` : ''}`; }
+      if (Q && s.rev && !s.bet) body = `<span class="qt big">الاجابة: ${esc(Q.a)}</span>`; // نفس طريقة الكشف: السؤال يروح ويطلع الجواب كبير
       const wag = s.bet ? `<div class="ops">${two.map(c => { const w = s.bet.w[c.key], an = s.bet.ans[c.key], mk = s.bet.mk[c.key]; return `<span>${esc(c.n)}: ${w == null ? '...' : w === true ? 'جاهز' : arn(w)}${s.bet.st === 'done' && typeof an === 'string' ? ' · ' + esc(an) + (mk == null ? '' : mk ? ' ✓' : ' ✗') : ''}</span>`; }).join('')}</div>` : '';
       const lbl = Q ? `${esc(Q.sn)} ${ar(s.qi + 1)} / ${ar(s.qn)}${Q.v ? ' · ' + arn(Q.v) : ''}` : '';
       card.innerHTML = `<svg aria-hidden="true" width="30" height="30" viewBox="-17 -17 34 34" style="position:absolute;top:-13px;right:-11px;animation:tw 2.4s .6s ease-in-out infinite"><path d="M0-15C2-3 3-2 15 0C3 2 2 3 0 15C-2 3-3 2-15 0C-3-2-2-3 0-15Z" fill="#f2cf63" stroke="#2e2a1c" stroke-width="2" stroke-linejoin="round"></path></svg>
         <div style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px">${Q && Q.by ? `<span style="width:28px;height:28px;border-radius:50%;background:#607a3b;color:#f1e7c6;display:grid;place-items:center;font-size:14px">${esc(Q.by.charAt(0))}</span>من ${esc(Q.by)}` : s.solo ? `سؤال خاص لـ${esc((two.find(c => c.key === s.solo.key) || {}).n || '')}` : ''}</span><span style="font-weight:800;font-size:15px;color:#607a3b">${lbl}</span></div>
-        ${body}${wag}<div class="tb"><i id="tb"></i></div>${s.rev && Q ? `<span class="ans">${esc(Q.a)}</span>` : ''}<span class="open" id="open" hidden>الزر مفتوح</span>`;
+        ${body}${wag}<div class="tb"><i id="tb"></i></div>${s.rev && Q && s.bet ? `<span class="ans">${esc(Q.a)}</span>` : ''}<span class="open" id="open" hidden>الزر مفتوح</span>`;
     }
     const op = q('#open'); if (op) op.hidden = !(b && b.open && !b.lock && !s.rev);
   }

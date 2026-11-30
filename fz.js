@@ -18,7 +18,7 @@ const norm = s => String(s || '').toLowerCase().replace(/[ً-ٰٟـ]/g, '').repl
 const matches = (txt, q) => { const t = norm(txt); return !!t && [q.a, ...(q.alt || [])].some(x => norm(x) === t); };
 
 module.exports = S => {
-  let D = { open: false, sub: false, nn: 30, Q: [], nights: {}, aud: {}, eps: [], seeded: 0 };
+  let D = { open: false, sub: false, buzz: false, nn: 30, Q: [], nights: {}, aud: {}, eps: [], seeded: 0 };
   let ready = false, saveT = null;
   const save = () => { clearTimeout(saveT); saveT = setTimeout(() => S.STORE.put('fz', D), 1500); };
   const seed = () => { // بنك الأسئلة الجاهز يدخل مرة وحدة
@@ -33,20 +33,20 @@ module.exports = S => {
   const subs = new Set();
   const out = (ws, o) => S.send(ws, { t: 'fz', ...o });
   // ===== الحلقة الحية =====
-  let L = null; const fresh = () => ({ on: false, night: 0, ph: 'idle', cs: [], list: [], qi: -1, q: null, rev: false, buzz: null, tm: null, wheel: null, bet: null, solo: null, pause: '', pred: { open: false, v: {} }, aa: {}, aok: 0, ep: null, cue: null, brk: null });
+  let L = null; const fresh = () => ({ on: false, night: 0, ph: 'idle', cs: [], list: [], qi: -1, q: null, rev: false, buzz: null, tm: null, wheel: null, bet: null, solo: null, pause: '', pred: { open: false, v: {} }, aa: {}, aok: 0, ep: null, cue: null, brk: null, ops: [], opsOn: false });
   L = fresh();
   const night = n => D.nights[n] || (D.nights[n] = { t: '', cs: [], ord: [], done: 0 });
   const qById = i => D.Q.find(q => q.id === i);
   const csOf = key => L.cs.find(c => c.key === key);
   const online = () => { const m = new Map(); subs.forEach(w => { if (w.fz && w.fz.role !== 'tv' && w.readyState === 1) m.set(w.fz.key, w.fz.n); }); return m; };
   const log = (e, o = {}) => { if (!L.ep) return; L.ep.ev.push({ at: Date.now(), e, ...o }); if (L.ep.ev.length > 500) L.ep.ev.shift(); };
-  const qPub = (q, full) => q && { id: q.id, seg: q.seg, sn: SEG[q.seg] ? SEG[q.seg].n : '', q: q.q, op: q.op || [], img: q.img ? '/fzimg/' + q.img : '', v: L.solo ? L.solo.v : q.v, by: q.src === 'aud' ? q.by : '', ...(full ? { a: q.a, alt: q.alt || [] } : {}) };
+  const qPub = (q, full) => q && { id: q.id, seg: q.seg, sn: SEG[q.seg] ? SEG[q.seg].n : '', q: q.q, op: full === 'boss' || L.opsOn ? L.ops : [], opsOn: L.opsOn, img: q.img ? '/fzimg/' + q.img : '', v: L.solo ? L.solo.v : q.v, by: q.src === 'aud' ? q.by : '', ...(full ? { a: q.a, alt: q.alt || [] } : {}) };
 
   function view(w) {
-    const me = w.fz, boss = me.role === 'boss', full = boss || L.rev, my = csOf(me.key);
+    const me = w.fz, boss = me.role === 'boss', full = boss ? 'boss' : L.rev, my = csOf(me.key);
     const b = L.buzz, bt = L.bet;
     const v = {
-      now: Date.now(), on: L.on, night: L.night, title: L.on ? night(L.night).t : '', ph: L.ph, pause: L.pause, rev: L.rev, cue: L.cue,
+      now: Date.now(), buzzOn: !!D.buzz, on: L.on, night: L.night, title: L.on ? night(L.night).t : '', ph: L.ph, pause: L.pause, rev: L.rev, cue: L.cue,
       me: { key: me.key, n: me.n, role: me.role, cs: !!my },
       cs: L.cs.map(c => ({ key: c.key, n: c.n, s: c.s, dbl: !!c.dbl, on: online().has(c.key) })),
       q: qPub(L.q, full), qi: L.qi, qn: L.list.length,
@@ -88,6 +88,7 @@ module.exports = S => {
   function setQ(i) {
     const q = qById(L.list[i]); if (!q) return false;
     closeBuzz(); stopTimer(); L.qi = i; L.q = q; L.rev = false; L.buzz = null; L.aa = {}; L.aok = 0; L.wheel = null;
+    L.ops = [...(q.op || [])]; L.opsOn = q.seg === 'tot' && L.ops.length > 0;
     L.bet = q.seg === 'bet' ? { st: 'wager', w: {}, ans: {}, mk: {} } : null;
     L.ph = q.seg === 'bet' ? 'bet' : 'q'; log('q', { qid: q.id, q: q.q.slice(0, 120) }); cue('q'); return true;
   }
@@ -158,7 +159,16 @@ module.exports = S => {
       }
       return cast();
     }
-    if (op === 'reveal') { reveal(); return cast(); }
+    if (op === 'reveal') { L.opsOn = L.opsOn || false; reveal(); return cast(); }
+    if (op === 'ops') { if (!L.q) return; let a = (Array.isArray(m.list) ? m.list : []).map(x => clean(x, 80)).filter(Boolean); a = [...new Set(a)].slice(0, 6); if (a.length && !a.some(x => norm(x) === norm(L.q.a))) a.splice(Math.floor(Math.random() * (a.length + 1)), 0, L.q.a); L.ops = a; if (!a.length) L.opsOn = false; log('ops', { ops: a.join(' / ') }); return cast(); }
+    if (op === 'opsOn') { if (!L.q || !L.ops.length) return; L.opsOn = !!m.on; if (L.opsOn) { log('opsOn'); cue('q'); } return cast(); }
+    if (op === 'say') { // بدون زر: المقدم يحدد مين قالها أول
+      const c = csOf(String(m.key)); if (!c || !L.q || L.rev || L.ph !== 'q') return;
+      if (!L.buzz) L.buzz = { open: false, lock: null, tried: [], pend: [] };
+      if (m.ok) { L.buzz.lock = c.key; const v = (L.solo ? L.solo.v : L.q.v) * (c.dbl ? 2 : 1); if (c.dbl) { c.dbl = false; log('dbl', { n: c.n }); } award(c.key, v, 'صح'); cue('ok'); reveal(); }
+      else { if (!L.buzz.tried.includes(c.key)) L.buzz.tried.push(c.key); log('wrong', { n: c.n }); cue('no'); }
+      return cast();
+    }
     if (op === 'pts') { const c = csOf(String(m.key)); const d = Math.max(-10000, Math.min(10000, Math.round(+m.d || 0))); if (c && d) { award(c.key, d, 'يدوي'); cue(d > 0 ? 'ok' : 'no'); } return cast(); }
     if (op === 'timer') { if (+m.s > 0) startTimer(m.s); else stopTimer(); return cast(); }
     if (op === 'spin') {
@@ -202,6 +212,7 @@ module.exports = S => {
     if (m.img != null && /^[a-f0-9]{0,10}$/.test(m.img)) q.img = m.img;
     if (boss && m.v != null) q.v = Math.max(0, Math.min(5000, Math.round(+m.v || 0)));
     if (q.seg === 'tot' && q.op.length === 2 && !q.op.includes(q.a)) q.a = q.op[0];
+    else if (q.op.length && q.a && !q.op.some(x => norm(x) === norm(q.a))) { if (q.op.length >= 4) q.op[3] = q.a; else q.op.push(q.a); }
     return q;
   };
   function setNight(q, n) {
@@ -211,7 +222,7 @@ module.exports = S => {
   }
   function bankOp(w, m) {
     const k = m.k, who = w.fz.n;
-    if (k === 'bank') return out(w, { k: 'bank', Q: D.Q, nights: D.nights, nn: D.nn, open: D.open, sub: D.sub, seg: SEG, aud: Object.entries(D.aud).map(([key, a]) => ({ key, ...a })).sort((a, b) => b.p - a.p).slice(0, 100), dc: !!process.env.DISCORD_WEBHOOK });
+    if (k === 'bank') return out(w, { k: 'bank', Q: D.Q, nights: D.nights, nn: D.nn, open: D.open, sub: D.sub, buzz: !!D.buzz, seg: SEG, aud: Object.entries(D.aud).map(([key, a]) => ({ key, ...a })).sort((a, b) => b.p - a.p).slice(0, 100), dc: !!process.env.DISCORD_WEBHOOK });
     if (k === 'eps') return out(w, { k: 'eps', eps: D.eps });
     if (k === 'qadd') { const q = qFields({ id: id(), seg: 'fz', q: '', a: '', alt: [], op: [], img: '', v: 0, src: 'host', by: who, st: 'ok', night: 0, used: '', at: Date.now() }, m, true); if (!m.v) q.v = SEG[q.seg].v; if (!q.q || (!q.a && q.seg !== 'img')) return out(w, { k: 'msg', msg: 'اكتب السؤال والجواب' }); D.Q.push(q); if (m.night) setNight(q, m.night); save(); return bankOp(w, { k: 'bank' }); }
     const q = m.id && qById(String(m.id));
@@ -233,7 +244,7 @@ module.exports = S => {
       }
       save(); out(w, { k: 'msg', msg: `توزّع ${moved} سؤال` }); return bankOp(w, { k: 'bank' });
     }
-    if (k === 'set') { if (m.open != null) D.open = !!m.open; if (m.sub != null) D.sub = !!m.sub; save(); S.STAFF && S.STAFF.log && S.STAFF.log(who, `الفوازير: ${D.open ? 'مفتوحة للكل' : 'للتيم بس'}، استقبال الأسئلة ${D.sub ? 'مفتوح' : 'مقفول'}`); return bankOp(w, { k: 'bank' }); }
+    if (k === 'set') { if (m.buzz != null) { D.buzz = !!m.buzz; save(); cast(); return bankOp(w, { k: 'bank' }); } if (m.open != null) D.open = !!m.open; if (m.sub != null) D.sub = !!m.sub; save(); S.STAFF && S.STAFF.log && S.STAFF.log(who, `الفوازير: ${D.open ? 'مفتوحة للكل' : 'للتيم بس'}، استقبال الأسئلة ${D.sub ? 'مفتوح' : 'مقفول'}`); return bankOp(w, { k: 'bank' }); }
     if (k === 'audreset') { D.aud = {}; save(); return bankOp(w, { k: 'bank' }); }
     if (k === 'dc') {
       const url = String(process.env.DISCORD_WEBHOOK || '').trim(), text = clean(m.text, 400);
@@ -285,7 +296,7 @@ module.exports = S => {
     }
     const c = csOf(me.key);
     if (k === 'buzz') {
-      const b = L.buzz; if (!c || !b || !b.open || b.lock || L.pause || L.brk || b.tried.includes(c.key) || (L.solo && L.solo.key !== c.key) || b.pend.some(x => x.key === c.key)) return;
+      const b = L.buzz; if (!D.buzz || !c || !b || !b.open || b.lock || L.pause || L.brk || b.tried.includes(c.key) || (L.solo && L.solo.key !== c.key) || b.pend.some(x => x.key === c.key)) return;
       b.pend.push({ key: c.key, rt: Math.max(80, Math.min(30000, +m.rt || 30000)), at: Date.now() });
       if (b.pend.length === 1) b.win = setTimeout(pickBuzz, BUZZ_WIN);
       return;
