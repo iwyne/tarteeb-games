@@ -152,6 +152,7 @@ const server = http.createServer((req, res) => {
     const b = STORE.getFileLocal(`gal/${d}/${f}`); if (!b) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'Content-Type': f.endsWith('.tl') ? 'application/octet-stream' : (b[0] === 0xff ? 'image/jpeg' : b[0] === 0x89 ? 'image/png' : 'image/webp'), 'Cache-Control': 'public, max-age=86400' }); return res.end(b);
   }
+  if (req.url.startsWith('/fzimg/')) return FZ.http(req, res); // صور فوازير ترتيب
   if (req.url.startsWith('/api/admin/')) { if (!apiRate(String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim())) { res.writeHead(429); return res.end(); } return adm().handle(req, res).catch(e => { console.error('admin', e); try { res.writeHead(500); res.end(); } catch {} }); } // لوحة الإدارة
   if (req.url.startsWith('/api/rx/') || req.url.startsWith('/rx/')) { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(); if (!apiRate(ip)) { res.writeHead(429); return res.end(); } return RX.handle(req, res, ip).catch(e => { console.error('rx', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/')) return apiRoute(req, res);
@@ -164,12 +165,12 @@ const server = http.createServer((req, res) => {
   if (req.url.startsWith('/auth/discord')) { const u = new URL(req.url, 'http://x'); if (u.pathname === '/auth/discord' || u.pathname === '/auth/discord/cb') return discordAuth(req, res, u); }
   if (req.url === '/robots.txt' || req.url === '/sitemap.xml') { // للبحث: الصفحات العامة بس
     const o = (req.headers['x-forwarded-proto'] || 'http').split(',')[0] + '://' + req.headers.host;
-    if (req.url === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }); return res.end(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /rec.html\nDisallow: /studio.html\nSitemap: ${o}/sitemap.xml\n`); }
+    if (req.url === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }); return res.end(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /fz\nDisallow: /api/\nDisallow: /rec.html\nDisallow: /studio.html\nSitemap: ${o}/sitemap.xml\n`); }
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
     return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/gallery.html', '/rx.html', '/privacy.html', '/terms.html'].map(u => `<url><loc>${o}${u}</loc></url>`).join('')}</urlset>`);
   }
   let p = decodeURIComponent(req.url.split('?')[0]);
-  if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; if (p === '/admin') p = '/admin.html'; // صفحة رفع الرياكشنات
+  if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; if (p === '/admin') p = '/admin.html'; if (p === '/fz') p = '/fz.html'; // صفحة رفع الرياكشنات
   const f = path.normalize(path.join(PUB, p));
   if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
   fs.stat(f, (se, st) => {
@@ -258,7 +259,7 @@ const wss = new WebSocketServer({ server, maxPayload: 3 * 1024 * 1024 }); // أ�
 const rooms = new Map();
 let PTS = null, WORLD = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
 let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms })); // لوحة الإدارة (admin.js)
-let STAFF = null, RX = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
+let STAFF = null, RX = null, FZ = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
 const COLORS = ['red', 'yellow', 'green', 'blue'];
 const AR = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق' };
 const MAXSPEC = 30;
@@ -1098,6 +1099,7 @@ WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName,
   all: msg => { wss.clients.forEach(c => send(c, msg)); if (msg.t === 'announce') dcHook(msg.text); } });
 STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer, STORE });
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
+FZ = require('./fz')({ STORE, STAFF, send, rate }); // فوازير ترتيب (fz.js)
 
 wss.on('connection', (ws, req) => {
   ws.ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
@@ -1125,6 +1127,7 @@ wss.on('connection', (ws, req) => {
       return after(r);
     }
     if (m.t === 'staff') return STAFF && STAFF.handle(ws, m);
+    if (m.t === 'fz') return FZ && FZ.handle(ws, m);
     if (WORLD && /^w(join|mv|say|look|home|like|leave|gm)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
     if (m.t === 'join') return join(ws, m);
     if (m.t === 'activity') return activity(ws, m);
@@ -1301,6 +1304,7 @@ wss.on('connection', (ws, req) => {
   }
   ws.on('close', () => {
     if (STAFF) STAFF.onClose(ws);
+    if (FZ && ws.fz) FZ.onClose(ws);
     if (WORLD) WORLD.close(ws);
     const c = ws.ctx; if (!c || c.p.ws !== ws) return;
     const { r, p } = c;

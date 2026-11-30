@@ -1,0 +1,423 @@
+// فوازير ترتيب: الواجهة (شكل بسيط مؤقت لين توصل تصاميم علي)
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = n => (+n || 0).toLocaleString('en-US');
+  const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+  const norm = s => String(s || '').toLowerCase().replace(/[ً-ٰٟـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/(^|\s)ال/g, '$1').replace(/[^\p{L}\p{N}]+/gu, '');
+  const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 2600); };
+  let DEV = ls.get('tarteeb-dev'); if (!DEV || typeof DEV !== 'string') { DEV = Math.random().toString(36).slice(2) + Date.now().toString(36); ls.set('tarteeb-dev', DEV); }
+  const tok = () => (ls.get('tarteeb-staff') || {}).tok || '';
+
+  let WS = null, ME = null, ST = null, SEG = {}, TAB = 'studio', BANK = null, EPS = null, skew = 0, members = [];
+  const send = o => WS && WS.readyState === 1 && WS.send(JSON.stringify({ t: 'fz', ...o }));
+  const hs = (op, o = {}) => send({ k: 'h', op, ...o });
+  function connect() {
+    WS = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+    WS.onopen = () => send({ k: 'hello', tok: tok(), dev: DEV, name: ls.get('tarteeb-name') || '' });
+    WS.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'fz') onMsg(m); else if (m.t === 'staff') onStaff(m); };
+    WS.onclose = () => { setTimeout(connect, 1500); };
+  }
+  function onStaff(m) {
+    if (m.k === 'info') { members = m.members || []; loginUI(); }
+    if (m.k === 'bad') { const e = $('#lerr'); if (e) e.textContent = m.msg; }
+    if (m.k === 'ok') { ls.set('tarteeb-staff', { tok: m.tok, who: m.who }); WS.send(JSON.stringify({ t: 'staff', k: 'bye' })); send({ k: 'hello', tok: m.tok, dev: DEV }); }
+  }
+  function onMsg(m) {
+    if (m.k === 'closed') { WS.send(JSON.stringify({ t: 'staff', k: 'info' })); return; }
+    if (m.k === 'name') return nameUI();
+    if (m.k === 'hi') { ME = m; SEG = m.seg || {}; $('#who').textContent = m.n + (m.role === 'boss' ? ' · المقدم' : ''); tabs(); if (ME.role === 'boss') send({ k: 'bank' }); return; }
+    if (m.k === 'st') { const first = !ST; ST = m.s; skew = ST.now - Date.now(); cues(); brk(); if (TAB === 'studio') studio(first); return; }
+    if (m.k === 'msg') return toast(m.msg);
+    if (m.k === 'bank') { BANK = m; if (TAB === 'bank') bank(); if (TAB === 'nights') nights(); if (TAB === 'set') settings(); if (TAB === 'studio') { delete SIG.hp; studio(); } return; }
+    if (m.k === 'eps') { EPS = m.eps; if (TAB === 'log') logs(); return; }
+    if (m.k === 'img') { const f = IMGWAIT[m.tag]; if (f) { delete IMGWAIT[m.tag]; f(m.id); } return; }
+    if (m.k === 'sent') { toast('وصل سؤالك، شكراً'); sendUI(); return; }
+    if (m.k === 'board') { const L = m.list; $('#root').innerHTML = `<div class="b grid"><h2>ترتيب الجمهور</h2>${L.length ? L.map((a, i) => `<div class="row" style="justify-content:space-between"><b>${i + 1}. ${esc(a.n)}</b><span>${num(a.p)} نقطة · ${a.c} صح</span></div>`).join('') : '<div class="mut">ما فيه نقاط للحين</div>'}</div>`; }
+  }
+
+  function loginUI() {
+    $('#tabs').innerHTML = ''; $('#who').textContent = '';
+    $('#root').innerHTML = `<div class="login"><div class="b"><h2>الفوازير للتيم بس حالياً</h2><div class="mut">ادخل باسمك ورمز التيم</div>
+      <label>اسمك<select id="lw">${members.map(n => `<option>${esc(n)}</option>`).join('')}</select></label>
+      <label>الرمز<input type="password" id="lp" autocomplete="current-password"></label><button class="btn k" id="lgo">دخول</button><div class="err" id="lerr"></div></div></div>`;
+    const go = () => WS.send(JSON.stringify({ t: 'staff', k: 'login', who: $('#lw').value, pin: $('#lp').value }));
+    $('#lgo').onclick = go; $('#lp').onkeydown = e => { if (e.key === 'Enter') go(); };
+  }
+  function nameUI() {
+    $('#root').innerHTML = `<div class="login"><div class="b"><h2>وش اسمك؟</h2><input type="text" id="nm" maxlength="20"><button class="btn k" id="ngo">ادخل</button></div></div>`;
+    $('#ngo').onclick = () => { const n = $('#nm').value.trim(); if (!n) return; ls.set('tarteeb-name', n); send({ k: 'hello', tok: tok(), dev: DEV, name: n }); };
+  }
+  function tabs() {
+    const T = ME.role === 'boss' ? [['studio', 'الاستوديو'], ['bank', 'بنك الأسئلة'], ['nights', 'الليالي'], ['log', 'السجل'], ['set', 'الإعدادات']] : [['studio', 'الاستوديو'], ...(ME.sub ? [['send', 'أرسل فزورة']] : []), ['board', 'ترتيب الجمهور']];
+    $('#tabs').innerHTML = T.map(([k, n]) => `<button data-t="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('');
+    $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.t));
+  }
+  function go(t) {
+    TAB = t; tabs(); for (const k in SIG) delete SIG[k];
+    if (t === 'studio') return studio(true);
+    if (t === 'bank') { if (BANK) bank(); return send({ k: 'bank' }); }
+    if (t === 'nights') { if (BANK) nights(); return send({ k: 'bank' }); }
+    if (t === 'set') { if (BANK) settings(); return send({ k: 'bank' }); }
+    if (t === 'log') { $('#root').innerHTML = '<div class="mut">يحمّل…</div>'; return send({ k: 'eps' }); }
+    if (t === 'send') return sendUI();
+    if (t === 'board') { $('#root').innerHTML = '<div class="mut">يحمّل…</div>'; return send({ k: 'board' }); }
+  }
+
+  // ===== الأصوات: موسيقى الافتتاح ملف، والباقي نغمات بسيطة لين نركّب المؤثرات =====
+  let AC = null, lastCue = 0; const intro = new Audio('/fz/intro.mp3'); intro.preload = 'auto';
+  const unlock = () => { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {} if (AC && AC.state === 'suspended') AC.resume(); };
+  addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock);
+  function tone(f, d = .15, type = 'square', v = .08, at = 0) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
+  const SFX = {
+    buzz: () => { tone(220, .35, 'sawtooth', .12); tone(330, .35, 'sawtooth', .08); },
+    ok: () => [523, 659, 784].forEach((f, i) => tone(f, .18, 'triangle', .12, i * .09)),
+    no: () => { tone(180, .4, 'square', .09); tone(150, .45, 'square', .07, .12); },
+    time: () => tone(110, .7, 'sawtooth', .1),
+    open: () => tone(880, .08, 'sine', .1),
+    q: () => tone(660, .12, 'triangle', .08),
+    rev: () => [392, 523].forEach((f, i) => tone(f, .2, 'triangle', .1, i * .12)),
+    spin: () => { for (let i = 0; i < 26; i++) tone(1200, .03, 'square', .04, 6 * Math.pow(i / 26, 2.2)); },
+    drum: () => { for (let i = 0; i < 10; i++) tone(90, .08, 'triangle', .14, i * .07); },
+    intro: () => { try { intro.currentTime = 0; intro.play().catch(() => {}); } catch {} },
+    win: () => { try { intro.currentTime = 0; intro.play().catch(() => {}); } catch {} [523, 659, 784, 1046].forEach((f, i) => tone(f, .3, 'triangle', .12, i * .14)); }
+  };
+  function cues() { const c = ST.cue; if (!c || c.at <= lastCue) return; const fresh = lastCue !== 0 && Date.now() + skew - c.at < 4000; lastCue = c.at; if (fresh && SFX[c.c]) SFX[c.c](); }
+
+  // ===== الاستراحة: شاشة بستايل الفوازير + موسيقى تدخل وتطلع بهدوء =====
+  const bmus = new Audio('/fz/break.mp3'); bmus.loop = true; bmus.preload = 'none'; let bfade = null, BK = 0, bmin = false, bclock = null;
+  function fadeTo(v, ms, done) { clearInterval(bfade); const v0 = bmus.volume, t0 = performance.now(); bfade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); bmus.volume = Math.max(0, Math.min(1, v0 + (v - v0) * k)); if (k >= 1) { clearInterval(bfade); done && done(); } }, 40); }
+  function musOn() { bmus.volume = 0; const p = bmus.play(); if (p) p.then(() => { fadeTo(.8, 2500); const x = $('#bkplay'); if (x) x.remove(); }).catch(() => { const x = $('#bkplay'); if (x) x.hidden = false; }); }
+  const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  const bunting = () => { let p = ''; const C = ['#f2cf63', '#f1e7c6', '#e98a3b', '#f1e7c6']; for (let i = 0; i < 40; i++) p += `<path d="M${i * 58 + 4} 36 L${i * 58 + 54} 36 L${i * 58 + 29} 70z" fill="${C[i % 4]}" stroke="#2e2a1c" stroke-width="2" stroke-linejoin="round"/>`; return `<svg class="bkbun" viewBox="0 0 2320 74" preserveAspectRatio="xMinYMin slice"><path d="M0 30 Q1160 54 2320 30" stroke="#2e2a1c" stroke-width="2.5" fill="none"/>${p}</svg>`; };
+  const lantern = (x, len, col, dur, del) => `<div class="bklan" style="left:${x}%;animation-duration:${dur}s;animation-delay:${del}s"><svg viewBox="0 0 36 ${len + 56}" style="height:calc(var(--u)*${(len + 56) / 7.2})"><line x1="18" y1="0" x2="18" y2="${len}" stroke="#f1e7c6" stroke-width="2"/><path d="M6 ${len + 2}h24l-4 7v28l4 7h-24l4-7v-28z" fill="${col}" stroke="#2e2a1c" stroke-width="2.2" stroke-linejoin="round"/><path d="M10 ${len + 16}h16M10 ${len + 28}h16" stroke="#2e2a1c" stroke-width="1.5"/><path d="M12 ${len + 2}l6-8l6 8" fill="${col}" stroke="#2e2a1c" stroke-width="2"/></svg></div>`;
+  const star = (x, y, sz, col, del) => `<svg class="bkst" viewBox="-17 -17 34 34" style="left:${x}%;top:${y}%;width:calc(var(--u)*${sz});animation-delay:${del}s"><path d="M0-15C2-3 3-2 15 0C3 2 2 3 0 15C-2 3-3 2-15 0C-3-2-2-3 0-15Z" fill="${col}" stroke="#2e2a1c" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  function brk() {
+    const B = ST && ST.brk; let el = $('#bk');
+    if (!B) { if (el) { el.remove(); } if (BK) { BK = 0; fadeTo(0, 300, () => bmus.pause()); } clearInterval(bclock); return; }
+    if (B.off) { if (el && !el.classList.contains('out')) { el.classList.add('out'); fadeTo(0, 1100, () => bmus.pause()); setTimeout(() => { const e = $('#bk'); if (e) e.remove(); }, 1150); } BK = 0; clearInterval(bclock); return; }
+    if (BK !== B.at || !el) {
+      BK = B.at; if (el) el.remove(); el = document.createElement('div'); el.id = 'bk'; el.className = 'bk'; document.body.appendChild(el);
+      el.innerHTML = `${bunting()}${lantern(6, 90, '#f2cf63', 3.2, 0)}${lantern(14, 50, '#f1e7c6', 4.1, .7)}${lantern(84, 130, '#e98a3b', 3.8, .4)}${lantern(91, 70, '#f2cf63', 4.4, 1.1)}
+        <svg class="bkmoon" viewBox="0 0 100 100"><path d="M62 10a40 40 0 1 0 28 62a32 32 0 1 1-28-62z" fill="#f2cf63" stroke="#2e2a1c" stroke-width="3" stroke-linejoin="round"/></svg>
+        ${star(18, 34, 3, '#f2cf63', .3)}${star(80, 40, 2.6, '#f1e7c6', 1)}${star(11, 78, 2.4, '#f1e7c6', 1.6)}${star(88, 80, 3.2, '#f2cf63', .8)}${star(28, 88, 2, '#f2cf63', 2.1)}${star(70, 16, 2, '#f1e7c6', 1.3)}
+        <div class="bkmain"><span class="bklogo">فوازير ترتيب</span><span class="bkcard">استراحة</span><span class="bksub" id="bksub"></span><div class="bkdots"><i></i><i></i><i></i></div><div class="bkclock" id="bkclock" hidden></div></div>
+        <div class="bkscore" id="bkscore"></div>
+        <button class="bkplay" id="bkplay" hidden>شغّل الموسيقى</button>
+        ${ME && ME.role === 'boss' ? `<div class="bkhost"><select id="bkm">${[[0, 'بدون عداد'], [1, 'دقيقة'], [3, '٣ دقايق'], [5, '٥ دقايق'], [10, '١٠ دقايق']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select><button id="bkmin">غيّر العداد</button><button id="bkmini">صغّر</button><button data-h="brk" data-on="0" class="go">كمّل الحلقة</button></div>` : ''}`;
+      el.querySelector('#bkplay').onclick = musOn; const mi = el.querySelector('#bkmini'); if (mi) mi.onclick = () => { bmin = !bmin; el.classList.toggle('mini', bmin); mi.textContent = bmin ? 'كبّر' : 'صغّر'; };
+      if (bmin) el.classList.add('mini');
+      musOn();
+    }
+    $('#bksub').textContent = B.msg || 'ونكمّل بعد شوي';
+    $('#bkscore').innerHTML = ST.on && ST.cs.length ? ST.cs.map(c => `<span><b>${esc(c.n)}</b>${ar(num(c.s)).replace(/,/g, '٬')}</span>`).join('') : '';
+    clearInterval(bclock); const ck = $('#bkclock');
+    const t = () => { const left = B.end - (Date.now() + skew); if (!B.end) { ck.hidden = true; return; } ck.hidden = false; const x = Math.max(0, Math.ceil(left / 1000)); ck.textContent = ar(String(Math.floor(x / 60)).padStart(2, '0')) + ':' + ar(String(x % 60).padStart(2, '0')); ck.classList.toggle('late', x === 0); };
+    t(); if (B.end) bclock = setInterval(t, 250);
+  }
+
+  // ===== الاستوديو =====
+  const SIG = {};
+  const put = (el, html, sig) => { if (!el) return false; if (SIG[el.id] === sig) return false; SIG[el.id] = sig; el.innerHTML = html; return true; };
+  let buzzOpenAt = 0, wasOpen = false;
+  function studio(first) {
+    if (!ST) return;
+    const boss = ME.role === 'boss';
+    if (first || !$('#stg')) { for (const k in SIG) delete SIG[k]; $('#root').innerHTML = `<div class="studio ${boss ? 'host' : ''}"><div class="grid"><div class="score" id="sc"></div><div class="b stage" id="stg"></div><div id="act"></div></div>${boss ? '<div class="hp" id="hp"></div>' : ''}</div><div id="pz"></div>`; }
+    const s = ST, b = s.buzz;
+    const open = !!(b && b.open && !b.lock);
+    if (open && !wasOpen) buzzOpenAt = performance.now(); wasOpen = open;
+    // النتيجة
+    put($('#sc'), s.cs.map(c => `<div class="cs ${b && b.lock === c.key ? 'lock' : ''} ${b && b.tried.includes(c.key) ? 'out' : ''}"><i class="dot ${c.on ? '' : 'off'}"></i>${c.dbl ? '<span class="chip tag">دبل</span>' : ''}<div class="n">${esc(c.n)}</div><div class="s">${num(c.s)}</div></div>`).join(''), JSON.stringify([s.cs, b && b.lock, b && b.tried]));
+    // المسرح
+    let h = '', sig = JSON.stringify([s.ph, s.q && s.q.id, s.rev, s.q && s.q.a, s.wheel && s.wheel.at, s.wheel && s.wheel.res, s.bet, s.pred, s.solo, s.on, s.aa.ok, s.night]);
+    if (!s.on) h = `<div><h2>ما فيه حلقة شغالة</h2><div class="mut">${boss ? 'ابدأ الحلقة من لوحة المقدم' : 'انتظر المقدم يبدأ'}</div></div>`;
+    else if (s.ph === 'intro') h = `<div class="grid"><div class="seg">الليلة ${s.night}${s.title ? ' · ' + esc(s.title) : ''}</div><h2 style="font-size:2.4rem">${s.cs.map(c => esc(c.n)).join(' ضد ')}</h2>${predUI(s)}</div>`;
+    else if (s.ph === 'wheel' && s.wheel) h = wheelUI(s);
+    else if (s.ph === 'end') { const t = [...s.cs].sort((a, b) => b.s - a.s); h = `<div class="grid"><div class="seg">انتهت الليلة ${s.night}</div><div class="win">${t[1] && t[0].s === t[1].s ? 'تعادل!' : 'الفايز: ' + esc(t[0] ? t[0].n : '')}</div><div>${t.map(c => esc(c.n) + ' ' + num(c.s)).join(' · ')}</div></div>`; }
+    else if (s.q) {
+      const q = s.q, tot = q.seg === 'tot' && q.op.length;
+      h = `<div class="grid" style="justify-items:center"><div class="seg">${esc(q.sn)}${q.v ? ' · ' + num(q.v) : ''}${s.solo ? ' · لـ' + esc((s.cs.find(c => c.key === s.solo.key) || {}).n || '') + ' بس' : ''}</div>`;
+      if (s.ph === 'bet' && s.bet && s.bet.st === 'wager') h += `<div class="qt">المراهنة: كل متسابق يحدد كم يراهن قبل ما يشوف السؤال</div><div class="row" style="justify-content:center">${s.cs.map(c => `<span class="chip">${esc(c.n)}: ${s.bet.w[c.key] == null ? '...' : s.bet.w[c.key] === true ? 'جاهز' : num(s.bet.w[c.key])}</span>`).join('')}</div>`;
+      else {
+        h += `${q.img ? `<img class="qi" src="${esc(q.img)}" alt="">` : ''}<div class="qt">${esc(q.q)}</div>`;
+        if (tot) h += `<div class="ops">${q.op.map(o => `<span class="${s.rev && q.a === o ? 'ok' : ''}">${esc(o)}</span>`).join('')}</div>`;
+        if (s.bet) h += `<div class="row" style="justify-content:center">${s.cs.map(c => { const a = s.bet.ans[c.key], mk = s.bet.mk[c.key]; return `<span class="chip">${esc(c.n)} (${num(s.bet.w[c.key])}): ${a == null ? '...' : a === true ? 'جاوب' : esc(a)}${mk == null ? '' : mk ? ' ✓' : ' ✗'}</span>`; }).join('')}</div>`;
+        if (s.rev) h += `<div class="ans">${esc(q.a)}</div>${s.aa.ok != null ? `<div class="mut">${s.aa.ok} من الجمهور جابوها</div>` : ''}`;
+      }
+      h += `<div class="tbar hide" id="tb"><i></i></div><div class="tnum hide" id="tn"></div></div>`;
+    } else h = `<div class="mut">جاهزين…</div>`;
+    if (put($('#stg'), h, sig) && s.ph === 'wheel') spinWheel(s);
+    // تحت المسرح: الزر للمتسابق، والجواب للجمهور
+    actUI(s);
+    if (boss) hostUI(s);
+    $('#pz').innerHTML = s.pause && s.on ? `<div class="pause"><div>متوقف مؤقتاً<br><small style="font-size:1.1rem">${s.pause === 'المقدم' ? 'المقدم وقّف الحلقة' : 'ننتظر ' + esc(s.pause) + ' يرجع'}</small>${boss ? '<br><button class="btn" id="pzr">كمّل</button>' : ''}</div></div>` : '';
+    const pz = $('#pzr'); if (pz) pz.onclick = () => hs('resume');
+    tick();
+  }
+  function predUI(s) {
+    if (!s.pred.open && !Object.keys(s.pred.n).length) return '';
+    const me = s.me.cs; return `<div class="grid" style="justify-items:center"><div class="mut">${s.pred.open ? 'مين بيفوز الليلة؟' : 'توقعات الجمهور'}</div><div class="row">${s.cs.map(c => `<button class="btn ${s.pred.mine === c.key ? 'k' : ''}" data-pv="${esc(c.key)}" ${!s.pred.open || me ? 'disabled' : ''}>${esc(c.n)} · ${s.pred.n[c.key] || 0}</button>`).join('')}</div></div>`;
+  }
+  document.addEventListener('click', e => { const p = e.target.closest('[data-pv]'); if (p) send({ k: 'pvote', key: p.dataset.pv }); });
+  function wheelUI(s) {
+    const N = s.wheelSegs.length, R = 150, cols = ['#f0dcae', '#cfe3f3', '#dbeed2', '#f4d2cc', '#e5d8f0', '#f6e7b8', '#d6ebe6', '#f0cfe0'];
+    let p = ''; for (let i = 0; i < N; i++) { const a0 = (i / N) * 2 * Math.PI - Math.PI / 2 - Math.PI / N, a1 = a0 + 2 * Math.PI / N, x0 = 160 + R * Math.cos(a0), y0 = 160 + R * Math.sin(a0), x1 = 160 + R * Math.cos(a1), y1 = 160 + R * Math.sin(a1), am = (a0 + a1) / 2;
+      p += `<path d="M160 160L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z" fill="${cols[i % 8]}" stroke="#1d1a16" stroke-width="2"/><text x="${160 + 98 * Math.cos(am)}" y="${160 + 98 * Math.sin(am)}" font-family="Lalezar,Tajawal" font-size="17" text-anchor="middle" dominant-baseline="middle" transform="rotate(${am * 180 / Math.PI + 90} ${160 + 98 * Math.cos(am)} ${160 + 98 * Math.sin(am)})">${esc(s.wheelSegs[i])}</text>`; }
+    const who = (s.cs.find(c => c.key === s.wheel.key) || {}).n || '';
+    return `<div class="grid" style="justify-items:center"><div class="seg">العجلة · ${esc(who)}</div><div class="wheel"><div class="ptr"></div><svg id="wsv" viewBox="0 0 320 320"><g>${p}</g><circle cx="160" cy="160" r="16" fill="#1d1a16"/></svg></div><div class="wres" id="wres">${s.wheel.res && Date.now() + skew - s.wheel.at >= s.wheel.ms ? esc(s.wheel.res) : ''}</div></div>`;
+  }
+  function spinWheel(s) {
+    const W = s.wheel, el = $('#wsv'); if (!el) return;
+    const N = s.wheelSegs.length, target = 360 * 6 - W.i * (360 / N), gone = Date.now() + skew - W.at, left = W.ms - gone;
+    if (left <= 300) { el.style.transition = 'none'; el.style.transform = `rotate(${target}deg)`; return; }
+    el.style.transition = 'none'; el.style.transform = 'rotate(0deg)'; el.getBoundingClientRect();
+    el.style.transition = `transform ${(left - 300) / 1000}s cubic-bezier(.12,.75,.12,1)`; el.style.transform = `rotate(${target}deg)`;
+    clearTimeout(spinWheel.h); spinWheel.h = setTimeout(() => { delete SIG.stg; studio(); }, left + 80);
+  }
+  function actUI(s) {
+    const el = $('#act'), me = s.me, c = s.cs.find(x => x.key === me.key), b = s.buzz;
+    if (!s.on || s.ph === 'end' || s.ph === 'intro' || s.ph === 'wheel') return put(el, '', 'x' + s.ph);
+    if (c) { // متسابق
+      if (s.ph === 'bet' && s.bet) {
+        if (s.bet.st === 'wager') { const v = s.bet.w[me.key]; return put(el, `<div class="b aud"><b>كم تراهن؟ (لين ${num(Math.max(c.s, 500))})</b><input type="number" id="wg" min="0" step="100" value="${v === true || v == null ? '' : v}"><button class="btn k" id="wgo">ثبّت</button></div>`, 'wg' + s.q.id); }
+        if (s.bet.st === 'q') { const a = s.bet.ans[me.key]; return put(el, `<div class="b aud"><b>جوابك</b><input type="text" id="ba" maxlength="80" value="${esc(typeof a === 'string' ? a : '')}"><button class="btn k" id="bgo">أرسل</button></div>`, 'ba' + s.q.id); }
+        return put(el, '', 'bd');
+      }
+      const can = b && b.open && !b.lock && !b.mine && !s.pause && (!s.solo || s.solo.key === me.key);
+      if (s.rev || s.ph !== 'q') return put(el, `<div class="grid" style="justify-items:center"><button class="buzzer" id="bz" disabled>انتظر</button></div>`, 'bzw' + (s.q && s.q.id));
+      return put(el, `<div class="grid" style="justify-items:center"><button class="buzzer ${b && b.lock === me.key ? 'mine' : ''}" id="bz" ${can ? '' : 'disabled'}>${b && b.lock === me.key ? 'جاوب!' : b && b.lock ? 'سبقك' : can ? 'عندي الجواب' : 'انتظر'}</button><div class="mut">أو اضغط مسافة</div></div>`, JSON.stringify(['bz', can, b && b.lock, s.q && s.q.id]));
+    }
+    // جمهور
+    if (s.ph === 'q' && s.q && !s.rev) return put(el, `<div class="b aud"><b>جاوب بالسر وتاخذ نقاط للجمهور</b><input type="text" id="aa" maxlength="60" value="${esc(s.aa.mine)}" placeholder="جوابك"><button class="btn k" id="ago">حفظ</button><div class="mut" id="aan">${s.aa.mine ? 'محفوظ' : ''}</div></div>`, 'aa' + s.q.id);
+    if (s.rev && s.q && s.aa.mine) return put(el, `<div class="b aud"><b>${norm(s.aa.mine) && [s.q.a, ...(s.q.alt || [])].some(x => norm(x) === norm(s.aa.mine)) ? 'جوابك صح! +١٠٠' : 'جوابك: ' + esc(s.aa.mine)}</b></div>`, 'ar' + s.q.id);
+    put(el, '', 'n' + s.ph);
+  }
+  function buzz() { const b = ST && ST.buzz; if (!b || !b.open || b.lock) return; send({ k: 'buzz', rt: Math.round(performance.now() - buzzOpenAt) }); const e = $('#bz'); if (e) { e.disabled = true; e.textContent = '...'; } }
+  document.addEventListener('pointerdown', e => { if (e.target.id === 'bz') { e.preventDefault(); buzz(); } });
+  document.addEventListener('keydown', e => { if (e.code === 'Space' && TAB === 'studio' && ST && ST.me.cs && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); buzz(); } });
+  document.addEventListener('click', e => {
+    const id = e.target.id;
+    if (id === 'ago') { send({ k: 'aans', text: $('#aa').value }); $('#aan').textContent = 'محفوظ'; }
+    if (id === 'wgo') { send({ k: 'wager', n: +$('#wg').value || 0 }); toast('ثبّتنا مراهنتك'); }
+    if (id === 'bgo') { send({ k: 'bans', text: $('#ba').value }); toast('وصل جوابك'); }
+  });
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; const id = document.activeElement && document.activeElement.id; if (id === 'aa') $('#ago').click(); if (id === 'wg') $('#wgo').click(); if (id === 'ba') $('#bgo').click(); });
+  // المؤقت
+  function tick() {
+    cancelAnimationFrame(tick.h); const tb = $('#tb'), tn = $('#tn'), t = ST && ST.tm; if (!tb) return;
+    if (!t || t.done) { tb.classList.add('hide'); tn.classList.toggle('hide', !t); if (t) tn.textContent = 'خلص الوقت'; return; }
+    const left = t.left != null ? t.left : t.end - (Date.now() + skew); tb.classList.remove('hide'); tn.classList.remove('hide');
+    tb.firstChild.style.width = Math.max(0, left / t.ms * 100) + '%'; tn.textContent = Math.max(0, Math.ceil(left / 1000));
+    if (left > 0 && t.left == null) tick.h = requestAnimationFrame(tick);
+  }
+
+  // ===== لوحة المقدم =====
+  function hostUI(s) {
+    const el = $('#hp'), b = s.buzz;
+    const sig = JSON.stringify([s.brk && !s.brk.off, s.on, s.ph, s.qi, s.list, b, s.bet, s.wheel && s.wheel.at, s.pred.open, s.ppl, s.cs.map(c => [c.key, c.n]), s.rev, !!s.pause, BANK && BANK.nn, s.tm && !!s.tm.end, s.solo]);
+    if (!s.on) {
+      const nn = BANK ? BANK.nn : 30, N = BANK ? BANK.nights : {};
+      put(el, `<div class="sec"><h3>ابدأ حلقة</h3><label>الليلة<select id="hn">${Array.from({ length: nn }, (_, i) => { const n = N[i + 1] || {}; return `<option value="${i + 1}">الليلة ${i + 1}${n.t ? ' · ' + esc(n.t) : ''} (${(n.ord || []).length} سؤال)${n.done ? ' · انعرضت' : ''}</option>`; }).join('')}</select></label>
+        <div><b>المتسابقين</b> <span class="mut">(الموجودين بالصفحة الحين)</span></div><div class="grid" id="hcs">${(s.ppl || []).map(p => `<label class="row" style="font-weight:700"><input type="checkbox" value="${esc(p.key)}"> ${esc(p.n)}</label>`).join('') || '<div class="mut">ما فيه أحد</div>'}</div>
+        <button class="btn k" id="hgo">ابدأ الحلقة</button></div>${brkCtl(s)}`, sig);
+      return;
+    }
+    const csBtns = (op, lbl) => s.cs.map(c => `<button class="btn sm" data-h="${op}" data-key="${esc(c.key)}">${lbl} ${esc(c.n)}</button>`).join('');
+    let h = `<div class="sec"><div class="row"><h3 style="margin-inline-end:auto">الليلة ${s.night}</h3><button class="btn sm" data-h="${s.pause ? 'resume' : 'pause'}">${s.pause ? 'كمّل' : 'وقّف مؤقت'}</button></div>
+      ${brkCtl(s, true)}<div class="row"><button class="btn sm" data-h="cue" data-c="intro">موسيقى الافتتاح</button><button class="btn sm" data-h="pred" data-open="${s.pred.open ? 0 : 1}">${s.pred.open ? 'قفّل التوقعات' : 'افتح التوقعات'}</button></div></div>`;
+    // السؤال الحالي
+    const cur = s.qi >= 0 && s.list[s.qi];
+    h += `<div class="sec"><h3>السؤال ${s.qi + 1 > 0 ? s.qi + 1 : '-'} من ${s.list.length}</h3>${s.q ? `<div><b>${esc(s.q.q)}</b><br>الجواب: <b style="color:var(--ok)">${esc(s.q.a)}</b>${s.q.alt && s.q.alt.length ? ` <span class="mut">(${esc(s.q.alt.join('، '))})</span>` : ''}</div>` : ''}
+      <div class="row"><button class="btn k" data-h="go" data-i="next">السؤال اللي بعده</button>${s.q && !s.rev ? '<button class="btn" data-h="reveal">اكشف الجواب</button>' : ''}</div>`;
+    if (s.ph === 'q' && s.q && !s.rev) {
+      if (b && b.lock) { const c = s.cs.find(x => x.key === b.lock); h += `<div class="row"><b>${esc(c ? c.n : '')} ضغط</b><button class="btn g" data-h="judge" data-ok="1">صح</button><button class="btn r" data-h="judge" data-ok="0">غلط</button></div>`; }
+      else if (b && b.open) h += `<div class="row"><span class="chip">الزر مفتوح</span><button class="btn sm" data-h="buzz" data-open="0">قفّل الزر</button></div>`;
+      else h += `<div class="row"><button class="btn g" data-h="buzz" data-open="1">افتح الزر</button><button class="btn" data-h="buzz" data-open="1" data-s="10">افتح + ١٠ ثواني</button>${b && b.tried.length ? '<button class="btn sm" data-h="buzz" data-open="1" data-reset="1">افتح للكل من جديد</button>' : ''}</div>`;
+    }
+    if (s.ph === 'bet' && s.bet) {
+      if (s.bet.st === 'wager') h += `<div class="row">${s.cs.map(c => `<span class="chip">${esc(c.n)}: ${s.bet.w[c.key] == null ? 'ما حدد' : num(s.bet.w[c.key])}</span>`).join('')}<button class="btn k" data-h="bet" data-st="q" data-s="30">اعرض السؤال + ٣٠ ثانية</button></div>`;
+      else if (s.bet.st === 'q') h += `<div class="grid">${s.cs.map(c => `<div class="row"><b>${esc(c.n)}</b>: ${esc(typeof s.bet.ans[c.key] === 'string' ? s.bet.ans[c.key] : '...')} <button class="btn sm ${s.bet.mk[c.key] === true ? 'g' : ''}" data-h="bet" data-st="mark" data-key="${esc(c.key)}" data-ok="1">صح</button><button class="btn sm ${s.bet.mk[c.key] === false ? 'r' : ''}" data-h="bet" data-st="mark" data-key="${esc(c.key)}" data-ok="0">غلط</button></div>`).join('')}<button class="btn k" data-h="bet" data-st="done">احسب المراهنة واكشف</button></div>`;
+    }
+    h += `<div class="row"><b>المؤقت</b>${[10, 15, 30].map(x => `<button class="btn sm" data-h="timer" data-s="${x}">${x}</button>`).join('')}<button class="btn sm" data-h="timer" data-s="0">وقّف</button></div></div>`;
+    // قائمة الليلة
+    h += `<div class="sec"><h3>أسئلة الليلة</h3><div class="ql">${s.list.map((q, i) => `<button data-h="go" data-i="${i}" class="${i === s.qi ? 'cur' : i < s.qi ? 'done' : ''}"><span class="chip ${q.seg}">${esc((SEG[q.seg] || {}).n || '')}</span> ${esc(q.q)} <b>${esc(q.a)}</b></button>`).join('') || '<div class="mut">ما فيه أسئلة لهالليلة، حطها من «الليالي»</div>'}</div>
+      <div class="row"><input type="text" id="xq" placeholder="دوّر بالبنك على سؤال احتياط"></div><div class="ql" id="xr"></div></div>`;
+    // العجلة والنقاط
+    h += `<div class="sec"><h3>العجلة</h3><div class="row">${csBtns('spin', 'لفّ لـ')}</div>${s.wheel ? `<div>طلعت: <b>${esc(s.wheel.res || '')}</b></div>` : ''}</div>
+      <div class="sec"><h3>النقاط يدوي</h3>${s.cs.map(c => `<div class="row"><b style="min-width:70px">${esc(c.n)}</b>${[-1000, -500, 500, 1000].map(d => `<button class="btn sm" data-h="pts" data-key="${esc(c.key)}" data-d="${d}">${d > 0 ? '+' : ''}${d}</button>`).join('')}</div>`).join('')}</div>
+      <div class="sec"><h3>أجوبة الجمهور <span class="mut" id="aac"></span></h3><div class="aal" id="aal"></div></div>
+      <div class="sec row"><button class="btn k" data-h="end">خلّص الحلقة وأعلن الفايز</button><button class="btn r sm" data-h="reset">صفّر الغرفة</button></div>`;
+    if (put(el, h, sig)) { const xi = $('#xq'); if (xi) xi.oninput = () => extraSearch(xi.value); }
+    // أجوبة الجمهور تتحدث لحالها بدون ما نعيد بناء اللوحة
+    const A = s.aans || []; $('#aac').textContent = A.length ? `(${A.length})` : '';
+    put($('#aal'), A.map(a => `<div><span>${esc(a.n)}</span><span class="${a.ok ? 'ok' : ''}">${esc(a.t)}</span></div>`).join('') || '<div class="mut">ما فيه</div>', JSON.stringify(A));
+  }
+  function brkCtl(s, inner) {
+    const on = s.brk && !s.brk.off;
+    const h = `<div class="row"><b>استراحة</b><select id="bmin" style="width:auto">${[[0, 'بدون عداد'], [1, 'دقيقة'], [3, '٣ دقايق'], [5, '٥ دقايق'], [10, '١٠ دقايق']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select><button class="btn ${on ? '' : 'k'} sm" id="bgo2">${on ? 'غيّر العداد' : 'ابدأ الاستراحة'}</button>${on ? '<button class="btn g sm" data-h="brk" data-on="0">كمّل الحلقة</button>' : ''}</div>`;
+    return inner ? h : `<div class="sec">${h}</div>`;
+  }
+  document.addEventListener('click', e => { if (e.target.id === 'bgo2' || e.target.id === 'bkmin') { const m = $(e.target.id === 'bkmin' ? '#bkm' : '#bmin'); hs('brk', { on: 1, min: +m.value }); } });
+  function extraSearch(t) {
+    const r = $('#xr'); if (!BANK || !t.trim()) return r.innerHTML = '';
+    const n = norm(t), L = BANK.Q.filter(q => q.st === 'ok' && (norm(q.q).includes(n) || norm(q.a).includes(n))).slice(0, 12);
+    r.innerHTML = L.map(q => `<button data-h="extra" data-id="${q.id}"><span class="chip ${q.seg}">${esc(SEG[q.seg].n)}</span> ${esc(q.q)} <b>${esc(q.a)}</b>${q.used ? ' <span class="mut">(انعرض)</span>' : ''}</button>`).join('') || '<div class="mut">ما لقينا</div>';
+  }
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-h]'); if (t && ME && ME.role === 'boss') {
+      const d = t.dataset, op = d.h, o = {};
+      if (op === 'go') o.i = d.i === 'next' ? 'next' : +d.i;
+      if (op === 'buzz') { o.open = d.open === '1'; if (d.s) o.s = +d.s; if (d.reset) o.reset = 1; }
+      if (op === 'judge') o.ok = d.ok === '1';
+      if (op === 'pts') { o.key = d.key; o.d = +d.d; }
+      if (op === 'spin') o.key = d.key;
+      if (op === 'timer') o.s = +d.s;
+      if (op === 'pred') o.open = d.open === '1';
+      if (op === 'cue') o.c = d.c;
+      if (op === 'extra') o.id = d.id;
+      if (op === 'brk') o.on = d.on === '1';
+      if (op === 'bet') { o.st = d.st; if (d.key) o.key = d.key; if (d.ok) o.ok = d.ok === '1'; if (d.s) o.s = +d.s; }
+      if ((op === 'end' && !confirm('تخلّص الحلقة وتعلن الفايز؟')) || (op === 'reset' && !confirm('تصفّر الغرفة؟ الحلقة الحالية ما تنحفظ'))) return;
+      return hs(op, o);
+    }
+    if (e.target.id === 'hgo') { const cs = [...document.querySelectorAll('#hcs input:checked')].map(x => x.value); hs('start', { night: +$('#hn').value, cs }); }
+  });
+
+  // ===== بنك الأسئلة =====
+  const F = { seg: '', src: '', st: '', night: '', txt: '', used: '1' };
+  const IMGWAIT = {};
+  function upImg(file, cb) { // نصغّر الصورة بالمتصفح قبل الرفع
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      const tag = Math.random().toString(36).slice(2); IMGWAIT[tag] = cb; send({ k: 'img', data: c.toDataURL('image/jpeg', .85), tag }); toast('يرفع الصورة…'); };
+    img.onerror = () => toast('الصورة ما انفتحت'); img.src = u;
+  }
+  function qForm(q, nightSel) {
+    q = q || { seg: 'fz', q: '', a: '', alt: [], op: [], v: '', img: '' };
+    return `<div class="grid" data-form="${q.id || ''}"><div class="row"><label style="flex:1">الفقرة<select name="seg">${Object.entries(SEG).map(([k, v]) => `<option value="${k}" ${q.seg === k ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>${nightSel ? `<label style="width:110px">النقاط<input type="number" name="v" value="${esc(q.v)}" placeholder="تلقائي"></label><label style="width:110px">الليلة<input type="number" name="night" min="0" value="${q.night || ''}" placeholder="بدون"></label>` : ''}</div>
+      <label>السؤال<textarea name="q" maxlength="400">${esc(q.q)}</textarea></label>
+      <div class="row tot ${q.seg === 'tot' ? '' : 'hide'}"><label style="flex:1">الخيار الأول<input type="text" name="o1" value="${esc(q.op[0] || '')}"></label><label style="flex:1">الخيار الثاني<input type="text" name="o2" value="${esc(q.op[1] || '')}"></label></div>
+      <label>الجواب الصح<input type="text" name="a" maxlength="120" value="${esc(q.a)}"></label>
+      <label>أجوبة ثانية تنقبل <span class="mut">(افصل بفاصلة)</span><input type="text" name="alt" value="${esc((q.alt || []).join('، '))}"></label>
+      <div class="row imgr ${q.seg === 'img' ? '' : 'hide'}"><label>الصورة<input type="file" name="file" accept="image/*"></label><input type="hidden" name="img" value="${esc(q.img || '')}"><span class="pv">${q.img ? `<img src="/fzimg/${esc(q.img)}" style="max-height:70px">` : ''}</span></div></div>`;
+  }
+  function readForm(el) {
+    const g = n => el.querySelector(`[name="${n}"]`), o = { seg: g('seg').value, q: g('q').value, a: g('a').value, alt: g('alt').value, img: g('img').value };
+    if (o.seg === 'tot') { o.op = [g('o1').value, g('o2').value]; }
+    if (g('v')) o.v = g('v').value === '' ? 0 : +g('v').value; if (g('night')) o.night = +g('night').value || 0; return o;
+  }
+  function wireForm(el) {
+    const g = n => el.querySelector(`[name="${n}"]`);
+    g('seg').onchange = () => { el.querySelector('.tot').classList.toggle('hide', g('seg').value !== 'tot'); el.querySelector('.imgr').classList.toggle('hide', g('seg').value !== 'img'); };
+    g('file').onchange = () => { const f = g('file').files[0]; if (f) upImg(f, id => { g('img').value = id; el.querySelector('.pv').innerHTML = `<img src="/fzimg/${id}" style="max-height:70px">`; toast('انرفعت الصورة'); }); };
+  }
+  function bank() {
+    const B = BANK, Q = B.Q, src = { bank: 'البنك الجاهز', host: 'منك', aud: 'الجمهور' };
+    const cnt = {}; Q.forEach(q => { if (q.st === 'ok') cnt[q.seg] = (cnt[q.seg] || 0) + 1; });
+    const pend = Q.filter(q => q.st === 'pend').length;
+    const n = norm(F.txt);
+    const L = Q.filter(q => (!F.seg || q.seg === F.seg) && (!F.src || q.src === F.src) && (F.st ? q.st === F.st : q.st !== 'rej') && (F.night === '' ? true : F.night === '0' ? !q.night : q.night === +F.night) && (F.used === '1' || !q.used) && (!n || norm(q.q + ' ' + q.a + ' ' + q.by).includes(n)));
+    $('#root').innerHTML = `<div class="grid bank">
+      <div class="b grid"><div class="row"><h2 style="margin-inline-end:auto">بنك الأسئلة</h2><div class="cnt">${Object.entries(SEG).map(([k, v]) => `<span class="chip ${k}">${v.n}: ${cnt[k] || 0}</span>`).join('')}${pend ? `<span class="chip aud">تنتظر المراجعة: ${pend}</span>` : ''}</div></div>
+        <details><summary class="btn" style="display:inline-block">+ أضف سؤال</summary><div class="b" style="margin-top:8px" id="addf">${qForm(null, true)}<div class="row" style="margin-top:8px"><button class="btn k" id="qadd">أضف</button></div></div></details></div>
+      <div class="b row">
+        <select id="fseg"><option value="">كل الفقرات</option>${Object.entries(SEG).map(([k, v]) => `<option value="${k}" ${F.seg === k ? 'selected' : ''}>${v.n}</option>`).join('')}</select>
+        <select id="fsrc"><option value="">كل المصادر</option>${Object.entries(src).map(([k, v]) => `<option value="${k}" ${F.src === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+        <select id="fst"><option value="">المقبولة والمعلقة</option><option value="pend" ${F.st === 'pend' ? 'selected' : ''}>تنتظر المراجعة</option><option value="ok" ${F.st === 'ok' ? 'selected' : ''}>المقبولة</option><option value="rej" ${F.st === 'rej' ? 'selected' : ''}>المرفوضة</option></select>
+        <select id="fn"><option value="">كل الليالي</option><option value="0" ${F.night === '0' ? 'selected' : ''}>بدون ليلة</option>${Array.from({ length: B.nn }, (_, i) => `<option value="${i + 1}" ${F.night === String(i + 1) ? 'selected' : ''}>الليلة ${i + 1}</option>`).join('')}</select>
+        <select id="fu"><option value="1">مع اللي انعرضت</option><option value="0" ${F.used === '0' ? 'selected' : ''}>بدون اللي انعرضت</option></select>
+        <input type="text" id="ftx" placeholder="بحث" value="${esc(F.txt)}" style="flex:1;min-width:150px"><span class="mut">${L.length} سؤال</span></div>
+      <div class="b" id="ql">${L.slice(0, 300).map(qRow).join('') || '<div class="mut">ما فيه</div>'}${L.length > 300 ? '<div class="mut">أول ٣٠٠ بس، ضيّق البحث</div>' : ''}</div></div>`;
+    wireForm($('#addf [data-form]'));
+    $('#qadd').onclick = () => send({ k: 'qadd', ...readForm($('#addf [data-form]')) });
+    [['fseg', 'seg'], ['fsrc', 'src'], ['fst', 'st'], ['fn', 'night'], ['fu', 'used']].forEach(([i, k]) => $('#' + i).onchange = e => { F[k] = e.target.value; bank(); });
+    $('#ftx').oninput = e => { F.txt = e.target.value; clearTimeout(bank.h); bank.h = setTimeout(() => { bank(); const x = $('#ftx'); x.focus(); x.setSelectionRange(x.value.length, x.value.length); }, 350); };
+  }
+  function qRow(q) {
+    const nn = BANK.nn;
+    return `<div class="q ${q.used ? 'used' : ''} ${q.st === 'pend' ? 'pend' : ''}" data-q="${q.id}"><div><span class="chip ${q.seg}">${esc(SEG[q.seg].n)}</span> ${q.src === 'aud' ? `<span class="chip aud">من ${esc(q.by)}</span>` : q.src === 'host' ? `<span class="chip">من ${esc(q.by)}</span>` : ''} ${q.used ? '<span class="chip">انعرض</span>' : ''} ${q.st === 'rej' ? '<span class="chip">مرفوض</span>' : ''}
+      <div class="t">${q.img ? `<img src="/fzimg/${esc(q.img)}" alt=""> ` : ''}${esc(q.q)}</div>${q.op && q.op.length ? `<div class="mut">${q.op.map(esc).join(' / ')}</div>` : ''}<div class="a">${esc(q.a)}${q.alt && q.alt.length ? ` <span class="mut">(${esc(q.alt.join('، '))})</span>` : ''} <span class="mut">· ${num(q.v)}</span></div></div>
+      <div class="grid" style="align-content:start;justify-items:end">${q.st === 'pend' ? `<div class="row"><button class="btn sm g" data-qa="ok">قبول</button><button class="btn sm r" data-qa="rej">رفض</button></div>` : q.st === 'rej' ? '<button class="btn sm" data-qa="ok">رجّعه</button>' : `<select data-qn style="width:120px"><option value="0">بدون ليلة</option>${Array.from({ length: nn }, (_, i) => `<option value="${i + 1}" ${q.night === i + 1 ? 'selected' : ''}>الليلة ${i + 1}</option>`).join('')}</select>`}
+        <div class="row"><button class="btn sm" data-qa="edit">تعديل</button>${q.used ? '<button class="btn sm" data-qa="unuse">رجّعه جديد</button>' : ''}<button class="btn sm" data-qa="del">حذف</button></div></div></div>`;
+  }
+  document.addEventListener('change', e => { const s = e.target.closest('[data-qn]'); if (s) send({ k: 'qnight', id: s.closest('[data-q]').dataset.q, night: +s.value }); });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-qa]'); if (!b) return; const row = b.closest('[data-q]'), id = row.dataset.q, a = b.dataset.qa;
+    if (a === 'ok' || a === 'rej') return send({ k: 'qst', id, st: a });
+    if (a === 'unuse') return send({ k: 'qunuse', id });
+    if (a === 'del') { if (confirm('تحذف السؤال؟')) send({ k: 'qdel', id }); return; }
+    if (a === 'edit') { const q = BANK.Q.find(x => x.id === id); row.innerHTML = `<div class="b" style="grid-column:1/-1">${qForm(q, false)}<div class="row" style="margin-top:8px"><button class="btn k" data-qa="save">حفظ</button><button class="btn" data-qa="cancel">إلغاء</button></div></div>`; wireForm(row.querySelector('[data-form]')); return; }
+    if (a === 'save') return send({ k: 'qedit', id, ...readForm(row.querySelector('[data-form]')) });
+    if (a === 'cancel') return TAB === 'bank' ? bank() : nights();
+  });
+
+  // ===== الليالي =====
+  let OPEN_N = 0;
+  function nights() {
+    const B = BANK, N = B.nights, qs = i => B.Q.find(q => q.id === i);
+    const per = ls.get('fz-per') || { fz: 4, img: 1, math: 2, tot: 2, bet: 1 };
+    let h = `<div class="grid"><div class="b grid"><div class="row"><h2 style="margin-inline-end:auto">الليالي</h2><label class="row">عدد الليالي <input type="number" id="nn" value="${B.nn}" min="1" max="60" style="width:80px"></label></div>
+      <div class="row"><b>وزّع الأسئلة اللي بدون ليلة:</b>${Object.entries(SEG).map(([k, v]) => `<label class="row" style="font-weight:500">${v.n}<input type="number" data-per="${k}" value="${per[k] || 0}" min="0" max="20" style="width:62px"></label>`).join('')}
+        <label class="row" style="font-weight:500">من<input type="number" id="af" value="1" min="1" style="width:62px"></label><label class="row" style="font-weight:500">لين<input type="number" id="at" value="${B.nn}" min="1" style="width:62px"></label><button class="btn k" id="auto">وزّع</button></div>
+      <div class="mut">التوزيع يكمّل كل ليلة لين توصل العدد، وما يحط سؤال كاتبه واحد من متسابقين الليلة.</div></div><div class="nights">`;
+    for (let n = 1; n <= B.nn; n++) {
+      const x = N[n] || { t: '', cs: [], ord: [] }, c = {}; x.ord.forEach(i => { const q = qs(i); if (q) c[q.seg] = (c[q.seg] || 0) + 1; });
+      h += `<div class="nt ${x.done ? 'done' : ''}" data-n="${n}"><h3>الليلة ${n}${x.t ? ' · ' + esc(x.t) : ''}</h3><div class="mut">${x.cs && x.cs.length ? esc(x.cs.join(' ضد ')) : 'المتسابقين بعدين'}${x.done ? ' · انعرضت' : ''}</div><div class="cnt">${Object.keys(SEG).map(k => c[k] ? `<span class="chip ${k}">${SEG[k].n} ${c[k]}</span>` : '').join('') || '<span class="mut">فاضية</span>'}</div></div>`;
+    }
+    h += `</div></div>`;
+    if (OPEN_N) {
+      const x = N[OPEN_N] || { t: '', cs: [], ord: [] };
+      h += `<div class="pause" style="font:inherit;align-items:start;overflow:auto;padding:20px" id="nov"><div class="b grid" style="width:min(760px,96vw);color:var(--ink);text-align:start"><div class="row"><h2 style="margin-inline-end:auto">الليلة ${OPEN_N}</h2><button class="btn" id="nclose">سكّر</button></div>
+        <div class="row"><label style="flex:1">عنوان<input type="text" id="nt" value="${esc(x.t)}" maxlength="60" placeholder="اختياري"></label><label style="flex:1">المتسابقين <span class="mut">(افصل بفاصلة)</span><input type="text" id="ncs" value="${esc((x.cs || []).join('، '))}"></label><button class="btn k" id="nsave">حفظ</button>${x.done ? '<button class="btn sm" id="nredo">رجّعها ما انعرضت</button>' : ''}</div>
+        <div class="grid">${x.ord.map((i, j) => { const q = qs(i); if (!q) return ''; const mine = q.by && (x.cs || []).some(c => norm(c) === norm(q.by)); return `<div class="row" style="border-bottom:1.5px dashed #cfc5b3;padding:4px 0"><b>${j + 1}</b><span class="chip ${q.seg}">${SEG[q.seg].n}</span><span style="flex:1">${esc(q.q)} <b style="color:var(--ok)">${esc(q.a)}</b>${mine ? ' <span class="chip" style="background:#f4d2cc">كاتبه متسابق الليلة!</span>' : ''}</span><button class="btn sm" data-mv="-1" data-id="${i}">فوق</button><button class="btn sm" data-mv="1" data-id="${i}">تحت</button><button class="btn sm" data-rm="${i}">شيل</button></div>`; }).join('') || '<div class="mut">فاضية. حط أسئلة من البنك أو بالتوزيع</div>'}</div></div></div>`;
+    }
+    $('#root').innerHTML = h;
+    $('#nn').onchange = e => send({ k: 'nn', n: +e.target.value });
+    document.querySelectorAll('[data-per]').forEach(i => i.onchange = () => { const p = {}; document.querySelectorAll('[data-per]').forEach(x => p[x.dataset.per] = +x.value || 0); ls.set('fz-per', p); });
+    $('#auto').onclick = () => { const p = {}; document.querySelectorAll('[data-per]').forEach(x => p[x.dataset.per] = +x.value || 0); ls.set('fz-per', p); send({ k: 'auto', per: p, from: +$('#af').value, to: +$('#at').value }); };
+    document.querySelectorAll('.nt').forEach(e => e.onclick = () => { OPEN_N = +e.dataset.n; nights(); });
+    if (OPEN_N) {
+      $('#nclose').onclick = () => { OPEN_N = 0; nights(); };
+      $('#nsave').onclick = () => send({ k: 'night', n: OPEN_N, t: $('#nt').value, cs: $('#ncs').value.split(/[،,]/) });
+      const r = $('#nredo'); if (r) r.onclick = () => send({ k: 'night', n: OPEN_N, redo: 1 });
+      document.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => send({ k: 'qmove', night: OPEN_N, id: b.dataset.id, dir: +b.dataset.mv }));
+      document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => send({ k: 'qnight', id: b.dataset.rm, night: 0 }));
+    }
+  }
+
+  // ===== السجل =====
+  const EVN = { start: e => `بدت الحلقة: ${e.cs}`, q: e => `سؤال: ${e.q}`, buzz: e => `${e.n} ضغط (${e.rt}ms)`, wrong: e => `${e.n} غلط`, pts: e => `${e.n} ${e.d > 0 ? '+' : ''}${e.d} (${e.why})`, rev: e => `الجواب: ${e.a} · الجمهور ${e.aud}`, wheel: e => `العجلة لـ${e.n}: ${e.res}`, dbl: e => `${e.n} استخدم الدبل`, dblset: e => `${e.n} معه دبل`, solo: e => `سؤال ١٥٠٠ لـ${e.n}`, wagers: e => `المراهنات: ${e.w}`, pause: e => `توقف: ${e.n}`, back: e => `رجع ${e.n}`, resume: () => 'كمّلت', end: e => `الفايز: ${e.win}` };
+  function logs() {
+    const t = x => new Date(x).toLocaleString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' });
+    $('#root').innerHTML = `<div class="grid">${(EPS || []).map(ep => `<details class="b"><summary><b>الليلة ${ep.night}</b> · ${t(ep.at)} · ${esc((ep.cs || []).map(c => c.n + ' ' + num(c.s)).join(' / '))} · الفايز: ${esc(ep.win || '')}</summary>${ep.ev.map(e => `<div class="ev"><span class="mut">${new Date(e.at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh' })}</span> ${esc((EVN[e.e] || (() => e.e))(e))}</div>`).join('')}</details>`).join('') || '<div class="b mut">ما فيه حلقات للحين</div>'}</div>`;
+  }
+
+  // ===== الإعدادات =====
+  function settings() {
+    const B = BANK;
+    $('#root').innerHTML = `<div class="grid"><div class="b grid"><h2>مين يشوف الفوازير</h2>
+      <label class="row"><input type="checkbox" id="sopen" ${B.open ? 'checked' : ''}> الاستوديو مفتوح لكل الموقع <span class="mut">(مطفي = التيم بس)</span></label>
+      <label class="row"><input type="checkbox" id="ssub" ${B.sub ? 'checked' : ''}> الجمهور يقدر يرسل أسئلة <span class="mut">(التيم يقدرون دايم)</span></label>
+      <div class="mut">بنك الأسئلة والليالي والسجل لك ولبشرى بس، حتى لو فتحت الاستوديو.</div>
+      <div class="mut">الرابط: ${esc(location.origin)}/fz</div></div>
+      <div class="b grid"><h2>إعلان بالديسكورد</h2>${B.dc ? '' : '<div class="err">لازم تحط DISCORD_WEBHOOK بريندر أول</div>'}<textarea id="dct" maxlength="400" placeholder="مثال: الليلة ٧ من فوازير ترتيب: مازن ضد بشرى، الساعة ١٠ بعد التراويح"></textarea><button class="btn k" id="dcs" ${B.dc ? '' : 'disabled'}>أرسل</button></div>
+      <div class="b grid"><h2>ترتيب الجمهور</h2>${(B.aud || []).slice(0, 20).map((a, i) => `<div>${i + 1}. ${esc(a.n)} · ${num(a.p)}</div>`).join('') || '<div class="mut">فاضي</div>'}<button class="btn r sm" id="ares" style="justify-self:start">صفّر ترتيب الجمهور</button></div></div>`;
+    $('#sopen').onchange = e => send({ k: 'set', open: e.target.checked });
+    $('#ssub').onchange = e => send({ k: 'set', sub: e.target.checked });
+    $('#dcs').onclick = () => { if (confirm('ينرسل لروم الديسكورد ويشوفه السيرفر كامل. أكيد؟')) send({ k: 'dc', text: $('#dct').value }); };
+    $('#ares').onclick = () => { if (confirm('تصفّر ترتيب الجمهور؟')) send({ k: 'audreset' }); };
+  }
+
+  // ===== أرسل فزورة =====
+  function sendUI() {
+    const segs = Object.entries(SEG).filter(([k]) => k !== 'bet');
+    $('#root').innerHTML = `<div class="b grid" style="max-width:640px;margin:auto"><h2>أرسل فزورة</h2><div class="mut">سؤالك يروح للمراجعة، ولو انقبل يطلع بإحدى الليالي (بس مو بليلتك لو كنت متسابق).</div>
+      ${qForm({ seg: 'fz', q: '', a: '', alt: [], op: [], img: '' }, false).replace(/<option value="bet"[^>]*>[^<]*<\/option>/, '')}<button class="btn k" id="sgo">أرسل</button></div>`;
+    const f = $('[data-form]'); wireForm(f); void segs;
+    $('#sgo').onclick = () => send({ k: 'send', ...readForm(f) });
+  }
+
+  connect();
+})();
