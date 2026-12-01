@@ -231,6 +231,12 @@ module.exports = S => {
     const k = m.k, who = w.fz.n;
     if (k === 'bank') return out(w, { k: 'bank', Q: D.Q, nights: D.nights, nn: D.nn, open: D.open, sub: D.sub, buzz: !!D.buzz, ph: D.ph || {}, members: (S.STAFF && S.STAFF.members) || [], seg: SEG, aud: Object.entries(D.aud).map(([key, a]) => ({ key, ...a })).sort((a, b) => b.p - a.p).slice(0, 100), dc: !!process.env.DISCORD_WEBHOOK });
     if (k === 'eps') return out(w, { k: 'eps', eps: D.eps });
+    if (k === 'epdel') { // حذف حلقة (تجريبية مثلاً): أسئلتها ترجع جديدة، والليلة ترجع ما انعرضت
+      const ep = D.eps.find(e => e.id === String(m.id)); if (!ep) return;
+      D.eps = D.eps.filter(e => e !== ep); let n = 0; D.Q.forEach(q => { if (q.used === ep.id) { q.used = ''; n++; } });
+      if (!D.eps.some(e => e.night === ep.night)) night(ep.night).done = 0;
+      if (m.aud) D.aud = {}; save(); out(w, { k: 'msg', msg: `انحذفت الحلقة، ورجع ${n} سؤال جديد` }); return out(w, { k: 'eps', eps: D.eps });
+    }
     if (k === 'qadd') { const q = qFields({ id: id(), seg: 'fz', q: '', a: '', alt: [], op: [], img: '', v: 0, src: 'host', by: who, st: 'ok', night: 0, used: '', at: Date.now() }, m, true); if (!m.v) q.v = SEG[q.seg].v; if (!q.q || (!q.a && q.seg !== 'img')) return out(w, { k: 'msg', msg: 'اكتب السؤال والجواب' }); D.Q.push(q); if (m.night) setNight(q, m.night); save(); return bankOp(w, { k: 'bank' }); }
     const q = m.id && qById(String(m.id));
     if (k === 'qedit' && q) { qFields(q, m, true); save(); return bankOp(w, { k: 'bank' }); }
@@ -290,7 +296,7 @@ module.exports = S => {
     if (k === 'bye') return onClose(ws);
     if (me.role === 'boss') {
       if (k === 'h') return hostOp(ws, m);
-      if (['bank', 'eps', 'qadd', 'qedit', 'qdel', 'qst', 'qnight', 'qunuse', 'qmove', 'night', 'nn', 'auto', 'set', 'audreset', 'dc', 'photo'].includes(k)) return bankOp(ws, m);
+      if (['bank', 'eps', 'qadd', 'qedit', 'qdel', 'qst', 'qnight', 'qunuse', 'qmove', 'night', 'nn', 'auto', 'set', 'audreset', 'dc', 'photo', 'epdel'].includes(k)) return bankOp(ws, m);
     }
     if (k === 'img') return img(ws, m);
     if (k === 'send') { // أرسل فزورة: تروح لصندوق المراجعة
