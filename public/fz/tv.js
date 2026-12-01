@@ -16,11 +16,12 @@
   // ===== الصوت (هنا بس، عشان ما يتكرر عند الناس) =====
   let AC = null; const intro = new Audio('/fz/intro.mp3'), bmus = new Audio('/fz/break.mp3'); bmus.loop = true;
   if ($('#gate')) $('#gate').onclick = () => { try { AC = new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch {} intro.load(); $('#gate').remove(); };
-  function tone(f, d = .15, type = 'square', v = .08, at = 0) { if (!AC || EMBED) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
-  const play = a => { if (EMBED) return; try { a.currentTime = 0; a.volume = 1; a.play().catch(() => {}); } catch {} };
+  function tone(f, d = .15, type = 'square', v = .08, at = 0) { if (!AC || EMBED || !VOL().f) return; v *= VOL().f; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
+  const VOL = () => { const V = (ST && ST.vol) || { mus: 80, fx: 90 }; return V.mute ? { m: 0, f: 0 } : { m: V.mus / 100, f: V.fx / 100 }; };
+  const play = a => { if (EMBED || !VOL().m) return; try { a.currentTime = 0; a.volume = VOL().m; a.play().catch(() => {}); } catch {} };
   // مؤثرات رمضانية (دربوكة ورق وقانون على مقام الحجاز، والمدفع لما يخلص الوقت) من public/fz/sfx
-  const FX = {}; ['ok', 'no', 'rev', 'q', 'open', 'buzz', 'spin', 'drum', 'win', 'time'].forEach(k => { const a = new Audio('/fz/sfx/' + k + '.mp3'); a.preload = 'auto'; FX[k] = a; });
-  const fx = (k, alt) => { if (EMBED) return; const a = FX[k]; if (!a) return alt && alt(); try { const b = a.cloneNode(); b.volume = k === 'spin' ? .7 : .9; b.play().catch(() => alt && alt()); } catch { alt && alt(); } };
+  const FX = {}; ['ok', 'no', 'rev', 'q', 'open', 'buzz', 'spin', 'drum', 'win', 'time', 'seg'].forEach(k => { const a = new Audio('/fz/sfx/' + k + '.mp3'); a.preload = 'auto'; FX[k] = a; });
+  const fx = (k, alt) => { if (EMBED) return; const a = FX[k]; if (!a) return alt && alt(); try { if (!VOL().f) return; const b = a.cloneNode(); b.volume = (k === 'spin' ? .7 : .9) * VOL().f; b.play().catch(() => alt && alt()); } catch { alt && alt(); } };
   const SFX0 = {
     buzz: () => { tone(220, .35, 'sawtooth', .12); tone(330, .35, 'sawtooth', .08); },
     ok: () => [523, 659, 784].forEach((f, i) => tone(f, .18, 'triangle', .12, i * .09)),
@@ -32,7 +33,7 @@
     intro: () => { introAt = Date.now(); play(intro); },
     win: () => { play(intro); [523, 659, 784, 1046].forEach((f, i) => tone(f, .3, 'triangle', .12, i * .14)); }
   };
-  const SFX = { ...Object.fromEntries(['ok', 'no', 'rev', 'q', 'open', 'buzz', 'spin', 'drum', 'time'].map(k => [k, () => fx(k, SFX0[k])])), intro: SFX0.intro, win: () => { fx('win'); setTimeout(() => play(intro), 4200); } };
+  const SFX = { ...Object.fromEntries(['ok', 'no', 'rev', 'q', 'open', 'buzz', 'spin', 'drum', 'time', 'seg'].map(k => [k, () => fx(k, SFX0[k])])), intro: SFX0.intro, win: () => { fx('win'); setTimeout(() => play(intro), 4200); } };
   function cues() {
     const c = ST.cue; if (!c || c.at <= lastCue) return; const first = lastCue === 0; lastCue = c.at;
     const age = Date.now() + skew - c.at; if (age > 4000 && !(c.c === 'intro' && age < 15000)) return;
@@ -236,7 +237,7 @@
         <svg class="bkmoon" viewBox="0 0 100 100"><path d="M62 10a40 40 0 1 0 28 62a32 32 0 1 1-28-62z" fill="#f2cf63" stroke="#2e2a1c" stroke-width="3" stroke-linejoin="round"/></svg>
         ${star(18, 34, 3, '#f2cf63', .3)}${star(80, 40, 2.6, '#f1e7c6', 1)}${star(11, 78, 2.4, '#f1e7c6', 1.6)}${star(88, 80, 3.2, '#f2cf63', .8)}${star(28, 88, 2, '#f2cf63', 2.1)}${star(70, 16, 2, '#f1e7c6', 1.3)}
         <div class="bkmain"><span class="bklogo">فوازير ترتيب</span><span class="bkcard">استراحة</span><span class="bksub" id="bksub"></span><div class="bkdots"><i></i><i></i><i></i></div><div class="bkclock" id="bkclock" hidden></div></div><div class="bkscore" id="bkscore"></div>`;
-      if (!EMBED) bmus.volume = 0, bmus.play().then(() => fadeTo(.8, 2500)).catch(() => {});
+      if (!EMBED) bmus.volume = 0, bmus.play().then(() => fadeTo(.8 * VOL().m, 2500)).catch(() => {});
     }
     $('#bksub').textContent = K.msg || 'ونكمّل بعد شوي';
     $('#bkscore').innerHTML = ST.on && ST.cs.length ? ST.cs.map(c => `<span><b>${esc(c.n)}</b>${arn(c.s)}</span>`).join('') : '';
@@ -246,6 +247,32 @@
   }
 
   // ===== اختيار المشهد =====
+  function volNow() { const v = VOL(); if (!intro.paused) intro.volume = v.m; if (!bmus.paused && !bfade) bmus.volume = .8 * v.m; }
+  // ===== عنوان الفقرة: دوائر كريمي وأخضر، شخصية المقدم تنط من كبير، والاسم بالذهبي، وبعدين تطلع بفرشاة =====
+  let SEGAT = 0;
+  function segT() {
+    const T = ST.segT; if (!T || T.at === SEGAT) return; SEGAT = T.at; const age = Date.now() + skew - T.at; if (age > 3300) return;
+    const old = $('#segov'); if (old) old.remove();
+    const av = ST.host === 'بشرى' ? '' : '/fz/av-ali.webp', el = document.createElement('div'); el.id = 'segov'; ST0.appendChild(el);
+    const d = -Math.max(0, age) / 1000;
+    el.innerHTML = `<style>
+#segov{position:absolute;inset:0;z-index:30;overflow:hidden;pointer-events:none}
+#segov *{animation-delay:calc(var(--t) + ${d}s)}
+#segov .c1,#segov .c2{position:absolute;left:50%;top:50%;width:1600px;height:1600px;margin:-800px;border-radius:50%}
+#segov .c1{background:#f1e7c6;animation:sgC1 3.3s cubic-bezier(.3,.8,.3,1) both;--t:0s;background-image:radial-gradient(rgba(46,42,28,.12) 1.5px,transparent 1.5px);background-size:16px 16px}
+#segov .c2{background:#607a3b;animation:sgC2 3.3s cubic-bezier(.3,.8,.3,1) both;--t:0s;background-image:radial-gradient(rgba(241,231,198,.08) 1.5px,transparent 1.5px);background-size:16px 16px}
+@keyframes sgC1{0%{transform:scale(0);opacity:1}14%{transform:scale(1);opacity:1}84%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:0}}
+@keyframes sgC2{0%,8%{transform:scale(0)}26%{transform:scale(1)}74%{transform:scale(1)}86%{transform:scale(0)}100%{transform:scale(0)}}
+#segov .av{position:absolute;left:50%;top:50%;height:150px;margin:-150px 0 0 -60px;animation:sgAv 3.3s both;--t:0s;filter:drop-shadow(6px 6px 0 #b8892b)}
+@keyframes sgAv{0%{transform:scale(7) rotate(-25deg);filter:blur(6px) drop-shadow(6px 6px 0 #b8892b);opacity:0}6%{opacity:1}22%{transform:scale(1) rotate(-4deg);filter:blur(0) drop-shadow(6px 6px 0 #b8892b)}30%{transform:scale(1.08) rotate(3deg)}36%,72%{transform:scale(1) rotate(-3deg)}88%{transform:scale(7) rotate(20deg);filter:blur(6px) drop-shadow(6px 6px 0 #b8892b);opacity:1}100%{transform:scale(9) rotate(30deg);opacity:0}}
+#segov .tt{position:absolute;left:0;right:0;top:${av ? 380 : 300}px;text-align:center;font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:92px;line-height:1.1;color:#f2c14e;text-shadow:0 3px 0 #b8892b,0 6px 0 #8a5a12,0 9px 0 #6b4410;-webkit-text-stroke:1px #6b4410;animation:sgT 3.3s both;--t:0s}
+@keyframes sgT{0%,20%{transform:translateY(40px) scale(.6);opacity:0}30%{transform:translateY(-6px) scale(1.06);opacity:1}36%,72%{transform:none;opacity:1}80%,100%{transform:translateY(20px) scale(.8);opacity:0}}
+#segov .br{position:absolute;top:-200px;width:900px;height:1200px;border-radius:50%;background:#607a3b;filter:blur(18px);animation:sgBr 3.3s both;--t:0s}
+@keyframes sgBr{0%,78%{transform:translateX(1700px) rotate(25deg)}100%{transform:translateX(-1300px) rotate(25deg)}}
+</style><div class="c1"></div><div class="c2"></div>${av ? `<img class="av" src="${av}" alt="">` : ''}<div class="tt">${esc(T.t)}</div><div class="br"></div>`;
+    setTimeout(() => { if (el.parentNode) el.remove(); }, Math.max(0, 3350 - age));
+  }
+
   function render() {
     const s = ST; let want;
     if (s.show === 'br' && s.br) want = 'br' + JSON.stringify(s.br).length + JSON.stringify(s.br.rounds.map(r => r.ms.map(m => m.w)));
@@ -259,7 +286,7 @@
     else if (want.startsWith('wait')) waitUp(); else if (want === 'main') mainUp(); else if (want.startsWith('wheel')) wheelUp();
     if (want.startsWith('intro')) { clearTimeout(render.h); render.h = setTimeout(render, 15000 - (Date.now() - introAt) + 50); }
     $('#pz').textContent = s.pause === 'المقدم' ? 'متوقف مؤقتاً' : 'ننتظر ' + s.pause + ' يرجع'; $('#pz').classList.toggle('on', !!(s.pause && s.on));
-    brk();
+    brk(); segT(); volNow();
   }
   function tick() { // شريط الوقت
     requestAnimationFrame(tick); if (!ST || !root || !SCN.startsWith('main')) return; const e = q('#tb'), t = ST.tm; if (!e) return;

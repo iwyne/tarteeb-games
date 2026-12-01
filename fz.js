@@ -18,7 +18,7 @@ const norm = s => String(s || '').toLowerCase().replace(/[ً-ٰٟـ]/g, '').repl
 const matches = (txt, q) => { const t = norm(txt); return !!t && [q.a, ...(q.alt || [])].some(x => norm(x) === t); };
 
 module.exports = S => {
-  let D = { open: false, sub: false, buzz: false, ph: {}, br: { n: 8, names: [], w: {} }, nn: 30, Q: [], nights: {}, aud: {}, eps: [], seeded: 0 };
+  let D = { open: false, sub: false, buzz: false, vol: { mus: 80, fx: 90, mute: false }, ph: {}, br: { n: 8, names: [], w: {} }, nn: 30, Q: [], nights: {}, aud: {}, eps: [], seeded: 0 };
   let ready = false, saveT = null;
   const save = () => { clearTimeout(saveT); saveT = setTimeout(() => S.STORE.put('fz', D), 1500); };
   const seed = () => { // بنك الأسئلة الجاهز يدخل مرة وحدة
@@ -33,7 +33,7 @@ module.exports = S => {
   const subs = new Set();
   const out = (ws, o) => S.send(ws, { t: 'fz', ...o });
   // ===== الحلقة الحية =====
-  let L = null; const fresh = () => ({ on: false, night: 0, ph: 'idle', cs: [], list: [], qi: -1, q: null, rev: false, buzz: null, tm: null, wheel: null, bet: null, solo: null, pause: '', pred: { open: false, v: {} }, aa: {}, aok: 0, ep: null, cue: null, brk: null, ops: [], opsOn: false, show: '' });
+  let L = null; const fresh = () => ({ on: false, night: 0, ph: 'idle', cs: [], list: [], qi: -1, q: null, rev: false, buzz: null, tm: null, wheel: null, bet: null, solo: null, pause: '', pred: { open: false, v: {} }, aa: {}, aok: 0, ep: null, cue: null, brk: null, ops: [], opsOn: false, show: '', segT: null });
   L = fresh();
   const night = n => D.nights[n] || (D.nights[n] = { t: '', cs: [], ord: [], done: 0 });
   const qById = i => D.Q.find(q => q.id === i);
@@ -59,6 +59,7 @@ module.exports = S => {
       aa: { mine: '', n: 0, ok: null },
       wheelSegs: WHEEL.map(x => x.n),
       last: L.last, host: L.ep ? L.ep.by : '', phs: Object.fromEntries(Object.entries(D.ph || {}).map(([n, i]) => [n, '/fzimg/' + i])),
+      vol: D.vol || { mus: 80, fx: 90, mute: false }, segT: L.segT,
       show: L.show, br: L.show === 'br' || me.role === 'boss' ? bracket() : null, st: L.show === 'st' ? standings() : null,
       brk: L.brk && { at: L.brk.at, end: L.brk.end, msg: L.brk.msg, off: L.brk.off || 0 }
     };
@@ -128,6 +129,8 @@ module.exports = S => {
       log('start', { cs: L.cs.map(c => c.n).join(' ضد ') }); cue('intro'); return cast();
     }
     if (op === 'reset') { closeBuzz(); stopTimer(); L = fresh(); return cast(); }
+    if (op === 'segt') { const t = clean(m.tx, 40); if (!t) return; L.segT = { t, at: Date.now() }; cue('seg'); return cast(); } // عنوان فقرة بشاشة العرض (نفس انتقال أبو عمر)
+    if (op === 'vol') { const V = D.vol || (D.vol = { mus: 80, fx: 90, mute: false }); if (m.mus != null) V.mus = Math.max(0, Math.min(100, +m.mus || 0)); if (m.fx != null) V.fx = Math.max(0, Math.min(100, +m.fx || 0)); if (m.mute != null) V.mute = !!m.mute; save(); return cast(); }
     if (op === 'show') { L.show = ['br', 'st'].includes(m.v) ? m.v : ''; if (L.show) cue('drum'); return cast(); }
     if (op === 'brk') { // استراحة: شاشة وموسيقى للكل، وكل شي يوقف لين نكمّل
       if (m.on) {

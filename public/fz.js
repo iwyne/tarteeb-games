@@ -11,7 +11,7 @@
   const tok = () => (ls.get('tarteeb-staff') || {}).tok || '';
 
   let WS = null, ME = null, ST = null, SEG = {}, TAB = 'studio', BANK = null, EPS = null, skew = 0, members = [];
-  const send = o => WS && WS.readyState === 1 && WS.send(JSON.stringify({ t: 'fz', ...o }));
+  const send = o => WS && WS.readyState === 1 && WS.send(JSON.stringify({ ...o, t: 'fz' })); // t نوع الرسالة، لا تستخدمه كحقل
   const hs = (op, o = {}) => send({ k: 'h', op, ...o });
   function connect() {
     WS = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
@@ -220,18 +220,18 @@
   // ===== لوحة المقدم =====
   function hostUI(s) {
     const el = $('#hp'), b = s.buzz;
-    const sig = JSON.stringify([s.show, s.q && s.q.a, s.q && s.q.alt, s.buzzOn, s.q && s.q.op, s.q && s.q.opsOn, s.brk && !s.brk.off, s.on, s.ph, s.qi, s.list, b, s.bet, s.wheel && s.wheel.at, s.pred.open, s.ppl, s.cs.map(c => [c.key, c.n]), s.rev, !!s.pause, BANK && BANK.nn, s.tm && !!s.tm.end, s.solo]);
+    const sig = JSON.stringify([s.vol, s.show, s.q && s.q.a, s.q && s.q.alt, s.buzzOn, s.q && s.q.op, s.q && s.q.opsOn, s.brk && !s.brk.off, s.on, s.ph, s.qi, s.list, b, s.bet, s.wheel && s.wheel.at, s.pred.open, s.ppl, s.cs.map(c => [c.key, c.n]), s.rev, !!s.pause, BANK && BANK.nn, s.tm && !!s.tm.end, s.solo]);
     if (!s.on) {
       const nn = BANK ? BANK.nn : 30, N = BANK ? BANK.nights : {};
       put(el, `<div class="sec"><h3>ابدأ حلقة</h3><label>الليلة<select id="hn">${Array.from({ length: nn }, (_, i) => { const n = N[i + 1] || {}; return `<option value="${i + 1}">الليلة ${i + 1}${n.t ? ' · ' + esc(n.t) : ''} (${(n.ord || []).length} سؤال)${n.done ? ' · انعرضت' : ''}</option>`; }).join('')}</select></label>
         <div class="row"><label style="flex:1">وقت البداية <span class="mut">(العداد بشاشة الانتظار)</span><input type="datetime-local" id="hat"></label><button class="btn sm" id="hats">احفظ الوقت</button><button class="btn sm" id="hatx">شيل العداد</button></div>
         <div><b>المتسابقين</b> <span class="mut">(الموجودين بالصفحة الحين)</span></div><div class="grid" id="hcs">${(s.ppl || []).map(p => `<label class="row" style="font-weight:700"><input type="checkbox" value="${esc(p.key)}"> ${esc(p.n)}</label>`).join('') || '<div class="mut">ما فيه أحد</div>'}</div>
-        <button class="btn k" id="hgo">ابدأ الحلقة</button></div>${brkCtl(s)}${tvCtl()}`, sig);
+        <button class="btn k" id="hgo">ابدأ الحلقة</button></div>${segCtl(s)}${brkCtl(s)}${sndCtl(s)}${tvCtl()}`, sig);
       return;
     }
     const csBtns = (op, lbl) => s.cs.map(c => `<button class="btn sm" data-h="${op}" data-key="${esc(c.key)}">${lbl} ${esc(c.n)}</button>`).join('');
     let h = `<div class="sec"><div class="row"><h3 style="margin-inline-end:auto">الليلة ${s.night}</h3><button class="btn sm" data-h="${s.pause ? 'resume' : 'pause'}">${s.pause ? 'كمّل' : 'وقّف مؤقت'}</button></div>
-      ${brkCtl(s, true)}<div class="row"><button class="btn sm" data-h="cue" data-c="intro">موسيقى الافتتاح</button></div></div>`;
+      ${brkCtl(s, true)}</div>${segCtl(s)}${sndCtl(s)}<div class="sec"><div class="row"><button class="btn sm" data-h="cue" data-c="intro">موسيقى الافتتاح</button></div></div>`;
     // السؤال الحالي
     const cur = s.qi >= 0 && s.list[s.qi];
     h += `<div class="sec"><h3>السؤال ${s.qi + 1 > 0 ? s.qi + 1 : '-'} من ${s.list.length}</h3>${s.q ? `<div><b>${esc(s.q.q)}</b><br>الجواب: <b style="color:var(--ok)">${esc(s.q.a)}</b>${s.q.alt && s.q.alt.length ? ` <span class="mut">(${esc(s.q.alt.join('، '))})</span>` : ''} <button class="btn sm" id="aed">عدّل الجواب</button></div>
@@ -278,6 +278,16 @@
     const d = e.target.closest('[data-opdel]'); if (d) { const L = opsList(); L.splice(+d.dataset.opdel, 1); hs('ops', { list: L }); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'opnew') $('#opadd').click(); });
+  // عنوان الفقرة: انتقال بشاشة العرض فيه شخصيتك واسم الفقرة
+  const SEGN = ['فوازير', 'تحدي الصور', 'رياضيات', 'هذا أو هذا', 'المراهنة', 'عجلة الحظ', 'السؤال الأخير'];
+  const segCtl = s => `<div class="sec"><h3>عنوان فقرة</h3><div class="row" style="flex-wrap:wrap;gap:6px">${SEGN.map(n => `<button class="btn sm" data-segt="${esc(n)}">${esc(n)}</button>`).join('')}</div><div class="row"><input type="text" id="segtx" maxlength="40" placeholder="أو اكتب اسم الفقرة" style="flex:1"><button class="btn k sm" id="segtgo">اعرض</button></div></div>`;
+  const sndCtl = s => { const V = s.vol || { mus: 80, fx: 90 }; return `<div class="sec"><div class="row"><h3 style="margin-inline-end:auto">الصوت بشاشة العرض</h3><button class="btn sm ${V.mute ? 'r' : ''}" data-h="vol" data-mute="${V.mute ? 0 : 1}">${V.mute ? 'الصوت مطفي، شغّله' : 'اطفي الصوت'}</button></div>
+    <label class="row" style="font-weight:700">الموسيقى <input type="range" min="0" max="100" value="${V.mus}" data-vol="mus" style="flex:1"> <span>${V.mus}</span></label>
+    <label class="row" style="font-weight:700">المؤثرات <input type="range" min="0" max="100" value="${V.fx}" data-vol="fx" style="flex:1"> <span>${V.fx}</span></label></div>`; };
+  document.addEventListener('input', e => { const r = e.target.closest('[data-vol]'); if (r) r.nextElementSibling.textContent = r.value; });
+  document.addEventListener('change', e => { const r = e.target.closest('[data-vol]'); if (r) hs('vol', { [r.dataset.vol]: +r.value }); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-segt]'); if (b) hs('segt', { tx: b.dataset.segt }); if (e.target.id === 'segtgo') { const v = $('#segtx').value.trim(); if (v) hs('segt', { tx: v }); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'segtx') $('#segtgo').click(); });
   const tvCtl = () => `<div class="sec"><div class="row"><b style="margin-inline-end:auto">شاشة العرض</b><a class="btn sm" href="/fz/tv" target="fztv" rel="opener">افتحها</a></div><div class="row"><button class="btn sm ${ST && ST.show === 'br' ? 'k' : ''}" data-h="show" data-v="br">اعرض الجدول</button><button class="btn sm ${ST && ST.show === 'st' ? 'k' : ''}" data-h="show" data-v="st">اعرض الترتيب</button>${ST && ST.show ? '<button class="btn sm g" data-h="show" data-v="">رجّع الشاشة</button>' : ''}</div><div class="mut" style="font-size:.85rem">افتحها بنافذة ثانية، اضغط عليها مرة عشان الصوت، وشاركها بالديسكورد. هي اللي فيها التصاميم والموسيقى.</div></div>`;
   function brkCtl(s, inner) {
     const on = s.brk && !s.brk.off;
@@ -305,6 +315,7 @@
       if (op === 'brk') o.on = d.on === '1';
       if (op === 'opsOn') o.on = d.on === '1';
       if (op === 'show') o.v = d.v;
+      if (op === 'vol') o.mute = d.mute === '1';
       if (op === 'say') { o.key = d.key; o.ok = d.ok === '1'; }
       if (op === 'bet') { o.st = d.st; if (d.key) o.key = d.key; if (d.ok) o.ok = d.ok === '1'; if (d.s) o.s = +d.s; }
       if ((op === 'end' && !confirm('تخلّص الحلقة وتعلن الفايز؟')) || (op === 'reset' && !confirm('تصفّر الغرفة؟ الحلقة الحالية ما تنحفظ'))) return;
