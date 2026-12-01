@@ -184,6 +184,44 @@
     const el = q('.cnt'); let v = 0; setTimeout(() => { const h = setInterval(() => { v = Math.min(w.s, v + Math.max(10, Math.ceil(w.s / 50))); if (el) el.textContent = arn(v); if (v >= w.s) clearInterval(h); }, 30); }, 2400);
   }
 
+  // ===== جدول البطولة وترتيب الموسم =====
+  const BG = (inner, title) => `<div dir="rtl" style="width:1280px;height:720px;position:relative;overflow:hidden;background:#607a3b;font-family:Tajawal,sans-serif;color:#2e2a1c">
+    <div style="position:absolute;inset:-60px;background:repeating-conic-gradient(from 0deg at 50% 0%,#6b8743 0 6deg,#607a3b 6deg 12deg);opacity:.55"></div>${B.wheel[1].stars}
+    <div style="position:absolute;top:22px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:22px"><span class="lg">فوازير ترتيب</span><span class="tt">${title}</span></div>${inner}</div>`;
+  const BCSS = B.wheel[0] + `.lg{font-family:Blaka,sans-serif;font-size:56px;line-height:1.15;color:transparent;background:linear-gradient(105deg,#f2cf63 0 42%,#fffbe8 46% 52%,#f2cf63 56% 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;animation:shine 2.6s ease-in-out infinite;-webkit-text-stroke:2px #2e2a1c;paint-order:stroke fill;white-space:nowrap}
+.tt{font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:40px;color:#2e2a1c;background:#f1e7c6;border:4px solid #2e2a1c;border-radius:12px;padding:0 20px;transform:rotate(-2deg)}
+.cols{position:absolute;top:120px;bottom:30px;left:36px;right:36px;display:flex;gap:28px}
+.col{flex:1;display:flex;flex-direction:column;min-width:0}.col h4{margin:0 0 6px;text-align:center;font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;font-size:22px;color:#f2cf63}
+.ms{flex:1;display:flex;flex-direction:column;justify-content:space-around}
+.m{background:#f1e7c6;border:4px solid #2e2a1c;border-radius:10px;overflow:hidden;position:relative;animation:mIn .5s both}
+.m::after{content:'';position:absolute;left:-32px;top:50%;width:28px;border-top:4px solid #f1e7c6;opacity:.6}.col:last-child .m::after{display:none}
+.m div{padding:1px 10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m div+div{border-top:2px dashed #b9ad8c}
+.m .w{background:#f2cf63}.m .l{opacity:.45;text-decoration:line-through}.m .x{color:#8a8064;font-weight:700}
+.champ{align-self:center;background:#f2cf63;border:5px solid #2e2a1c;border-radius:16px;padding:10px 18px;text-align:center;font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;animation:pop .7s .6s both}
+@keyframes pop{0%{transform:scale(0) rotate(-8deg)}70%{transform:scale(1.12) rotate(2deg)}100%{transform:scale(1) rotate(-2deg)}}
+@keyframes mIn{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.tb2{position:absolute;top:122px;left:90px;right:90px;bottom:34px;display:grid;gap:10px 30px;align-content:start}
+.r{display:grid;grid-template-columns:52px 1fr 90px 90px 120px;align-items:center;background:#f1e7c6;border:4px solid #2e2a1c;border-radius:12px;padding:2px 12px 2px 6px;font-weight:800;animation:mIn .45s both}
+.r.h{background:transparent;border-color:transparent;color:#f1e7c6;font-size:17px;padding-top:0;padding-bottom:0}
+.r i{font-style:normal;width:40px;height:40px;border-radius:50%;background:#607a3b;color:#f1e7c6;display:grid;place-items:center;font-family:'Baloo Bhaijaan 2',sans-serif;font-size:22px}
+.r.g1{background:#f2cf63}.r.g1 i{background:#2e2a1c}.r b{font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;text-align:center}
+.r.ph{opacity:.7}`;
+  function sceneBr() {
+    const T = ST.br; if (!T) return; const R = T.rounds, many = R[0].ms.length > 4, fs = many ? 17 : 23;
+    const cols = R.map((r, ci) => `<div class="col"><h4>${esc(r.name)}</h4><div class="ms">${r.ms.map((m, i) => {
+      const row = (p, side) => !p ? `<div class="x" style="font-size:${fs}px">يتأهل مباشرة</div>` : `<div class="${m.w ? (m.w === p.label ? 'w' : 'l') : p.tbd ? 'x' : ''}" style="font-size:${fs}px">${esc(p.label)}</div>`;
+      return `<div class="m" style="animation-delay:${ci * .35 + i * .06}s">${row(m.a, 'a')}${row(m.b, 'b')}</div>`; }).join('')}</div></div>`).join('');
+    const champ = `<div class="col" style="flex:.8;justify-content:center"><h4>البطل</h4><div class="ms"><div class="champ" style="font-size:${T.champ ? 34 : 54}px">${T.champ ? esc(T.champ) : '؟'}</div></div></div>`;
+    mount('br', BCSS, BG(`<div class="cols">${cols}${champ}</div>`, 'جدول البطولة'));
+  }
+  function sceneSt() {
+    const L = ST.st || [], two = L.length > 8, half = Math.ceil(L.length / 2);
+    const row = (x, i) => `<div class="r ${i === 0 && x.w ? 'g1' : ''} ${x.ph ? 'ph' : ''}" style="animation-delay:${i * .06}s;font-size:${two ? 20 : 24}px"><i>${i + 1}</i><span>${esc(x.n)}</span><b>${x.w}</b><b>${x.p}</b><b>${x.pts}</b></div>`;
+    const head = `<div class="r h"><span></span><span>المتسابق</span><b>فوز</b><b>ليالي</b><b>نقاط</b></div>`;
+    const body = two ? `<div class="tb2" style="grid-template-columns:1fr 1fr;left:40px;right:40px">${head}${head}${L.map((x, i) => [x, i]).sort((p, q) => (p[1] % half) - (q[1] % half) || p[1] - q[1]).map(([x, i]) => row(x, i)).join('')}</div>` : `<div class="tb2">${head}${L.map(row).join('')}</div>`;
+    mount('st', BCSS, BG(body, 'ترتيب الموسم'));
+  }
+
   // ===== الاستراحة (نفس شاشة /fz) =====
   let BK = 0, bclock = null, bfade = null;
   function fadeTo(v, ms, done) { clearInterval(bfade); const v0 = bmus.volume, t0 = performance.now(); bfade = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); bmus.volume = Math.max(0, Math.min(1, v0 + (v - v0) * k)); if (k >= 1) { clearInterval(bfade); done && done(); } }, 40); }
@@ -210,12 +248,14 @@
   // ===== اختيار المشهد =====
   function render() {
     const s = ST; let want;
-    if (s.on && s.ph === 'intro' && Date.now() - introAt < 15000) want = 'intro' + introAt;
+    if (s.show === 'br' && s.br) want = 'br' + JSON.stringify(s.br).length + JSON.stringify(s.br.rounds.map(r => r.ms.map(m => m.w)));
+    else if (s.show === 'st' && s.st) want = 'st' + JSON.stringify(s.st);
+    else if (s.on && s.ph === 'intro' && Date.now() - introAt < 15000) want = 'intro' + introAt;
     else if (!s.on || s.ph === 'intro') want = 'wait' + JSON.stringify([cs().map(c => c.n), s.phs]).replace(/\d/g, ''); // تتبدل لو تغيرت الأسماء أو الصور
     else if (s.ph === 'wheel' && s.wheel) want = 'wheel' + s.wheel.at;
     else if (s.ph === 'end') want = 'win';
     else want = 'main';
-    if (want !== SCN) { ({ intro: sceneIntro, wait: sceneWait, wheel: sceneWheel, win: sceneWin, main: sceneMain })[want.match(/^[a-z]+/)[0]](); SCN = want; }
+    if (want !== SCN) { ({ intro: sceneIntro, wait: sceneWait, wheel: sceneWheel, win: sceneWin, main: sceneMain, br: sceneBr, st: sceneSt })[want.match(/^[a-z]+/)[0]](); SCN = want; }
     else if (want.startsWith('wait')) waitUp(); else if (want === 'main') mainUp(); else if (want.startsWith('wheel')) wheelUp();
     if (want.startsWith('intro')) { clearTimeout(render.h); render.h = setTimeout(render, 15000 - (Date.now() - introAt) + 50); }
     $('#pz').textContent = s.pause === 'المقدم' ? 'متوقف مؤقتاً' : 'ننتظر ' + s.pause + ' يرجع'; $('#pz').classList.toggle('on', !!(s.pause && s.on));

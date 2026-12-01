@@ -18,7 +18,7 @@ const norm = s => String(s || '').toLowerCase().replace(/[ً-ٰٟـ]/g, '').repl
 const matches = (txt, q) => { const t = norm(txt); return !!t && [q.a, ...(q.alt || [])].some(x => norm(x) === t); };
 
 module.exports = S => {
-  let D = { open: false, sub: false, buzz: false, ph: {}, nn: 30, Q: [], nights: {}, aud: {}, eps: [], seeded: 0 };
+  let D = { open: false, sub: false, buzz: false, ph: {}, br: { n: 8, names: [], w: {} }, nn: 30, Q: [], nights: {}, aud: {}, eps: [], seeded: 0 };
   let ready = false, saveT = null;
   const save = () => { clearTimeout(saveT); saveT = setTimeout(() => S.STORE.put('fz', D), 1500); };
   const seed = () => { // بنك الأسئلة الجاهز يدخل مرة وحدة
@@ -33,7 +33,7 @@ module.exports = S => {
   const subs = new Set();
   const out = (ws, o) => S.send(ws, { t: 'fz', ...o });
   // ===== الحلقة الحية =====
-  let L = null; const fresh = () => ({ on: false, night: 0, ph: 'idle', cs: [], list: [], qi: -1, q: null, rev: false, buzz: null, tm: null, wheel: null, bet: null, solo: null, pause: '', pred: { open: false, v: {} }, aa: {}, aok: 0, ep: null, cue: null, brk: null, ops: [], opsOn: false });
+  let L = null; const fresh = () => ({ on: false, night: 0, ph: 'idle', cs: [], list: [], qi: -1, q: null, rev: false, buzz: null, tm: null, wheel: null, bet: null, solo: null, pause: '', pred: { open: false, v: {} }, aa: {}, aok: 0, ep: null, cue: null, brk: null, ops: [], opsOn: false, show: '' });
   L = fresh();
   const night = n => D.nights[n] || (D.nights[n] = { t: '', cs: [], ord: [], done: 0 });
   const qById = i => D.Q.find(q => q.id === i);
@@ -55,17 +55,18 @@ module.exports = S => {
       solo: L.solo,
       bet: bt && { st: bt.st, w: bt.st === 'wager' ? Object.fromEntries(Object.keys(bt.w).map(k => [k, boss || k === me.key ? bt.w[k] : true])) : bt.w,
         ans: bt.st === 'done' || boss ? bt.ans : Object.fromEntries(Object.keys(bt.ans).map(k => [k, k === me.key ? bt.ans[k] : true])), mk: bt.mk },
-      pred: { open: L.pred.open, mine: L.pred.v[me.key] || null, n: Object.values(L.pred.v).reduce((o, k) => (o[k] = (o[k] || 0) + 1, o), {}) },
-      aa: { mine: L.aa[me.key] || '', n: Object.keys(L.aa).length, ok: L.rev ? L.aok : null },
+      pred: { open: false, mine: null, n: {} }, // بدون جمهور: الفوازير للمقدم والمتسابقين بس (المشاهدين بالديسكورد)
+      aa: { mine: '', n: 0, ok: null },
       wheelSegs: WHEEL.map(x => x.n),
       last: L.last, host: L.ep ? L.ep.by : '', phs: Object.fromEntries(Object.entries(D.ph || {}).map(([n, i]) => [n, '/fzimg/' + i])),
+      show: L.show, br: L.show === 'br' || me.role === 'boss' ? bracket() : null, st: L.show === 'st' ? standings() : null,
       brk: L.brk && { at: L.brk.at, end: L.brk.end, msg: L.brk.msg, off: L.brk.off || 0 }
     };
     if (me.role === 'tv') { const n = L.on ? L.night : (() => { for (let i = 1; i <= D.nn; i++) if (!night(i).done) return i; return 1; })(); v.next = { n, t: night(n).t, cs: night(n).cs, at: night(n).at || 0 }; }
     if (boss) {
       v.list = L.list.map(i => { const q = qById(i); return q ? { id: q.id, seg: q.seg, q: q.q.slice(0, 80), a: q.a } : { id: i, seg: '', q: '(انحذف)', a: '' }; });
       v.ppl = [...online()].map(([key, n]) => ({ key, n }));
-      v.aans = Object.entries(L.aa).slice(0, 80).map(([k, t]) => ({ n: (k.startsWith('st:') ? k.slice(3) : (audName(k) || '؟')), t, ok: L.q ? matches(t, L.q) : false }));
+      v.aans = [];
     }
     return v;
   }
@@ -94,13 +95,13 @@ module.exports = S => {
   }
   function reveal() {
     if (!L.q || L.rev) return; L.rev = true; closeBuzz(); stopTimer();
-    let ok = 0; for (const [k, t] of Object.entries(L.aa)) { if (csOf(k) || !matches(t, L.q)) continue; ok++; const a = D.aud[k] || (D.aud[k] = { n: audName(k) || k.slice(3), p: 0, c: 0 }); a.p += AUD_PTS; a.c++; a.n = audName(k) || a.n; }
+    const ok = 0;
     L.aok = ok; L.solo = null; log('rev', { a: L.q.a, aud: ok }); cue('rev'); save();
   }
   function endEp() {
     if (!L.on) return; closeBuzz(); stopTimer();
     const top = [...L.cs].sort((a, b) => b.s - a.s), win = top[0] && (!top[1] || top[0].s > top[1].s) ? top[0] : null;
-    if (win) for (const [k, v] of Object.entries(L.pred.v)) if (v === win.key && !csOf(k)) { const a = D.aud[k] || (D.aud[k] = { n: audName(k) || k.slice(3), p: 0, c: 0 }); a.p += PRED_PTS; a.pr = (a.pr || 0) + 1; }
+
     L.ph = 'end'; L.pred.open = false; cue('win');
     const ep = L.ep; ep.end = Date.now(); ep.cs = L.cs.map(c => ({ n: c.n, s: c.s })); ep.win = win ? win.n : 'تعادل'; log('end', { win: ep.win });
     L.list.forEach((i, x) => { if (x <= L.qi) { const q = qById(i); if (q) q.used = ep.id; } });
@@ -127,6 +128,7 @@ module.exports = S => {
       log('start', { cs: L.cs.map(c => c.n).join(' ضد ') }); cue('intro'); return cast();
     }
     if (op === 'reset') { closeBuzz(); stopTimer(); L = fresh(); return cast(); }
+    if (op === 'show') { L.show = ['br', 'st'].includes(m.v) ? m.v : ''; if (L.show) cue('drum'); return cast(); }
     if (op === 'brk') { // استراحة: شاشة وموسيقى للكل، وكل شي يوقف لين نكمّل
       if (m.on) {
         if (L.brk && !L.brk.off) { const mn = Math.max(0, Math.min(30, +m.min || 0)); L.brk.end = mn ? Date.now() + mn * 60e3 : 0; if (m.msg != null) L.brk.msg = clean(m.msg, 60); return cast(); }
@@ -139,7 +141,7 @@ module.exports = S => {
       return cast();
     }
     if (!L.on) return;
-    if (op === 'pred') { L.pred.open = !!m.open; return cast(); }
+
     if (op === 'go') { const i = m.i === 'next' ? L.qi + 1 : +m.i; if (!setQ(i)) out(w, { k: 'msg', msg: 'ما فيه سؤال بعد بهالليلة، أضف من البنك' }); return cast(); }
     if (op === 'extra') { const q = qById(String(m.id)); if (!q) return; if (!L.list.includes(q.id)) L.list.splice(L.qi + 1, 0, q.id); setQ(L.list.indexOf(q.id)); return cast(); }
     if (op === 'buzz') {
@@ -209,6 +211,42 @@ module.exports = S => {
     log('wheel', { n: c.n, res: WHEEL.find(x => x.k === k).n }); cue(['m1000', 'zero'].includes(k) ? 'no' : k === 'pass' ? 'drum' : 'ok');
   }
 
+  // ===== جدول البطولة والترتيب =====
+  // البذور: ترتيب قياسي عشان الـ bye تروح للأوائل. المباراة تنحسم من السجل (آخر حلقة بين الاثنين) أو يدوي من المقدم (br.w)
+  const seedOrder = size => { let o = [1]; while (o.length < size) { const m = o.length * 2 + 1; o = o.flatMap(x => [x, m - x]); } return o; };
+  const RN = { 1: 'النهائي', 2: 'نصف النهائي', 4: 'ربع النهائي', 8: 'دور الـ16' };
+  function bracket() {
+    const B = D.br || (D.br = { n: 8, names: [], w: {} }), n = Math.max(2, Math.min(16, B.n || 8)); let size = 2; while (size < n) size *= 2;
+    const P = i => ({ n: (B.names[i] || '').trim(), label: (B.names[i] || '').trim() || `متسابق ${i + 1}`, seed: i + 1 }), TBD = { tbd: 1, n: '', label: '؟' };
+    let cur = seedOrder(size).map(sd => sd <= n ? P(sd - 1) : null); const rounds = [];
+    for (let r = 0; cur.length > 1; r++) {
+      const ms = [], next = [];
+      for (let i = 0; i < cur.length; i += 2) {
+        const a = cur[i], b = cur[i + 1], id = r + '-' + i / 2; let w = null;
+        if (!a || !b) w = a || b;
+        else if (a.tbd || b.tbd) w = TBD;
+        else {
+          const man = B.w && B.w[id];
+          if (man === 'a') w = a; else if (man === 'b') w = b;
+          else if (a.n && b.n) { const ep = D.eps.find(e => { const ns = (e.cs || []).map(c => norm(c.n)); return ns.length === 2 && ns.includes(norm(a.n)) && ns.includes(norm(b.n)); }); if (ep && ep.win) w = norm(ep.win) === norm(a.n) ? a : norm(ep.win) === norm(b.n) ? b : null; }
+          if (!w) w = TBD;
+        }
+        ms.push({ id, a: a && { label: a.label, tbd: !!a.tbd }, b: b && { label: b.label, tbd: !!b.tbd }, w: w && !w.tbd ? w.label : null, bye: !a || !b });
+        next.push(w);
+      }
+      rounds.push({ name: RN[ms.length] || 'الدور الأول', ms }); cur = next;
+    }
+    return { n, rounds, champ: cur[0] && !cur[0].tbd ? cur[0].label : null };
+  }
+  function standings() {
+    const T = {}, add = n => T[norm(n)] || (T[norm(n)] = { n, p: 0, w: 0, pts: 0 });
+    (D.br.names || []).filter(x => x && x.trim()).forEach(x => add(x.trim()));
+    D.eps.forEach(e => (e.cs || []).forEach(c => { const t = add(c.n); t.p++; t.pts += c.s || 0; if (e.win && norm(e.win) === norm(c.n)) t.w++; }));
+    const L = Object.values(T).sort((a, b) => b.w - a.w || b.pts - a.pts || a.p - b.p);
+    if (!L.length) for (let i = 0; i < Math.max(2, Math.min(16, D.br.n || 8)); i++) L.push({ n: `متسابق ${i + 1}`, p: 0, w: 0, pts: 0, ph: 1 });
+    return L;
+  }
+
   // ===== البنك والليالي (علي وبشرى) =====
   const qFields = (q, m, boss) => {
     if (m.seg && SEG[m.seg]) q.seg = m.seg;
@@ -229,7 +267,7 @@ module.exports = S => {
   }
   function bankOp(w, m) {
     const k = m.k, who = w.fz.n;
-    if (k === 'bank') return out(w, { k: 'bank', Q: D.Q, nights: D.nights, nn: D.nn, open: D.open, sub: D.sub, buzz: !!D.buzz, ph: D.ph || {}, members: (S.STAFF && S.STAFF.members) || [], seg: SEG, aud: Object.entries(D.aud).map(([key, a]) => ({ key, ...a })).sort((a, b) => b.p - a.p).slice(0, 100), dc: !!process.env.DISCORD_WEBHOOK });
+    if (k === 'bank') return out(w, { k: 'bank', Q: D.Q, nights: D.nights, nn: D.nn, br: D.br, bracket: bracket(), standings: standings(), buzz: !!D.buzz, ph: D.ph || {}, members: (S.STAFF && S.STAFF.members) || [], seg: SEG, aud: Object.entries(D.aud).map(([key, a]) => ({ key, ...a })).sort((a, b) => b.p - a.p).slice(0, 100), dc: !!process.env.DISCORD_WEBHOOK });
     if (k === 'eps') return out(w, { k: 'eps', eps: D.eps });
     if (k === 'epdel') { // حذف حلقة (تجريبية مثلاً): أسئلتها ترجع جديدة، والليلة ترجع ما انعرضت
       const ep = D.eps.find(e => e.id === String(m.id)); if (!ep) return;
@@ -259,6 +297,7 @@ module.exports = S => {
     }
     if (k === 'set') { if (m.buzz != null) { D.buzz = !!m.buzz; save(); cast(); return bankOp(w, { k: 'bank' }); } if (m.open != null) D.open = !!m.open; if (m.sub != null) D.sub = !!m.sub; save(); S.STAFF && S.STAFF.log && S.STAFF.log(who, `الفوازير: ${D.open ? 'مفتوحة للكل' : 'للتيم بس'}، استقبال الأسئلة ${D.sub ? 'مفتوح' : 'مقفول'}`); return bankOp(w, { k: 'bank' }); }
     if (k === 'photo') { const n = clean(m.n, 24); if (!n) return; D.ph = D.ph || {}; if (m.img && /^[a-f0-9]{10}$/.test(m.img)) D.ph[n] = m.img; else delete D.ph[n]; save(); cast(); return bankOp(w, { k: 'bank' }); }
+    if (k === 'br') { const B = D.br; if (m.n != null) B.n = Math.max(2, Math.min(16, +m.n || 8)); if (Array.isArray(m.names)) B.names = m.names.slice(0, 16).map(x => clean(x, 24)); if (m.id) { B.w = B.w || {}; if (m.side === 'a' || m.side === 'b') B.w[String(m.id)] = m.side; else delete B.w[String(m.id)]; } save(); cast(); return bankOp(w, { k: 'bank' }); }
     if (k === 'audreset') { D.aud = {}; save(); return bankOp(w, { k: 'bank' }); }
     if (k === 'dc') {
       const url = String(process.env.DISCORD_WEBHOOK || '').trim(), text = clean(m.text, 400);
@@ -270,7 +309,7 @@ module.exports = S => {
   }
 
   async function img(w, m) { // رفع صورة (لتحدي الصور): base64 بعد ما تصغر بالمتصفح
-    const ok = w.fz.role === 'boss' || ((w.fz.role === 'team' || D.sub) && S.rate(w, 'fzimg', 8000));
+    const ok = w.fz.role === 'boss';
     if (!ok) return out(w, { k: 'msg', msg: 'انتظر شوي' });
     const b = Buffer.from(String(m.data || '').replace(/^data:[^,]*,/, ''), 'base64');
     if (b.length < 100 || b.length > 1.6e6 || !((b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50) || b.slice(8, 12).toString() === 'WEBP')) return out(w, { k: 'msg', msg: 'الصورة غلط أو كبيرة' });
@@ -284,11 +323,10 @@ module.exports = S => {
     if (k === 'hello') {
       if (!ready) return setTimeout(() => handle(ws, m), 500);
       const who = S.STAFF && S.STAFF.check(m.tok);
-      if (m.tv) { if (!who && !D.open) return out(ws, { k: 'closed' }); /* شاشة العرض: للمقدم، وتنحط بصفحة المتسابقين والجمهور بعد */ ws.fz = { key: 'tv:' + (who || 'pub') + ':' + id(), n: who || '', role: 'tv' }; subs.add(ws); out(ws, { k: 'hi', role: 'tv', n: who, seg: SEG }); return cast(); }
+      if (m.tv) { if (!who) return out(ws, { k: 'closed' }); /* شاشة العرض: للمقدم، وتنحط بصفحة المتسابقين والجمهور بعد */ ws.fz = { key: 'tv:' + (who || 'pub') + ':' + id(), n: who || '', role: 'tv' }; subs.add(ws); out(ws, { k: 'hi', role: 'tv', n: who, seg: SEG }); return cast(); }
       if (who) ws.fz = { key: 'st:' + who, n: who, role: BOSS.includes(who) ? 'boss' : 'team' };
-      else if (D.open && m.dev) { const n = clean(m.name, 20); if (!n) return out(ws, { k: 'name' }); ws.fz = { key: 'v:' + clean(m.dev, 40), n, role: 'pub' }; }
       else return out(ws, { k: 'closed' });
-      subs.add(ws); out(ws, { k: 'hi', role: ws.fz.role, n: ws.fz.n, sub: D.sub || ws.fz.role !== 'pub', seg: SEG });
+      subs.add(ws); out(ws, { k: 'hi', role: ws.fz.role, n: ws.fz.n, sub: false, seg: SEG });
       const c = csOf(ws.fz.key); if (c && L.pause === c.n) log('back', { n: c.n });
       return cast();
     }
@@ -296,10 +334,11 @@ module.exports = S => {
     if (k === 'bye') return onClose(ws);
     if (me.role === 'boss') {
       if (k === 'h') return hostOp(ws, m);
-      if (['bank', 'eps', 'qadd', 'qedit', 'qdel', 'qst', 'qnight', 'qunuse', 'qmove', 'night', 'nn', 'auto', 'set', 'audreset', 'dc', 'photo', 'epdel'].includes(k)) return bankOp(ws, m);
+      if (['bank', 'eps', 'qadd', 'qedit', 'qdel', 'qst', 'qnight', 'qunuse', 'qmove', 'night', 'nn', 'auto', 'set', 'audreset', 'dc', 'photo', 'epdel', 'br'].includes(k)) return bankOp(ws, m);
     }
     if (k === 'img') return img(ws, m);
-    if (k === 'send') { // أرسل فزورة: تروح لصندوق المراجعة
+    if (k === 'send') return; /* إرسال الأسئلة من غير المقدم انلغى */
+    if (k === '_send_off') {
       if (me.role === 'pub' && !D.sub) return out(ws, { k: 'msg', msg: 'استقبال الأسئلة مقفول حالياً' });
       if (me.role !== 'boss' && !S.rate(ws, 'fzsend', 15000)) return out(ws, { k: 'msg', msg: 'انتظر شوي قبل ما ترسل ثاني' });
       if (D.Q.filter(q => q.st === 'pend' && q.key === me.key).length >= 30) return out(ws, { k: 'msg', msg: 'عندك أسئلة كثير تنتظر المراجعة' });
@@ -317,9 +356,9 @@ module.exports = S => {
     }
     if (k === 'wager') { const B = L.bet; if (!c || !B || B.st !== 'wager') return; B.w[c.key] = Math.max(0, Math.min(Math.max(c.s, 500), Math.round(+m.n || 0))); return cast(); }
     if (k === 'bans') { const B = L.bet; if (!c || !B || B.st !== 'q') return; B.ans[c.key] = clean(m.text, 80); return cast(); }
-    if (k === 'aans') { if (c || !L.q || L.rev || L.ph !== 'q' || L.pause || L.brk) return; const t = clean(m.text, 60); if (t) L.aa[me.key] = t; else delete L.aa[me.key]; return cast(); }
-    if (k === 'pvote') { if (c || !L.pred.open || !csOf(String(m.key))) return; L.pred.v[me.key] = String(m.key); return cast(); }
-    if (k === 'board') return out(ws, { k: 'board', list: Object.values(D.aud).sort((a, b) => b.p - a.p).slice(0, 30).map(a => ({ n: a.n, p: a.p, c: a.c || 0 })) });
+
+
+
   }
   // الصور: /fzimg/<id>
   function http(req, res) {

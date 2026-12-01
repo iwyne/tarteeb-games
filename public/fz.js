@@ -30,7 +30,7 @@
     if (m.k === 'hi') { ME = m; SEG = m.seg || {}; document.body.classList.toggle('rm', m.role !== 'boss'); $('#who').textContent = m.n + (m.role === 'boss' ? ' · المقدم' : ''); tabs(); if (ME.role === 'boss') send({ k: 'bank' }); return; }
     if (m.k === 'st') { const first = !ST; ST = m.s; skew = ST.now - Date.now(); cues(); brk(); if (TAB === 'studio') studio(first); return; }
     if (m.k === 'msg') return toast(m.msg);
-    if (m.k === 'bank') { BANK = m; if (TAB === 'bank') bank(); if (TAB === 'nights') nights(); if (TAB === 'set') settings(); if (TAB === 'studio') { delete SIG.hp; studio(); } return; }
+    if (m.k === 'bank') { BANK = m; if (TAB === 'bank') bank(); if (TAB === 'nights') nights(); if (TAB === 'set') settings(); if (TAB === 'cup') cup(); if (TAB === 'studio') { delete SIG.hp; studio(); } return; }
     if (m.k === 'eps') { EPS = m.eps; if (TAB === 'log') logs(); return; }
     if (m.k === 'img') { const f = IMGWAIT[m.tag]; if (f) { delete IMGWAIT[m.tag]; f(m.id); } return; }
     if (m.k === 'sent') { toast('وصل سؤالك، شكراً'); sendUI(); return; }
@@ -50,7 +50,7 @@
     $('#ngo').onclick = () => { const n = $('#nm').value.trim(); if (!n) return; ls.set('tarteeb-name', n); send({ k: 'hello', tok: tok(), dev: DEV, name: n }); };
   }
   function tabs() {
-    const T = ME.role === 'boss' ? [['studio', 'الاستوديو'], ['bank', 'بنك الأسئلة'], ['nights', 'الليالي'], ['log', 'السجل'], ['set', 'الإعدادات']] : [['studio', 'الاستوديو'], ...(ME.sub ? [['send', 'أرسل فزورة']] : []), ['board', 'ترتيب الجمهور']];
+    const T = ME.role === 'boss' ? [['studio', 'الاستوديو'], ['bank', 'بنك الأسئلة'], ['nights', 'الليالي'], ['cup', 'البطولة'], ['log', 'السجل'], ['set', 'الإعدادات']] : [['studio', 'الاستوديو']];
     $('#tabs').innerHTML = T.map(([k, n]) => `<button data-t="${k}" class="${TAB === k ? 'on' : ''}">${n}</button>`).join('');
     $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => go(b.dataset.t));
   }
@@ -60,6 +60,7 @@
     if (t === 'bank') { if (BANK) bank(); return send({ k: 'bank' }); }
     if (t === 'nights') { if (BANK) nights(); return send({ k: 'bank' }); }
     if (t === 'set') { if (BANK) settings(); return send({ k: 'bank' }); }
+    if (t === 'cup') { if (BANK) cup(); return send({ k: 'bank' }); }
     if (t === 'log') { $('#root').innerHTML = '<div class="mut">يحمّل…</div>'; return send({ k: 'eps' }); }
     if (t === 'send') return sendUI();
     if (t === 'board') { $('#root').innerHTML = '<div class="mut">يحمّل…</div>'; return send({ k: 'board' }); }
@@ -193,8 +194,8 @@
       return put(el, `<div class="grid" style="justify-items:center"><button class="buzzer ${b && b.lock === me.key ? 'mine' : ''}" id="bz" ${can ? '' : 'disabled'}>${b && b.lock === me.key ? 'جاوب!' : b && b.lock ? 'سبقك' : can ? 'عندي الجواب' : 'انتظر'}</button><div class="mut">أو اضغط مسافة</div></div>`, JSON.stringify(['bz', can, b && b.lock, s.q && s.q.id]));
     }
     // جمهور
-    if (s.ph === 'q' && s.q && !s.rev) return put(el, `<div class="b aud">${qline(s)}<b>جاوب بالسر وتاخذ نقاط للجمهور</b><input type="text" id="aa" maxlength="60" value="${esc(s.aa.mine)}" placeholder="جوابك"><button class="btn k" id="ago">حفظ</button><div class="mut" id="aan">${s.aa.mine ? 'محفوظ' : ''}</div></div>`, 'aa' + s.q.id + JSON.stringify(s.q.op));
-    if (s.rev && s.q && s.aa.mine) return put(el, `<div class="b aud"><b>${norm(s.aa.mine) && [s.q.a, ...(s.q.alt || [])].some(x => norm(x) === norm(s.aa.mine)) ? 'جوابك صح! +١٠٠' : 'جوابك: ' + esc(s.aa.mine)}</b></div>`, 'ar' + s.q.id);
+    put(el, '<div class="b aud"><b>تابع الحلقة بالديسكورد، الفوازير بين المتسابقين الاثنين</b></div>', 'watch'); return;
+
     put(el, '', 'n' + s.ph);
   }
   function buzz() { const b = ST && ST.buzz; if (!b || !b.open || b.lock) return; send({ k: 'buzz', rt: Math.round(performance.now() - buzzOpenAt) }); const e = $('#bz'); if (e) { e.disabled = true; e.textContent = '...'; } }
@@ -219,7 +220,7 @@
   // ===== لوحة المقدم =====
   function hostUI(s) {
     const el = $('#hp'), b = s.buzz;
-    const sig = JSON.stringify([s.q && s.q.a, s.q && s.q.alt, s.buzzOn, s.q && s.q.op, s.q && s.q.opsOn, s.brk && !s.brk.off, s.on, s.ph, s.qi, s.list, b, s.bet, s.wheel && s.wheel.at, s.pred.open, s.ppl, s.cs.map(c => [c.key, c.n]), s.rev, !!s.pause, BANK && BANK.nn, s.tm && !!s.tm.end, s.solo]);
+    const sig = JSON.stringify([s.show, s.q && s.q.a, s.q && s.q.alt, s.buzzOn, s.q && s.q.op, s.q && s.q.opsOn, s.brk && !s.brk.off, s.on, s.ph, s.qi, s.list, b, s.bet, s.wheel && s.wheel.at, s.pred.open, s.ppl, s.cs.map(c => [c.key, c.n]), s.rev, !!s.pause, BANK && BANK.nn, s.tm && !!s.tm.end, s.solo]);
     if (!s.on) {
       const nn = BANK ? BANK.nn : 30, N = BANK ? BANK.nights : {};
       put(el, `<div class="sec"><h3>ابدأ حلقة</h3><label>الليلة<select id="hn">${Array.from({ length: nn }, (_, i) => { const n = N[i + 1] || {}; return `<option value="${i + 1}">الليلة ${i + 1}${n.t ? ' · ' + esc(n.t) : ''} (${(n.ord || []).length} سؤال)${n.done ? ' · انعرضت' : ''}</option>`; }).join('')}</select></label>
@@ -230,7 +231,7 @@
     }
     const csBtns = (op, lbl) => s.cs.map(c => `<button class="btn sm" data-h="${op}" data-key="${esc(c.key)}">${lbl} ${esc(c.n)}</button>`).join('');
     let h = `<div class="sec"><div class="row"><h3 style="margin-inline-end:auto">الليلة ${s.night}</h3><button class="btn sm" data-h="${s.pause ? 'resume' : 'pause'}">${s.pause ? 'كمّل' : 'وقّف مؤقت'}</button></div>
-      ${brkCtl(s, true)}<div class="row"><button class="btn sm" data-h="cue" data-c="intro">موسيقى الافتتاح</button><button class="btn sm" data-h="pred" data-open="${s.pred.open ? 0 : 1}">${s.pred.open ? 'قفّل التوقعات' : 'افتح التوقعات'}</button></div></div>`;
+      ${brkCtl(s, true)}<div class="row"><button class="btn sm" data-h="cue" data-c="intro">موسيقى الافتتاح</button></div></div>`;
     // السؤال الحالي
     const cur = s.qi >= 0 && s.list[s.qi];
     h += `<div class="sec"><h3>السؤال ${s.qi + 1 > 0 ? s.qi + 1 : '-'} من ${s.list.length}</h3>${s.q ? `<div><b>${esc(s.q.q)}</b><br>الجواب: <b style="color:var(--ok)">${esc(s.q.a)}</b>${s.q.alt && s.q.alt.length ? ` <span class="mut">(${esc(s.q.alt.join('، '))})</span>` : ''} <button class="btn sm" id="aed">عدّل الجواب</button></div>
@@ -256,12 +257,8 @@
     // العجلة والنقاط
     h += `<div class="sec"><h3>العجلة</h3><div class="row">${csBtns('spin', 'لفّ لـ')}</div>${s.wheel ? `<div>طلعت: <b>${esc(s.wheel.res || '')}</b></div>` : ''}</div>
       <div class="sec"><h3>النقاط يدوي</h3>${s.cs.map(c => `<div class="row"><b style="min-width:70px">${esc(c.n)}</b>${[-1000, -500, 500, 1000].map(d => `<button class="btn sm" data-h="pts" data-key="${esc(c.key)}" data-d="${d}">${d > 0 ? '+' : ''}${d}</button>`).join('')}</div>`).join('')}</div>
-      <div class="sec"><h3>أجوبة الجمهور <span class="mut" id="aac"></span></h3><div class="aal" id="aal"></div></div>
       ${tvCtl()}<div class="sec row"><button class="btn k" data-h="end">خلّص الحلقة وأعلن الفايز</button><button class="btn r sm" data-h="reset">صفّر الغرفة</button></div>`;
     if (put(el, h, sig)) { const xi = $('#xq'); if (xi) xi.oninput = () => extraSearch(xi.value); }
-    // أجوبة الجمهور تتحدث لحالها بدون ما نعيد بناء اللوحة
-    const A = s.aans || []; $('#aac').textContent = A.length ? `(${A.length})` : '';
-    put($('#aal'), A.map(a => `<div><span>${esc(a.n)}</span><span class="${a.ok ? 'ok' : ''}">${esc(a.t)}</span></div>`).join('') || '<div class="mut">ما فيه</div>', JSON.stringify(A));
   }
   function opsEd(s) {
     const o = s.q.op || [], A = s.q.a;
@@ -281,7 +278,7 @@
     const d = e.target.closest('[data-opdel]'); if (d) { const L = opsList(); L.splice(+d.dataset.opdel, 1); hs('ops', { list: L }); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'opnew') $('#opadd').click(); });
-  const tvCtl = () => `<div class="sec"><div class="row"><b style="margin-inline-end:auto">شاشة العرض</b><a class="btn sm" href="/fz/tv" target="fztv" rel="opener">افتحها</a></div><div class="mut" style="font-size:.85rem">افتحها بنافذة ثانية، اضغط عليها مرة عشان الصوت، وشاركها بالديسكورد. هي اللي فيها التصاميم والموسيقى.</div></div>`;
+  const tvCtl = () => `<div class="sec"><div class="row"><b style="margin-inline-end:auto">شاشة العرض</b><a class="btn sm" href="/fz/tv" target="fztv" rel="opener">افتحها</a></div><div class="row"><button class="btn sm ${ST && ST.show === 'br' ? 'k' : ''}" data-h="show" data-v="br">اعرض الجدول</button><button class="btn sm ${ST && ST.show === 'st' ? 'k' : ''}" data-h="show" data-v="st">اعرض الترتيب</button>${ST && ST.show ? '<button class="btn sm g" data-h="show" data-v="">رجّع الشاشة</button>' : ''}</div><div class="mut" style="font-size:.85rem">افتحها بنافذة ثانية، اضغط عليها مرة عشان الصوت، وشاركها بالديسكورد. هي اللي فيها التصاميم والموسيقى.</div></div>`;
   function brkCtl(s, inner) {
     const on = s.brk && !s.brk.off;
     const h = `<div class="row"><b>استراحة</b><select id="bmin" style="width:auto">${[[0, 'بدون عداد'], [1, 'دقيقة'], [3, '٣ دقايق'], [5, '٥ دقايق'], [10, '١٠ دقايق']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select><button class="btn ${on ? '' : 'k'} sm" id="bgo2">${on ? 'غيّر العداد' : 'ابدأ الاستراحة'}</button>${on ? '<button class="btn g sm" data-h="brk" data-on="0">كمّل الحلقة</button>' : ''}</div>`;
@@ -307,6 +304,7 @@
       if (op === 'extra') o.id = d.id;
       if (op === 'brk') o.on = d.on === '1';
       if (op === 'opsOn') o.on = d.on === '1';
+      if (op === 'show') o.v = d.v;
       if (op === 'say') { o.key = d.key; o.ok = d.ok === '1'; }
       if (op === 'bet') { o.st = d.st; if (d.key) o.key = d.key; if (d.ok) o.ok = d.ok === '1'; if (d.s) o.s = +d.s; }
       if ((op === 'end' && !confirm('تخلّص الحلقة وتعلن الفايز؟')) || (op === 'reset' && !confirm('تصفّر الغرفة؟ الحلقة الحالية ما تنحفظ'))) return;
@@ -422,37 +420,91 @@
     }
   }
 
+  // ===== البطولة: عدد المتسابقين والأسماء (بعدين)، والجدول ينحسم من السجل أو يدوي =====
+  function cup() {
+    const B = BANK, br = B.br || { n: 8, names: [] }, T = B.bracket, St = B.standings || [];
+    $('#root').innerHTML = `<div class="grid"><div class="b grid"><div class="row"><h2 style="margin-inline-end:auto">جدول البطولة</h2><label class="row">عدد المتسابقين <input type="number" id="cn" min="2" max="16" value="${br.n}" style="width:80px"></label></div>
+      <div class="mut">الأسماء اختيارية، والفاضي يطلع «متسابق ١، ٢…». لو العدد ما يمشي (مثلاً ٦)، الأوائل يتأهلون للدور الثاني بدون نزال. والفايز يتحدد لحاله من السجل (آخر حلقة بينهم)، أو تحدده أنت.</div>
+      <div class="phs">${Array.from({ length: br.n }, (_, i) => `<label>متسابق ${i + 1}<input type="text" class="cnm" value="${esc((br.names || [])[i] || '')}" maxlength="24"></label>`).join('')}</div>
+      <div class="row"><button class="btn k" id="csave">احفظ</button><button class="btn" data-h="show" data-v="br">اعرضه بشاشة العرض</button><button class="btn" data-h="show" data-v="st">اعرض الترتيب</button><button class="btn" data-h="show" data-v="">رجّع الشاشة</button></div></div>
+      <div class="b grid">${T.rounds.map(r => `<div><h3>${r.name}</h3>${r.ms.map(m => `<div class="row" style="border-bottom:1.5px dashed #cfc5b3;padding:4px 0"><span style="flex:1">${m.a ? esc(m.a.label) : '<span class="mut">يتأهل مباشرة</span>'} <b>ضد</b> ${m.b ? esc(m.b.label) : '<span class="mut">يتأهل مباشرة</span>'}</span>${m.w ? `<span class="chip" style="background:#dbeed2">الفايز: ${esc(m.w)}</span>` : ''}${!m.bye && m.a && m.b && !m.a.tbd && !m.b.tbd ? `<button class="btn sm" data-bw="${m.id}" data-side="a">فاز ${esc(m.a.label)}</button><button class="btn sm" data-bw="${m.id}" data-side="b">فاز ${esc(m.b.label)}</button><button class="btn sm" data-bw="${m.id}" data-side="">تلقائي</button>` : ''}</div>`).join('')}</div>`).join('')}${T.champ ? `<h3>البطل: ${esc(T.champ)}</h3>` : ''}</div>
+      <div class="b grid"><h2>ترتيب الموسم</h2>${St.map((x, i) => `<div class="row" style="justify-content:space-between"><b>${i + 1}. ${esc(x.n)}</b><span class="mut">${x.w} فوز · ${x.p} ليلة · ${num(x.pts)} نقطة</span></div>`).join('')}</div></div>`;
+    $('#cn').onchange = () => send({ k: 'br', n: +$('#cn').value });
+    $('#csave').onclick = () => send({ k: 'br', n: +$('#cn').value, names: [...document.querySelectorAll('.cnm')].map(x => x.value) });
+    document.querySelectorAll('[data-bw]').forEach(b => b.onclick = () => send({ k: 'br', id: b.dataset.bw, side: b.dataset.side }));
+  }
+
+  // ===== صورة ملخص الليلة (canvas، تنزل PNG) =====
+  const loadImg = src => new Promise(r => { if (!src) return r(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+  async function epCard(ep, noPh) {
+    await Promise.all(['96px Blaka', '800 60px BalooB', '800 30px Tajawal', '700 24px Tajawal'].map(f => document.fonts.load(f, 'فوازير ترتيب 123')));
+    const W = 1280, H = 720, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.direction = 'rtl';
+    const INK = '#2e2a1c', CR = '#f1e7c6', GD = '#f2cf63', GR = '#607a3b';
+    x.fillStyle = GR; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 30; i++) { x.beginPath(); x.moveTo(W / 2, -40); const a0 = Math.PI * i / 15, a1 = a0 + Math.PI / 30; x.lineTo(W / 2 + 2000 * Math.cos(a0), -40 + 2000 * Math.sin(a0)); x.lineTo(W / 2 + 2000 * Math.cos(a1), -40 + 2000 * Math.sin(a1)); x.closePath(); x.fillStyle = 'rgba(107,135,67,.55)'; x.fill(); }
+    const cols = [GD, CR, '#e98a3b', CR]; x.lineWidth = 2.5; x.strokeStyle = INK; x.beginPath(); x.moveTo(0, 22); x.quadraticCurveTo(W / 2, 44, W, 22); x.stroke();
+    for (let i = 0; i * 58 < W; i++) { const px = i * 58 + 4, py = 22 + 22 * Math.sin(Math.PI * (px + 25) / W); x.beginPath(); x.moveTo(px, py); x.lineTo(px + 50, py); x.lineTo(px + 25, py + 34); x.closePath(); x.fillStyle = cols[i % 4]; x.fill(); x.lineWidth = 2; x.stroke(); }
+    const star = (sx, sy, r, col) => { x.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 - Math.PI / 2, rr = k % 2 ? r * .28 : r; x.lineTo(sx + rr * Math.cos(a), sy + rr * Math.sin(a)); } x.closePath(); x.fillStyle = col; x.fill(); x.lineWidth = 2; x.strokeStyle = INK; x.stroke(); };
+    [[90, 120, 16, GD], [1210, 660, 14, CR], [620, 680, 10, GD], [1190, 120, 12, CR], [470, 110, 9, CR]].forEach(a => star(...a));
+    const t = [...(ep.cs || [])].sort((a, b) => b.s - a.s), w = t[0] || { n: '', s: 0 }, l = t[1] || { n: '', s: 0 }, tie = !ep.win || ep.win === 'تعادل';
+    // الإطار
+    const fx = 70, fy = 120, fw = 400, fh = 470; x.fillStyle = CR; x.beginPath(); x.roundRect(fx - 14, fy - 14, fw + 28, fh + 28, 18); x.fill(); x.fillStyle = '#4c6330'; x.fillRect(fx, fy, fw, fh);
+    const ph = !noPh && BANK && BANK.ph && BANK.ph[(tie ? '' : w.n).trim()], im = await loadImg(ph ? '/fzimg/' + ph : null);
+    if (im) { const k = Math.max(fw / im.width, fh / im.height), iw = im.width * k, ih = im.height * k; x.save(); x.beginPath(); x.rect(fx, fy, fw, fh); x.clip(); x.drawImage(im, fx + (fw - iw) / 2, fy + (fh - ih) / 2, iw, ih); x.restore(); }
+    else { x.fillStyle = 'rgba(241,231,198,.55)'; x.font = '800 230px BalooB, Tajawal'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(tie ? '=' : (w.n || '؟').charAt(0), fx + fw / 2, fy + fh / 2 + 10); }
+    x.save(); x.translate(fx + fw / 2, fy + fh + 8); x.rotate(-.03); x.fillStyle = GD; x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.roundRect(-130, -26, 260, 56, 12); x.fill(); x.stroke(); x.fillStyle = INK; x.font = '800 30px BalooB, Tajawal'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(tie ? 'نتيجة الليلة' : 'فايز الليلة', 0, 3); x.restore();
+    // النص
+    const R0 = W - 70; x.textAlign = 'right'; x.textBaseline = 'alphabetic';
+    const g = x.createLinearGradient(R0 - 520, 0, R0, 0); g.addColorStop(0, GD); g.addColorStop(.5, '#fffbe8'); g.addColorStop(1, GD);
+    x.font = '96px Blaka'; x.lineWidth = 6; x.strokeStyle = INK; x.lineJoin = 'round'; x.strokeText('فوازير ترتيب', R0, 190); x.fillStyle = g; x.fillText('فوازير ترتيب', R0, 190);
+    const tag = `الليلة ${ep.night}` + (BANK && BANK.nights && BANK.nights[ep.night] && BANK.nights[ep.night].t ? ' · ' + BANK.nights[ep.night].t : '');
+    x.font = '800 30px Tajawal'; const tw = x.measureText(tag).width + 40; x.save(); x.translate(R0 - tw / 2, 238); x.rotate(-.03); x.fillStyle = GD; x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.roundRect(-tw / 2, -26, tw, 52, 10); x.fill(); x.stroke(); x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(tag, 0, 3); x.restore();
+    x.textAlign = 'right'; x.textBaseline = 'alphabetic';
+    const big = tie ? 'تعادل!' : w.n; let fs = 130; x.font = `800 ${fs}px BalooB, Tajawal`; while (x.measureText(big).width > 640 && fs > 60) { fs -= 6; x.font = `800 ${fs}px BalooB, Tajawal`; }
+    x.lineWidth = 8; x.strokeStyle = INK; x.strokeText(big, R0, 420); x.fillStyle = CR; x.fillText(big, R0, 420);
+    const pill = (txt, y, bg, fg) => { x.font = '800 34px BalooB, Tajawal'; const pw = x.measureText(txt).width + 44; x.fillStyle = bg; x.strokeStyle = INK; x.lineWidth = 4; x.beginPath(); x.roundRect(R0 - pw, y - 40, pw, 56, 12); x.fill(); x.stroke(); x.fillStyle = fg; x.fillText(txt, R0 - 22, y); return pw; };
+    pill(`${esc0(w.n)}  ${w.s}`, 500, GD, INK); pill(`${esc0(l.n)}  ${l.s}`, 572, CR, INK);
+    const d = new Date(ep.end || ep.at).toLocaleDateString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', weekday: 'long', day: 'numeric', month: 'long' });
+    x.font = '700 24px Tajawal'; x.fillStyle = CR; x.fillText(d, R0, 650);
+    const av = ep.by === 'علي' ? await loadImg('/fz/av-ali.webp') : null; if (av) { const h = 120, ww = av.width * h / av.height; x.drawImage(av, 520, H - h - 26, ww, h); }
+    return c;
+  }
+  const esc0 = s => String(s || '');
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-epcard]'); if (!b) return; const ep = (EPS || []).find(x => x.id === b.dataset.epcard); if (!ep) return;
+    if (!BANK) send({ k: 'bank' }); toast('يجهز الصورة…'); let c = await epCard(ep), url;
+    try { url = c.toDataURL('image/png'); } catch { c = await epCard(ep, true); url = c.toDataURL('image/png'); }
+    const ov = document.createElement('div'); ov.className = 'pause'; ov.style.font = 'inherit';
+    ov.innerHTML = `<div class="b grid" style="width:min(900px,94vw);color:var(--ink)"><img src="${url}" style="width:100%;border-radius:10px;border:2px solid var(--line)"><div class="row"><a class="btn k" download="fawazeer-night-${ep.night}.png" href="${url}">نزّل الصورة</a><button class="btn" id="cardx">سكّر</button></div></div>`;
+    document.body.appendChild(ov); ov.querySelector('#cardx').onclick = () => ov.remove();
+  });
+
   // ===== السجل =====
   const EVN = { start: e => `بدت الحلقة: ${e.cs}`, q: e => `سؤال: ${e.q}`, buzz: e => `${e.n} ضغط (${e.rt}ms)`, wrong: e => `${e.n} غلط`, pts: e => `${e.n} ${e.d > 0 ? '+' : ''}${e.d} (${e.why})`, rev: e => `الجواب: ${e.a} · الجمهور ${e.aud}`, wheel: e => `العجلة لـ${e.n}: ${e.res}`, dbl: e => `${e.n} استخدم الدبل`, dblset: e => `${e.n} معه دبل`, solo: e => `سؤال ١٥٠٠ لـ${e.n}`, wagers: e => `المراهنات: ${e.w}`, pause: e => `توقف: ${e.n}`, back: e => `رجع ${e.n}`, resume: () => 'كمّلت', end: e => `الفايز: ${e.win}`, ops: e => `الخيارات: ${e.ops}`, opsOn: () => 'انكشفت الخيارات', ans: e => `تعدّل الجواب: ${e.from} ← ${e.to}` };
-  document.addEventListener('click', e => { const b = e.target.closest('[data-epdel]'); if (!b) return; if (!confirm('تحذف هالحلقة من السجل؟ ما تقدر ترجعها')) return; const aud = confirm('تصفّر ترتيب الجمهور بعد؟ (لو الحلقة تجريبية والنقاط منها)'); send({ k: 'epdel', id: b.dataset.epdel, aud }); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-epdel]'); if (!b) return; if (!confirm('تحذف هالحلقة من السجل؟ ما تقدر ترجعها')) return; send({ k: 'epdel', id: b.dataset.epdel }); });
   function logs() {
     const t = x => new Date(x).toLocaleString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' });
-    $('#root').innerHTML = `<div class="grid">${(EPS || []).map(ep => `<details class="b"><summary><b>الليلة ${ep.night}</b> · ${t(ep.at)} · ${esc((ep.cs || []).map(c => c.n + ' ' + num(c.s)).join(' / '))} · الفايز: ${esc(ep.win || '')}</summary><div class="row" style="margin:8px 0"><button class="btn r sm" data-epdel="${esc(ep.id)}">احذف الحلقة</button><span class="mut">أسئلتها ترجع جديدة والليلة ترجع ما انعرضت</span></div>${ep.ev.map(e => `<div class="ev"><span class="mut">${new Date(e.at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh' })}</span> ${esc((EVN[e.e] || (() => e.e))(e))}</div>`).join('')}</details>`).join('') || '<div class="b mut">ما فيه حلقات للحين</div>'}</div>`;
+    $('#root').innerHTML = `<div class="grid">${(EPS || []).map(ep => `<details class="b"><summary><b>الليلة ${ep.night}</b> · ${t(ep.at)} · ${esc((ep.cs || []).map(c => c.n + ' ' + num(c.s)).join(' / '))} · الفايز: ${esc(ep.win || '')}</summary><div class="row" style="margin:8px 0"><button class="btn k sm" data-epcard="${esc(ep.id)}">صورة ملخص الليلة</button><button class="btn r sm" data-epdel="${esc(ep.id)}">احذف الحلقة</button><span class="mut">أسئلتها ترجع جديدة والليلة ترجع ما انعرضت</span></div>${ep.ev.map(e => `<div class="ev"><span class="mut">${new Date(e.at).toLocaleTimeString('en-GB', { timeZone: 'Asia/Riyadh' })}</span> ${esc((EVN[e.e] || (() => e.e))(e))}</div>`).join('')}</details>`).join('') || '<div class="b mut">ما فيه حلقات للحين</div>'}</div>`;
   }
 
   // ===== الإعدادات =====
   const phNames = () => { const B = BANK, S = new Set(B.members || []); Object.values(B.nights || {}).forEach(n => (n.cs || []).forEach(x => S.add(x))); Object.keys(B.ph || {}).forEach(x => S.add(x)); return [...S]; };
   function settings() {
     const B = BANK;
-    $('#root').innerHTML = `<div class="grid"><div class="b grid"><h2>مين يشوف الفوازير</h2>
-      <label class="row"><input type="checkbox" id="sopen" ${B.open ? 'checked' : ''}> الاستوديو مفتوح لكل الموقع <span class="mut">(مطفي = التيم بس)</span></label>
-      <label class="row"><input type="checkbox" id="ssub" ${B.sub ? 'checked' : ''}> الجمهور يقدر يرسل أسئلة <span class="mut">(التيم يقدرون دايم)</span></label>
+    $('#root').innerHTML = `<div class="grid"><div class="b grid"><h2>الإعدادات</h2>
       <label class="row"><input type="checkbox" id="sbuzz" ${B.buzz ? 'checked' : ''}> زر «عندي الجواب» للمتسابقين <span class="mut">(مطفي = اللي يقولها أول بالديسكورد وأنت تحدد)</span></label>
-      <div class="mut">بنك الأسئلة والليالي والسجل لك ولبشرى بس، حتى لو فتحت الاستوديو.</div>
+      <div class="mut">الفوازير لك ولبشرى والمتسابقين بس. المشاهدين يتابعون شاشة العرض بالديسكورد.</div>
       <div class="mut">الرابط: ${esc(location.origin)}/fz</div></div>
       <div class="b grid"><h2>الصور</h2><div class="mut">صورة كل متسابق وصورتك تطلع بشاشة العرض مكان الحرف. الاسم لازم يكون نفس الاسم اللي يدخل فيه.</div>
         <div class="phs">${phNames().map(n => `<div class="ph"><div class="pi">${B.ph[n] ? `<img src="/fzimg/${esc(B.ph[n])}" alt="">` : esc(n.charAt(0))}</div><b>${esc(n)}</b><label class="btn sm">${B.ph[n] ? 'غيّر' : 'ارفع'}<input type="file" accept="image/*" data-phn="${esc(n)}" hidden></label>${B.ph[n] ? `<button class="btn sm" data-phx="${esc(n)}">شيل</button>` : ''}</div>`).join('')}</div>
         <div class="row"><input type="text" id="phnew" placeholder="اسم ثاني (لو مو من التيم)" style="flex:1"><label class="btn sm">ارفع صورته<input type="file" accept="image/*" id="phnewf" hidden></label></div></div>
       <div class="b grid"><h2>إعلان بالديسكورد</h2>${B.dc ? '' : '<div class="err">لازم تحط DISCORD_WEBHOOK بريندر أول</div>'}<textarea id="dct" maxlength="400" placeholder="مثال: الليلة ٧ من فوازير ترتيب: مازن ضد بشرى، الساعة ١٠ بعد التراويح"></textarea><button class="btn k" id="dcs" ${B.dc ? '' : 'disabled'}>أرسل</button></div>
-      <div class="b grid"><h2>ترتيب الجمهور</h2>${(B.aud || []).slice(0, 20).map((a, i) => `<div>${i + 1}. ${esc(a.n)} · ${num(a.p)}</div>`).join('') || '<div class="mut">فاضي</div>'}<button class="btn r sm" id="ares" style="justify-self:start">صفّر ترتيب الجمهور</button></div></div>`;
+</div>`;
     document.querySelectorAll('[data-phn]').forEach(i => i.onchange = () => { const f = i.files[0]; if (f) upImg(f, id => send({ k: 'photo', n: i.dataset.phn, img: id })); });
     document.querySelectorAll('[data-phx]').forEach(b => b.onclick = () => send({ k: 'photo', n: b.dataset.phx, img: '' }));
     $('#phnewf').onchange = e => { const n = $('#phnew').value.trim(), f = e.target.files[0]; if (!n) return toast('اكتب الاسم أول'); if (f) upImg(f, id => send({ k: 'photo', n, img: id })); };
-    $('#sopen').onchange = e => send({ k: 'set', open: e.target.checked });
-    $('#ssub').onchange = e => send({ k: 'set', sub: e.target.checked });
     $('#sbuzz').onchange = e => send({ k: 'set', buzz: e.target.checked });
     $('#dcs').onclick = () => { if (confirm('ينرسل لروم الديسكورد ويشوفه السيرفر كامل. أكيد؟')) send({ k: 'dc', text: $('#dct').value }); };
-    $('#ares').onclick = () => { if (confirm('تصفّر ترتيب الجمهور؟')) send({ k: 'audreset' }); };
   }
 
   // ===== أرسل فزورة =====
