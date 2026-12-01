@@ -11,7 +11,7 @@
     ['قهوة', 'Coffee'], ['صحراء', 'Desert'], ['الكل', 'All'], ['مع بوتات', 'With bots'], ['فرق', 'Teams'], ['للشلة الكبيرة', 'Big groups'], ['كلمات وأسئلة', '💬 Words & trivia'], ['كروت وألواح', 'Cards & boards'],
     ['اسمك', 'Your name'], ['اكتب اسمك أول', 'Type your name first'], ['اكتب اسمك', 'Type your name'], ['اختر صورتك', 'Pick your avatar'], ['اللعبة:', 'Game:'],
     ['سوّ غرفة جديدة', 'Create a new room'], ['أو ادخل بكود', 'or join with a code'], ['ادخل', 'Join'], ['الكود أربع خانات', 'The code is 4 characters'],
-    ['الدعم', 'Support'], ['ديسكورد', 'Discord'], ['موقع الدعم', 'Support page'], ['ادخل ديسكورد ترتيب ←', 'Join the Tarteeb Discord →'], ['تبي تلعب مع الشلة؟', 'Want to play with the crew?'],
+    ['الدعم', 'Support'], ['ديسكورد', 'Discord'], ['موقع الدعم', 'Support page'], ['وش الجديد؟', "What's new?"], ['ادخل ديسكورد ترتيب ←', 'Join the Tarteeb Discord →'], ['تبي تلعب مع الشلة؟', 'Want to play with the crew?'],
     ['ثبّت التطبيق', 'Install app'], ['الثيم', 'Theme'], ['تفاعل', 'React'], ['شات', 'Chat'], ['تنبيه الدور', 'Turn alerts'],
     ['نتصل بالديسكورد…', 'Connecting to Discord…'], ['ما قدرنا نربط مع الديسكورد، جرّب تعيد تشغيل اللعبة', "Couldn't connect to Discord, try restarting the game"],
     ['رابط الدعم ما انضاف بعد', 'Support link not added yet'], ['انقطع الاتصال… نرجع نتصل', 'Disconnected… reconnecting'],
