@@ -15,7 +15,9 @@ const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { fs.mk
 const DKEYS = {}; // مين لعب اليوم (للاعبين المختلفين)، بالذاكرة بس
 
 const riyadh = (t = Date.now()) => new Date(t + 3 * 3600e3); // توقيت الرياض للإحصائيات
-const sign = s => crypto.createHmac('sha256', 'tarteeb-team|' + PIN).update(s).digest('base64url');
+// التوقيع بالرمز + SESSION_SECRET: لو أحد سرق توكن ما يقدر يخمّن الرمز منه بجهازه (لازم السر اللي بريندر بعد)
+const SEC = () => String(process.env.SESSION_SECRET || process.env.DISCORD_CLIENT_SECRET || '');
+const sign = s => crypto.createHmac('sha256', 'tarteeb-team|' + PIN + '|' + SEC()).update(s).digest('base64url');
 function makeTok(who) { const exp = Date.now() + TOK_DAYS * DAY, body = Buffer.from(JSON.stringify({ who, exp })).toString('base64url'); return body + '.' + sign(body); }
 function check(tok) {
   if (!PIN || typeof tok !== 'string' || tok.length > 400) return null;
@@ -26,6 +28,7 @@ function check(tok) {
 }
 function pinOk(p) { const a = crypto.createHash('sha256').update(String(p || '')).digest(), b = crypto.createHash('sha256').update(PIN).digest(); return !!PIN && crypto.timingSafeEqual(a, b); }
 const tries = new Map(); // IP → محاولات غلط (ضد التخمين)
+const GLOB = { n: 0, at: 0 }; // كل المحاولات الغلط من كل الأجهزة: لو كثرت (هجوم من أجهزة كثير) يتقفل الدخول ربع ساعة
 
 module.exports = S => {
   if (S.STORE) { STOREx = S.STORE; if (STOREx.on) STOREx.get('team').then(j => { if (j && typeof j === 'object') { D = { ...D, ...j, stats: { ...D.stats, ...(j.stats || {}) } }; } }).catch(() => {}); }
@@ -72,8 +75,10 @@ module.exports = S => {
       const ip = ws.ip || '?', now = Date.now(), t = tries.get(ip) || { n: 0, at: now };
       if (now - t.at > LOCK_MS) { t.n = 0; t.at = now; }
       if (t.n >= MAX_TRIES) return out(ws, { k: 'bad', msg: `محاولات كثير، جرّب بعد ${Math.ceil((LOCK_MS - (now - t.at)) / 60000)} دقيقة` });
+      if (now - GLOB.at > LOCK_MS) { GLOB.n = 0; GLOB.at = now; }
+      if (GLOB.n >= 30) return out(ws, { k: 'bad', msg: 'الدخول متقفل مؤقتاً، جرّب بعد شوي' });
       if (!MEMBERS.includes(m.who)) return out(ws, { k: 'bad', msg: 'اختر اسمك' });
-      if (!pinOk(m.pin)) { t.n++; t.at = now; tries.set(ip, t); return out(ws, { k: 'bad', msg: `الرمز غلط (باقي ${MAX_TRIES - t.n})` }); }
+      if (!pinOk(m.pin)) { t.n++; t.at = now; tries.set(ip, t); GLOB.n++; if (tries.size > 5000) tries.clear(); return out(ws, { k: 'bad', msg: `الرمز غلط (باقي ${MAX_TRIES - t.n})` }); }
       tries.delete(ip);
       ws.staff = m.who; subs.add(ws);
       out(ws, { k: 'ok', tok: makeTok(m.who), who: m.who });

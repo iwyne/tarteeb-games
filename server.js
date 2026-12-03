@@ -36,6 +36,8 @@ function dCheck(t) { // يرجع {id, n} لو التوكن سليم
   const ok = sig && crypto.timingSafeEqual(Buffer.from(crypto.createHmac('sha256', 'tarteeb-dc|' + DSEC()).update(b).digest('base64url')), Buffer.from(sig.padEnd(43).slice(0, 43)));
   if (!ok) return null; try { const o = JSON.parse(Buffer.from(b, 'base64url')); return o.exp > Date.now() ? o : null; } catch { return null; }
 }
+// IP الحقيقي للاعب: Cloudflare يكتب cf-connecting-ip ويمسح أي قيمة مزورة، وإلا آخر قيمة بـ x-forwarded-for (اللي أضافها البروكسي)
+const clientIp = req => { const h = req.headers, cf = h['cf-connecting-ip'] || h['true-client-ip']; if (cf) return String(cf).trim().slice(0, 64); const xf = String(h['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean); return (xf[xf.length - 1] || req.socket.remoteAddress || '').slice(0, 64); };
 const reqOrigin = req => (req.headers['x-forwarded-proto'] || 'http').split(',')[0] + '://' + req.headers.host;
 async function discordAuth(req, res, u) {
   const back = reqOrigin(req) + '/auth/discord/cb', id = process.env.DISCORD_CLIENT_ID;
@@ -54,7 +56,7 @@ async function discordAuth(req, res, u) {
     const me = await (await fetch('https://discord.com/api/users/@me', { headers: { Authorization: 'Bearer ' + tj.access_token } })).json(); if (!me.id) throw new Error('me');
     const prof = { id: me.id, n: cleanName(me.global_name || me.username), a: me.avatar ? `https://cdn.discordapp.com/avatars/${me.id}/${me.avatar}.png?size=64` : '', exp: Date.now() + 90 * 864e5 };
     const tok = dSign(prof);
-    page(`try{localStorage.setItem('tarteeb-dc',${JSON.stringify(JSON.stringify({ tok, n: prof.n, a: prof.a, id: prof.id }))})}catch(e){};location.replace('/')`, 'تم الدخول...');
+    page(`try{localStorage.setItem('tarteeb-dc',${JSON.stringify(JSON.stringify({ tok, n: prof.n, a: prof.a, id: prof.id })).replace(/</g, '\\u003c')})}catch(e){};location.replace('/')`, 'تم الدخول...');
   } catch (e) { console.error('discord auth', e.message); page("setTimeout(()=>location.href='/',2500)", 'صار خطأ بالدخول، جرّب مرة ثانية'); }
 }
 
@@ -63,7 +65,7 @@ async function discordAuth(req, res, u) {
 const STORE = require('./store');
 function apiRoute(req, res) {
   const json = (c, o) => { res.writeHead(c, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
-  const u = new URL(req.url, 'http://x'), ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  const u = new URL(req.url, 'http://x'), ip = clientIp(req);
   if (!apiRate(ip)) return json(429, { err: 'شوي شوي' });
   if (req.method === 'GET' && u.pathname === '/api/lb') return json(200, { list: PTS.lb(u.searchParams.get('per'), u.searchParams.get('g')), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname.startsWith('/api/u/')) { const k = PTS.byPid(u.pathname.slice(7)); const o = k && PTS.pub(k); return o ? json(200, o) : json(404, { err: 'ما لقينا اللاعب' }); }
@@ -131,6 +133,16 @@ function worldRelook(k) { const u = PTS.user(k); wss.clients.forEach(c => { cons
 function refreshLooks(k) { for (const r of rooms.values()) if (r.players.concat(r.specs).some(q => PTS.keyOf(q) === k)) broadcast(r); }
 
 const server = http.createServer((req, res) => {
+  // HTTPS إجباري (ريندر يحط x-forwarded-proto)، وهيدرات حماية على كل رد
+  const xfp = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim(), host = String(req.headers.host || '');
+  if (xfp === 'http' && !/^(localhost|127\.|\[::1\])/.test(host)) { res.writeHead(301, { Location: 'https://' + host + req.url }); return res.end(); }
+  if (xfp === 'https') res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self)');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'self' https://discord.com https://*.discord.com https://*.discordsays.com; object-src 'none'; base-uri 'self'");
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  if ((req.url.startsWith('/api/token') || req.url.startsWith('/auth/')) && !apiRate(clientIp(req))) { res.writeHead(429); return res.end(); }
   if (req.method === 'POST' && req.url.split('?')[0] === '/api/token') return tokenRoute(req, res);
   if (req.url.startsWith('/gal-x?')) { // تعليقات ولايكات رسمة (للي يفتحها)
     const q = new URL(req.url, 'http://x').searchParams, x = (GAMES.art.GALX[q.get('d')] || {})[+q.get('i')] || { lk: [], cm: [] }, me = q.get('me') || '';
@@ -153,8 +165,8 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': f.endsWith('.tl') ? 'application/octet-stream' : (b[0] === 0xff ? 'image/jpeg' : b[0] === 0x89 ? 'image/png' : 'image/webp'), 'Cache-Control': 'public, max-age=86400' }); return res.end(b);
   }
   if (req.url.startsWith('/fzimg/')) return FZ.http(req, res); // صور فوازير ترتيب
-  if (req.url.startsWith('/api/admin/')) { if (!apiRate(String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim())) { res.writeHead(429); return res.end(); } return adm().handle(req, res).catch(e => { console.error('admin', e); try { res.writeHead(500); res.end(); } catch {} }); } // لوحة الإدارة
-  if (req.url.startsWith('/api/rx/') || req.url.startsWith('/rx/')) { const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim(); if (!apiRate(ip)) { res.writeHead(429); return res.end(); } return RX.handle(req, res, ip).catch(e => { console.error('rx', e); try { res.writeHead(500); res.end(); } catch {} }); }
+  if (req.url.startsWith('/api/admin/')) { if (!apiRate(clientIp(req))) { res.writeHead(429); return res.end(); } return adm().handle(req, res).catch(e => { console.error('admin', e); try { res.writeHead(500); res.end(); } catch {} }); } // لوحة الإدارة
+  if (req.url.startsWith('/api/rx/') || req.url.startsWith('/rx/')) { const ip = clientIp(req); if (!apiRate(ip)) { res.writeHead(429); return res.end(); } return RX.handle(req, res, ip).catch(e => { console.error('rx', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/')) return apiRoute(req, res);
   if (req.url.startsWith('/art/')) { // صور مرسم ترتيب: /art/<code>/<key>/<pid>/<tl|final|last>
     const [, , code, key, pid, what] = req.url.split('?')[0].split('/'); const r = rooms.get(String(code || '').toUpperCase());
@@ -172,7 +184,7 @@ const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; if (p === '/admin') p = '/admin.html'; if (p === '/new') p = '/new.html'; if (p === '/fz') p = '/fz.html'; if (p === '/fz/tv') p = '/fz/tv.html'; // صفحة رفع الرياكشنات
   const f = path.normalize(path.join(PUB, p));
-  if (!f.startsWith(PUB)) { res.writeHead(403); return res.end(); }
+  if (f !== PUB && !f.startsWith(PUB + path.sep)) { res.writeHead(403); return res.end(); }
   fs.stat(f, (se, st) => {
     if (se || !st.isFile()) { const nf = path.extname(p) && !/\.html?$/.test(p) ? null : (() => { try { return fs.readFileSync(path.join(PUB, '404.html')); } catch { return null; } })(); res.writeHead(404, nf ? { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } : {}); return res.end(nf || '404'); } // صفحة ٤٠٤ مرتبة للصفحات، والملفات الناقصة ردّ قصير
     const ext = path.extname(f);
@@ -1021,7 +1033,7 @@ function removePlayer(r, p) {
   if (r.host === p.id) reHost(r);
   after(r);
 }
-const cleanName = s => String(s || '').trim().slice(0, 14) || 'لاعب';
+const cleanName = s => String(s || '').replace(/[<>&"'`\u0000-\u001f\u200e\u200f\u202a-\u202e]/g, '').trim().slice(0, 14) || 'لاعب'; // بدون رموز HTML وبدون رموز قلب الاتجاه
 
 // لاعب جديد: لو اللعبة بدأت أو الغرفة ممتلئة يدخل متفرّج بدل ما ينرفض
 function admit(ws, r, name, extra = {}) {
@@ -1101,8 +1113,11 @@ STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
 FZ = require('./fz')({ STORE, STAFF, send, rate }); // فوازير ترتيب (fz.js)
 
+const ipSocks = new Map(); // كم اتصال مفتوح من نفس IP (ضد اللي يفتح آلاف الاتصالات)
 wss.on('connection', (ws, req) => {
-  ws.ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  ws.ip = clientIp(req);
+  const nIp = (ipSocks.get(ws.ip) || 0) + 1; if (nIp > 40) { ws.close(1008, 'too many'); return; } ipSocks.set(ws.ip, nIp);
+  ws.once('close', () => { const k = (ipSocks.get(ws.ip) || 1) - 1; if (k > 0) ipSocks.set(ws.ip, k); else ipSocks.delete(ws.ip); });
   ws.dead = false;
   ws.on('pong', () => { ws.dead = false; });
   ws.on('message', raw => { try { onMsg(ws, raw); } catch (e) { console.error('message error', e); } });

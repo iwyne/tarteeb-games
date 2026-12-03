@@ -9,8 +9,8 @@
     "build:sdk": "esbuild src/discord-entry.js --bundle --format=iife --minify --outfile=public/discord-sdk.js"
   },
   "dependencies": {
-    "ws": "^8.18.0",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@discord/embedded-app-sdk": "^2.5.0",
