@@ -15,7 +15,7 @@
     return [...document.querySelectorAll('#allGames .game[data-game]')].map(a => {
       const k = a.dataset.game, h = a.querySelector('h3'), t = a.querySelector('.tag'), lg = a.querySelector('svg.logo');
       return { k, a, n: (typeof GNAME !== 'undefined' && GNAME[k]) || (h ? h.textContent.trim() : k), t: t ? t.textContent.trim() : '', svg: lg ? lg.outerHTML.replace(' class="logo"', '') : UNO,
-        c: (typeof LBCOL !== 'undefined' && LBCOL[k]) || '#6b5cff', d: (typeof LBLURB !== 'undefined' && LBLURB[k]) || (typeof GINFO !== 'undefined' && GINFO[k]) || '', on: !a.hidden, sel: a.classList.contains('sel'), nw: /جديد/.test(a.textContent) };
+        c: (typeof LBCOL !== 'undefined' && LBCOL[k]) || '#6b5cff', d: (typeof LBLURB !== 'undefined' && LBLURB[k]) || (typeof GINFO !== 'undefined' && GINFO[k]) || '', on: !a.hidden, fav: a.classList.contains('fav'), sel: a.classList.contains('sel'), nw: /جديد/.test(a.textContent) };
     });
   }
   const pick = (g, play) => { g.a.click(); if (play) { const c = $('#create'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => c.click(), 350); } } else { const p = document.querySelector('#skinRoot [data-slot=panel], .home-top .panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
@@ -26,6 +26,7 @@
     const F = FEAT.map(k => L.find(g => g.k === k)).filter(g => g && g.on);
     const rows = CAT.map(([c, ks]) => [c, ks.map(k => L.find(g => g.k === k)).filter(g => g && g.on)]).filter(r => r[1].length);
     const rest = L.filter(g => g.on && !CAT.some(c => c[1].includes(g.k))); if (rest.length) rows.push(['ألعاب ثانية', rest]);
+    const fv = L.filter(g => g.fav && g.on); if (fv.length) rows.unshift(['المحفوظة', fv]);
     box.innerHTML = `${F.length ? `<div class="gv-hero"><div class="gv-hbg"></div><div class="gv-htx"></div><div class="gv-hic"></div><div class="gv-bars">${F.map(() => '<i><b></b></i>').join('')}</div></div>` : ''}
       ${rows.map(([c, gs]) => `<div class="gv-rowt"><h3>${c} <small>${gs.length}</small></h3><div><button type="button" data-d="1" aria-label="اللي قبل">›</button><button type="button" data-d="-1" aria-label="اللي بعد">‹</button></div></div>
       <div class="gv-shelf">${gs.map((g, i) => `<button type="button" class="gv-sc${g.sel ? ' sel' : ''}" data-k="${g.k}" style="--c:${g.c};--d:${Math.min(i, 8) * 45}ms"><span class="tp"><span class="ic">${g.svg}</span>${g.nw ? '<em class="gv-nw">جديد</em>' : ''}</span><span class="bt"><b>${esc(g.n)}</b>${pill(g)}</span></button>`).join('')}</div>`).join('')}`;
@@ -47,8 +48,8 @@
 
   // ===== قائمة المنصة =====
   function menu(box, L, live) {
-    const V = L.filter(g => g.on); let cur = Math.max(0, V.findIndex(g => g.sel));
-    box.innerHTML = `<div class="gv-cm"><div class="gv-cml"><i class="gv-hl"></i><div class="gv-items">${V.map((g, i) => `<button type="button" class="gv-it" data-i="${i}" style="--d:${Math.min(i, 12) * 28}ms"><span class="ic">${g.svg}</span><b>${esc(g.n)}</b><small>${esc(g.t.replace(/ لاعب.*/, ''))}</small></button>`).join('')}</div></div>
+    const V = [...L.filter(g => g.on && g.fav), ...L.filter(g => g.on && !g.fav)]; let cur = Math.max(0, V.findIndex(g => g.sel));
+    box.innerHTML = `<div class="gv-cm"><div class="gv-cml"><i class="gv-hl"></i><div class="gv-items">${V.map((g, i) => `<button type="button" class="gv-it" data-i="${i}" style="--d:${Math.min(i, 12) * 28}ms"><span class="ic">${g.svg}</span><b>${esc(g.n)}${g.fav ? ' <i class="gv-fv">محفوظة</i>' : ''}</b><small>${esc(g.t.replace(/ لاعب.*/, ''))}</small></button>`).join('')}</div></div>
       <div class="gv-cmr"><div class="gv-cmbg"></div><div class="gv-big"></div><div class="gv-tx"></div></div></div>`;
     if (!V.length) return;
     const items = box.querySelector('.gv-items'), hl = box.querySelector('.gv-hl'), list = box.querySelector('.gv-cml');
@@ -72,6 +73,7 @@
   function clear(box, L) {
     const secs = CAT.map(([c, ks]) => [c, ks.map(k => L.find(g => g.k === k)).filter(g => g && g.on)]).filter(r => r[1].length);
     const rest = L.filter(g => g.on && !CAT.some(c => c[1].includes(g.k))); if (rest.length) secs.push(['ألعاب ثانية', rest]);
+    const fv = L.filter(g => g.fav && g.on); if (fv.length) secs.unshift(['المحفوظة', fv]);
     box.innerHTML = secs.map(([c, gs]) => `<section class="gv-sec"><h3>${c} <small>${gs.length} لعبة</small></h3><div class="gv-grid">${gs.map((g, i) => `<button type="button" class="gv-ct${g.sel ? ' sel' : ''}" data-k="${g.k}" style="--c:${g.c};--d:${(i % 6) * 55}ms">${g.nw ? '<em class="gv-nw">جديد</em>' : ''}<span class="tp"></span><span class="ic">${g.svg}</span><span class="bt"><b>${esc(g.n)}</b>${pill(g)}</span><span class="go">اختار ▶</span></button>`).join('')}</div></section>`).join('');
     box.querySelectorAll('.gv-ct').forEach(b => b.onclick = () => pick(L.find(g => g.k === b.dataset.k)));
     if (calm() || !('IntersectionObserver' in window)) return;
@@ -94,6 +96,7 @@
     const m = MODES.find(x => x[0] === mode);
     document.body.classList.toggle('gv-alt', !!m[3]);
     if (!m[3]) { if (host) host.innerHTML = ''; return; }
+    const fa = document.querySelector('.gfilter [data-f=all]'); if (fa && !fa.classList.contains('on')) fa.click();
     if (!host) { host = document.createElement('div'); host.id = 'gView'; const ag = $('#allGames'); ag.after(host); }
     host.className = 'gv gv-' + mode;
     stop = m[3](host, games(), true) || (() => {});
@@ -103,7 +106,7 @@
   new MutationObserver(() => {
     if (mode === 'grid') return; clearTimeout(rt);
     rt = setTimeout(() => {
-      const L = games(), sig = L.map(g => g.on ? g.k : '').join(','), sk = (L.find(g => g.sel) || {}).k;
+      const L = games(), sig = L.map(g => g.on ? g.k + (g.fav ? '*' : '') : '').join(','), sk = (L.find(g => g.sel) || {}).k;
       if (sig !== lastSig) { lastSig = sig; render(); return; }
       host && host.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('sel', b.dataset.k === sk));
     }, 60);
@@ -140,16 +143,19 @@
     };
     requestAnimationFrame(prev);
   }
-  function nudge(on) { const b = $('#gvBtn'); if (b) b.classList.toggle('nudge', on); }
+  function nudge(on) { const b = $('#gvBtn'), m = $('#dkMore'); if (b) b.classList.toggle('nudge', on); if (m) m.classList.toggle('gvdot', on); }
 
   function init() {
     const ag = $('#allGames'); if (!ag) return;
-    const sw = document.querySelector('.gsearch');
-    const b = document.createElement('button'); b.type = 'button'; b.id = 'gvBtn'; b.className = 'gvbtn';
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>شكل العرض</span><em>جديد</em>';
-    b.onclick = chooser;
-    if (sw) sw.before(b); else ag.before(b);
-    if (!LS.get(SEEN)) nudge(true);
+    window.gvOpen = chooser;
+    (function addTile(n = 0) {
+      const g = document.querySelector('.dk-grid'); if (!g) { if (n < 60) setTimeout(() => addTile(n + 1), 200); return; }
+      if (document.getElementById('gvBtn')) return;
+      const b = document.createElement('button'); b.type = 'button'; b.id = 'gvBtn'; b.className = 'dk-tile'; b.style.setProperty('--i', g.children.length);
+      b.innerHTML = '<svg class="dk-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><span>شكل العرض</span><em class="gvnew">جديد</em>';
+      b.onclick = () => setTimeout(chooser, 150); g.insertBefore(b, g.children[2] || null);
+      if (!LS.get(SEEN)) nudge(true);
+    })();
     render();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);

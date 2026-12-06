@@ -136,3 +136,12 @@ body.gv-alt #allGames{display:none!important}
 }
 @media (prefers-reduced-motion:reduce){.gv *,.gvbtn,.gvbox *{animation:none!important;transition:none!important}.gv-ct.rv{opacity:1;transform:none}}
 .lowfx .gv-hbg::after,.lowfx .gv-sc .tp::after,.lowfx .gv-ct .tp::after{animation:none}
+
+/* زر شكل العرض صار بلوحة «المزيد» بالرف */
+body.gv-alt .gfilter{display:none!important}
+#gvBtn{position:relative}
+#gvBtn .gvnew{display:none;position:absolute;top:-7px;left:-4px;font-style:normal;font-size:.65rem;font-weight:800;background:var(--red);color:#fff;border-radius:999px;padding:0 6px}
+#gvBtn.nudge .gvnew{display:block;animation:gvWig 1.6s ease-in-out infinite}
+#dkMore.gvdot .dk-bub::after{content:'';position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid var(--surf);animation:gvWig 1.6s ease-in-out infinite}
+#dkMore .dk-bub{position:relative}
+.gv-fv{font-style:normal;font:800 .65rem Tajawal,sans-serif;background:var(--yellow);color:var(--on-y);border-radius:999px;padding:0 6px;vertical-align:middle}
