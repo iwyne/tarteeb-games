@@ -548,6 +548,9 @@ function renderLobbySet(isHost) {
   const gm = Object.keys(GNAME).map(k => `<button type="button" class="gsw${k === S.game ? ' on' : ''}" data-g="${k}"><i>${GEMO[k] || '🎲'}</i><span>${GNAME[k]}</span></button>`).join('');
   let extra = '';
   if (S.game === 'uno') extra = `<label class="chk"><input type="checkbox" id="oStack"${o.stack ? ' checked' : ''}> تراكم السحب (+٢ على +٢ و +٤ على +٤)</label>
+    <label class="chk"><input type="checkbox" id="oSeven"${o.seven0 ? ' checked' : ''}> قانون 7 و 0 (7 تبدّل أوراقك مع واحد، و0 الكل يمرر أوراقه)</label>
+    <label class="chk"><input type="checkbox" id="oJump"${o.jumpin ? ' checked' : ''}> القفز (تلعب ورقة مثل اللي فوق بالضبط حتى لو مو دورك)</label>
+    <label class="chk">السحب <select id="oDrawr"><option value="pass"${(o.drawr || 'pass') === 'pass' ? ' selected' : ''}>تسحب ورقة والدور يروح</option><option value="one"${o.drawr === 'one' ? ' selected' : ''}>تسحب ورقة وتقدر تلعبها</option><option value="until"${o.drawr === 'until' ? ' selected' : ''}>تسحب لين تلقى ورقة تنفع</option></select></label>
     <label class="chk"><input type="checkbox" id="oPow"${o.powers ? ' checked' : ''}> ✨ أونو بالقدرات (تجسّس، سرقة، تبديل، تجميد، درع…)</label>
     <label class="chk">مهلة الدور <select id="oTurn">${[10, 15, 25, 40].map(n => `<option value="${n}"${o.turn === n ? ' selected' : ''}>${n} ثانية</option>`).join('')}</select></label>`;
   else if (S.game === 'sus') extra = `<label class="chk">الماب <select id="oMap"><option value="ship"${o.map !== 'forest' ? ' selected' : ''}>🚀 السفينة</option><option value="forest"${o.map === 'forest' ? ' selected' : ''}>🌲 الغابة الملعونة (رعب)</option></select></label>
@@ -631,6 +634,9 @@ function renderLobbySet(isHost) {
   box.querySelectorAll('.gsw').forEach(b => b.onclick = () => { lsOpen = false; if (b.dataset.g !== S.game) send({ t: 'setgame', game: b.dataset.g }); else { lsSig = ''; renderLobbySet(isHost); } });
   const bind = (id, ev, fn) => { const e = $('#' + id); if (e) e[ev] = fn; };
   bind('oStack', 'onchange', e => send({ t: 'opt', k: 'stack', v: e.target.checked }));
+  bind('oSeven', 'onchange', e => send({ t: 'opt', k: 'seven0', v: e.target.checked }));
+  bind('oJump', 'onchange', e => send({ t: 'opt', k: 'jumpin', v: e.target.checked }));
+  bind('oDrawr', 'onchange', e => send({ t: 'opt', k: 'drawr', v: e.target.value }));
   bind('oPow', 'onchange', e => send({ t: 'opt', k: 'powers', v: e.target.checked }));
   bind('oTurn', 'onchange', e => send({ t: 'opt', k: 'turn', v: +e.target.value }));
   bind('oMap', 'onchange', e => send({ t: 'opt', k: 'map', v: e.target.value }));

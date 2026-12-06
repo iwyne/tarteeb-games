@@ -10,11 +10,14 @@ const WEAP = {
   shotgun: { n: 'شوزن', dmg: 15, rate: 1.15, spread: .32, range: 10, pel: 8, pierce: 1, ammo: 32, price: 500 },
   ak: { n: 'رشاش', dmg: 23, rate: 9, spread: .08, range: 20, pel: 1, pierce: 1, ammo: 210, price: 900 },
   sniper: { n: 'قناصة', dmg: 170, rate: .95, spread: 0, range: 36, pel: 1, pierce: 5, ammo: 30, price: 1200 },
+  axe: { n: 'فاس', dmg: 75, rate: 1.6, spread: 1.3, range: 2.6, pel: 3, pierce: 3, ammo: Infinity, price: 650 },
+  bat: { n: 'مضرب مسامير', dmg: 42, rate: 2.6, spread: 1.5, range: 2.3, pel: 3, pierce: 3, ammo: Infinity, price: 400 },
+  spear: { n: 'رمح', dmg: 58, rate: 2, spread: .15, range: 3.7, pel: 1, pierce: 6, ammo: Infinity, price: 700 },
   fire: { n: 'قاذف طراطيع', dmg: 150, rate: .8, spread: .02, range: 22, pel: 1, pierce: 1, ammo: 16, price: 1600, proj: 1 }
 };
 Object.assign(WEAP, ZM.WEAP_NEW); WEAP.claw = { n: 'مخالب', dmg: 26, rate: 1.5, spread: 0, range: 1.7, pel: 1, pierce: 1, ammo: Infinity, price: 0 }; // أسلحة التقدم (رشاش ثقيل، مسدس ذهبي، منشار)
 const ITEMS = { // اللي ينباع
-  shotgun: 500, ak: 900, sniper: 1200, fire: 1600, ammo: 250, heal: 150, armor: 700, nade: 250, wire: 300, barrel: 250, wall: 200, air: 2500, upg: 450, dog: 1500
+  shotgun: 500, ak: 900, sniper: 1200, fire: 1600, ammo: 250, heal: 150, armor: 700, nade: 250, wire: 300, barrel: 250, wall: 200, air: 2500, upg: 450, dog: 1500, axe: 650, bat: 400, spear: 700
 };
 const ZT = { // [hp×، سرعة، ضرر، نصف القطر، فلوس]
   n: [1, 1.75, 10, .42, 20], d: [.45, 4.3, 6, .36, 25], f: [.55, 3.5, 7, .38, 20], b: [2.4, 1.15, 14, .55, 30], h: [1.4, 2.2, 8, .4, 45], a: [2.2, 1.45, 13, .48, 40], c: [.8, 2.3, 9, .34, 25], m: [9, 1.05, 18, .75, 150], k: [26, 1.7, 32, 1.05, 400], g: [18, 1.5, 22, .9, 350], s: [16, 1.9, 24, .85, 350], x: [3, 3.3, 0, .42, 250]

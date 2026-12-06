@@ -105,3 +105,16 @@ function zombie0(type, i) {
 export function dog() { return build('dog', 'd', MAP_D, { first: 'Idle', kind: 'dog' }); }
 // اللاعب لما يصير زومبي
 export function zombiePlayer(h) { return build(['z_Basic', 'z_Arm'][h % 2], 'z', MAP_Z, { tint: 0x9ab088, first: 'Idle', kind: 'zp' }); }
+
+// جيب الهروب: بيك أب مدرّع من الحزمة. نحطه على طول x ومقدمته لـ +x (مثل الجيب القديم) وطوله ٤٫٤
+let carP = null;
+export function car() {
+  carP = carP || get('car.glb').then(gl => { const src = gl.scene; src.traverse(o => { if (o.isMesh) { o.castShadow = true; } }); return src; });
+  return carP.then(src => {
+    const inner = src.clone(true), box = new THREE.Box3().setFromObject(inner), sz = box.getSize(new THREE.Vector3());
+    const alongZ = sz.z > sz.x, len = Math.max(sz.x, sz.z), k = 4.4 / len, w = new THREE.Group(), pivot = new THREE.Group();
+    const c = box.getCenter(new THREE.Vector3()); inner.position.set(-c.x, -box.min.y, -c.z); pivot.add(inner); pivot.scale.setScalar(k);
+    pivot.rotation.y = alongZ ? Math.PI / 2 * CAR_FWD : (CAR_FWD < 0 ? Math.PI : 0); w.add(pivot); return w;
+  });
+}
+export let CAR_FWD = 1; // +1 لو مقدمة الموديل لـ +z

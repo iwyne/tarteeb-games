@@ -420,6 +420,13 @@ function onState(m) {
 function net(m) {
   if (!W.open) return;
   if (m.t === 'wst') return onState(m);
+  if (m.t === 'wpgo') { // دخلنا غرفة البوابة سوا
+    const nm = typeof myName === 'function' && myName(); if (!nm) { toast('اكتب اسمك أول'); return; }
+    close(); try { pickGame(m.g); } catch {}
+    if (!m.host) toast(`${m.by || 'ربعك'} دخّلكم ${gname(m.g)}`);
+    const c = document.getElementById('code'), j = document.getElementById('join'); if (c && j) { c.value = m.code; j.click(); }
+    return;
+  }
   if (m.t === 'wadd') { if (W.scene) addPlayer(m.p); return; }
   if (m.t === 'wdel') return removePlayer(m.id);
   if (m.t === 'wp') { for (const [id, x, z, ry, a, y] of m.p) { if (id === W.me) continue; const o = W.P.get(id); if (o) { o.tx = x; o.tz = z; o.ty = y || 0; o.try = ry; o.na = a; } } return; }
@@ -504,7 +511,7 @@ function step(dt) {
     const door = W.homeDoor && Math.hypot(W.homeDoor.x - me.g.position.x, W.homeDoor.z - me.g.position.z) < 2.2;
     const gate = W.cityDoor && Math.hypot(W.cityDoor.x - me.g.position.x, W.cityDoor.z - me.g.position.z) < 3 ? 'city' : '';
     const nt = !best && !door && !gate ? PL.near(me.g.position.x, me.g.position.z) : null;
-    if ((best && best.g) !== (nearPortal && nearPortal.g) || door !== nearDoor || gate !== nearGate || (nt && nt.id) !== (nearThing && nearThing.id)) { nearPortal = best; nearDoor = door; nearGate = gate; nearThing = nt; prompt(); }
+    if ((best && best.g) !== (nearPortal && nearPortal.g) || (best && String(portalNear(best).length) !== $w('wPrompt').dataset.pn) || door !== nearDoor || gate !== nearGate || (nt && nt.id) !== (nearThing && nearThing.id)) { nearPortal = best; nearDoor = door; nearGate = gate; nearThing = nt; prompt(); }
   } else if (W.zone === 'city') {
     const gate = Math.hypot(GATE.x - me.g.position.x, GATE.z - me.g.position.z) < 3.2 ? 'plaza' : '';
     const shp = gate ? null : nearShop(me.g.position.x, me.g.position.z);
@@ -519,7 +526,7 @@ function sendMove(me, a) { // نرسل ١٠ بالثانية لو تغيّر ش�
 }
 function prompt() {
   const p = $w('wPrompt');
-  if (nearPortal) { p.innerHTML = `<b>${ES(gname(nearPortal.g))}</b><button class="wb y" id="wGo">سوّ غرفة والعب</button>`; p.classList.add('on'); $w('wGo').onclick = () => playGame(nearPortal.g); }
+  if (nearPortal) { const ns = portalNear(nearPortal); p.innerHTML = `<b>${ES(gname(nearPortal.g))}</b>${ns.length ? `<small class="wpn">معك: ${ns.slice(0, 4).map(ES).join('، ')}${ns.length > 4 ? ' و' + (ns.length - 4) : ''}</small><button class="wb y" id="wGo">ادخلوا سوا (${ns.length + 1})</button>` : '<button class="wb y" id="wGo">سوّ غرفة والعب</button>'}`; p.classList.add('on'); p.dataset.pn = ns.length; $w('wGo').onclick = () => ns.length ? send({ t: 'wport', g: nearPortal.g }) : playGame(nearPortal.g); }
   else if (nearDoor) { p.innerHTML = `<b>بيتك</b><button class="wb y" id="wGo">ادخل</button>`; p.classList.add('on'); $w('wGo').onclick = () => $w('wHomeB').click(); }
   else if (nearGate) { p.innerHTML = `<b>${nearGate === 'city' ? 'مدينة ترتيب' : 'الساحة'}</b><button class="wb y" id="wGo">${nearGate === 'city' ? 'ادخل المدينة' : 'ارجع للساحة'}</button>`; p.classList.add('on'); $w('wGo').onclick = () => go(nearGate); }
   else if (W.ride) { p.innerHTML = `<b>${W.ride === 'camel' ? 'راكب الجمل' : 'تتمرجح'}</b><button class="wb" id="wGo">انزل</button>`; p.classList.add('on'); $w('wGo').onclick = () => { W.jumpReq = true; }; }
@@ -535,6 +542,8 @@ async function useThing(id) {
     if (r.ok) { PL.chestOpen(true); setTimeout(() => PL.chestOpen(false), 4000); toast(`صندوق اليوم: +${N(r.c)} رصيد`); try { sfx('win'); } catch {} W.bal = r.bal; } else toast(r.err || 'جرّب بعدين');
   }
 }
+// مين واقف معك عند البوابة (عشان تدخلون سوا)
+function portalNear(pt) { const L = []; for (const o of W.P.values()) if (o.id !== W.me && Math.hypot(o.g.position.x - pt.x, o.g.position.z - pt.z) < 4) L.push(o.n || 'لاعب'); return L; }
 function playGame(g) {
   close();
   try { pickGame(g); } catch {}

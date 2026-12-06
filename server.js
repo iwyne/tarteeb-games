@@ -33,7 +33,9 @@ const DSEC = () => process.env.SESSION_SECRET || process.env.DISCORD_CLIENT_SECR
 const dSign = o => { const b = Buffer.from(JSON.stringify(o)).toString('base64url'); return b + '.' + crypto.createHmac('sha256', 'tarteeb-dc|' + DSEC()).update(b).digest('base64url'); };
 function dCheck(t) { // يرجع {id, n} لو التوكن سليم
   if (!t || typeof t !== 'string' || !DSEC()) return null; const [b, sig] = t.split('.');
-  const ok = sig && crypto.timingSafeEqual(Buffer.from(crypto.createHmac('sha256', 'tarteeb-dc|' + DSEC()).update(b).digest('base64url')), Buffer.from(sig.padEnd(43).slice(0, 43)));
+  // نقبل التوكنات الموقّعة بأي سر من الاثنين: لو انضاف SESSION_SECRET بعدين، اللي سجلوا دخول قبله (بسر ديسكورد) ما يطلعون من حساباتهم
+  const secs = [...new Set([process.env.SESSION_SECRET, process.env.DISCORD_CLIENT_SECRET].filter(Boolean))];
+  const ok = sig && secs.some(sec => crypto.timingSafeEqual(Buffer.from(crypto.createHmac('sha256', 'tarteeb-dc|' + sec).update(b).digest('base64url')), Buffer.from(sig.padEnd(43).slice(0, 43))));
   if (!ok) return null; try { const o = JSON.parse(Buffer.from(b, 'base64url')); return o.exp > Date.now() ? o : null; } catch { return null; }
 }
 // IP الحقيقي للاعب: Cloudflare يكتب cf-connecting-ip ويمسح أي قيمة مزورة، وإلا آخر قيمة بـ x-forwarded-for (اللي أضافها البروكسي)
@@ -372,7 +374,7 @@ const cleanAv = a => AVATARS.includes(a) ? a : '';
 const LOOKMAX = { b: 2, s: 4, h: 6, hc: 8, o: 7, c1: 12, c2: 12, bd: 2, mf: 4, ms: 4, me: 4, mt: 3 };
 const cleanLook = l => { if (!l || typeof l !== 'object') return null; const o = {}; for (const k in LOOKMAX) { const v = +l[k]; o[k] = Number.isInteger(v) && v >= 0 && v < LOOKMAX[k] ? v : 0; } return o; };
 const randLook = () => { const l = Object.fromEntries(Object.entries(LOOKMAX).map(([k, n]) => [k, Math.random() * n | 0])); l.h = 1 + (Math.random() * 5 | 0); l.hc = Math.random() * 6 | 0; return l; };
-const optsView = (r, p) => ({ zdiff: r.opts.zdiff || 'normal', zcomp: r.opts.zcomp !== false, zmode: r.opts.zmode || 'waves', zwx: r.opts.zwx || '', zmap: r.opts.zmap || 'hara', zwaves: r.opts.zwaves === undefined ? 15 : r.opts.zwaves, htime: r.opts.htime || 3, hseek: r.opts.hseek || 0, stack: !!r.opts.stack, powers: !!r.opts.powers, turn: r.opts.turn || 15, lock: !!r.opts.lock, pub: !!r.opts.pub, hasPass: !!r.opts.pass, pass: r.host === p.id ? (r.opts.pass || '') : null, target: r.opts.target || 5, imps: r.opts.imps || 1, doctor: !!r.opts.doctor, map: r.opts.map || 'ship', nwords: r.opts.words ? r.opts.words.length : 0, wordsText: r.host === p.id ? (r.opts.wordsText || '') : '', mcount: r.opts.mcount || 0, dayT: r.opts.dayT || 90, reveal: r.opts.reveal !== false, mroles: Object.assign({ doc: 1, det: 1, sniper: 1, god: 1, jester: 1, mayor: 1 }, r.opts.mroles), blives: r.opts.blives || 3, bdiff: r.opts.bdiff || 'mid', frounds: r.opts.frounds || 7, psteps: r.opts.psteps || 0, pdraw: r.opts.pdraw || 90, aitems: r.opts.aitems || 8, drounds: r.opts.drounds || 4, fcount: r.opts.fcount || 10, fmode: r.opts.fmode || 'flags', fdiff: r.opts.fdiff || 'easy', mrounds: r.opts.mrounds || 5, mpack: r.opts.mpack || 'all', ctime: r.opts.ctime || 'none', clevel: r.opts.clevel || 'mid', ccolor: r.opts.ccolor || 'rand' , jrounds: r.opts.jrounds || 7, jtime: r.opts.jtime || 30, jn: r.opts.jn || 3, krounds: r.opts.krounds || 3, ktime: r.opts.ktime || 75, mlim: r.opts.mlim == null ? 25 : r.opts.mlim, bwins: r.opts.bwins || 2, fwins: r.opts.fwins || 2, trounds: r.opts.trounds || 10, ttime: r.opts.ttime || 30, rtime: r.opts.rtime || 60, brounds: r.opts.brounds || 5, btime: r.opts.btime || 90, elives: r.opts.elives || 1, etime: r.opts.etime || 15, erounds: r.opts.erounds || 8, emtime: r.opts.emtime || 45, dsets: r.opts.dsets || 3, dtime: r.opts.dtime || 60, dxbld: r.opts.dxbld || 0, dxbig: r.opts.dxbig || 0, qrounds: r.opts.qrounds || 5, qtime: r.opts.qtime || 30, ltime: r.opts.ltime || 20, bspeed: r.opts.bspeed || 5, bgoal: r.opts.bgoal || 'line', bskin: r.opts.bskin || 'diw', atheme: r.opts.atheme || '', atime: r.opts.atime || 0, ajmode: r.opts.ajmode || 'all', ajudges: r.opts.ajudges || [], acollab: !!r.opts.acollab, amode: r.opts.amode || '', apass: r.opts.apass || 60, tour: !!r.opts.tour, blvl: r.opts.blvl || 'mid', xrounds: r.opts.xrounds || 10, xtime: r.opts.xtime || 20, xmode: r.opts.xmode || 'pick' });
+const optsView = (r, p) => ({ zdiff: r.opts.zdiff || 'normal', zcomp: r.opts.zcomp !== false, zmode: r.opts.zmode || 'waves', zwx: r.opts.zwx || '', zmap: r.opts.zmap || 'hara', zwaves: r.opts.zwaves === undefined ? 15 : r.opts.zwaves, htime: r.opts.htime || 3, hseek: r.opts.hseek || 0, stack: !!r.opts.stack, seven0: !!r.opts.seven0, jumpin: !!r.opts.jumpin, drawr: r.opts.drawr || 'pass', powers: !!r.opts.powers, turn: r.opts.turn || 15, lock: !!r.opts.lock, pub: !!r.opts.pub, hasPass: !!r.opts.pass, pass: r.host === p.id ? (r.opts.pass || '') : null, target: r.opts.target || 5, imps: r.opts.imps || 1, doctor: !!r.opts.doctor, map: r.opts.map || 'ship', nwords: r.opts.words ? r.opts.words.length : 0, wordsText: r.host === p.id ? (r.opts.wordsText || '') : '', mcount: r.opts.mcount || 0, dayT: r.opts.dayT || 90, reveal: r.opts.reveal !== false, mroles: Object.assign({ doc: 1, det: 1, sniper: 1, god: 1, jester: 1, mayor: 1 }, r.opts.mroles), blives: r.opts.blives || 3, bdiff: r.opts.bdiff || 'mid', frounds: r.opts.frounds || 7, psteps: r.opts.psteps || 0, pdraw: r.opts.pdraw || 90, aitems: r.opts.aitems || 8, drounds: r.opts.drounds || 4, fcount: r.opts.fcount || 10, fmode: r.opts.fmode || 'flags', fdiff: r.opts.fdiff || 'easy', mrounds: r.opts.mrounds || 5, mpack: r.opts.mpack || 'all', ctime: r.opts.ctime || 'none', clevel: r.opts.clevel || 'mid', ccolor: r.opts.ccolor || 'rand' , jrounds: r.opts.jrounds || 7, jtime: r.opts.jtime || 30, jn: r.opts.jn || 3, krounds: r.opts.krounds || 3, ktime: r.opts.ktime || 75, mlim: r.opts.mlim == null ? 25 : r.opts.mlim, bwins: r.opts.bwins || 2, fwins: r.opts.fwins || 2, trounds: r.opts.trounds || 10, ttime: r.opts.ttime || 30, rtime: r.opts.rtime || 60, brounds: r.opts.brounds || 5, btime: r.opts.btime || 90, elives: r.opts.elives || 1, etime: r.opts.etime || 15, erounds: r.opts.erounds || 8, emtime: r.opts.emtime || 45, dsets: r.opts.dsets || 3, dtime: r.opts.dtime || 60, dxbld: r.opts.dxbld || 0, dxbig: r.opts.dxbig || 0, qrounds: r.opts.qrounds || 5, qtime: r.opts.qtime || 30, ltime: r.opts.ltime || 20, bspeed: r.opts.bspeed || 5, bgoal: r.opts.bgoal || 'line', bskin: r.opts.bskin || 'diw', atheme: r.opts.atheme || '', atime: r.opts.atime || 0, ajmode: r.opts.ajmode || 'all', ajudges: r.opts.ajudges || [], acollab: !!r.opts.acollab, amode: r.opts.amode || '', apass: r.opts.apass || 60, tour: !!r.opts.tour, blvl: r.opts.blvl || 'mid', xrounds: r.opts.xrounds || 10, xtime: r.opts.xtime || 20, xmode: r.opts.xmode || 'pick' });
 const maxOf = r => GAMES[r.game].max;
 
 const newRoom = (code, game = 'uno') => ({ code, game, g: null, opts: {}, owed: 0, botT: null, phase: 'lobby', players: [], host: null, deck: [], discard: [], color: null, dir: 1, turn: 0, pending: null, catchable: null, log: [], winner: null, chat: [], teams: false, score: [0, 0], winTeam: null, specs: [], recorded: false, banned: new Set(), turnSeq: 0, armed: -1, timer: null, deadline: 0, created: Date.now(), teamOnly: false });
@@ -466,8 +468,10 @@ function recordGame(r, w) {
   r.players.forEach((q, i) => { if (isWin(q, i)) q.wins = (q.wins || 0) + 1; });
 }
 
+const jumpOk = (r, p, c) => { const top = r.discard[r.discard.length - 1]; return !!(r.opts.jumpin && top && cur(r) !== p && r.owed === 0 && r.pending === null && c.color !== 'wild' && c.color !== 'power' && c.color === top.color && c.v === top.v); };
 function play(r, p, id, color, target) {
-  if (r.phase !== 'play' || cur(r) !== p) return;
+  if (r.phase !== 'play') return;
+  if (cur(r) !== p) { const jc = p.hand.find(c => c.id === id); if (!jc || !jumpOk(r, p, jc)) return; r.turn = r.players.indexOf(p); log(r, `⚡ ${p.name} قفز بورقة مثلها!`); cast(r, { t: 'pfx', k: 'jump', from: p.id }); }
   const card = p.hand.find(c => c.id === id);
   if (!card || !canPlay(r, p, card)) return;
   if (card.color === 'power') {
@@ -500,6 +504,12 @@ function play(r, p, id, color, target) {
     else { drawCards(r, v, k); steps = 2; log(r, `${v.name} سحب ${k} وانمنع`); }
   }
   if (winIfEmpty(r, p)) return;
+  if (r.opts.seven0 && card.v === '7') { // ٧: تبدّل أوراقك مع اللي تختاره (أو اللي عنده أقل)
+    const others = r.players.filter(q => q !== p); let t = others.find(q => q.id === target); if (!t) t = others.slice().sort((a, b) => a.hand.length - b.hand.length)[0];
+    if (t) { const h = p.hand; p.hand = t.hand; t.hand = h; p.uno = t.uno = false; log(r, `🔄 ${p.name} بدّل أوراقه مع ${t.name}`); cast(r, { t: 'pfx', k: 'swap', from: p.id, to: t.id }); }
+  } else if (r.opts.seven0 && card.v === '0') { // ٠: الكل يمرر أوراقه للي بعده
+    const hs = r.players.map(q => q.hand), n2 = r.players.length; r.players.forEach((q, i) => { q.hand = hs[mod(i - r.dir, n2)]; q.uno = false; }); log(r, '🔁 الكل مرّر أوراقه للي بعده'); cast(r, { t: 'pfx', k: 'swap', from: p.id });
+  }
   if (p.hand.length === 1 && !p.uno) r.catchable = p.id;
   advance(r, steps);
 }
@@ -508,6 +518,13 @@ function draw(r, p) {
   r.catchable = null;
   if (r.owed > 0 && shieldOf(p)) { const k = r.owed, sh = shieldOf(p), a = r.players.find(q => q.id === r.owedBy) || p; r.owed = 0; p.hand.splice(p.hand.indexOf(sh), 1); (r.pdisc = r.pdisc || []).push(sh); if (a !== p) drawCards(r, a, k); log(r, `🛡️ ${p.name} عنده درع! الـ ${k} رجعت على ${a.name}`); cast(r, { t: 'pfx', k: 'shield', from: p.id, to: a.id }); advance(r, 1); return; }
   if (r.owed > 0) { const k = r.owed; r.owed = 0; drawCards(r, p, k); log(r, `${p.name} سحب ${k} وانمنع`); advance(r, 1); return; }
+  const dr = r.opts.drawr || 'pass';
+  if (dr !== 'pass') { // تقدر تلعب المسحوبة، أو (لين تلقى) تسحب لين تطلع لك ورقة تنفع
+    let got = null, n = 0; do { const [c] = drawCards(r, p, 1); if (!c) break; n++; if (canPlay(r, p, c)) got = c; } while (!got && dr === 'until' && n < 15);
+    log(r, `${p.name} سحب ${n > 1 ? n + ' أوراق' : 'ورقة'}`);
+    if (got) { r.pending = got.id; return; }
+    advance(r, 1); return;
+  }
   drawCards(r, p, 1);
   log(r, `${p.name} سحب ورقة`);
   advance(r, 1); // قاعدتنا: الورقة المسحوبة ما تنلعب والدور يروح
@@ -556,6 +573,7 @@ function view(r, p) {
     hand: p.hand, top: r.discard[r.discard.length - 1] || null, color: r.color, dir: r.dir,
     turn: c ? c.id : null, deck: r.deck.length, left: r.phase === 'play' ? Math.max(0, r.deadline - Date.now()) : 0,
     ok: mine ? p.hand.filter(x => canPlay(r, p, x)).map(x => x.id) : [],
+    jin: !mine && r.phase === 'play' && r.opts.jumpin && !p.spec ? p.hand.filter(x => jumpOk(r, p, x)).map(x => x.id) : [],
     pending: mine ? r.pending : null,
     mates: (r.teams && r.phase === 'play' && !p.spec) ? Object.fromEntries(r.players.filter((q, i) => q !== p && i % 2 === r.players.indexOf(p) % 2).map(q => [q.id, q.hand])) : null,
     catch: r.catchable, log: r.log.slice(-4), winner: r.winner, owed: r.owed, opts: optsView(r, p)
@@ -1179,7 +1197,9 @@ WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName,
   // رسومات لاعب من المعرض (لدكانه بالسوق): أكثر ٣ لايكات
   artsOf: pid => { const G = GAMES.art && GAMES.art.GALS, X = GAMES.art && GAMES.art.GALX, L = []; if (!G) return L; for (const d in G) for (const it of G[d].items) if (it.pid === pid) L.push({ d, i: it.i, lk: (X[d] && X[d][it.i] ? X[d][it.i].lk.length : 0) + (it.best ? 5 : 0) }); return L.sort((a, b) => b.lk - a.lk).slice(0, 3).map(({ d, i }) => ({ d, i })); },
   // إعلان لكل اللي بالموقع (فعالية الأسبوع)
-  all: msg => { wss.clients.forEach(c => send(c, msg)); if (msg.t === 'announce') dcHook(msg.text); } });
+  all: msg => { wss.clients.forEach(c => send(c, msg)); if (msg.t === 'announce') dcHook(msg.text); },
+  // بوابات الساحة: غرفة فاضية، وأول واحد يدخل يصير الأونر (مثل /api/mkroom)
+  mkRoom: game => { if (!GAMES[game] && game !== 'uno') return null; const r = newRoom(newCode(), game); r.pend = true; rooms.set(r.code, r); setTimeout(() => { if (rooms.get(r.code) === r && !r.players.length) rooms.delete(r.code); }, 10 * 60e3); return r.code; } });
 STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer, STORE });
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
 FZ = require('./fz')({ STORE, STAFF, send, rate }); // فوازير ترتيب (fz.js)
@@ -1214,7 +1234,7 @@ wss.on('connection', (ws, req) => {
     }
     if (m.t === 'staff') return STAFF && STAFF.handle(ws, m);
     if (m.t === 'fz') return FZ && FZ.handle(ws, m);
-    if (WORLD && /^w(join|mv|say|look|home|like|leave|gm)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
+    if (WORLD && /^w(join|mv|say|look|home|like|leave|gm|port)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
     if (m.t === 'join') return join(ws, m);
     if (m.t === 'quick') return quick(ws, m);
     if (m.t === 'hi') { const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40); ws.hk = d ? 'd:' + d.id : dev ? 'v:' + dev : null; if (ws.hk) frOnline(ws.hk).catch(() => {}); return; } // عشان ربعك يشوفونك أونلاين وأنت بالرئيسية
@@ -1280,6 +1300,9 @@ wss.on('connection', (ws, req) => {
         else if (k === 'pub') r.opts.pub = !!v && !r.teamOnly; // غرفة عامة: تطلع لزر «العب الحين»
         else if (k === 'pass') r.opts.pass = String(v || '').replace(/\s/g, '').slice(0, 12);
         else if (k === 'stack' && r.game === 'uno') r.opts.stack = !!v;
+        else if (k === 'seven0' && r.game === 'uno') r.opts.seven0 = !!v; // ٧ تبدّل أوراقك مع لاعب، و٠ الكل يمرر أوراقه
+        else if (k === 'jumpin' && r.game === 'uno') r.opts.jumpin = !!v; // تقدر تلعب ورقة مثل اللي فوق بالضبط بغير دورك
+        else if (k === 'drawr' && r.game === 'uno' && ['pass', 'one', 'until'].includes(v)) r.opts.drawr = v; // السحب: يمرّر / تقدر تلعب المسحوبة / تسحب لين تلقى
         else if (k === 'powers' && r.game === 'uno') r.opts.powers = !!v;
         else if (k === 'turn' && r.game === 'uno' && [10, 15, 25, 40].includes(+v)) r.opts.turn = +v;
         else if (k === 'zmode' && r.game === 'zombie' && ['waves', 'stand', 'escape', 'pvz', 'night', 'siege', 'weekly'].includes(v)) r.opts.zmode = v;

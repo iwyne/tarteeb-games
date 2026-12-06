@@ -66,7 +66,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function send(o) { ws && ws.readyState === 1 ? ws.send(JSON.stringify(o)) : queue.push(o); }
 
 function on(m) {
-  if (/^w(st|add|del|p|say|lk|home|likes|liked|err|g|go|gb|gt|goal|caught|souq)$/.test(m.t)) { if (window.worldNet) worldNet(m); return; } // عالم ترتيب (world.js)
+  if (/^w(st|add|del|p|say|lk|home|likes|liked|err|g|go|gb|gt|goal|caught|souq|pgo)$/.test(m.t)) { if (window.worldNet) worldNet(m); return; } // عالم ترتيب (world.js)
   if (m.t === 'joined') {
     if (IN_DISCORD) return;
     session = { code: m.code, token: m.token, name: m.name };
@@ -303,6 +303,7 @@ function modalColors(side) {
 // ---------- اللعبة ----------
 function playCard(c) {
   if (c.color === 'power' && PTGT.includes(c.v)) return pickTarget(c);
+  if (c.v === '7' && S.opts && S.opts.seven0 && S.game === 'uno' && S.players.length > 2) return pickTarget(c, true);
   if (c.color === 'wild') { wildId = c.id; modalColors(S.game === 'flip' && S.g.side === 'D' ? 'D' : 'L'); $('#colorModal').hidden = false; }
   else send({ t: 'play', id: c.id });
 }
@@ -312,8 +313,8 @@ $$('#colorModal [data-c]').forEach(b => b.onclick = () => {
   wildId = null;
 });
 // اختيار اللاعب للقدرة
-function pickTarget(c) {
-  const w = PWR[c.v], m = $('#pwrModal');
+function pickTarget(c, seven) {
+  const w = seven ? ['🔄', 'تبديل الأوراق', 'تاخذ أوراقه وياخذ أوراقك'] : PWR[c.v], m = $('#pwrModal');
   m.querySelector('h3').textContent = `${w[0]} ${w[1]}، على مين؟`;
   m.querySelector('p').textContent = w[2];
   const L = m.querySelector('.pwrlist'); L.innerHTML = '';
@@ -419,7 +420,7 @@ function renderGame() {
       const ok = S.ok.includes(c.id);
       el.classList.add(ok ? 'ok' : 'no');
       el.onclick = () => ok ? playCard(c) : (sfx('nope'), toast('ما تنفع الحين'));
-    }
+    } else if ((S.jin || []).includes(c.id)) { el.classList.add('ok', 'jin'); el.title = 'اقفز فيها!'; el.onclick = () => send({ t: 'play', id: c.id }); }
     hand.appendChild(el);
   });
   hand.classList.toggle('mine', mine);

@@ -183,6 +183,30 @@
       const sh = ov.querySelector('[data-a=sh]'); if (sh) sh.onclick = () => { const f = new File([blob], name, { type: blob.type }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'ترتيب' }).catch(() => {}); else toast('متصفحك ما يشارك فيديو، حمّله'); };
     }
 
+    // ----- وش الجديد: تطلع مرة بعد كل تحديث (أحدث نسخة فوق) -----
+    const NEWS = [
+      { v: '2026-12-06b', d: '6 ديسمبر', items: [
+        ['أونو', 'قوانين بيت يختارها المضيف: 7 و 0 (تبديل الأوراق)، القفز بورقة مثلها بغير دورك، وطرق السحب (تلعب المسحوبة أو تسحب لين تلقى).'],
+        ['زومبي الديرة', 'شخصيات وزومبي وأسلحة جديدة، كلب يفزع لك من البقالة، وكلاب زومبي سريعة. وأسلحة ضرب قريب (فاس ومضرب ورمح) وجيب مدرّع للهروب.'],
+        ['عالم ترتيب', 'بوابات ألعاب بالعالم: وقف عند البوابة مع ربعك وتدخلون غرفة اللعبة سوا.']] },
+      { v: '2026-12-06', d: '6 ديسمبر', items: [
+        ['الموقع', 'مكافأة دخول يومي، غرف مفتوحة بالرئيسية، كتم وبلاغ بالشات، وضع التوفير، وفيديو آخر 10 ثواني بالألعاب اللي فيها رسم.'],
+        ['زومبي الديرة', 'ترقيات بعد كل موجة، زومبي ذهبي، أحداث بالموجات، غارة جوية، تحدي الأسبوع، ولوحة العشاير.']] }
+    ];
+    function newsShow(force) {
+      const seen = LS.get('tarteeb-news'), old = !!LS.get('tarteeb-name'), fresh = seen ? NEWS.filter(n => n.v > seen) : NEWS.slice(0, 1);
+      if (!force && (!fresh.length || (!seen && !old))) { LS.set('tarteeb-news', NEWS[0].v); return false; } // لاعب جديد: ما نزعجه
+      const L = force ? NEWS : fresh; LS.set('tarteeb-news', NEWS[0].v);
+      const ov = document.createElement('div'); ov.className = 'overlay newsov';
+      ov.innerHTML = `<div class="box newsbox"><h3>وش الجديد</h3>${L.map(n => `<div class="nwday"><small>${E(n.d)}</small>${n.items.map(([t, x]) => `<p><b>${E(t)}</b>${E(x)}</p>`).join('')}</div>`).join('')}<button type="button" class="btn yellow">تمام</button></div>`;
+      document.body.appendChild(ov); ov.querySelector('button').onclick = () => ov.remove(); ov.onclick = e => { if (e.target === ov) ov.remove(); };
+      return true;
+    }
+    window.openNews = () => newsShow(true);
+    const hb = $$('.hb'), lb = $$('#langBtn'); if (hb && lb && !$$('#newsBtn')) { const b = document.createElement('button'); b.id = 'newsBtn'; b.className = 'btn sm'; b.type = 'button'; b.textContent = 'وش الجديد'; b.onclick = openNews; lb.before(b); }
+    function newsAuto(n = 0) { if (!home() || document.querySelector('.overlay:not([hidden])')) { if (n < 200) setTimeout(() => newsAuto(n + 1), 1500); return; } newsShow(false); }
+    setTimeout(newsAuto, 800);
+
     // ----- البداية -----
     loadSite(); pubLoad(); setTimeout(loginDay, 1500);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { pubLoad(); loadSite(); } });

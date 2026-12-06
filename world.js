@@ -30,6 +30,7 @@ const FURN = [
 const FMAP = Object.fromEntries(FURN.map(x => [x.id, x]));
 const HOME_W = 16, HOME_D = 12, HOME_MAX = 60; // البيت ١٦×١٢ متر، حد ٦٠ غرض
 const PLAZA_R = 34; // نص قطر الساحة
+const PORTALS = ['uno', 'ludo', 'baloot', 'jackaroo', 'chess', 'outside', 'sus', 'bomb', 'rxg', 'hive', 'feud', 'flags', 'haunt', 'art']; // نفس public/world.js
 
 // الزينة حسب التاريخ (توقيت الرياض). رمضان ١٤٤٨ تقريباً ٨ فبراير – ٩ مارس ٢٠٢٧
 function decoNow(t = Date.now()) {
@@ -41,7 +42,7 @@ function decoNow(t = Date.now()) {
   return 'none';
 }
 
-module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = () => {} }) => {
+module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = () => {}, mkRoom = null }) => {
   const Z = new Map(); // zone → Map(ws → rec)
   let MG = null; // ألعاب الحركة (wgames.js)، تنعرف تحت بعد cast
   const HOMES = {}; // pid → {items, likes, n}
@@ -114,6 +115,16 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     if (m.t === 'wlike') return homeLike(ws, w).catch(() => {});
     if (m.t === 'wleave') return leave(ws);
     if (m.t === 'wgm') return MG.msg(ws, w, m);
+    if (m.t === 'wport') { // بوابة لعبة بالساحة: اللي واقفين عندها يدخلون غرفة وحدة سوا
+      const i = PORTALS.indexOf(String(m.g)); if (i < 0 || w.zone !== 'plaza' || !mkRoom || now - (w.port || 0) < 4000) return; w.port = now;
+      const a = (i / PORTALS.length) * Math.PI * 2 + Math.PI / 2 + .22, px = Math.cos(a) * 22, pz = Math.sin(a) * 22, near = rec => Math.hypot(rec.x - px, rec.z - pz) < 4.2;
+      if (!near(w)) return;
+      const code = mkRoom(PORTALS[i]); if (!code) return;
+      const others = [...(Z.get('plaza') || new Map()).entries()].filter(([s2, r2]) => s2 !== ws && near(r2)).slice(0, 15);
+      send(ws, { t: 'wpgo', code, g: PORTALS[i], host: 1 });
+      setTimeout(() => others.forEach(([s2]) => send(s2, { t: 'wpgo', code, g: PORTALS[i], by: w.n })), 900); // المضيف يدخل أول
+      return;
+    }
   }
   async function homeEdit(ws, w, m) {
     if (!w.zone.startsWith('h:') || w.zone.slice(2) !== w.pid) return;

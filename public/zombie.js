@@ -5,9 +5,9 @@
 const ZD = { ents: {}, zs: {}, dying: [], drops: {}, keys: {}, aim: 0, me: { x: 30, z: 35 }, mv: null, st: null, fire: false, last: 0, sent: 0, raf: 0, gid: '', snd: {}, nades: [] };
 const zdg = () => S && S.game === 'zombie' && S.g;
 const ZM = () => window.ZMAP.get(ZD.mapId || 'hara');
-const ZW = { pistol: ['مسدس', '🔫'], shotgun: ['شوزن', '💥'], ak: ['رشاش', '🔥'], sniper: ['قناصة', '🎯'], fire: ['قاذف طراطيع', '🎆'], mg: ['رشاش ثقيل', '⚙️'], gold: ['مسدس ذهبي', '🌟'], saw: ['منشار', '🪚'], rail: ['ريلغن', '⚡'], dragon: ['نفّاث النار', '🐉'], laser: ['ليزر ترتيب', '✴️'], sword: ['سيف ترتيب', '🗡️'] };
-const ZSHOP = [['shotgun', 500, 'شوزن', 'قوي من قريب'], ['ak', 900, 'رشاش', 'سريع وذخيرته كثيرة'], ['sniper', 1200, 'قناصة', 'تخترق 5 زومبي'], ['fire', 1600, 'قاذف طراطيع', 'ينفجر ألعاب نارية'], ['nade', 250, '3 قنابل', 'G ترميها'], ['ammo', 250, 'ذخيرة', 'تعبّي كل أسلحتك'], ['heal', 150, 'علاج', 'صحتك كاملة'], ['armor', 700, 'درع', 'يشيل 60% من العض'], ['wire', 300, 'سلك شائك', 'يبطّئهم ويجرحهم · T تحطه'], ['barrel', 250, 'برميل متفجر', 'ينفجر لو قربوا · T تحطه'], ['wall', 200, 'حاجز خشب', 'يسد الطريق لين يكسرونه · T تحطه'], ['air', 2500, 'غارة جوية', 'طيارة تقصف قدامك · R'], ['dog', 1500, 'كلب', 'يلحقك ويعض الزومبي حولك']];
-const ZW_RANGE = { pistol: 14, gold: 15, shotgun: 8, ak: 16, mg: 16, sniper: 30, fire: 18, rail: 30, dragon: 7, laser: 22, sword: 3, saw: 3 };
+const ZW = { axe: ['فاس', '🪓'], bat: ['مضرب مسامير', '🏏'], spear: ['رمح', '🔱'], pistol: ['مسدس', '🔫'], shotgun: ['شوزن', '💥'], ak: ['رشاش', '🔥'], sniper: ['قناصة', '🎯'], fire: ['قاذف طراطيع', '🎆'], mg: ['رشاش ثقيل', '⚙️'], gold: ['مسدس ذهبي', '🌟'], saw: ['منشار', '🪚'], rail: ['ريلغن', '⚡'], dragon: ['نفّاث النار', '🐉'], laser: ['ليزر ترتيب', '✴️'], sword: ['سيف ترتيب', '🗡️'] };
+const ZSHOP = [['shotgun', 500, 'شوزن', 'قوي من قريب'], ['ak', 900, 'رشاش', 'سريع وذخيرته كثيرة'], ['sniper', 1200, 'قناصة', 'تخترق 5 زومبي'], ['fire', 1600, 'قاذف طراطيع', 'ينفجر ألعاب نارية'], ['nade', 250, '3 قنابل', 'G ترميها'], ['ammo', 250, 'ذخيرة', 'تعبّي كل أسلحتك'], ['heal', 150, 'علاج', 'صحتك كاملة'], ['armor', 700, 'درع', 'يشيل 60% من العض'], ['wire', 300, 'سلك شائك', 'يبطّئهم ويجرحهم · T تحطه'], ['barrel', 250, 'برميل متفجر', 'ينفجر لو قربوا · T تحطه'], ['wall', 200, 'حاجز خشب', 'يسد الطريق لين يكسرونه · T تحطه'], ['air', 2500, 'غارة جوية', 'طيارة تقصف قدامك · R'], ['dog', 1500, 'كلب', 'يلحقك ويعض الزومبي حولك'], ['bat', 400, 'مضرب مسامير', 'ضرب قريب، يصيب أكثر من واحد'], ['axe', 650, 'فاس', 'ضربة قوية تشق اللي قدامك'], ['spear', 700, 'رمح', 'يطعن بخط طويل ويخترقهم']];
+const ZW_RANGE = { axe: 2.6, bat: 2.4, spear: 3.6, pistol: 14, gold: 15, shotgun: 8, ak: 16, mg: 16, sniper: 30, fire: 18, rail: 30, dragon: 7, laser: 22, sword: 3, saw: 3 };
 const ZUGP = [450, 750, 1100], ZNM = { d: 'كلب زومبي', a: 'المدرّع', c: 'الزاحف', m: 'أم الزومبي', k: 'العمدة', g: 'حارس المقبرة', s: 'الشيبة' };
 const zdT = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const zdName = id => { const p = S.players.find(q => q.id === id); return p ? p.name : '؟'; };
@@ -215,6 +215,10 @@ function zdWeather(g, t, dt) {
   }
 }
 function zdJeep() { // الجيب (وضع الهروب): ينبني لحاله عشان يتحرك
+  if (ZD.kitOk) { // بيك أب مدرّع من الحزمة
+    const T = ZD.T, g = new T.Group(), L = new T.SpotLight(0xfff0d0, 0, 22, .55, .5, 1.2); L.position.set(2.2, 1, 0); L.target.position.set(9, 0, 0); g.add(L, L.target); g.userData.L = L;
+    ZD.KIT.car().then(m => g.add(m)).catch(() => {}); return g;
+  }
   const T = ZD.T, g = new T.Group(), C = zdKit(g), paint = zdM('jeep', { color: 0x3a4a2a, roughness: .6, metalness: .3 });
   C.add(new T.BoxGeometry(4.2, .9, 1.9), paint, 0, .8, 0); C.add(new T.BoxGeometry(2, .75, 1.8), paint, -.6, 1.6, 0); C.add(new T.BoxGeometry(2.02, .5, 1.82), zdM('glass', {}), -.6, 1.62, 0);
   for (const sx of [-1.35, 1.35]) for (const sz of [-.95, .95]) { const wh = C.add(new T.CylinderGeometry(.42, .42, .32, 12), 0x0a0a0a, sx, .42, sz); wh.rotation.x = Math.PI / 2; }
@@ -400,7 +404,8 @@ function zdHoldGun(e) {
   zdArmTo(B, 'upperarm_l', 'lowerarm_l', 'hand_l', e.body.localToWorld(long ? fore.clone() : grip.clone().add(new T.Vector3(.1, -.02, .02))));
 }
 // سلاح الحزمة باليد (المسدس والشوزن والرشاش والقناصة والمنشار)، والباقي (الريلغن والليزر...) نركّبه عند اليد
-const ZKW = { pistol: 'Pistol', gold: 'Pistol', shotgun: 'Shotgun', ak: 'Rifle', sniper: 'Rifle', mg: 'SMG', saw: 'WoodenBat_Saw', knife: 'Knife' };
+const ZMELEE = { axe: 'Slash', bat: 'Slash', spear: 'Stab' };
+const ZKW = { axe: 'Axe', bat: 'WoodenBat_Barbed', spear: 'Spear', pistol: 'Pistol', gold: 'Pistol', shotgun: 'Shotgun', ak: 'Rifle', sniper: 'Rifle', mg: 'SMG', saw: 'WoodenBat_Saw', knife: 'Knife' };
 function zdKitGun(e) {
   const base = String(e.w || 'pistol'), sk = e.gk ? e.gk.slice(base.length) : '', want = e.zomB || e.st ? null : ZKW[base] || null;
   const SK = sk && window.ZMETA && ZMETA.SKINS[sk], tint = base === 'gold' ? [0xffd040, [0x6a4a00, .6]] : SK ? [SK.col, SK.emi ? [SK.col, .6] : null] : null;
@@ -517,7 +522,12 @@ function zdEvent(m, now) {
   if (e === 'tod') { zdBanner(m.night ? 'نزل الليل' : 'طلع الغروب', m.night ? 'الزومبي بالليل أسرع وعضّتهم أقوى' : 'الزومبي رجعوا لطبيعتهم'); zdSay(m.night ? 'نزل الليل، انتبهوا' : ''); return; }
   if (e === 'wallhit') { if (Math.random() < .4) zdPlay('metal_' + (Math.random() * 2 | 0), m.x, m.z, .5); zdEmit(ZD.sp, m.x, .9, m.z, 3, [0x8a6a40], 1.5, 1.5, .4, 9); return; }
   if (e === 'wallbreak') { zdSyn('boom', m.x, m.z, .3); zdEmit(ZD.sp, m.x, .8, m.z, 18, [0x8a6a40, 0x5a4028], 3, 3, .9, 10); zdPop('انكسر حاجز!', 'bad'); return; }
-  if (e === 'shot') {
+  if (e === 'shot' && ZMELEE[m.w]) { // ضرب قريب: صوت وحركة ضرب ودم، بدون رصاص
+    const P = ZD.ents[m.id]; zdPlay('knife_' + (Math.random() * 4 | 0), P ? P.x : m.x, P ? P.z : m.z, m.id === S.me ? .9 : .5, .8);
+    if (P && P.ch && P.ch.kit) { P.atkT = now + 380; const ac = P.ch.play(ZMELEE[m.w], .05, 1.7); if (ac) ac.reset().play(); }
+    for (const [x, z, hit] of m.a) if (hit) { zdBloodHit(x, z, 14); if (Math.random() < .5) zdPlay('gore_' + (Math.random() * 4 | 0), x, z, .6); const zz = Object.values(ZD.zs).find(o => Math.hypot(o.x - x, o.z - z) < 1.2); if (zz) { zz.flash = now + 60; zz.hitT = now + 220; } }
+    if (m.id === S.me) ZD.shake = Math.max(ZD.shake || 0, .08);
+  } else if (e === 'shot') {
     const P = ZD.ents[m.id], mine = m.id === S.me; zdSyn(m.w, P ? P.x : m.x, P ? P.z : m.z, mine ? .85 : .5);
     if (P) { P.kick = now; const fx = P.x + Math.sin(P.aim) * .9, fz = P.z + Math.cos(P.aim) * .9; ZD.flash.position.set(fx, 1.45, fz); ZD.flash.scale.setScalar(m.w === 'shotgun' ? 1.6 : 1.1); ZD.flashT = .05; ZD.flashL.position.set(fx, 1.6, fz); ZD.flashL.intensity = m.w === 'shotgun' || m.w === 'sniper' ? 60 : 40; zdEmit(ZD.sp, fx, 1.4, fz, 3, [0xffd080], 1.2, 1, .12, 0); if (mine) ZD.shake = Math.max(ZD.shake || 0, m.w === 'shotgun' || m.w === 'sniper' ? .22 : m.w === 'fire' ? .16 : .06); }
     for (const [x, z, hit] of m.a) { zdTracer(m.x, m.z, x, z, m.w === 'sniper' ? 0xbfe8ff : 0xffd070); if (hit) { zdBloodHit(x, z, m.w === 'sniper' ? 18 : 8); if (Math.random() < .5) zdDecal(x, z, .5); const zz = Object.values(ZD.zs).find(o => Math.hypot(o.x - x, o.z - z) < 1); if (zz) { zz.flash = now + 60; zz.hitT = now + 220; } if (Math.random() < .35) zdPlay('gore_' + (Math.random() * 4 | 0), x, z, .55); if (Math.random() < .25) zdPlay('hit_' + (Math.random() * 5 | 0), x, z, .35); } else zdEmit(ZD.sp, x, 1.1, z, 4, [0xffe0a0, 0xaaaaaa], 2, 2, .3, 9); }
@@ -763,7 +773,7 @@ function zdFrame(t) {
     if (ZD.kitOk && e.ch && !e.zomB && e.char && e.kch !== e.char) { e.body.remove(e.ch.root); e.ch = ZD.KIT.survivor(e.char); e.ch.root.scale.setScalar(1.25); e.body.add(e.ch.root); e.kch = e.char; e.kw = null; if (e.acc) { e.body.remove(e.acc.head); e.body.remove(e.acc.vest); e.acc = null; e.accK = null; } }
     if (e.ch) { e.ch.root.rotation.x = e.st === 1 ? -1.35 : 0; e.ch.root.position.y = e.st === 1 ? .25 : 0;
       const run = e.sp > .8, sp2 = Math.min(1.4, e.sp / 4);
-      e.ch.play(e.zomB ? (run ? 'Zombie_Walk_Fwd_Loop' : 'Zombie_Idle_Loop') : e.st ? 'Idle_Loop' : run ? (back ? 'Jog_Fwd_Loop#b' : 'Jog_Fwd_Loop') : 'Idle_Loop', .2, run ? (e.zomB ? Math.min(2.2, e.sp / 2.2) : back ? -Math.max(.8, sp2) : sp2) : 1);
+      if (!(e.atkT > t)) e.ch.play(e.zomB ? (run ? 'Zombie_Walk_Fwd_Loop' : 'Zombie_Idle_Loop') : e.st ? 'Idle_Loop' : run ? (back ? 'Jog_Fwd_Loop#b' : 'Jog_Fwd_Loop') : 'Idle_Loop', .2, run ? (e.zomB ? Math.min(2.2, e.sp / 2.2) : back ? -Math.max(.8, sp2) : sp2) : 1);
       e.ch.update(dt); if (e.ch.kit) zdKitGun(e); else if (!e.zomB && !e.st) zdHoldGun(e); }
     zdAccTick(e);
     if (!e.zomB && e.ch) { const hp = (e.hpp ?? 100) / 100; if (!e.bl) { const sm = new ZD.T.SpriteMaterial({ map: ZD.X.soft, color: 0x8a0606, transparent: true, opacity: 0, depthWrite: false }); e.bl = new ZD.T.Sprite(sm); e.bl.scale.set(.7, .9, 1); e.bl.position.set(0, 1.25, .2); e.body.add(e.bl); }

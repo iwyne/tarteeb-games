@@ -3007,3 +3007,8 @@ html.lowfx *,html.lowfx *::before,html.lowfx *::after{animation-duration:.01ms!i
 @keyframes secIn{from{opacity:0}to{opacity:1}}
 .ldov,.clipov{z-index:9200}
 @media (prefers-reduced-motion:reduce){#home,#lobby,#game,#game2{animation:none!important}}
+.hand .card.jin{outline:3px dashed #ffc928;outline-offset:2px;animation:jinp .6s ease-in-out infinite alternate}@keyframes jinp{to{transform:translateY(calc(var(--y,0px) - 30px)) rotate(var(--r,0))}}
+.newsov{z-index:9200}.newsbox{max-width:480px;max-height:80vh;overflow:auto;text-align:right}
+.nwday{border-top:2px dashed rgba(22,19,15,.25);padding-top:8px;margin-top:8px}.nwday small{opacity:.6}
+.nwday p{margin:6px 0;line-height:1.6}.nwday b{display:inline-block;background:#ffc928;border:2px solid var(--ink);border-radius:8px;padding:0 7px;margin-left:6px;font-size:.85rem}
+.wpn{display:block;font-size:.78rem;opacity:.8;margin:2px 0 4px}
