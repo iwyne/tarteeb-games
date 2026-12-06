@@ -145,3 +145,31 @@ body.gv-alt .gfilter{display:none!important}
 #dkMore.gvdot .dk-bub::after{content:'';position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid var(--surf);animation:gvWig 1.6s ease-in-out infinite}
 #dkMore .dk-bub{position:relative}
 .gv-fv{font-style:normal;font:800 .65rem Tajawal,sans-serif;background:var(--yellow);color:var(--on-y);border-radius:999px;padding:0 6px;vertical-align:middle}
+
+/* البحث: حلقة ألوان لما تكتب، اسم لعبة يتكتب لحاله بالخلفية، وعدد النتايج */
+@property --gsa{syntax:'<angle>';initial-value:0deg;inherits:false}
+label.gsearch.gs2{position:relative;flex:0 0 240px;max-width:240px;height:44px;padding:0 12px 0 8px;gap:8px;border:0;border-radius:16px;background:var(--surf);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 25%,transparent),0 8px 20px #0003;transition:flex-basis .45s cubic-bezier(.34,1.4,.64,1),max-width .45s cubic-bezier(.34,1.4,.64,1),box-shadow .3s;isolation:isolate}
+label.gsearch.gs2::before{content:'';position:absolute;inset:-2px;border-radius:18px;z-index:-1;background:conic-gradient(from var(--gsa),#ff3d8b,#e8b44a,#22d3ee,#7b5cff,#ff3d8b);opacity:0;transition:opacity .3s;animation:gsSpin 3s linear infinite}
+label.gsearch.gs2::after{content:'';position:absolute;inset:0;border-radius:16px;z-index:-1;background:var(--surf)}
+@keyframes gsSpin{to{--gsa:360deg}}
+label.gsearch.gs2:focus-within{flex-basis:340px;max-width:340px;box-shadow:0 10px 30px #0004}
+label.gsearch.gs2:focus-within::before{opacity:1}
+.gs2 .gs-ic{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 10%,transparent);transition:background .3s,transform .4s cubic-bezier(.34,1.8,.64,1)}
+.gs2 .gs-ic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.gs2:focus-within .gs-ic{background:var(--yellow);color:var(--on-y);transform:rotate(-12deg) scale(1.08)}
+.gs2 .gs-ic.typing{animation:gsBump .3s ease}
+@keyframes gsBump{50%{transform:rotate(10deg) scale(1.2)}}
+.gs2 input{font:800 .95rem Tajawal,sans-serif!important;height:100%}
+.gs2 .gs-ph{position:absolute;inset-inline-start:48px;top:50%;transform:translateY(-50%);pointer-events:none;font:700 .92rem Tajawal,sans-serif;opacity:.5;white-space:nowrap;overflow:hidden;max-width:calc(100% - 100px)}
+.gs2 .gs-ph b{font-weight:800;opacity:1}
+.gs2 .gs-ph i{display:inline-block;width:2px;height:1em;background:currentColor;vertical-align:middle;margin-inline-start:2px;animation:gsCaret 1s steps(1) infinite}
+@keyframes gsCaret{50%{opacity:0}}
+.gs2.has .gs-ph,.gs2:focus-within .gs-ph.off{display:none}
+.gs2 kbd{flex:none;font:800 .72rem Tajawal,sans-serif;border:1.5px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:6px;padding:0 6px;opacity:.6}
+.gs2:focus-within kbd,.gs2.has kbd{display:none}
+.gs2 .gs-n{flex:none;font:800 .75rem Tajawal,sans-serif;background:var(--ink);color:var(--paper);border-radius:999px;padding:1px 9px;animation:gsPop .35s cubic-bezier(.34,1.8,.64,1)}
+.gs2 .gs-n.zero{background:var(--red);color:#fff}
+@keyframes gsPop{from{transform:scale(.4);opacity:0}}
+.gs2 button{flex:none}
+@media (max-width:600px){label.gsearch.gs2,label.gsearch.gs2:focus-within{flex:1 1 100%;max-width:none}}
+@media (prefers-reduced-motion:reduce){label.gsearch.gs2::before{animation:none}}

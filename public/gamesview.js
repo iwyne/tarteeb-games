@@ -145,7 +145,22 @@
   }
   function nudge(on) { const b = $('#gvBtn'), m = $('#dkMore'); if (b) b.classList.toggle('nudge', on); if (m) m.classList.toggle('gvdot', on); }
 
+  function searchUp() {
+    const lb = document.querySelector('label.gsearch'), inp = $('#gSearch'); if (!lb || !inp || lb.classList.contains('gs2')) return;
+    lb.classList.add('gs2'); const old = lb.querySelector('span'); if (old) old.remove();
+    lb.insertAdjacentHTML('afterbegin', '<span class="gs-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg></span>');
+    inp.placeholder = ''; inp.insertAdjacentHTML('afterend', '<span class="gs-ph" aria-hidden="true"></span><kbd>/</kbd>');
+    const ph = lb.querySelector('.gs-ph'), ic = lb.querySelector('.gs-ic');
+    const names = games().map(g => g.n).filter(Boolean).sort(() => Math.random() - .5);
+    let ni = 0, ci = 0, del = false;
+    (function type() { if (!ph.isConnected) return; const w = names[ni % names.length] || ''; if (!del) { ci++; if (ci > w.length) { del = true; return setTimeout(type, 1400); } } else { ci--; if (ci <= 0) { del = false; ni++; } }
+      ph.innerHTML = `دوّر على: <b>${esc(w.slice(0, ci))}</b><i></i>`; setTimeout(type, del ? 45 : 95); })();
+    const upd = () => { const q = inp.value.trim(); lb.classList.toggle('has', !!q); let n = lb.querySelector('.gs-n'); if (!q) { if (n) n.remove(); return; } const c = games().filter(g => g.on).length; if (!n) { n = document.createElement('span'); n.className = 'gs-n'; inp.after(n); } n.textContent = c ? c + ' لعبة' : 'ولا وحدة'; n.classList.toggle('zero', !c); ic.classList.remove('typing'); void ic.offsetWidth; ic.classList.add('typing'); };
+    inp.addEventListener('input', () => setTimeout(upd, 30));
+    addEventListener('keydown', e => { if (e.key === '/' && !/input|textarea|select/i.test((document.activeElement || {}).tagName || '') && $('#home') && !$('#home').hidden) { e.preventDefault(); inp.focus(); inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+  }
   function init() {
+    searchUp();
     const ag = $('#allGames'); if (!ag) return;
     window.gvOpen = chooser;
     (function addTile(n = 0) {
