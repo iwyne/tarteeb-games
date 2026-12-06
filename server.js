@@ -71,7 +71,7 @@ function apiRoute(req, res) {
   if (!apiRate(ip)) return json(429, { err: 'شوي شوي' });
   if (req.method === 'GET' && u.pathname === '/api/lb') return json(200, { list: PTS.lb(u.searchParams.get('per'), u.searchParams.get('g')), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/pub') { const l = pubRooms(''); return json(200, { rooms: l.length, players: l.reduce((a, x) => a + x.n, 0) }); } // كم غرفة عامة مفتوحة (لزر العب الحين)
-  if (req.method === 'GET' && u.pathname === '/api/site') return json(200, { ev: SITE.evPub(), sup: SITE.supPub() }); // حدث النقاط والداعمين
+  if (req.method === 'GET' && u.pathname === '/api/site') return json(200, { ev: SITE.evPub(), sup: SITE.supPub(), feed: SITE.feed() }); // حدث النقاط والداعمين
   if (req.method === 'GET' && u.pathname === '/api/rooms') return json(200, { list: pubRooms('').slice(0, 24).map(({ r, n }) => { const h = r.players.find(q => q.id === r.host); return { code: r.code, game: r.game, n, max: maxOf(r), host: h ? h.name : '' }; }) }); // الغرف العامة المفتوحة
   if (req.method === 'GET' && u.pathname.startsWith('/api/u/')) { const k = PTS.byPid(u.pathname.slice(7)); const o = k && PTS.pub(k); return o ? json(200, o) : json(404, { err: 'ما لقينا اللاعب' }); }
   // التقدّم: بيانات ثابتة (الرانكات، جوائز الباس، الإنجازات)، ترتيب رانك لعبة، السوق

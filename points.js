@@ -7,6 +7,7 @@ const ST = require('./store');
 const LVL = 200, MIN_MS = +process.env.POINTS_MIN_MS || 30000; // كل مستوى ٢٠٠ نقطة، والجولة لازم تطول ٣٠ ثانية عشان تنحسب
 const D = {}; let loaded = false;
 let MULT = () => 1; // حدث النقاط المضاعفة (site.js)
+let FEED = () => {}; // آخر الفايزين (site.js)
 const pidOf = k => crypto.createHash('sha256').update('tarteeb|' + k).digest('base64url').slice(0, 10);
 const PID = {}; // pid ← key
 const ready = ST.load('u:').then(o => { for (const k in o) { const key = k.slice(2); D[key] = Object.assign(o[k], D[key] || {}); }
@@ -118,7 +119,7 @@ module.exports = ({ send }) => {
   ready.then(() => { rollover(); PROG.seasonRoll().catch(e => console.error('season', e.message)); setInterval(() => { rollover(); PROG.seasonRoll().catch(() => {}); }, 10 * 60e3); });
 
   return {
-    setMult(f) { MULT = f; }, lvl, grantB(k, id) { const u = D[k]; if (!u) return false; const g = grant(u, id); if (g) save(k); return g; }, dropB(k, id) { const u = D[k]; if (u && u.b && u.b[id]) { delete u.b[id]; save(k); } },
+    setMult(f) { MULT = f; }, setFeed(f) { FEED = f; }, lvl, grantB(k, id) { const u = D[k]; if (!u) return false; const g = grant(u, id); if (g) save(k); return g; }, dropB(k, id) { const u = D[k]; if (u && u.b && u.b[id]) { delete u.b[id]; save(k); } },
     keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN,
     pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? [...Object.keys(TEAM_ITEMS), 'tt:tm-' + u.team.role, ...(u.team.role !== 'team' ? ['tt:tm-team'] : [])] : []), ...(u.ctt ? ['tt:custom'] : [])]; return o; },
     user: k => D[k] || null,
@@ -229,6 +230,7 @@ module.exports = ({ send }) => {
         const nb = BADGES.filter(b => b[3] && b[3](u) && grant(u, b[0])).map(b => ({ id: b[0], t: b[1] }));
         rows.push({ p, k, u, won, add, items, l0, before, nb });
       }
+      try { FEED(G, rows.filter(x => x.won && !x.p.bot).map(x => x.p.name), humans); } catch {} // شريط «مباشر» بالرئيسية
       // الرانك والباس والمهام والإنجازات
       let ex = new Map(); try { ex = PROG.round(rows, { G, humans }); } catch (e) { console.error('prog', e); }
       for (const x of rows) {

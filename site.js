@@ -55,7 +55,9 @@ module.exports = ({ STORE, pts, send, wss, log }) => {
   const evOn = () => !!(EV && EV.from <= now() && EV.until > now());
   const evPub = () => EV && EV.until > now() ? { m: EV.m, from: EV.from, until: EV.until, n: EV.n, on: evOn() } : null;
   const castAll = o => wss.clients.forEach(w => { try { send(w, o); } catch {} });
-  setTimeout(() => { try { PTS().setMult(() => evOn() ? EV.m : 1); } catch {} }, 0);
+  // شريط «مباشر»: آخر الفايزين (بالذاكرة بس، يكفي للشريط)
+  const FEEDL = [];
+  setTimeout(() => { try { PTS().setMult(() => evOn() ? EV.m : 1); PTS().setFeed((g, names, humans) => { if (!names.length || humans < 2) return; FEEDL.unshift({ t: now(), g, n: names.slice(0, 3) }); FEEDL.length = Math.min(FEEDL.length, 30); }); } catch {} }, 0);
   let evWas = false; setInterval(() => { const o = evOn(); if (o !== evWas) { evWas = o; castAll({ t: 'siteev', ev: evPub() }); } }, 15000).unref();
 
   // ===== مكافأة الدخول اليومي (رصيد المتجر بس، ما تأثر على الترتيب) =====
@@ -122,5 +124,6 @@ module.exports = ({ STORE, pts, send, wss, log }) => {
     return { err: 'غلط' };
   }
 
-  return { filt, dirty, chatBlock, report, evPub, loginDay, supPub, afterRound, adminView, adminAct, norm };
+  const feed = () => FEEDL.filter(x => now() - x.t < 6 * 3600e3).slice(0, 12);
+  return { feed, filt, dirty, chatBlock, report, evPub, loginDay, supPub, afterRound, adminView, adminAct, norm };
 };

@@ -3048,3 +3048,25 @@ html.lowfx *,html.lowfx *::before,html.lowfx *::after{animation-duration:.01ms!i
 :root[data-theme=shop] .game.uno{background:radial-gradient(80% 90% at 60% 30%,#ffd36b,#ff9a1f 45%,#c4520a)}
 :root[data-theme=shop] .hero h1,:root[data-theme=shop] .sect,:root[data-theme=shop] .game h3,:root[data-theme=shop] .logo span{font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;transform:skewX(-8deg)}
 :root[data-theme=shop] .hero h1{line-height:1.05}
+/* منصة ألعاب: غامق هادي مثل اللانشر، بدون ظلال قاسية */
+:root[data-theme=launch]{--ink:#f2f3f7;--paper:#121318;--surf:#1c1e26;--surf2:#22252f;--hi:#3a3220;--dot:transparent;--acc:#ffc928;--acc2:#5865f2;--red:#e8483f;--yellow:#ffc928;--on-y:#121318;--green:#3ddc84;--blue:#5865f2;--sh:0 10px 24px rgba(0,0,0,.35)}
+:root[data-theme=launch] .btn,:root[data-theme=launch] .game{border-color:transparent;border-radius:14px}
+:root[data-theme=launch] .btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(0,0,0,.45)}
+:root[data-theme=launch] .btn:active{transform:translateY(1px);box-shadow:0 4px 10px rgba(0,0,0,.4)}
+:root[data-theme=launch] .game{transform:none!important;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+/* ديوانية الليل: بني غامق دافي، ذهبي، شريط سدو فوق */
+:root[data-theme=diwan]{--ink:#f3ead8;--paper:#17130f;--surf:#221d18;--surf2:#2a231d;--hi:#4a3618;--dot:rgba(243,181,68,.05);--acc:#f3b544;--acc2:#b5322a;--red:#b5322a;--yellow:#f3b544;--on-y:#17130f;--green:#3b7d4a;--blue:#2f6e8e;--sh:0 4px 0 #0c0a08}
+:root[data-theme=diwan] body::before{content:'';position:fixed;top:0;left:0;right:0;height:10px;z-index:50;pointer-events:none;background:linear-gradient(135deg,#b5322a 25%,transparent 25%) 0 0/10px 10px,linear-gradient(225deg,#b5322a 25%,transparent 25%) 0 0/10px 10px,linear-gradient(315deg,#f0e2c8 25%,transparent 25%) 5px 5px/10px 10px,linear-gradient(45deg,#f0e2c8 25%,#1f1a15 25%) 5px 5px/10px 10px}
+:root[data-theme=diwan] .btn,:root[data-theme=diwan] .game{border-width:1px;border-color:#3a3129}
+:root[data-theme=diwan] .game{transform:none!important}
+/* طاولة الورق: الورقي نفسه بس كل لعبة ورقة لعب برمز بالزاوية */
+:root[data-theme=cards]{--acc:#d8322a;--acc2:#16130f;--sh:0 4px 0 var(--ink)}
+:root[data-theme=cards] .game{border-width:2.5px;border-radius:16px;transform:none!important}
+:root[data-theme=cards] .game::before{content:'\2660';position:absolute;top:10px;right:14px;font:400 1.6rem Lalezar,serif;opacity:.85;pointer-events:none}
+:root[data-theme=cards] .game:nth-child(4n+2)::before{content:'\2665'}
+:root[data-theme=cards] .game:nth-child(4n+3)::before{content:'\2663'}
+:root[data-theme=cards] .game:nth-child(4n)::before{content:'\2666'}
+
+/* شارة الحدث بالرئيسية: جنب الشعار بدل ما تغطي الأزرار */
+body.onhome #evPill{top:24px;left:auto;right:calc(clamp(16px,5vw,56px) + 200px);transform:none}
+@media(max-width:900px){body.onhome #evPill{top:auto;bottom:14px;right:auto;left:50%;transform:translateX(-50%)}}
