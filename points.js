@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const ST = require('./store');
 const LVL = 200, MIN_MS = +process.env.POINTS_MIN_MS || 30000; // كل مستوى ٢٠٠ نقطة، والجولة لازم تطول ٣٠ ثانية عشان تنحسب
 const D = {}; let loaded = false;
+let MULT = () => 1; // حدث النقاط المضاعفة (site.js)
 const pidOf = k => crypto.createHash('sha256').update('tarteeb|' + k).digest('base64url').slice(0, 10);
 const PID = {}; // pid ← key
 const ready = ST.load('u:').then(o => { for (const k in o) { const key = k.slice(2); D[key] = Object.assign(o[k], D[key] || {}); }
@@ -51,7 +52,8 @@ const BADGES = [
   ['lvl10', 'مستوى ١٠', 'توصل المستوى ١٠', u => lvl(u.pts || 0).lvl >= 10],
   ['wk1', 'بطل الأسبوع', 'الأول بترتيب الأسبوع', null],
   ['mo1', 'بطل الشهر', 'الأول بترتيب الشهر', null],
-  ['tour', 'بطل البطولة', 'تفوز ببطولة', null]
+  ['tour', 'بطل البطولة', 'تفوز ببطولة', null],
+  ['sup', 'داعم ترتيب', 'دعم الموقع', null]
 ];
 const BMAP = Object.fromEntries(BADGES.map(b => [b[0], b]));
 // شارات خاصة يسويها علي وبشرى بأيديهم (ما تنطلع باللعب): id → {t, d, c}
@@ -116,6 +118,7 @@ module.exports = ({ send }) => {
   ready.then(() => { rollover(); PROG.seasonRoll().catch(e => console.error('season', e.message)); setInterval(() => { rollover(); PROG.seasonRoll().catch(() => {}); }, 10 * 60e3); });
 
   return {
+    setMult(f) { MULT = f; }, lvl, grantB(k, id) { const u = D[k]; if (!u) return false; const g = grant(u, id); if (g) save(k); return g; }, dropB(k, id) { const u = D[k]; if (u && u.b && u.b[id]) { delete u.b[id]; save(k); } },
     keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN,
     pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? [...Object.keys(TEAM_ITEMS), 'tt:tm-' + u.team.role, ...(u.team.role !== 'team' ? ['tt:tm-team'] : [])] : []), ...(u.ctt ? ['tt:custom'] : [])]; return o; },
     user: k => D[k] || null,
@@ -216,6 +219,7 @@ module.exports = ({ send }) => {
         // أيام ورا بعض
         const dd = u.days = u.days || { last: 0, run: 0, best: 0 };
         if (dd.last !== dn) { dd.run = dd.last === dn - 1 ? dd.run + 1 : 1; dd.last = dn; dd.best = Math.max(dd.best, dd.run); if (dd.run > 1 && !solo) items.push([`${dd.run} أيام ورا بعض`, Math.min(5 * dd.run, 25)]); }
+        { const mu = MULT(); if (mu > 1) { const s0 = items.reduce((a, x) => a + x[1], 0); items.push([`حدث النقاط ×${mu}`, Math.round(s0 * (mu - 1))]); } }
         const add = items.reduce((a, x) => a + x[1], 0);
         const l0 = lvl(u.pts).lvl;
         u.pts += add; u.bal += add; u.wp += add; u.mp += add; u.games++; if (won) u.wins++; u.n = p.name; if (p.dcA) u.a = p.dcA;

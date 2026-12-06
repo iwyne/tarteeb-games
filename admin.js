@@ -1,7 +1,7 @@
 // ===== لوحة الإدارة (/admin): نفس دخول التيم (TEAM_PIN + توكن staff)، كل طلب لازم هيدر x-team =====
 // المعرض والتعليقات (حذف/خلّه/حظر المعلّق)، الجدارية (حذف نسخة)، اللاعبين والنقاط (بحث وتعديل الرصيد)، السرعة (ذاكرة وتأخير السيرفر).
 // الغرف والإعلانات والإحصائيات تجي من staff.js بالويب سوكت.
-module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS }) => {
+module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS, SITE }) => {
   let BAN = {}; // pid → {n, t, by}  ممنوعين من التعليق
   let OKC = {}; // تعليقات انشافت (خلّه) ما تطلع بالقائمة
   STORE.get('cban').then(v => { if (v) BAN = v; }).catch(() => {});
@@ -28,6 +28,7 @@ module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS }) => {
     if (!who) return json(res, 403, { err: 'سجّل دخول التيم أول' });
     const u = new URL(req.url, 'http://x'), p = u.pathname.slice('/api/admin/'.length);
     if (req.method === 'GET') {
+      if (p === 'site') return json(res, 200, SITE ? SITE.adminView() : {}); // البلاغات والكتم وحدث النقاط والداعمين
       if (p === 'overview') { const st = STAFF.stats(); return json(res, 200, { live: STAFF.live(), stats: st, users: PTS.count(), names: PTS.GN, comments: comments(6), world: WORLD && WORLD.counts ? WORLD.counts() : null }); }
       if (p === 'gallery') return json(res, 200, { drawings: drawings(+u.searchParams.get('n') || 80), comments: comments(80), bans: BAN });
       if (p === 'mural') return json(res, 200, art().MURAL);
@@ -49,6 +50,7 @@ module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS }) => {
       else { OKC[c.id] = 1; STORE.put('cok', OKC); }
       return json(res, 200, { ok: true });
     }
+    if (p === 'site') { const o = SITE ? SITE.adminAct(m, who) : { err: 'مو جاهز' }; return json(res, o.err ? 400 : 200, o); }
     if (p === 'errclr') { OPS && OPS.errClear(m.id ? String(m.id) : ''); return json(res, 200, { ok: true }); }
     if (p === 'backup') { const r = OPS ? await OPS.backup(who) : { err: 'مو جاهز' }; if (r.ok) STAFF.log(who, 'سوّى نسخة احتياطية'); return json(res, r.ok ? 200 : 500, r); }
     if (p === 'ban') { // حظر من التعليق + يحذف تعليقاته

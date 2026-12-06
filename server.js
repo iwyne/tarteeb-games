@@ -69,6 +69,8 @@ function apiRoute(req, res) {
   if (!apiRate(ip)) return json(429, { err: 'شوي شوي' });
   if (req.method === 'GET' && u.pathname === '/api/lb') return json(200, { list: PTS.lb(u.searchParams.get('per'), u.searchParams.get('g')), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/pub') { const l = pubRooms(''); return json(200, { rooms: l.length, players: l.reduce((a, x) => a + x.n, 0) }); } // كم غرفة عامة مفتوحة (لزر العب الحين)
+  if (req.method === 'GET' && u.pathname === '/api/site') return json(200, { ev: SITE.evPub(), sup: SITE.supPub() }); // حدث النقاط والداعمين
+  if (req.method === 'GET' && u.pathname === '/api/rooms') return json(200, { list: pubRooms('').slice(0, 24).map(({ r, n }) => { const h = r.players.find(q => q.id === r.host); return { code: r.code, game: r.game, n, max: maxOf(r), host: h ? h.name : '' }; }) }); // الغرف العامة المفتوحة
   if (req.method === 'GET' && u.pathname.startsWith('/api/u/')) { const k = PTS.byPid(u.pathname.slice(7)); const o = k && PTS.pub(k); return o ? json(200, o) : json(404, { err: 'ما لقينا اللاعب' }); }
   // التقدّم: بيانات ثابتة (الرانكات، جوائز الباس، الإنجازات)، ترتيب رانك لعبة، السوق
   if (req.method === 'GET' && u.pathname === '/api/prog/meta') return json(200, { ...PTS.PROG.meta, gn: PTS.GN });
@@ -78,7 +80,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/daily') return json(200, PTS.PROG.daily()); // تحدي اليوم (نفسه للكل)
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/team') return json(200, { list: PTS.teamList(), roles: PTS.TEAM_ROLES, items: PTS.TEAM_ITEMS, cb: PTS.CB(), cbcol: PTS.CBCOL });
-  if (req.method !== 'POST' || !['/api/me', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/zb'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/zb'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -101,6 +103,7 @@ function apiRoute(req, res) {
     const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40), k = d ? 'd:' + d.id : dev ? 'v:' + dev : null;
     if (!k) return json(400, { err: 'ما نعرفك' });
     if (u.pathname === '/api/zb') { if (!ZARM) return json(503, { err: 'لحظة' }); ZARM.api(k, m, (m.teamTok && STAFF && STAFF.check(m.teamTok)) || '').then(o => { if (o && o._notify) { for (const x of o._notify) sockOf(x.k).forEach(ws => send(ws, { t: 'zchal', n: x.n, w: x.w })); delete o._notify; } json(o.err ? 400 : 200, o); }).catch(() => json(500, { err: 'صار خطأ' })); return; }
+    if (u.pathname === '/api/login-day') return json(200, SITE.loginDay(k)); // مكافأة الدخول اليومي
     if (u.pathname === '/api/friends') { friendsApi(k, m).then(o => json(o.err ? 400 : 200, o)).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/favs') { // الألعاب المحفوظة (المفضلة) تنحفظ على حسابك عشان تلقاها بأي جهاز
       if (Array.isArray(m.favs)) { const f = [...new Set(m.favs.map(String).filter(g => GAMES[g]))].slice(0, 60); STORE.put('favs:' + k, f); return json(200, { favs: f }); }
@@ -136,6 +139,12 @@ async function frGet(k) { if (FR.has(k)) return FR.get(k); const l = await STORE
 function whereIs(k) { // null = أوفلاين، {} = بالموقع، {code,game,...} = بغرفة
   for (const r of rooms.values()) { const q = r.players.concat(r.specs).find(q => q.ws && q.online !== false && PTS.keyOf(q) === k); if (q) return { game: r.game, phase: r.phase, code: !r.teamOnly && r.phase === 'lobby' && r.players.length < maxOf(r) ? r.code : null, pass: !!r.opts.pass }; }
   let on = null; wss.clients.forEach(c => { if (c.readyState === 1 && (c.hk === k || (c.w && c.w.k === k))) on = c.w && c.w.k === k ? { world: true } : (on || {}); }); return on;
+}
+// لما واحد يفتح الموقع نعلم ربعه (اللي ضايفينه وهو ضايفهم) إنه صار أونلاين، مرة كل ٣٠ دقيقة بالأكثر
+async function frOnline(k) {
+  const t = Date.now(), M = FR.on || (FR.on = new Map()); if (t - (M.get(k) || 0) < 30 * 60e3) return; M.set(k, t);
+  const me = PTS.pub(k); if (!me) return; const L = await frGet(k), myPid = PTS.pidOf(k);
+  for (const pid of L) { const fk = PTS.byPid(pid); if (!fk) continue; const ws = sockOf(fk); if (!ws.length || !(await frGet(fk)).has(myPid)) continue; ws.forEach(w => send(w, { t: 'fron', n: me.n, pid: myPid })); }
 }
 async function friendsApi(k, m) {
   const L = await frGet(k), op = String(m.op || 'list'), pid = String(m.pid || '').slice(0, 20), save = () => STORE.put('fr:' + k, [...L]);
@@ -302,7 +311,8 @@ const wss = new WebSocketServer({ server, maxPayload: 3 * 1024 * 1024 }); // أ�
 const rooms = new Map();
 let PTS = null, WORLD = null, ZARM = null, ZCLIP = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
 const OPS = require('./ops')({ STORE }); // أخطاء اللاعبين + النسخ الاحتياطية (ops.js)
-let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS })); // لوحة الإدارة (admin.js)
+const SITE = require('./site')({ STORE, pts: () => PTS, send: (w, o) => send(w, o), wss: { get clients() { return wss.clients; } }, log: (w, t) => STAFF && STAFF.log(w, t) }); // فلتر وبلاغات وحدث النقاط والداعمين (site.js)
+let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS, SITE })); // لوحة الإدارة (admin.js)
 let STAFF = null, RX = null, FZ = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
 const COLORS = ['red', 'yellow', 'green', 'blue'];
 const AR = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق' };
@@ -362,7 +372,7 @@ const cleanAv = a => AVATARS.includes(a) ? a : '';
 const LOOKMAX = { b: 2, s: 4, h: 6, hc: 8, o: 7, c1: 12, c2: 12, bd: 2, mf: 4, ms: 4, me: 4, mt: 3 };
 const cleanLook = l => { if (!l || typeof l !== 'object') return null; const o = {}; for (const k in LOOKMAX) { const v = +l[k]; o[k] = Number.isInteger(v) && v >= 0 && v < LOOKMAX[k] ? v : 0; } return o; };
 const randLook = () => { const l = Object.fromEntries(Object.entries(LOOKMAX).map(([k, n]) => [k, Math.random() * n | 0])); l.h = 1 + (Math.random() * 5 | 0); l.hc = Math.random() * 6 | 0; return l; };
-const optsView = (r, p) => ({ zmode: r.opts.zmode || 'waves', zwx: r.opts.zwx || '', zmap: r.opts.zmap || 'hara', zwaves: r.opts.zwaves === undefined ? 15 : r.opts.zwaves, htime: r.opts.htime || 3, hseek: r.opts.hseek || 0, stack: !!r.opts.stack, powers: !!r.opts.powers, turn: r.opts.turn || 15, lock: !!r.opts.lock, pub: !!r.opts.pub, hasPass: !!r.opts.pass, pass: r.host === p.id ? (r.opts.pass || '') : null, target: r.opts.target || 5, imps: r.opts.imps || 1, doctor: !!r.opts.doctor, map: r.opts.map || 'ship', nwords: r.opts.words ? r.opts.words.length : 0, wordsText: r.host === p.id ? (r.opts.wordsText || '') : '', mcount: r.opts.mcount || 0, dayT: r.opts.dayT || 90, reveal: r.opts.reveal !== false, mroles: Object.assign({ doc: 1, det: 1, sniper: 1, god: 1, jester: 1, mayor: 1 }, r.opts.mroles), blives: r.opts.blives || 3, bdiff: r.opts.bdiff || 'mid', frounds: r.opts.frounds || 7, psteps: r.opts.psteps || 0, pdraw: r.opts.pdraw || 90, aitems: r.opts.aitems || 8, drounds: r.opts.drounds || 4, fcount: r.opts.fcount || 10, fmode: r.opts.fmode || 'flags', fdiff: r.opts.fdiff || 'easy', mrounds: r.opts.mrounds || 5, mpack: r.opts.mpack || 'all', ctime: r.opts.ctime || 'none', clevel: r.opts.clevel || 'mid', ccolor: r.opts.ccolor || 'rand' , jrounds: r.opts.jrounds || 7, jtime: r.opts.jtime || 30, jn: r.opts.jn || 3, krounds: r.opts.krounds || 3, ktime: r.opts.ktime || 75, mlim: r.opts.mlim == null ? 25 : r.opts.mlim, bwins: r.opts.bwins || 2, fwins: r.opts.fwins || 2, trounds: r.opts.trounds || 10, ttime: r.opts.ttime || 30, rtime: r.opts.rtime || 60, brounds: r.opts.brounds || 5, btime: r.opts.btime || 90, elives: r.opts.elives || 1, etime: r.opts.etime || 15, erounds: r.opts.erounds || 8, emtime: r.opts.emtime || 45, dsets: r.opts.dsets || 3, dtime: r.opts.dtime || 60, dxbld: r.opts.dxbld || 0, dxbig: r.opts.dxbig || 0, qrounds: r.opts.qrounds || 5, qtime: r.opts.qtime || 30, ltime: r.opts.ltime || 20, bspeed: r.opts.bspeed || 5, bgoal: r.opts.bgoal || 'line', bskin: r.opts.bskin || 'diw', atheme: r.opts.atheme || '', atime: r.opts.atime || 0, ajmode: r.opts.ajmode || 'all', ajudges: r.opts.ajudges || [], acollab: !!r.opts.acollab, amode: r.opts.amode || '', apass: r.opts.apass || 60, tour: !!r.opts.tour, blvl: r.opts.blvl || 'mid', xrounds: r.opts.xrounds || 10, xtime: r.opts.xtime || 20, xmode: r.opts.xmode || 'pick' });
+const optsView = (r, p) => ({ zdiff: r.opts.zdiff || 'normal', zcomp: r.opts.zcomp !== false, zmode: r.opts.zmode || 'waves', zwx: r.opts.zwx || '', zmap: r.opts.zmap || 'hara', zwaves: r.opts.zwaves === undefined ? 15 : r.opts.zwaves, htime: r.opts.htime || 3, hseek: r.opts.hseek || 0, stack: !!r.opts.stack, powers: !!r.opts.powers, turn: r.opts.turn || 15, lock: !!r.opts.lock, pub: !!r.opts.pub, hasPass: !!r.opts.pass, pass: r.host === p.id ? (r.opts.pass || '') : null, target: r.opts.target || 5, imps: r.opts.imps || 1, doctor: !!r.opts.doctor, map: r.opts.map || 'ship', nwords: r.opts.words ? r.opts.words.length : 0, wordsText: r.host === p.id ? (r.opts.wordsText || '') : '', mcount: r.opts.mcount || 0, dayT: r.opts.dayT || 90, reveal: r.opts.reveal !== false, mroles: Object.assign({ doc: 1, det: 1, sniper: 1, god: 1, jester: 1, mayor: 1 }, r.opts.mroles), blives: r.opts.blives || 3, bdiff: r.opts.bdiff || 'mid', frounds: r.opts.frounds || 7, psteps: r.opts.psteps || 0, pdraw: r.opts.pdraw || 90, aitems: r.opts.aitems || 8, drounds: r.opts.drounds || 4, fcount: r.opts.fcount || 10, fmode: r.opts.fmode || 'flags', fdiff: r.opts.fdiff || 'easy', mrounds: r.opts.mrounds || 5, mpack: r.opts.mpack || 'all', ctime: r.opts.ctime || 'none', clevel: r.opts.clevel || 'mid', ccolor: r.opts.ccolor || 'rand' , jrounds: r.opts.jrounds || 7, jtime: r.opts.jtime || 30, jn: r.opts.jn || 3, krounds: r.opts.krounds || 3, ktime: r.opts.ktime || 75, mlim: r.opts.mlim == null ? 25 : r.opts.mlim, bwins: r.opts.bwins || 2, fwins: r.opts.fwins || 2, trounds: r.opts.trounds || 10, ttime: r.opts.ttime || 30, rtime: r.opts.rtime || 60, brounds: r.opts.brounds || 5, btime: r.opts.btime || 90, elives: r.opts.elives || 1, etime: r.opts.etime || 15, erounds: r.opts.erounds || 8, emtime: r.opts.emtime || 45, dsets: r.opts.dsets || 3, dtime: r.opts.dtime || 60, dxbld: r.opts.dxbld || 0, dxbig: r.opts.dxbig || 0, qrounds: r.opts.qrounds || 5, qtime: r.opts.qtime || 30, ltime: r.opts.ltime || 20, bspeed: r.opts.bspeed || 5, bgoal: r.opts.bgoal || 'line', bskin: r.opts.bskin || 'diw', atheme: r.opts.atheme || '', atime: r.opts.atime || 0, ajmode: r.opts.ajmode || 'all', ajudges: r.opts.ajudges || [], acollab: !!r.opts.acollab, amode: r.opts.amode || '', apass: r.opts.apass || 60, tour: !!r.opts.tour, blvl: r.opts.blvl || 'mid', xrounds: r.opts.xrounds || 10, xtime: r.opts.xtime || 20, xmode: r.opts.xmode || 'pick' });
 const maxOf = r => GAMES[r.game].max;
 
 const newRoom = (code, game = 'uno') => ({ code, game, g: null, opts: {}, owed: 0, botT: null, phase: 'lobby', players: [], host: null, deck: [], discard: [], color: null, dir: 1, turn: 0, pending: null, catchable: null, log: [], winner: null, chat: [], teams: false, score: [0, 0], winTeam: null, specs: [], recorded: false, banned: new Set(), turnSeq: 0, armed: -1, timer: null, deadline: 0, created: Date.now(), teamOnly: false });
@@ -870,7 +880,7 @@ function after(r) {
 }
 function afterInner(r) {
   if (r.phase === 'lobby') { fill(r); fixTeams(r); }
-  if (r.phase === 'over' && r.pts && !r.pts.done) { try { if (STAFF) STAFF.onDone(r); } catch {} try { PTS.end(r); } catch (e) { console.error('points', e); } }
+  if (r.phase === 'over' && r.pts && !r.pts.done) { try { if (STAFF) STAFF.onDone(r); } catch {} try { PTS.end(r); } catch (e) { console.error('points', e); } try { SITE.afterRound(r); } catch {} }
   if (r.phase === 'over' && r.tourAll && !r.tourT) r.tourT = setTimeout(() => { if (rooms.get(r.code) === r && r.tourAll && r.phase === 'over') { tourBack(r); after(r); } }, 7000);
   if (r.game === 'uno' && r.phase === 'play' && r.armed !== r.turnSeq) { r.armed = r.turnSeq; armTurn(r); }
   else if (r.phase !== 'play') clearTimeout(r.timer);
@@ -1070,7 +1080,7 @@ function removePlayer(r, p) {
   if (r.host === p.id) reHost(r);
   after(r);
 }
-const cleanName = s => String(s || '').replace(/[<>&"'`\u0000-\u001f\u200e\u200f\u202a-\u202e]/g, '').trim().slice(0, 14) || 'لاعب'; // بدون رموز HTML وبدون رموز قلب الاتجاه
+const cleanName = s => SITE.filt(String(s || '').replace(/[<>&"'`\u0000-\u001f\u200e\u200f\u202a-\u202e]/g, '').trim().slice(0, 14)).replace(/^\*+$/, '') || 'لاعب'; // بدون رموز HTML وبدون رموز قلب الاتجاه
 
 // لاعب جديد: لو اللعبة بدأت أو الغرفة ممتلئة يدخل متفرّج بدل ما ينرفض
 function admit(ws, r, name, extra = {}) {
@@ -1207,7 +1217,7 @@ wss.on('connection', (ws, req) => {
     if (WORLD && /^w(join|mv|say|look|home|like|leave|gm)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
     if (m.t === 'join') return join(ws, m);
     if (m.t === 'quick') return quick(ws, m);
-    if (m.t === 'hi') { const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40); ws.hk = d ? 'd:' + d.id : dev ? 'v:' + dev : null; return; } // عشان ربعك يشوفونك أونلاين وأنت بالرئيسية
+    if (m.t === 'hi') { const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40); ws.hk = d ? 'd:' + d.id : dev ? 'v:' + dev : null; if (ws.hk) frOnline(ws.hk).catch(() => {}); return; } // عشان ربعك يشوفونك أونلاين وأنت بالرئيسية
     if (m.t === 'activity') return activity(ws, m);
     const c = ws.ctx; if (!c) return;
     const { r, p } = c;
@@ -1221,12 +1231,16 @@ wss.on('connection', (ws, req) => {
       return after(r);
     }
     if (p.spec && p.tb && r.host === p.id && ['again', 'tolobby'].includes(m.t)) { /* الأونر على الدكة يقدر يرجّع اللوبي */ }
-    else if (p.spec && !['chat', 'emoji', 'leave'].includes(m.t) && !(r.game === 'deal' && ['dst', 'dsv'].includes(m.t)) && !(r.game === 'art' && ['avote', 'awatch', 'acheer', 'aneed'].includes(m.t))) return; // المتفرّج يشوف ويسولف بس
+    else if (p.spec && !['chat', 'emoji', 'leave', 'report'].includes(m.t) && !(r.game === 'deal' && ['dst', 'dsv'].includes(m.t)) && !(r.game === 'art' && ['avote', 'awatch', 'acheer', 'aneed'].includes(m.t))) return; // المتفرّج يشوف ويسولف بس
     if (['gsave', 'gsaves', 'gload', 'gdel'].includes(m.t)) return saveMsg(r, p, ws, m);
     if (m.t === 'mod') return modMsg(r, p, ws, m);
+    if (m.t === 'report') { if (!rate(p, 'rp', 3000)) return; const to = r.players.concat(r.specs).find(q => q.id === m.id); const o = SITE.report(r, p, to, m.why); send(ws, o.err ? { t: 'err', msg: o.err } : { t: 'reported', n: o.name, muted: o.muted }); if (o.muted && to.ws) send(to.ws, { t: 'err', msg: 'انكتمت بالشات 10 دقايق بسبب بلاغات اللاعبين' }); return; }
     if (r.game !== 'uno' && !['start', 'teams', 'shuffle', 'again', 'leave', 'kick', 'chat', 'emoji', 'setgame', 'opt', 'addbot', 'tolobby', 'wav', 'look'].includes(m.t)) { if (GAMES[r.game].act(r, p, m) === 'quiet') return; return after(r); }
     switch (m.t) {
-      case 'start': if (r.host === p.id && r.phase === 'lobby' && r.players.length >= GAMES[r.game].min) startGame(r); break;
+      case 'start': if (r.host === p.id && r.phase === 'lobby' && r.players.length >= GAMES[r.game].min) {
+        // زومبي الديرة: لو تلعب لحالك يجيك رفيق (بوت) يقاتل معك ويقوّمك
+        if (r.game === 'zombie' && r.opts.zcomp !== false && r.opts.zmode !== 'pvz' && !r.players.some(q => q.bot) && r.players.length === 1 && r.players.length < maxOf(r)) { const bp = addPlayer(r, 'رفيقك', '🤖'); bp.bot = true; bp.look = randLook(); }
+        startGame(r); } break;
       case 'play': play(r, p, m.id, m.color, typeof m.target === 'string' ? m.target : null); break;
       case 'look': { const l = cleanLook(m.v); if (l && rate(p, 'lk', 400)) p.look = l; else return; break; }
       case 'wav': { // شكل اللاعب بعالم ترتيب (أرقام صغيرة بس) عشان يطلع نفسه بالألعاب الثري دي
@@ -1236,8 +1250,9 @@ wss.on('connection', (ws, req) => {
         if (EMOJIS.includes(m.e) && rate(p, 'e', 700)) cast(r, { t: 'react', from: p.id, e: m.e, c: ['abu', 'umm', 'jad', 'hmd'].includes(m.c) ? m.c : 'abu' });
         return;
       case 'chat': {
-        const text = String(m.text || '').trim().slice(0, 120);
+        const text = SITE.filt(String(m.text || '').trim().slice(0, 120));
         if (text && rate(p, 'c', 500)) {
+          const blk = SITE.chatBlock(p, text); if (blk) { send(ws, { t: 'err', msg: blk }); return; }
           const msg = { from: p.id, name: p.name, text };
           // المندس: الأحياء يسولفون وقت الاجتماع بس، والأموات يسولفون بينهم
           const sg = r.game === 'sus' && r.phase === 'play' && r.g && r.g.P[p.id];
@@ -1267,7 +1282,9 @@ wss.on('connection', (ws, req) => {
         else if (k === 'stack' && r.game === 'uno') r.opts.stack = !!v;
         else if (k === 'powers' && r.game === 'uno') r.opts.powers = !!v;
         else if (k === 'turn' && r.game === 'uno' && [10, 15, 25, 40].includes(+v)) r.opts.turn = +v;
-        else if (k === 'zmode' && r.game === 'zombie' && ['waves', 'stand', 'escape', 'pvz', 'night'].includes(v)) r.opts.zmode = v;
+        else if (k === 'zmode' && r.game === 'zombie' && ['waves', 'stand', 'escape', 'pvz', 'night', 'siege', 'weekly'].includes(v)) r.opts.zmode = v;
+        else if (k === 'zdiff' && r.game === 'zombie' && ['easy', 'normal', 'hard', 'nightmare'].includes(v)) r.opts.zdiff = v;
+        else if (k === 'zcomp' && r.game === 'zombie') r.opts.zcomp = !!v;
         else if (k === 'zwx' && r.game === 'zombie' && ['', 'clear', 'storm', 'rain'].includes(v)) r.opts.zwx = v;
         else if (k === 'zmap' && r.game === 'zombie' && ['hara', 'souq', 'train', 'hosp'].includes(v)) r.opts.zmap = v;
         else if (k === 'zwaves' && r.game === 'zombie' && [10, 15, 20, 0].includes(+v)) r.opts.zwaves = +v;

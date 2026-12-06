@@ -84,6 +84,7 @@ function on(m) {
   } else if (m.t === 'staff') {
     if (window.onStaff) onStaff(m);
   } else if (m.t === 'zchal') { toast(`${m.n} يتحداك بزومبي الديرة: اكسر الموجة ${m.w}`); try { sfx('ding'); } catch {}
+  } else if (m.t === 'siteev' || m.t === 'fron' || m.t === 'reported') { if (window.siteNet) siteNet(m);
   } else if (m.t === 'finv' || m.t === 'fradd') { frPop(m);
   } else if (m.t === 'teamgift') { if (window.teamGift) teamGift(m); else loadGame('_me').then(() => window.teamGift && teamGift(m));
   } else if (m.t === 'announce') {

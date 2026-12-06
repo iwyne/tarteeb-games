@@ -1,0 +1,191 @@
+// أشياء عامة للموقع كله (ديسمبر ٢٠٢٦):
+// وضع التوفير، شاشة «نصحّي السيرفر» وشريط الانقطاع، حدث النقاط المضاعفة، مكافأة الدخول اليومي،
+// الغرف العامة المفتوحة، الداعمين، كتم وبلاغ بالشات، تنبيهات الربع، صوت الأزرار، انتقالات الصفحات، وتسجيل آخر ١٠ ثواني بكل لعبة فيها رسم.
+(() => {
+  // ===== وضع التوفير: لازم يشتغل قبل ما أي لعبة تسوي الرسم =====
+  const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  const realDPR = window.devicePixelRatio || 1;
+  const autoLow = () => { const c = navigator.connection || {}, mob = matchMedia('(pointer:coarse)').matches; return !!(c.saveData || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (mob && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)); };
+  let low = LS.get('tarteeb-low') === '1' || (LS.get('tarteeb-low') === null && autoLow());
+  function applyLow() {
+    document.documentElement.classList.toggle('lowfx', low); window.LOWFX = low;
+    try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => low ? 1 : realDPR }); } catch {}
+    const b = document.getElementById('lowFab'); if (b) { b.classList.toggle('on', low); b.title = low ? 'وضع التوفير شغّال' : 'وضع التوفير'; }
+  }
+  applyLow();
+  // البطارية تحت ٢٠٪ وما هي على الشاحن: نشغّل التوفير (لو اللاعب ما اختار بنفسه)
+  if (navigator.getBattery && LS.get('tarteeb-low') === null) navigator.getBattery().then(b => { const ck = () => { if (!b.charging && b.level < .2 && !low) { low = true; applyLow(); try { toast('البطارية قليلة، شغّلنا وضع التوفير'); } catch {} } }; ck(); b.addEventListener('levelchange', ck); }).catch(() => {});
+  window.setLowFx = v => { low = !!v; LS.set('tarteeb-low', low ? '1' : '0'); applyLow(); };
+
+  const ready = fn => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn();
+  ready(init);
+
+  function init() {
+    const $$ = s => document.querySelector(s), E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const N = n => String(n);
+    const splash = () => { const sp = $$('#splash'); return !!(sp && !sp.hidden && !sp.classList.contains('out') && !document.documentElement.classList.contains('nosplash') && getComputedStyle(sp).display !== 'none'); };
+    const home = () => { const h = $$('#home'); return h && !h.hidden && !splash(); };
+    const gn = g => (typeof GNAME !== 'undefined' && GNAME[g]) || g;
+    const auth = () => ({ dev: DEV, dtok: typeof DC !== 'undefined' && DC && DC.tok });
+    const post = (u, o) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...auth(), ...o }) }).then(r => r.json());
+
+    // ----- زر التوفير بالرف -----
+    const dock = $$('#chatfab'), th = $$('#themeFab');
+    if (dock && th && !$$('#lowFab')) { const b = document.createElement('button'); b.id = 'lowFab'; b.className = 'fab'; b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="7" width="16" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="19" y="10" width="2" height="4" fill="currentColor"/><path d="M11 8.5 8 12.5h3l-1 3 3-4h-3z" fill="currentColor"/></svg>'; th.after(b);
+      b.onclick = () => { setLowFx(!low); toast(low ? 'وضع التوفير: رسم أخف وحركات أقل (يطبّق كامل لما تفتح لعبة جديدة)' : 'رجعنا الرسم الكامل'); }; applyLow(); }
+
+    // ----- شاشة «نصحّي السيرفر» وشريط الانقطاع -----
+    const wake = document.createElement('div'); wake.id = 'wakeOv'; wake.hidden = true; wake.innerHTML = '<div class="wkbox"><b>ترتيب</b><p>نصحّي السيرفر… ثواني بس</p><i><s></s></i><small>لو طوّل، السيرفر كان نايم وياخذ أقل من دقيقة</small></div>'; document.body.appendChild(wake);
+    const bar = document.createElement('div'); bar.id = 'netBar'; bar.hidden = true; document.body.appendChild(bar);
+    let downAt = 0, everUp = false, barT = 0;
+    setInterval(() => {
+      const up = typeof ws !== 'undefined' && ws && ws.readyState === 1;
+      if (up) { if (!everUp) everUp = true; wake.hidden = true; if (downAt && !bar.hidden) { bar.textContent = 'رجع الاتصال'; bar.className = 'ok'; clearTimeout(barT); barT = setTimeout(() => bar.hidden = true, 1500); } downAt = 0; return; }
+      if (!downAt) downAt = Date.now();
+      const t = Date.now() - downAt;
+      if (!everUp && t > 2500) wake.hidden = false;
+      else if (everUp && t > 1200 && typeof S !== 'undefined' && S) { bar.hidden = false; bar.className = ''; bar.textContent = 'انقطع الاتصال، نرجعك لنفس مكانك…'; }
+    }, 500);
+
+    // ----- حدث النقاط المضاعفة -----
+    let EV = null; const evb = document.createElement('div'); evb.id = 'evPill'; evb.hidden = true; document.body.appendChild(evb);
+    const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+    const evDraw = () => {
+      const t = Date.now(), show = EV && EV.until > t && !splash() && (typeof S === 'undefined' || !S || S.phase !== 'play');
+      evb.hidden = !show; if (!show) return;
+      evb.innerHTML = EV.from > t ? `<b>${E(EV.n)}</b> يبدأ بعد ${mmss(EV.from - t)}` : `<b>${E(EV.n)}</b> نقاط ×${EV.m} · باقي ${mmss(EV.until - t)}`;
+    };
+    setInterval(evDraw, 1000);
+    const loadSite = () => fetch('/api/site').then(r => r.json()).then(d => { EV = d.ev; evDraw(); supDraw(d.sup || []); }).catch(() => {});
+
+    // ----- الداعمين -----
+    const supSec = document.createElement('section'); supSec.id = 'supSec'; supSec.className = 'supsec';
+    const tt = $$('#ttTeam'); if (tt) tt.before(supSec);
+    function supDraw(L) {
+      supSec.innerHTML = `<div class="suphd"><h2 class="sect">داعمين ترتيب</h2><a class="btn yellow sm" href="https://creators.sa/17mw" target="_blank" rel="noopener">ادعم ترتيب</a></div>
+        ${L.length ? `<div class="suplist">${L.map(x => `<button type="button" class="supchip" data-pid="${E(x.pid)}">${x.a ? `<img src="${E(x.a)}" alt="" width="28" height="28" loading="lazy">` : `<span class="supav">${E([...String(x.n || '؟')][0])}</span>`}<b>${E(x.n)}</b></button>`).join('')}</div>`
+        : '<p class="supnone">كل اللي يدعم الموقع يطلع اسمه هنا وياخذ شارة «داعم ترتيب» بملفه. الدعم ما يعطي أي أفضلية باللعب.</p>'}`;
+      supSec.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => { if (typeof loadGame === 'function') loadGame('_me').then(() => window.meProfile && meProfile(b.dataset.pid)); });
+    }
+
+    // ----- الغرف العامة المفتوحة -----
+    const pubSec = document.createElement('section'); pubSec.id = 'pubSec'; pubSec.hidden = true;
+    const dc = $$('#dcCard'); if (dc) dc.after(pubSec);
+    let pubT = 0;
+    async function pubLoad() {
+      clearTimeout(pubT); pubT = setTimeout(pubLoad, 15000);
+      if (!home() || document.hidden) return;
+      let d; try { d = await fetch('/api/rooms').then(r => r.json()); } catch { return; }
+      const L = d.list || []; pubSec.hidden = !L.length; if (!L.length) return;
+      pubSec.innerHTML = `<h2 class="sect">غرف مفتوحة الحين <small>${N(L.length)}</small></h2><div class="publist">${L.map(x => `<div class="pubrow"><div><b>${E(gn(x.game))}</b><small>${E(x.host)} · ${N(x.n)}/${N(x.max)}</small></div><button type="button" class="btn sm red" data-pj="${E(x.code)}">ادخل</button></div>`).join('')}</div>`;
+      pubSec.querySelectorAll('[data-pj]').forEach(b => b.onclick = () => { const c = $$('#code'), j = $$('#join'); if (!c || !j) return; c.value = b.dataset.pj; j.click(); });
+    }
+
+    // ----- مكافأة الدخول اليومي -----
+    const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+    async function loginDay(n = 0) {
+      if (LS.get('tarteeb-ld') === today()) return;
+      if (!home() || document.querySelector('.overlay:not([hidden])')) { if (n < 200) setTimeout(() => loginDay(n + 1), 1500); return; }
+      let d; try { d = await post('/api/login-day', {}); } catch { return; }
+      if (d.need) return; LS.set('tarteeb-ld', today()); if (!d.got) return;
+      const L = d.LD || [10, 15, 20, 25, 30, 40, 75], cur = (d.run - 1) % 7;
+      const ov = document.createElement('div'); ov.className = 'overlay ldov';
+      ov.innerHTML = `<div class="box ldbox"><h3>حيّاك اليوم!</h3><p>${d.run > 1 ? `${N(d.run)} أيام ورا بعض` : 'أول يوم بالسلسلة'}، أخذت <b>${N(d.got)}</b> رصيد للمتجر</p>
+        <div class="ldrow">${L.map((v, i) => `<div class="ldd${i < cur ? ' got' : i === cur ? ' now' : ''}"><small>يوم ${N(i + 1)}</small><b>${N(v)}</b></div>`).join('')}</div>
+        <p class="muted">ادخل كل يوم والجايزة تكبر، واليوم السابع أكبر شي. لو فوّت يوم ترجع من الأول.</p><button type="button" class="btn yellow">تمام</button></div>`;
+      document.body.appendChild(ov); ov.querySelector('button').onclick = () => ov.remove();
+      try { sfx('coin'); } catch {}
+    }
+
+    // ----- كتم وبلاغ بالشات -----
+    let MU = []; try { MU = JSON.parse(LS.get('tarteeb-muted') || '[]'); } catch {}
+    const pOf = id => typeof S !== 'undefined' && S && (S.players || []).concat(S.specs || []).find(p => p.id === id);
+    const mkey = (id, name) => { const p = pOf(id); return p && p.cs && p.cs.pid ? 'p:' + p.cs.pid : 'n:' + name; };
+    const muted = m => MU.includes(mkey(m.from, m.name));
+    if (typeof drawMsgs === 'function') {
+      const orig = drawMsgs;
+      drawMsgs = function () {
+        const all = chatLog, shown = all.filter(m => !muted(m)); chatLog = shown;
+        try { orig(); } finally { chatLog = all; }
+        const rows = document.querySelectorAll('#msgs .msg');
+        rows.forEach((el, i) => { const m = shown[i]; if (!m || el.classList.contains('me')) return; const b = el.querySelector('.mtx b'); if (b) { b.classList.add('mname'); b.title = 'كتم أو بلاغ'; b.onclick = e => { e.stopPropagation(); chatMenu(m, b); }; } });
+      };
+    }
+    if (typeof showBubble === 'function') { const ob = showBubble; showBubble = function (id, text) { const p = pOf(id); if (p && muted({ from: id, name: p.name })) return; return ob.apply(this, arguments); }; }
+    function chatMenu(m, at) {
+      document.querySelectorAll('.cmenu').forEach(x => x.remove());
+      const k = mkey(m.from, m.name), isM = MU.includes(k), d = document.createElement('div'); d.className = 'cmenu';
+      d.innerHTML = `<b>${E(m.name)}</b><button type="button" data-a="mute">${isM ? 'فك الكتم' : 'اكتمه (ما تشوف كلامه)'}</button><button type="button" data-a="rep">بلّغ عليه</button>`;
+      const r = at.getBoundingClientRect(); d.style.top = Math.min(innerHeight - 130, r.bottom + 4) + 'px'; d.style.right = Math.max(8, innerWidth - r.right) + 'px'; document.body.appendChild(d);
+      d.querySelector('[data-a=mute]').onclick = () => { MU = isM ? MU.filter(x => x !== k) : MU.concat(k).slice(-200); LS.set('tarteeb-muted', JSON.stringify(MU)); d.remove(); drawMsgs(); toast(isM ? 'فكّيت الكتم' : 'انكتم، ما بتشوف كلامه'); };
+      d.querySelector('[data-a=rep]').onclick = () => {
+        d.innerHTML = `<b>ليش تبلّغ على ${E(m.name)}؟</b>${['سب وكلام بذيء', 'سبام', 'يخرّب اللعب', 'غش', 'شي ثاني'].map(w => `<button type="button" data-w="${E(w)}">${E(w)}</button>`).join('')}`;
+        d.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { send({ t: 'report', id: m.from, why: b.dataset.w }); d.remove(); });
+      };
+      setTimeout(() => document.addEventListener('click', function cl(e) { if (!d.contains(e.target)) { d.remove(); document.removeEventListener('click', cl); } }), 0);
+    }
+
+    // ----- رسايل السيرفر الخاصة بهالملف -----
+    const notify = (title, body, tag) => { try { if (document.hidden && typeof notifyOn !== 'undefined' && notifyOn) new Notification(title, { body, tag, icon: 'icons/icon-192.png' }); } catch {} };
+    window.siteNet = m => {
+      if (m.t === 'siteev') { EV = m.ev; evDraw(); if (EV && EV.from <= Date.now()) toast(`بدأ ${EV.n}: كل النقاط ×${EV.m}`); }
+      else if (m.t === 'fron') { toast(`${m.n} من ربعك صار أونلاين`); try { sfx('chime'); } catch {} notify('ترتيب', `${m.n} من ربعك صار أونلاين`, 'fron'); }
+      else if (m.t === 'reported') toast(m.muted ? `وصل البلاغ، و${m.n} انكتم بالغرفة` : 'وصل البلاغ، شكراً');
+    };
+    if (typeof frPop === 'function') { const of = frPop; frPop = function (m) { if (m.t === 'finv') notify('ترتيب | دعوة', `${m.n} يدعوك تلعب ${gn(m.game)}`, 'finv'); return of.apply(this, arguments); }; }
+
+    // ----- صوت الأزرار (برا اللعب بس) -----
+    document.addEventListener('pointerdown', e => {
+      if (typeof S !== 'undefined' && S && S.phase === 'play') return;
+      const b = e.target.closest && e.target.closest('button, .btn, article.game, .gfilter button'); if (!b || b.disabled) return;
+      try { sfx('gclick'); } catch {}
+    }, true);
+
+    // ----- شاشة تحميل موحّدة للألعاب -----
+    if (typeof loadGame === 'function') {
+      const ol = loadGame; const lov = document.createElement('div'); lov.id = 'gLoad'; lov.hidden = true; lov.innerHTML = '<div><b>ترتيب</b><i><s></s></i><small></small></div>'; document.body.appendChild(lov);
+      loadGame = function (game) {
+        const p = ol(game); if (!p || !p.then || game === '_me') return p;
+        let done = false; const t = setTimeout(() => { if (!done) { lov.querySelector('small').textContent = 'نجهّز ' + gn(game) + '…'; lov.hidden = false; } }, 300);
+        const fin = () => { done = true; clearTimeout(t); lov.hidden = true; };
+        p.then(fin, fin); return p;
+      };
+    }
+
+    // ----- آخر ١٠ ثواني بأي لعبة فيها رسم (زومبي الديرة له تسجيله الخاص) -----
+    const CL = { recs: [], iv: 0, cv: null, mime: '', blob: null, game: '' };
+    const clipMime = () => { if (!window.MediaRecorder) return ''; for (const t of ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm', 'video/mp4']) try { if (MediaRecorder.isTypeSupported(t)) return t; } catch {} return ''; };
+    const bigCanvas = () => { let best = null, ba = 0; document.querySelectorAll('#game2 canvas, #game canvas').forEach(c => { const r = c.getBoundingClientRect(), a = r.width * r.height; if (a > ba && r.width > 0 && c.captureStream) { best = c; ba = a; } }); return ba > innerWidth * innerHeight * .3 ? best : null; };
+    const clipStop = () => { clearInterval(CL.iv); CL.iv = 0; CL.recs.forEach(o => { try { o.mr.ondataavailable = null; o.mr.stop(); } catch {} }); CL.recs = []; CL.cv = null; };
+    function clipStart(cv) {
+      CL.mime = clipMime(); if (!CL.mime) return; let st; try { st = cv.captureStream(matchMedia('(pointer:coarse)').matches ? 24 : 30); } catch { return; }
+      CL.cv = cv; CL.blob = null;
+      const one = () => { try { const mr = new MediaRecorder(st, { mimeType: CL.mime, videoBitsPerSecond: 2e6 }), o = { mr, ch: [], t0: performance.now() }; mr.ondataavailable = e => { if (e.data && e.data.size) o.ch.push(e.data); }; mr.start(1000); CL.recs.push(o); while (CL.recs.length > 2) { const x = CL.recs.shift(); try { x.mr.ondataavailable = null; x.mr.stop(); } catch {} } } catch {} };
+      one(); CL.iv = setInterval(one, 10000);
+    }
+    const clipCut = () => { const o = CL.recs.slice().sort((a, b) => a.t0 - b.t0)[0]; if (!o) return Promise.resolve(null); CL.recs = CL.recs.filter(x => x !== o);
+      return new Promise(res => { const done = () => res(o.ch.length ? new Blob(o.ch, { type: CL.mime.split(';')[0] }) : null); try { o.mr.onstop = done; o.mr.ondataavailable = e => { if (e.data && e.data.size) o.ch.push(e.data); }; o.mr.stop(); } catch { done(); } }); };
+    setInterval(() => {
+      const s = typeof S !== 'undefined' ? S : null, g = s && s.game;
+      if (!s || g === 'zombie' || low) { if (CL.iv) clipStop(); return; }
+      if (s.phase === 'play') { const cv = bigCanvas(); if (cv && cv !== CL.cv) { clipStop(); CL.game = g; clipStart(cv); } else if (!cv && CL.iv) clipStop(); return; }
+      if (s.phase === 'over' && CL.iv) { clearInterval(CL.iv); CL.iv = 0; const p = clipCut(); CL.recs.forEach(o => { try { o.mr.ondataavailable = null; o.mr.stop(); } catch {} }); CL.recs = []; CL.cv = null; CL.blob = p; }
+      const o = $$('#over2'); let b = $$('#clipBtn');
+      if (s.phase === 'over' && CL.blob && o) { if (!b) { b = document.createElement('button'); b.id = 'clipBtn'; b.type = 'button'; b.className = 'btn yellow'; b.textContent = 'آخر ١٠ ثواني (فيديو)'; b.onclick = clipShow; } if (b.parentNode !== o) o.prepend(b); }
+      else { if (b) b.remove(); if (s.phase !== 'over') CL.blob = null; }
+    }, 700);
+    async function clipShow() {
+      const blob = await CL.blob; if (!blob) return toast('التسجيل ما اشتغل على متصفحك');
+      const ext = blob.type.includes('mp4') ? 'mp4' : 'webm', name = 'tarteeb-' + (CL.game || 'clip') + '-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + '.' + ext, url = URL.createObjectURL(blob);
+      const ov = document.createElement('div'); ov.className = 'overlay clipov';
+      ov.innerHTML = `<div class="box clipbox"><h3>آخر لحظات ${E(gn(CL.game))}</h3><video src="${url}" controls autoplay muted playsinline loop></video><div class="cliprow"><a class="btn red" href="${url}" download="${name}">تحميل</a>${navigator.canShare ? '<button type="button" class="btn" data-a="sh">مشاركة</button>' : ''}<button type="button" class="btn" data-a="x">سكّر</button></div></div>`;
+      document.body.appendChild(ov); ov.querySelector('[data-a=x]').onclick = () => { ov.remove(); URL.revokeObjectURL(url); };
+      const sh = ov.querySelector('[data-a=sh]'); if (sh) sh.onclick = () => { const f = new File([blob], name, { type: blob.type }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: 'ترتيب' }).catch(() => {}); else toast('متصفحك ما يشارك فيديو، حمّله'); };
+    }
+
+    // ----- البداية -----
+    loadSite(); pubLoad(); setTimeout(loginDay, 1500);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { pubLoad(); loadSite(); } });
+    new MutationObserver(() => { if (home()) { pubLoad(); } }).observe($$('#home'), { attributes: true, attributeFilter: ['hidden'] });
+  }
+})();

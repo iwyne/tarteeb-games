@@ -79,7 +79,7 @@ function loginUI(on = true) {
   const go = () => ssend({ k: 'login', who: $('#lw').value, pin: $('#lp').value });
   if ($('#lgo')) { $('#lgo').onclick = go; $('#lp').onkeydown = e => { if (e.key === 'Enter') go(); }; }
 }
-const TABS = [['home', 'نظرة عامة'], ['gal', 'المعرض والتعليقات'], ['mural', 'الجدارية'], ['players', 'اللاعبين والنقاط'], ['rooms', 'الغرف الشغّالة'], ['ann', 'الإعلانات'], ['speed', 'السرعة']];
+const TABS = [['home', 'نظرة عامة'], ['gal', 'المعرض والتعليقات'], ['mural', 'الجدارية'], ['players', 'اللاعبين والنقاط'], ['rooms', 'الغرف الشغّالة'], ['ann', 'الإعلانات'], ['site', 'البلاغات والأحداث'], ['speed', 'السرعة']];
 function shell() {
   $('#root').innerHTML = `<div class="app"><aside><h1>ترتيب <i></i> إدارة</h1><nav>${TABS.map(([k, n]) => `<button data-t="${k}">${n}</button>`).join('')}</nav><div class="me"><span>${esc(auth().who)}</span><button id="out">طلوع</button></div></aside><main id="main"></main></div>`;
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => { TAB = b.dataset.t; history.replaceState(0, '', '#' + TAB); render(); });
@@ -100,6 +100,7 @@ async function render(soft) {
     if (TAB === 'mural') { const d = await api('mural'); if (my !== busy) return; M.innerHTML = muralHTML(d); bindMural(); }
     if (TAB === 'players') { M.innerHTML = `<h2>اللاعبين والنقاط</h2><div class="bar"><input id="pq" placeholder="دوّر باسم اللاعب أو رقمه"></div><div class="card" id="pl"><div class="empty">نحمّل…</div></div>`; const q = $('#pq'); let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => players(q.value), 300); }; players(''); }
     if (TAB === 'speed') { M.innerHTML = '<h2>السرعة</h2><div id="sp"></div>'; speed(); }
+    if (TAB === 'site') { const d = await api('site'); if (my !== busy) return; M.innerHTML = siteHTML(d); bindSite(); }
   } catch {}
 }
 // ---------- نظرة عامة ----------
@@ -193,6 +194,35 @@ function roomsHTML() {
     <div class="ps">${r.players.map(p => `<span class="${p.on ? '' : 'off'}">${esc(p.n)}${p.host ? ' · الأونر' : ''}${p.bot ? '' : `<button class="b" data-kick="${p.id}">اطرد</button>`}</span>`).join('')}${r.specs.length ? `<span class="off">${nn(r.specs.length)} يتفرّجون</span>` : ''}</div></div>`).join('') : '<div class="card empty">ما فيه غرف الحين</div>'}`;
 }
 function bindRooms() { document.querySelectorAll('.room').forEach(e => { const code = e.dataset.code; e.querySelector('[data-close]').onclick = () => { if (confirm(`تقفّل غرفة ${code}؟ كل اللي فيها يطلعون.`)) ssend({ k: 'close', code }); }; e.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => ssend({ k: 'kick', code, id: b.dataset.kick })); }); }
+// ---------- البلاغات والكتم وحدث النقاط والداعمين (site.js) ----------
+const pad2 = n => String(n).padStart(2, '0');
+const hm = t => { const d = new Date(t + 3 * 3600e3); return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`; };
+function siteHTML(d) {
+  const ev = d.ev, R = d.reports || [], MU = d.mutes || [], SU = d.sup || [];
+  return `<h2>البلاغات والأحداث</h2>
+  <div class="row2"><div class="card"><h3>حدث النقاط المضاعفة</h3>${ev ? `<p><b>${esc(ev.n)}</b> · ×${ev.m} · ${ev.on ? 'شغّال الحين' : 'يبدأ ' + hm(ev.from)} لين ${hm(ev.until)}</p><button class="b r" id="evStop">وقّفه</button>` : '<p class="empty">ما فيه حدث</p>'}
+    <div class="bar" style="flex-wrap:wrap;gap:6px;margin-top:8px"><input id="evN" maxlength="40" placeholder="اسم الحدث (مثلاً: ليلة الخميس)"><select id="evM"><option value="2">×2</option><option value="3">×3</option></select>
+    <select id="evMin"><option value="30">نص ساعة</option><option value="60" selected>ساعة</option><option value="120">ساعتين</option><option value="180">3 ساعات</option><option value="1440">يوم كامل</option></select>
+    <input id="evAt" type="time" title="متى يبدأ (فاضي = الحين)"><button class="b y" id="evGo">شغّل</button></div><small class="muted">الوقت بتوقيت الرياض. لو حطيت وقت عدّى اليوم يبدأ بكرة.</small></div>
+  <div class="card"><h3>داعمين ترتيب (${nn(SU.length)})</h3><div class="list">${SU.map(x => `<div class="li"><div class="tx"><b>${esc(x.n)}</b><small>${esc(x.pid)} · ${ago(x.at)}</small></div><button class="b r" data-supdel="${esc(x.pid)}">شيله</button></div>`).join('') || '<div class="empty">ما فيه أحد للحين</div>'}</div>
+    <div class="bar" style="margin-top:8px"><input id="supQ" placeholder="اسم اللاعب أو رقمه (pid)"><button class="b" id="supFind">دوّر</button></div><div id="supRes"></div></div></div>
+  <div class="card" style="margin-top:12px"><h3>البلاغات (${nn(R.length)})${R.length ? ' <button class="b" id="repClr" style="float:left">امسح الكل</button>' : ''}</h3>${R.length ? `<div class="list">${R.map(x => `<div class="li"><div class="tx"><b>${esc(x.who.n)}</b> <small>بلّغ عليه ${esc(x.by.n)} · ${esc(NAMES[x.game] || x.game)} · غرفة ${esc(x.room)} · ${ago(x.at)}${x.n > 1 ? ` · ${nn(x.n)} بلاغات` : ''}${x.muted ? ' · انكتم بالغرفة' : ''}</small>${x.why ? `<br><small>السبب: ${esc(x.why)}</small>` : ''}${(x.lines || []).length ? `<br><small class="muted">آخر كلامه: ${x.lines.map(esc).join(' | ')}</small>` : ''}</div>
+    ${x.who.k ? `<button class="b r" data-mute="${esc(x.id)}" data-h="24">اكتمه يوم</button><button class="b r" data-mute="${esc(x.id)}" data-h="168">أسبوع</button>` : ''}<button class="b" data-repdel="${esc(x.id)}">خلّه</button></div>`).join('')}</div>` : '<div class="empty">ما فيه بلاغات</div>'}</div>
+  <div class="card" style="margin-top:12px"><h3>المكتومين من الشات</h3>${MU.length ? `<div class="list">${MU.map(x => `<div class="li"><div class="tx"><b>${esc(x.n || 'لاعب')}</b><small>لين ${hm(x.until)} · ${esc(x.by || '')}</small></div><button class="b" data-unmute="${esc(x.k)}">فك الكتم</button></div>`).join('')}</div>` : '<div class="empty">محد مكتوم</div>'}</div>`;
+}
+function bindSite() {
+  const go = async o => { const r = await api('site', o).catch(() => null); if (!r) return; toast('تم'); render(); };
+  const st = $('#evStop'); if (st) st.onclick = () => go({ op: 'ev', stop: 1 });
+  $('#evGo').onclick = () => { let from = 0; const t = $('#evAt').value; if (t) { const [h, mi] = t.split(':').map(Number), n = new Date(Date.now() + 3 * 3600e3); let x = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate(), h, mi) - 3 * 3600e3; if (x < Date.now() - 60e3) x += 864e5; from = x; } go({ op: 'ev', n: $('#evN').value, m: +$('#evM').value, mins: +$('#evMin').value, from }); };
+  document.querySelectorAll('[data-supdel]').forEach(b => b.onclick = () => go({ op: 'supdel', pid: b.dataset.supdel }));
+  document.querySelectorAll('[data-mute]').forEach(b => b.onclick = () => go({ op: 'mute', id: b.dataset.mute, h: +b.dataset.h }));
+  document.querySelectorAll('[data-repdel]').forEach(b => b.onclick = () => go({ op: 'repdel', id: b.dataset.repdel }));
+  document.querySelectorAll('[data-unmute]').forEach(b => b.onclick = () => go({ op: 'unmute', k: b.dataset.unmute }));
+  const rc = $('#repClr'); if (rc) rc.onclick = () => { if (confirm('تمسح كل البلاغات؟')) go({ op: 'repclr' }); };
+  $('#supFind').onclick = async () => { const d = await api('players?q=' + encodeURIComponent($('#supQ').value.trim())).catch(() => ({ list: [] }));
+    $('#supRes').innerHTML = (d.list || []).slice(0, 8).map(x => `<div class="li"><div class="tx"><b>${esc(x.n)}</b><small>${esc(x.pid)} · مستوى ${nn(x.lvl)}</small></div><button class="b y" data-supadd="${esc(x.pid)}">ضيفه داعم</button></div>`).join('') || '<div class="empty">ما لقينا</div>';
+    document.querySelectorAll('[data-supadd]').forEach(b => b.onclick = () => go({ op: 'supadd', pid: b.dataset.supadd })); };
+}
 // ---------- الإعلانات ----------
 function annHTML() {
   return `<h2>الإعلانات</h2><div class="card" style="margin-bottom:12px"><h3>إعلان يطلع لكل اللي بالموقع الحين</h3><div class="bar"><input id="an" maxlength="200" placeholder="مثلاً: بطولة أونو الساعة ٩ الليلة"><button class="b y" id="anGo" style="padding:10px 16px">أرسل</button></div></div>

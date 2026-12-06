@@ -6,7 +6,8 @@ const ZD = { ents: {}, zs: {}, dying: [], drops: {}, keys: {}, aim: 0, me: { x: 
 const zdg = () => S && S.game === 'zombie' && S.g;
 const ZM = () => window.ZMAP.get(ZD.mapId || 'hara');
 const ZW = { pistol: ['مسدس', '🔫'], shotgun: ['شوزن', '💥'], ak: ['رشاش', '🔥'], sniper: ['قناصة', '🎯'], fire: ['قاذف طراطيع', '🎆'], mg: ['رشاش ثقيل', '⚙️'], gold: ['مسدس ذهبي', '🌟'], saw: ['منشار', '🪚'], rail: ['ريلغن', '⚡'], dragon: ['نفّاث النار', '🐉'], laser: ['ليزر ترتيب', '✴️'], sword: ['سيف ترتيب', '🗡️'] };
-const ZSHOP = [['shotgun', 500, 'شوزن', 'قوي من قريب'], ['ak', 900, 'رشاش', 'سريع وذخيرته كثيرة'], ['sniper', 1200, 'قناصة', 'تخترق 5 زومبي'], ['fire', 1600, 'قاذف طراطيع', 'ينفجر ألعاب نارية'], ['nade', 250, '3 قنابل', 'G ترميها'], ['ammo', 250, 'ذخيرة', 'تعبّي كل أسلحتك'], ['heal', 150, 'علاج', 'صحتك كاملة'], ['armor', 700, 'درع', 'يشيل 60% من العض'], ['wire', 300, 'سلك شائك', 'يبطّئهم ويجرحهم · T تحطه'], ['barrel', 250, 'برميل متفجر', 'ينفجر لو قربوا · T تحطه']];
+const ZSHOP = [['shotgun', 500, 'شوزن', 'قوي من قريب'], ['ak', 900, 'رشاش', 'سريع وذخيرته كثيرة'], ['sniper', 1200, 'قناصة', 'تخترق 5 زومبي'], ['fire', 1600, 'قاذف طراطيع', 'ينفجر ألعاب نارية'], ['nade', 250, '3 قنابل', 'G ترميها'], ['ammo', 250, 'ذخيرة', 'تعبّي كل أسلحتك'], ['heal', 150, 'علاج', 'صحتك كاملة'], ['armor', 700, 'درع', 'يشيل 60% من العض'], ['wire', 300, 'سلك شائك', 'يبطّئهم ويجرحهم · T تحطه'], ['barrel', 250, 'برميل متفجر', 'ينفجر لو قربوا · T تحطه'], ['wall', 200, 'حاجز خشب', 'يسد الطريق لين يكسرونه · T تحطه'], ['air', 2500, 'غارة جوية', 'طيارة تقصف قدامك · R']];
+const ZW_RANGE = { pistol: 14, gold: 15, shotgun: 8, ak: 16, mg: 16, sniper: 30, fire: 18, rail: 30, dragon: 7, laser: 22, sword: 3, saw: 3 };
 const ZUGP = [450, 750, 1100], ZNM = { a: 'المدرّع', c: 'الزاحف', m: 'أم الزومبي', k: 'العمدة', g: 'حارس المقبرة', s: 'الشيبة' };
 const zdT = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const zdName = id => { const p = S.players.find(q => q.id === id); return p ? p.name : '؟'; };
@@ -17,7 +18,8 @@ function zdAC() { try { const a = ZD.ac || (ZD.ac = new (window.AudioContext || 
 function zdOut(ac) { if (ZD.out && ZD.out.context === ac) return ZD.out; ZD.out = ac.createGain(); ZD.out.connect(ac.destination); try { ZD.recDest = ac.createMediaStreamDestination(); ZD.out.connect(ZD.recDest); } catch { ZD.recDest = null; } return ZD.out; }
 function zdMuted() { try { return localStorage.getItem('tarteeb-mute') === '1'; } catch { return false; } }
 const ZSND = ['growl_0', 'growl_1', 'growl_2', 'growl_3', 'growl_4', 'growl_5', 'growl_6', 'moan_0', 'moan_1', 'moan_2', 'moan_3', 'moan_4', 'scream_0', 'scream_1', 'scream_2', 'scream_3', 'scream_4', 'heart_loop', 'wind', 'amb_main', 'amb_crows', 'hit_0', 'hit_1', 'hit_2', 'hit_3', 'hit_4', 'js_0', 'js_1', 'js_2', 'rise_0', 'drip', 'laugh_1'];
-function zdLoadSounds() { const ac = zdAC(); if (!ac || ZD.sndL) return; ZD.sndL = 1; for (const n of ZSND) fetch('haunt/snd/' + n + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { ZD.snd[n] = buf; if (n === 'wind' || n === 'amb_main') zdAmb(); }).catch(() => {}); }
+const ZSND2 = ['gore_0', 'gore_1', 'gore_2', 'gore_3', 'knife_0', 'knife_1', 'knife_2', 'knife_3', 'sting_0', 'sting_1', 'sting_2', 'sting_3', 'metal_0', 'metal_1'];
+function zdLoadSounds() { const ac = zdAC(); if (!ac || ZD.sndL) return; ZD.sndL = 1; for (const n of ZSND2) fetch('zsnd/' + n + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { ZD.snd[n] = buf; }).catch(() => {}); for (const n of ZSND) fetch('haunt/snd/' + n + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { ZD.snd[n] = buf; if (n === 'wind' || n === 'amb_main') zdAmb(); }).catch(() => {}); }
 function zdPlay(n, x, z, vol = 1, rate = 1, loop = false) {
   const ac = zdAC(), buf = ZD.snd[n]; if (!ac || !buf || zdMuted() || ZD.silent) return null;
   const d = x == null ? 0 : Math.hypot(x - ZD.me.x, z - ZD.me.z), v = vol * (x == null ? 1 : Math.max(0, Math.min(1, 7 / (5 + d * 1.2))));
@@ -34,10 +36,17 @@ function zdSyn(kind, x, z, vol = 1) { // الأسلحة والانفجارات (
   const ac = zdAC(); if (!ac || zdMuted() || ZD.silent) return;
   const d = x == null ? 0 : Math.hypot(x - ZD.me.x, z - ZD.me.z), v = vol * Math.max(.05, Math.min(1, 6 / (4 + d))); if (v < .06) return;
   const t = ac.currentTime, out = ac.createGain(); out.gain.value = v; out.connect(zdOut(ac));
+  if (!ZD.rev || ZD.rev.context !== ac) { const n = ac.sampleRate * 1.4, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); } ZD.rev = ac.createConvolver(); ZD.rev.buffer = ir; ZD.revG = ac.createGain(); ZD.revG.gain.value = .32; ZD.rev.connect(ZD.revG); ZD.revG.connect(zdOut(ac)); }
+  const GUN = ['pistol', 'shotgun', 'ak', 'sniper', 'mg', 'gold', 'rail', 'laser', 'dragon', 'saw'];
+  if (GUN.includes(kind)) { out.connect(ZD.rev); const ck = ac.createBufferSource(); ck.buffer = zdNoise(ac, .1); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500; const cg = ac.createGain(); cg.gain.setValueAtTime(kind === 'laser' ? .05 : .55, t); cg.gain.exponentialRampToValueAtTime(.001, t + .02); ck.connect(hp); hp.connect(cg); cg.connect(out); ck.start(t); ck.stop(t + .03); }
+  if (kind === 'mg') kind = 'ak'; else if (kind === 'gold') kind = 'pistol';
+  if (kind === 'rail') { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(2400, t); o.frequency.exponentialRampToValueAtTime(120, t + .35); g.gain.setValueAtTime(.5, t); g.gain.exponentialRampToValueAtTime(.001, t + .4); o.connect(g); g.connect(out); o.start(t); o.stop(t + .42); kind = 'sniper'; }
+  if (kind === 'laser') { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.setValueAtTime(1600, t); o.frequency.exponentialRampToValueAtTime(500, t + .09); g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + .1); o.connect(g); g.connect(out); o.start(t); o.stop(t + .11); return; }
+  if (kind === 'dragon') kind = 'fire';
   const nz = (dur, f, q, g0, type = 'lowpass', at = 0) => { const s = ac.createBufferSource(); s.buffer = zdNoise(ac, Math.max(.05, Math.ceil(dur * 10) / 10)); const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(g0, t + at); g.gain.exponentialRampToValueAtTime(.001, t + at + dur); s.connect(fl).connect(g).connect(out); s.start(t + at); s.stop(t + at + dur + .02); };
   const tone = (f0, f1, dur, g0, type = 'sine', at = 0) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t + at); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + at + dur); const g = ac.createGain(); g.gain.setValueAtTime(g0, t + at); g.gain.exponentialRampToValueAtTime(.001, t + at + dur); o.connect(g).connect(out); o.start(t + at); o.stop(t + at + dur + .02); };
-  if (kind === 'pistol') { nz(.14, 2600, .7, .6); tone(170, 55, .12, .6); nz(.4, 500, .3, .12, 'lowpass', .05); }
-  else if (kind === 'shotgun') { nz(.35, 1500, .5, .9); tone(110, 35, .3, .9); nz(.7, 400, .3, .25, 'lowpass', .06); }
+  if (kind === 'pistol') { nz(.14, 2600, .7, .6); tone(170, 55, .12, .6); nz(.4, 500, .3, .12, 'lowpass', .05); nz(.03, 6000, 2, .08, 'bandpass', .06); }
+  else if (kind === 'shotgun') { nz(.35, 1500, .5, .9); tone(110, 35, .3, .9); nz(.7, 400, .3, .25, 'lowpass', .06); nz(.05, 2500, 3, .18, 'bandpass', .35); nz(.05, 1800, 3, .15, 'bandpass', .45); }
   else if (kind === 'ak') { nz(.09, 2200, .8, .5); tone(150, 60, .08, .45); }
   else if (kind === 'sniper') { nz(.06, 5000, .5, .8, 'highpass'); tone(240, 45, .4, .8); nz(.9, 500, .4, .25, 'lowpass', .08); }
   else if (kind === 'fire') { tone(320, 80, .3, .6, 'triangle'); nz(.25, 900, .5, .35); }
@@ -191,7 +200,7 @@ function zdLights() {
   ZD.boomL = new T.PointLight(0xffa040, 0, 22, 1.2); ZD.boomL.position.set(30, -10, 30); sc.add(ZD.boomL);
 }
 function zdWeather(g, t, dt) {
-  const T = ZD.T, wx = g.wx || 'clear', sc = ZD.scene;
+  const T = ZD.T, wx = g.wev === 'bloodrain' ? 'rain' : g.wx || 'clear', sc = ZD.scene; if (ZD.rain) ZD.rain.material.color.setHex(g.wev === 'bloodrain' ? 0xc81818 : 0x8aa0c8);
   if (ZD.wx !== wx) { ZD.wx = wx; ZD.fogC = ZD.fogC || sc.fog.color.getHex(); ZD.fogD = ZD.fogD || sc.fog.density; sc.fog.color.setHex(wx === 'storm' ? 0x3a2a18 : wx === 'rain' ? 0x0a0e14 : ZD.fogC); sc.fog.density = ZD.fogD * (wx === 'storm' ? 1.9 : wx === 'rain' ? 1.25 : 1);
     if (ZD.rain) ZD.rain.visible = wx === 'rain'; ZD.nextBolt = t + 4000; zdPlay('wind', null, null, wx === 'storm' ? .5 : 0); }
   const cx = ZD.cx || 30, cz = ZD.cz || 30;
@@ -221,7 +230,7 @@ function zdJeepTick(g, dt, t) {
 function zdLightsTick(t, cx, cz) {
   // نختار أقرب مصادر النور للكاميرا كل شوي
   if (!ZD.lsT || t - ZD.lsT > 300) { ZD.lsT = t; ZD.near = ZD.sources.map(s => [Math.hypot(s[0] - cx, s[2] - cz) - (s[5] === 'police' ? 6 : 0), s]).sort((a, b) => a[0] - b[0]).slice(0, ZD.pts.length).map(x => x[1]); }
-  const dk = ZD.darkUntil && performance.now() < ZD.darkUntil;
+  const dk = ZD.darkUntil && performance.now() < ZD.darkUntil || (zdg() || {}).wev === 'blackout';
   ZD.pts.forEach((p, i) => { const s = ZD.near[i]; if (!s || dk) { p.intensity = 0; return; } p.position.set(s[0], s[1], s[2]); let k = s[4];
     if (s[5] === 'fire') { k *= .7 + Math.sin(t / 60 + s[6]) * .15 + Math.random() * .25; p.color.setHex(0xff6a20); }
     else if (s[5] === 'lamp') { const f = (t / 1000 + s[6] * 7) % 7; k *= f < .25 ? (Math.random() < .5 ? .05 : 1) : f < .4 ? .2 : 1; p.color.setHex(0xffb060); }
@@ -289,6 +298,7 @@ function zdAssign(cx, cz) {
 function zdSlotAnim(s, o, dt, t) {
   const k = o.k, sc = k === 'k' ? 1.75 : k === 'g' ? 1.6 : k === 's' ? 1.5 : k === 'm' ? 1.55 : k === 'a' ? 1.12 : k === 'b' ? 1.18 : k === 'f' || k === 'c' ? .95 : 1.05, crawl = k === 'c' && !o.dead;
   s.ch.root.rotation.x = crawl ? 1.25 : 0; s.ch.root.position.y = crawl ? .32 : 0; s.eye.material.color.setHex(crawl ? 0x601808 : s.eye.userData.c || (s.eye.userData.c = s.eye.material.color.getHex()));
+  if (k === 'x' && !s.gold) { s.gold = new ZD.T.Sprite(new ZD.T.SpriteMaterial({ map: ZD.X.soft, color: 0xffc928, transparent: true, opacity: .8, blending: ZD.T.AdditiveBlending, depthWrite: false })); s.gold.scale.set(2.6, 2.6, 1); s.gold.position.y = 1.1; s.g.add(s.gold); } if (s.gold) s.gold.visible = k === 'x' && !o.dead;
   s.g.position.set(o.x, o.sink || 0, o.z); s.g.rotation.y = o.yaw; s.g.scale.set(sc * (k === 'b' || k === 'm' ? 1.35 : 1), sc, sc * (k === 'b' || k === 'm' ? 1.25 : 1));
   let a = 'Zombie_Walk_Fwd_Loop', sp = k === 'f' ? 2.3 : k === 'b' ? .75 : k === 'k' ? (o.charge > t ? 2.6 : .9) : k === 'h' ? 1.5 : k === 'c' ? 1.9 : k === 'm' ? .6 : 1.15;
   if (o.dead) { a = 'Death01'; sp = 1; } else if (o.atk > t) { a = 'Zombie_Scratch'; sp = 1.4; } else if (o.hitT > t) { a = 'Hit_Knockback'; sp = 1.6; } else if ((o.sp || 0) < .2) { a = 'Zombie_Idle_Loop'; sp = 1; }
@@ -310,7 +320,7 @@ function zdDrawInst(t, list) {
   const set = (mesh, idx, col) => { mesh.setMatrixAt(idx, Z.M); Z.C.setHex(col); mesh.setColorAt(idx, Z.C); };
   for (const z of list) {
     if (n >= 90) break;
-    const h = z.hash, big = z.k === 'k' || z.k === 'g' || z.k === 's' ? 1.7 : z.k === 'm' ? 1.6 : z.k === 'a' ? 1.08 : 1, fat = z.k === 'b' || z.k === 'm' ? 1.45 : 1, flash = z.flash > t, cloth = flash ? 0xffffff : z.k === 'a' ? 0x5a646c : z.k === 'm' ? 0x3a4a22 : ZCLOTH[h % 6], skin = flash ? 0xffffff : ZSKIN[(h >> 3) % 4], ph = z.ph, sw = Math.sin(ph), lean = z.k === 'f' ? .35 : .15;
+    const h = z.hash, big = z.k === 'k' || z.k === 'g' || z.k === 's' ? 1.7 : z.k === 'm' ? 1.6 : z.k === 'a' ? 1.08 : 1, fat = z.k === 'b' || z.k === 'm' ? 1.45 : 1, flash = z.flash > t, cloth = flash ? 0xffffff : z.k === 'x' ? 0xffc928 : z.k === 'a' ? 0x5a646c : z.k === 'm' ? 0x3a4a22 : ZCLOTH[h % 6], skin = flash ? 0xffffff : ZSKIN[(h >> 3) % 4], ph = z.ph, sw = Math.sin(ph), lean = z.k === 'f' ? .35 : .15;
     Z.B.makeTranslation(z.x, z.sink || 0, z.z); Z.M.makeRotationY(z.yaw); Z.B.multiply(Z.M); if (z.fall) { Z.M.makeRotationX(-z.fall * 1.45); Z.B.multiply(Z.M); } else if (z.k === 'c') { Z.M.makeTranslation(0, .32, 0); Z.B.multiply(Z.M); Z.M.makeRotationX(1.25); Z.B.multiply(Z.M); } Z.M.makeScale(big * fat, big, big); Z.B.multiply(Z.M);
     const part = (x, y, zz, rx, rz) => { Z.E.set(rx, 0, rz); Z.Q.setFromEuler(Z.E); Z.V.set(x, y, zz); Z.S.set(1, 1, 1); Z.P.compose(Z.V, Z.Q, Z.S); Z.M.multiplyMatrices(Z.B, Z.P); };
     part(0, 1.08, Math.sin(lean) * .3, lean, Math.sin(ph * .5) * .06); set(I.torso, n, cloth);
@@ -461,13 +471,23 @@ function net_zombie(m) {
 }
 function zdEvent(m, now) {
   const e = m.e, T = ZD.T;
+  if (e === 'knife') { const P = ZD.ents[m.id]; zdPlay('knife_' + (Math.random() * 4 | 0), P ? P.x : null, P ? P.z : null, .9); if (m.hit) zdPlay('gore_' + (Math.random() * 4 | 0), P ? P.x : null, P ? P.z : null, .8); if (P) { P.slash = now; const fx = P.x + Math.sin(m.a) * 1.1, fz = P.z + Math.cos(m.a) * 1.1; zdEmit(ZD.sp, fx, 1.1, fz, 6, [0xe8e8f0], 2, 1, .15, 0); if (m.hit) zdBloodHit(fx, fz, 14); } return; }
+  if (e === 'wev') { const T2 = { blackout: ['انقطعت الكهرباء', 'الحارة كلها ظلام بهالموجة'], bloodrain: ['مطر دم', 'الزومبي أقوى بهالموجة'], rush: ['هجمة', 'كل الزومبي سريعين بهالموجة'] }[m.k]; if (T2) { zdBanner(T2[0], T2[1], true); zdSay(T2[0]); zdPlay('sting_' + (Math.random() * 4 | 0), null, null, .7); } return; }
+  if (e === 'goldz') { if (m.spawn) { zdPop('زومبي ذهبي بالحارة! صيده قبل لا يهرب', 'good'); zdSay('زومبي ذهبي'); zdPlay('rise_0', null, null, .6, 1.6); } else { zdBanner('صدت الذهبي!', m.by === S.me ? 'لك صندوق ذهبي بنهاية الجولة' : esc(zdName(m.by)) + ' صاده'); } return; }
+  if (e === 'goldgone') { zdPop('الزومبي الذهبي هرب', 'bad'); return; }
+  if (e === 'rp') { if (m.id === S.me) zdPop('ترقية: ' + ({ vamp: 'مصّاص', rico: 'اختراق', rate: 'رمي أسرع', dmg: 'ضرر أكثر', spd: 'أسرع', hp: 'صحة أكثر', crit: 'ضربة قاضية', blast: 'قتلات تنفجر', thorn: 'شوك', nade: 'قنابل', cash: 'ريالات', armor: 'درع' })[m.k] + ' ' + m.lv, 'good'); return; }
+  if (e === 'air') { zdSay('غارة جوية!'); zdAirFx(m.x, m.z, m.a); return; }
+  if (e === 'tod') { zdBanner(m.night ? 'نزل الليل' : 'طلع الغروب', m.night ? 'الزومبي بالليل أسرع وعضّتهم أقوى' : 'الزومبي رجعوا لطبيعتهم'); zdSay(m.night ? 'نزل الليل، انتبهوا' : ''); return; }
+  if (e === 'wallhit') { if (Math.random() < .4) zdPlay('metal_' + (Math.random() * 2 | 0), m.x, m.z, .5); zdEmit(ZD.sp, m.x, .9, m.z, 3, [0x8a6a40], 1.5, 1.5, .4, 9); return; }
+  if (e === 'wallbreak') { zdSyn('boom', m.x, m.z, .3); zdEmit(ZD.sp, m.x, .8, m.z, 18, [0x8a6a40, 0x5a4028], 3, 3, .9, 10); zdPop('انكسر حاجز!', 'bad'); return; }
   if (e === 'shot') {
     const P = ZD.ents[m.id], mine = m.id === S.me; zdSyn(m.w, P ? P.x : m.x, P ? P.z : m.z, mine ? .85 : .5);
     if (P) { P.kick = now; const fx = P.x + Math.sin(P.aim) * .9, fz = P.z + Math.cos(P.aim) * .9; ZD.flash.position.set(fx, 1.45, fz); ZD.flash.scale.setScalar(m.w === 'shotgun' ? 1.6 : 1.1); ZD.flashT = .05; ZD.flashL.position.set(fx, 1.6, fz); ZD.flashL.intensity = m.w === 'shotgun' || m.w === 'sniper' ? 60 : 40; zdEmit(ZD.sp, fx, 1.4, fz, 3, [0xffd080], 1.2, 1, .12, 0); if (mine) ZD.shake = Math.max(ZD.shake || 0, m.w === 'shotgun' || m.w === 'sniper' ? .22 : m.w === 'fire' ? .16 : .06); }
-    for (const [x, z, hit] of m.a) { zdTracer(m.x, m.z, x, z, m.w === 'sniper' ? 0xbfe8ff : 0xffd070); if (hit) { zdBloodHit(x, z, m.w === 'sniper' ? 18 : 8); if (Math.random() < .5) zdDecal(x, z, .5); const zz = Object.values(ZD.zs).find(o => Math.hypot(o.x - x, o.z - z) < 1); if (zz) { zz.flash = now + 60; zz.hitT = now + 220; } if (Math.random() < .25) zdPlay('hit_' + (Math.random() * 5 | 0), x, z, .35); } else zdEmit(ZD.sp, x, 1.1, z, 4, [0xffe0a0, 0xaaaaaa], 2, 2, .3, 9); }
+    for (const [x, z, hit] of m.a) { zdTracer(m.x, m.z, x, z, m.w === 'sniper' ? 0xbfe8ff : 0xffd070); if (hit) { zdBloodHit(x, z, m.w === 'sniper' ? 18 : 8); if (Math.random() < .5) zdDecal(x, z, .5); const zz = Object.values(ZD.zs).find(o => Math.hypot(o.x - x, o.z - z) < 1); if (zz) { zz.flash = now + 60; zz.hitT = now + 220; } if (Math.random() < .35) zdPlay('gore_' + (Math.random() * 4 | 0), x, z, .55); if (Math.random() < .25) zdPlay('hit_' + (Math.random() * 5 | 0), x, z, .35); } else zdEmit(ZD.sp, x, 1.1, z, 4, [0xffe0a0, 0xaaaaaa], 2, 2, .3, 9); }
   }
-  else if (e === 'die') { const o = ZD.zs[m.z]; if (o) { delete ZD.zs[m.z]; o.dead = true; o.dieT = 0; o.fall = .01; if (o.slot) o.slot.dying = true; ZD.dying.push(o); } zdBloodHit(m.x, m.z2, m.zk === 'k' ? 60 : 24); zdDecal(m.x, m.z2, m.zk === 'k' ? 3 : 1.4); if (Math.random() < .5) zdGrowl(m.x, m.z2, .6); if (m.by === S.me) zdCombo(now, m.zk); }
-  else if (e === 'boom') { const fw = m.kind === 'fire', gas = m.kind === 'gas'; zdSyn(fw ? 'fireworks' : gas ? 'gas' : 'boom', m.x, m.z, 1);
+  else if (e === 'die') { if (['k', 'g', 's', 'm'].includes(m.zk)) { ZD.slowUntil = now + 700; ZD.shake = Math.max(ZD.shake || 0, .9); zdSay('طاح!'); }
+    const o = ZD.zs[m.z]; if (o) { delete ZD.zs[m.z]; o.dead = true; o.dieT = 0; o.fall = .01; if (o.slot) o.slot.dying = true; ZD.dying.push(o); } zdBloodHit(m.x, m.z2, m.zk === 'k' ? 60 : 24); zdDecal(m.x, m.z2, m.zk === 'k' ? 3 : 1.4); if (Math.random() < .5) zdGrowl(m.x, m.z2, .6); if (m.by === S.me) zdCombo(now, m.zk); }
+  else if (e === 'boom') { { const dd = Math.hypot((m.x || 0) - ZD.me.x, (m.z || 0) - ZD.me.z); if (dd < 9) ZD.shake = Math.max(ZD.shake || 0, .7 * (1 - dd / 9)); } const fw = m.kind === 'fire', gas = m.kind === 'gas'; zdSyn(fw ? 'fireworks' : gas ? 'gas' : 'boom', m.x, m.z, 1);
     zdEmit(ZD.sp, m.x, 1, m.z, fw ? 140 : 70, fw ? [0xff3a5a, 0xffc928, 0x3ad1ff, 0x7aff5a, 0xff7ad8, 0xffffff] : gas ? [0x9ae05a, 0x5a8a2a] : [0xffc060, 0xff6a20, 0xffffff], fw ? 9 : 7, fw ? 9 : 6, fw ? 1.5 : .9, 6);
     zdEmit(ZD.smoke, m.x, 1, m.z, 18, gas ? [0x3a5a2a] : [0x2a2624, 0x3a3430], 2.2, 1.5, 3.5, -.6); zdDecal(m.x, m.z, gas ? 2.5 : 3, !gas);
     ZD.boomL.position.set(m.x, 2.5, m.z); ZD.boomL.color.setHex(fw ? 0xff6ad8 : gas ? 0x9aff5a : 0xffa040); ZD.boomL.intensity = 160;
@@ -487,12 +507,12 @@ function zdEvent(m, now) {
   else if (e === 'shove') { const P = ZD.ents[m.id]; if (P) { zdSyn('whoosh', P.x, P.z, .8); zdRing(P.x + Math.sin(P.aim) * 1, P.z + Math.cos(P.aim) * 1, 0xd8d0c0, 2.2); } if (m.n) zdPlay('hit_' + (Math.random() * 4 | 0), P ? P.x : null, P ? P.z : null, .6); }
   else if (e === 'crate') { ZD.crateM = zdCrate(m.x, m.z); ZD.crateFlare = [m.x, m.z, now + 60000]; zdPop('📦 نزل صندوق إمداد! دوّروا الدخان الأحمر', 'good'); zdPlay('rise_0', null, null, .6); }
   else if (e === 'wave' && (m.boss || m.mom)) { zdCine(m.boss ? m.bk || 'k' : 'm', m.w); zdSyn('horn'); zdPlay('js_' + (Math.random() * 3 | 0), null, null, 1); }
-  else if (e === 'wave') { zdSyn('horn'); zdPlay(m.boss ? 'js_' + (Math.random() * 3 | 0) : 'scream_' + (Math.random() * 5 | 0), null, null, m.boss ? 1 : .35, m.boss ? 1 : .7); zdBanner(`الموجة ${m.w}`, m.boss ? 'العمدة صحى…' : ['يسمعونكم…', 'لا تتفرقون', 'الحارة ما تنام', 'جايين من كل مكان'][m.w % 4], !!m.boss); }
+  else if (e === 'wave') { zdSay(m.w <= 10 ? 'الموجة ' + ZORD[m.w] : 'الموجة ' + m.w); zdSyn('horn'); zdPlay(m.boss ? 'js_' + (Math.random() * 3 | 0) : 'scream_' + (Math.random() * 5 | 0), null, null, m.boss ? 1 : .35, m.boss ? 1 : .7); zdBanner(`الموجة ${m.w}`, m.boss ? 'العمدة صحى…' : ['يسمعونكم…', 'لا تتفرقون', 'الحارة ما تنام', 'جايين من كل مكان'][m.w % 4], !!m.boss); }
   else if (e === 'clear') { zdBanner(`نجيتوا من الموجة ${m.w}`, 'عندكم 20 ثانية · البقالة مفتوحة'); zdPlay('drip', null, null, .5); }
   else if (e === 'down') { zdSyn('down'); if (m.id === S.me) ZD.hurt = now; else zdPop(`${zdName(m.id)} طاح! روح جنبه قوّمه`, 'bad'); }
   else if (e === 'up') { zdSyn('up'); zdPop(m.id === S.me ? `${zdName(m.by)} قوّمك` : `${zdName(m.by)} قوّم ${zdName(m.id)}`, 'good'); }
   else if (e === 'dead') { zdPop(m.id === S.me ? 'متّ… ترجع الموجة الجاية' : `${zdName(m.id)} مات`, 'bad'); zdPlay('laugh_1', null, null, .25, .7); }
-  else if (e === 'buy') { if (m.id === S.me) { zdSyn('buy'); zdPop(m.it === 'upg' ? `طوّرت ${ZW[m.w] ? ZW[m.w][0] : ''} (مستوى ${m.lv})` : 'اشتريت ' + (ZW[m.it] ? ZW[m.it][0] : ({ ammo: 'ذخيرة', heal: 'علاج', armor: 'درع', nade: '3 قنابل', wire: 'سلك شائك · اضغط T تحطه', barrel: 'برميل · اضغط T تحطه' })[m.it]), 'good'); } }
+  else if (e === 'buy') { if (m.id === S.me) { zdSyn('buy'); zdPop(m.it === 'upg' ? `طوّرت ${ZW[m.w] ? ZW[m.w][0] : ''} (مستوى ${m.lv})` : 'اشتريت ' + (ZW[m.it] ? ZW[m.it][0] : ({ ammo: 'ذخيرة', heal: 'علاج', armor: 'درع', nade: '3 قنابل', wire: 'سلك شائك · اضغط T تحطه', barrel: 'برميل · اضغط T تحطه', wall: 'حاجز خشب · اضغط T تحطه', air: 'غارة جوية · صوّب واضغط R' })[m.it]), 'good'); } }
   else if (e === 'raise') { for (const [x, z] of m.pts || []) { zdRing(x, z, 0x5aff8a, 1.6); zdEmit(ZD.smoke, x, .3, z, 6, [0x2a4a2a], 1, .6, 1.2, 0); } zdPlay('rise_0', null, null, .7); }
   else if (e === 'dark') { ZD.darkUntil = now + (m.ms || 6000); zdPlay('scream_' + (Math.random() * 5 | 0), null, null, 1); zdPop('الشيبة طفّى الأنوار!', 'bad'); ZD.shake = .5; }
   else if (e === 'turn') { const E2 = ZD.ents[m.id]; if (E2) zdEmit(ZD.gore, E2.x, 1, E2.z, 30, [0x6a0606, 0x4a6a1a], 3, 3, .8, 10); zdPlay('growl_' + (Math.random() * 7 | 0), null, null, .9); if (m.id === S.me) zdBanner('صرت زومبي!', 'كُل الناس قبل لا يطيحونك', true); else zdPop(zdName(m.id) + ' صار زومبي', 'bad'); }
@@ -512,7 +532,7 @@ function zdEvent(m, now) {
   else if (e === 'pick') { if (m.id === S.me) { zdSyn('pick'); zdPop({ tamr: 'تمر! +45 صحة', dallah: 'دلة قهوة! أسرع ☕', ammo: 'ذخيرة كاملة', crate: 'صندوق إمداد! ' + (m.w && ZW[m.w] ? ZW[m.w][0] + ' + ' : '') + 'درع وقنابل' }[m.it], 'good'); } if (m.it === 'crate') ZD.crateFlare = null; }
 }
 function zdCine(k, w) {
-  ZD.cine = { k, until: performance.now() + 3000 }; const c = document.getElementById('zdCine'); if (!c) return;
+  ZD.cine = { k, until: performance.now() + 3000 }; zdPlay('sting_' + (Math.random() * 4 | 0), null, null, .9); zdSay(ZNM[k] + ' جاي!'); const c = document.getElementById('zdCine'); if (!c) return;
   c.querySelector('b').textContent = ZNM[k]; c.querySelector('small').textContent = k === 'g' ? `الموجة ${w} · يقوّم الموتى` : k === 's' ? `الموجة ${w} · إذا صرخ تنطفي الأنوار` : k === 'k' ? `الموجة ${w} · صحى من قبره` : `الموجة ${w} · كل شوي تولد زومبي`; c.className = 'zdcine on ' + (k === 'm' ? 'mom' : ''); clearTimeout(ZD.cineT); ZD.cineT = setTimeout(() => { c.className = 'zdcine'; }, 3000);
 }
 function zdNote(n, by) {
@@ -532,6 +552,24 @@ function zdAliDraw() {
   p.querySelector('#zdAliTo').onchange = e => { ZD.aliTo = e.target.value; };
   p.querySelectorAll('[data-a]').forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.a; adm(a, { n: +b.dataset.n || 0, w: a === 'weap' ? p.querySelector('#zdAliW').value : undefined, k: b.dataset.k }); zdPop('تم', 'good'); });
   p.addEventListener('mousedown', e => e.stopPropagation()); p.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+}
+// المذيع: صوت عربي من المتصفح (لو فيه صوت عربي بالجهاز)
+function zdSay(text) {
+  if (!text || zdMuted() || ZD.silent || !window.speechSynthesis) return; try { const vs = speechSynthesis.getVoices(), v = vs.find(x => /^ar(-SA)?/i.test(x.lang) && /SA/i.test(x.lang)) || vs.find(x => /^ar/i.test(x.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = .95; u.pitch = .7; u.volume = .9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
+}
+const ZORD = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة'];
+function zdKnife() { const g = zdg(); if (!g || !g.me || g.me.down || g.me.dead || g.me.zom) return; send({ t: 'knife', a: +ZD.aim.toFixed(3) }); }
+function zdAirFx(x, z, a) { // طيارة تعدّي فوق النقطة وعلامة حمرا بالأرض
+  const T = ZD.T, mk = new T.Mesh(new T.RingGeometry(3, 3.3, 40), new T.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: .8, side: T.DoubleSide, depthWrite: false })); mk.rotation.x = -Math.PI / 2; mk.position.set(x, .08, z); ZD.scene.add(mk);
+  const jet = new T.Group(), K = zdKit(jet); K.add(new T.ConeGeometry(.5, 4, 8), zdC(0x3a3e44), 0, 0, 0, Math.PI / 2); K.add(new T.BoxGeometry(5, .12, 1.4), zdC(0x2a2e34), 0, 0, -.3); K.add(new T.BoxGeometry(1.6, .1, .7), zdC(0x2a2e34), 0, .2, -1.6);
+  jet.rotation.y = a; ZD.scene.add(jet); const t0 = performance.now(), dx = Math.sin(a), dz = Math.cos(a); zdSyn('gas', x, z, .4);
+  const step = () => { const k = (performance.now() - t0) / 3200; if (k > 1) { ZD.scene.remove(jet); ZD.scene.remove(mk); return; } const d = (k - .5) * 80; jet.position.set(x + dx * d, 14, z + dz * d); mk.material.opacity = .8 * (1 - k) * (.6 + .4 * Math.sin(k * 40)); requestAnimationFrame(step); }; step();
+}
+function zdAir() { const g = zdg(); if (!g || !g.me || !(g.me.air > 0)) return zdPop('اشتر غارة من البقالة', ''); const d = 11, x = ZD.me.x + Math.sin(ZD.aim) * d, z = ZD.me.z + Math.cos(ZD.aim) * d; send({ t: 'air', x: +x.toFixed(1), z: +z.toFixed(1) }); }
+function zdRPDraw(me) { // اختيار الترقية بالاستراحة
+  const el = document.getElementById('zdRP'); if (!el) return; const o = me && me.offer; if (!o) { el.hidden = true; el.dataset.k = ''; return; } const key = o.map(x => x[0]).join() + (zdg().wave || 0); if (ZD.rpDone === key) { el.hidden = true; return; } if (el.dataset.k === key && !el.hidden) return; el.dataset.k = key; el.hidden = false;
+  el.innerHTML = `<b>اختر ترقية</b><div>${o.map(([k, d, lv], i) => `<button type="button" data-i="${i}"><em>${'★'.repeat(lv)}</em>${esc(d)}</button>`).join('')}</div>`;
+  el.querySelectorAll('[data-i]').forEach(b => { b.onclick = e => { e.stopPropagation(); send({ t: 'rp', i: +b.dataset.i }); el.hidden = true; ZD.rpDone = key; }; b.onmousedown = e => e.stopPropagation(); });
 }
 function zdTrap() { const g = zdg(); if (!g || !g.me || !(g.me.tinv || []).length) return zdPop('ما عندك فخاخ · اشترها من البقالة', ''); send({ t: 'trap', k: g.me.tinv[0], a: +ZD.aim.toFixed(3) }); }
 // ===== آخر ١٠ ثواني: مسجّلين يتبادلون، واحد منهم دايم فيه ١٠ ثواني أو أكثر =====
@@ -565,6 +603,7 @@ function zdRing(x, z, col, r) { const T = ZD.T, m = new T.Mesh(new T.RingGeometr
 function zdCombo(now, k) { if (now - (ZD.cbT || 0) > 1600) ZD.cb = 0; ZD.cb = (ZD.cb || 0) + 1; ZD.cbT = now; const txt = k === 'k' ? 'طيّحت العمدة! 👑' : ZD.cb === 3 ? 'ثلاثية!' : ZD.cb === 5 ? 'مجزرة!' : ZD.cb === 8 ? 'وحش الحارة!' : ZD.cb === 12 ? 'ما أحد يوقفك!' : ''; if (txt) { const el = document.getElementById('zdCombo'); if (el) { el.textContent = txt; el.className = 'zdcombo'; void el.offsetWidth; el.className = 'zdcombo on'; } } }
 function zdTrapObj(k) {
   const T = ZD.T, g = new T.Group(), K = zdKit(g);
+  if (k === 'wall') { const wd = zdM('plank', { color: 0x7a5a38, roughness: 1 }); for (let i = 0; i < 4; i++) K.add(new T.BoxGeometry(1.9, .22, .08), wd, 0, .25 + i * .3, 0, 0, 0, (i % 2 ? .05 : -.05)); for (const x of [-.8, .8]) K.add(new T.BoxGeometry(.14, 1.3, .14), zdC(0x4a3420), x, .65, -.06); K.add(new T.BoxGeometry(2, .12, .06), zdC(0x5a4028), 0, .7, .06, 0, 0, .55); return g; }
   if (k === 'barrel') { K.cy(.32, .32, .9, 0x8a1a10, 0, 0, 0, 14); K.cy(.33, .33, .06, 0x2a2a2a, 0, .3, 0, 14); K.cy(.33, .33, .06, 0x2a2a2a, 0, .62, 0, 14); K.bx(.3, .14, .02, 0xffc928, 0, .45, .32); const gl = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: 0xff3a1a, transparent: true, opacity: .35, blending: T.AdditiveBlending, depthWrite: false })); gl.scale.set(1.6, 1.6, 1); gl.position.y = .5; g.add(gl); }
   else { const wm = zdM('wire', { color: 0x8a8a8a, roughness: .4, metalness: .8 }); for (let i = 0; i < 3; i++) K.add(new T.TorusGeometry(.42, .025, 4, 18), wm, -.7 + i * .7, .4, 0, 0, Math.PI / 2 + .25 * (i - 1)); K.add(new T.CylinderGeometry(.03, .03, 1.9, 4), wm, 0, .4, 0, 0, 0, Math.PI / 2); for (const x of [-1, 1]) K.add(new T.CylinderGeometry(.035, .035, .85, 5), zdC(0x4a3a2a), x, .42, 0); }
   return g;
@@ -589,14 +628,14 @@ function zdUI(body) {
     <div class="zdtop" id="zdTop"></div>
     <div class="zdme" id="zdMe"><div class="zdhp"><i id="zdHp"></i><s id="zdAr"></s><span id="zdHpT"></span></div><b id="zdMoney"></b></div>
     <div class="zdguns" id="zdGuns"></div>
-    <div class="zdbanner" id="zdBan" hidden><b></b><small></small></div><div class="zdcombo" id="zdCombo"></div><div class="zdcine" id="zdCine"><i></i><i></i><b></b><small></small></div><div class="zdnote" id="zdNoteBox" hidden></div><div class="zdobj" id="zdObj" hidden></div>
+    <div class="zdbanner" id="zdBan" hidden><b></b><small></small></div><div class="zdcombo" id="zdCombo"></div><div class="zdcine" id="zdCine"><i></i><i></i><b></b><small></small></div><div class="zdnote" id="zdNoteBox" hidden></div><div class="zdobj" id="zdObj" hidden></div><div class="zdrp" id="zdRP" hidden></div>
     <div class="zdpops" id="zdPops"></div>
     <div class="zddown" id="zdDown" hidden><b>طحت…</b><span id="zdDownT"></span><small>ربعك يقدرون يقوّمونك لو وقفوا جنبك</small><i><em id="zdRev"></em></i></div>
-    <div class="zdacts" id="zdActs"><button type="button" class="zda abil" id="zdAbil"><b id="zdAbI">⚡</b><i id="zdAbCd"></i><kbd>E</kbd></button><button type="button" class="zda" id="zdNade">💣<em id="zdNadeN"></em><kbd>G</kbd></button><button type="button" class="zda" id="zdShove">✋<kbd>F</kbd></button><button type="button" class="zda" id="zdTrap" hidden>🪤<em id="zdTrapN"></em><kbd>T</kbd></button></div><button type="button" class="zdclipb" id="zdClipB" title="آخر 10 ثواني">🎬 آخر 10 ثواني</button><button type="button" class="zdalib" id="zdAliB" hidden>👑 لوحة علي</button><div class="zdali" id="zdAli" hidden></div>
+    <div class="zdacts" id="zdActs"><button type="button" class="zda abil" id="zdAbil"><b id="zdAbI">⚡</b><i id="zdAbCd"></i><kbd>E</kbd></button><button type="button" class="zda" id="zdNade">💣<em id="zdNadeN"></em><kbd>G</kbd></button><button type="button" class="zda" id="zdShove">✋<kbd>F</kbd></button><button type="button" class="zda" id="zdKnife">🔪<kbd>V</kbd></button><button type="button" class="zda" id="zdAir" hidden>✈️<em id="zdAirN"></em><kbd>R</kbd></button><button type="button" class="zda" id="zdTrap" hidden>🪤<em id="zdTrapN"></em><kbd>T</kbd></button></div><button type="button" class="zdclipb" id="zdClipB" title="آخر 10 ثواني">🎬 آخر 10 ثواني</button><button type="button" class="zdalib" id="zdAliB" hidden>👑 لوحة علي</button><div class="zdali" id="zdAli" hidden></div>
     <button type="button" class="zdshopb" id="zdShopB" hidden>🛒 البقالة <kbd>B</kbd></button>
     <div class="zdshop" id="zdShop" hidden></div>
     <div class="zdstick l" id="zdSL" hidden><i></i></div><div class="zdstick r" id="zdSR" hidden><i></i></div>
-    <div class="zdhelp" id="zdHelp">WASD تمشي · الماوس تصوّب · اضغط مطوّل ترمي · E قدرتك · G قنبلة · F دفّة · Q تبدّل السلاح · B البقالة · T فخ</div></div>`;
+    <div class="zdhelp" id="zdHelp">WASD تمشي · الماوس تصوّب · اضغط مطوّل ترمي · E قدرتك · G قنبلة · F دفّة · Q تبدّل السلاح · B البقالة · T فخ · V سكين</div></div>`;
   const w = document.getElementById('zdW');
   w.addEventListener('contextmenu', e => e.preventDefault());
   if (!ZD.kb) { ZD.kb = 1; addEventListener('keydown', zdKey); addEventListener('keyup', zdKey); addEventListener('mouseup', () => zdFire(false)); }
@@ -610,6 +649,8 @@ function zdUI(body) {
   document.getElementById('zdShopB').onclick = e => { e.stopPropagation(); zdShop(); };
   document.getElementById('zdNade').onclick = e => { e.stopPropagation(); zdNade(); };
   document.getElementById('zdAbil').onclick = e => { e.stopPropagation(); zdAbil(); };
+  document.getElementById('zdKnife').onclick = e => { e.stopPropagation(); zdKnife(); };
+  document.getElementById('zdAir').onclick = e => { e.stopPropagation(); zdAir(); };
   document.getElementById('zdTrap').onclick = e => { e.stopPropagation(); zdTrap(); };
   document.getElementById('zdAliB').onclick = e => { e.stopPropagation(); const p = document.getElementById('zdAli'); p.hidden = !p.hidden; if (!p.hidden) zdAliDraw(); };
   document.getElementById('zdClipB').onclick = e => { e.stopPropagation(); ZD.endClip = null; zdClip(); };
@@ -631,6 +672,8 @@ function zdKey(e) {
   else if (k === 'e' || k === 'ث') zdAbil();
   else if (k === 'g' || k === 'ل') zdNade();
   else if (k === 't' || k === 'ف') zdTrap();
+  else if (k === 'v' || k === 'ر') zdKnife();
+  else if (k === 'r' || k === 'ق') zdAir();
   else if (k === 'f' || k === 'ب' || k === ' ') { send({ t: 'shove', a: +ZD.aim.toFixed(3) }); e.preventDefault(); }
   else if (k === 'escape') { const sh = document.getElementById('zdShop'); if (sh) sh.hidden = true; }
 }
@@ -639,7 +682,7 @@ function zdShop(force) {
   if (!force && !sh.hidden) { sh.hidden = true; return; }
   if (!g.me.shop) { sh.hidden = true; zdPop('روح البقالة أو المحطة (النور الأخضر)', ''); return; }
   sh.hidden = false; const me = g.me;
-  sh.innerHTML = `<div class="zdsh"><b>بقالة الحارة</b><span>معك ${me.money} ريال</span><button type="button" class="zdx">✕</button></div>${(() => { const wk = me.w[me.cur], lv = (me.ug || {})[wk] || 0, p = ZUGP[lv]; return `<button type="button" class="zdit zdup" data-k="upg" ${lv >= 3 || me.money < p ? 'disabled' : ''}><span>🔧</span><b>طاولة التطوير: ${ZW[wk] ? ZW[wk][0] : ''} ${'★'.repeat(lv)}${'☆'.repeat(3 - lv)}</b><small>${lv >= 3 ? 'وصل الحد · طلقاته تبطّئ الزومبي' : 'ضرر +25% وسرعة +12%' + (lv === 2 ? ' · والثالث يبطّئهم' : '') + ' (لين تخلص الجولة)'}</small><em>${lv >= 3 ? '-' : p}</em></button>`; })()}<div class="zdsl">${ZSHOP.map(([k, p, n, d]) => { const have = me.w.includes(k); return `<button type="button" class="zdit" data-k="${k}" ${me.money < p ? 'disabled' : ''}><span>${ZW[k] ? ZW[k][1] : k === 'nade' ? '💣' : k === 'ammo' ? '📦' : k === 'heal' ? '🌴' : k === 'wire' ? '🪤' : k === 'barrel' ? '🛢️' : '🛡️'}</span><b>${n}${have ? ' (تعبئة)' : ''}</b><small>${d}</small><em>${p}</em></button>`; }).join('')}</div>`;
+  sh.innerHTML = `<div class="zdsh"><b>بقالة الحارة</b><span>معك ${me.money} ريال</span><button type="button" class="zdx">✕</button></div>${(() => { const wk = me.w[me.cur], lv = (me.ug || {})[wk] || 0, p = ZUGP[lv]; return `<button type="button" class="zdit zdup" data-k="upg" ${lv >= 3 || me.money < p ? 'disabled' : ''}><span>🔧</span><b>طاولة التطوير: ${ZW[wk] ? ZW[wk][0] : ''} ${'★'.repeat(lv)}${'☆'.repeat(3 - lv)}</b><small>${lv >= 3 ? 'وصل الحد · طلقاته تبطّئ الزومبي' : 'ضرر +25% وسرعة +12%' + (lv === 2 ? ' · والثالث يبطّئهم' : '') + ' (لين تخلص الجولة)'}</small><em>${lv >= 3 ? '-' : p}</em></button>`; })()}<div class="zdsl">${ZSHOP.map(([k, p, n, d]) => { const have = me.w.includes(k); return `<button type="button" class="zdit" data-k="${k}" ${me.money < p ? 'disabled' : ''}><span>${ZW[k] ? ZW[k][1] : k === 'nade' ? '💣' : k === 'ammo' ? '📦' : k === 'heal' ? '🌴' : k === 'wire' ? '🪤' : k === 'barrel' ? '🛢️' : k === 'wall' ? '🪵' : k === 'air' ? '✈️' : '🛡️'}</span><b>${n}${have ? ' (تعبئة)' : ''}</b><small>${d}</small><em>${p}</em></button>`; }).join('')}</div>`;
   sh.querySelector('.zdx').onclick = () => { sh.hidden = true; };
   sh.querySelectorAll('[data-k]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ t: 'buy', k: b.dataset.k }); setTimeout(() => zdShop(true), 250); });
 }
@@ -650,7 +693,7 @@ function zdPop(text, kind = '') { const w = document.getElementById('zdPops'); i
 function zdFrame(t) {
   const w = document.getElementById('zdW'); if (!w || !ZD.scene || !zdg()) { ZD.raf = 0; zdAmbStop(); document.body.classList.remove('zdark'); return; }
   ZD.raf = requestAnimationFrame(zdFrame);
-  const raw = (t - (ZD.last || t)) / 1000, dt = ZD.dt = Math.min(.05, raw), dtm = Math.min(.12, raw); ZD.last = t;
+  const raw = (t - (ZD.last || t)) / 1000, dt = ZD.dt = Math.min(.05, raw) * (ZD.slowUntil && t < ZD.slowUntil ? .25 : 1), dtm = Math.min(.12, raw); ZD.last = t;
   const g = zdg(), M = ZM(), me = g.me, T = ZD.T, cam = ZD.cam, r = ZD.r;
   // الجولة خلصت: نكمّل ثانيتين (عشان المقطع واللقطة الأخيرة) وبعدها كل شي يسكت ويوقف
   if (g.win || S.phase !== 'play') { if (!ZD.endAt) ZD.endAt = t; if (t - ZD.endAt > 2200) { ZD.silent = 1; zdAmbStop(); cancelAnimationFrame(ZD.raf); ZD.raf = 0; ZD.stopped = 1; return; } }
@@ -660,6 +703,9 @@ function zdFrame(t) {
   if (ZD.mv) { mx += ZD.mv[0]; mz += ZD.mv[1]; }
   const l = Math.hypot(mx, mz);
   const inCar = me && me.inCar;
+  if (g.diff === 'easy' && alive && !inCar && me && !me.zom) { // السهل: لو الأيم على زومبي يطلق لحاله
+    const wd = (ZW_RANGE[me.w && me.w[me.cur]] || 12); let want = false; for (const o of Object.values(ZD.zs)) { if (o.dead) continue; const dx = o.x - ZD.me.x, dz = o.z - ZD.me.z, d = Math.hypot(dx, dz); if (d > wd) continue; let da = Math.atan2(dx, dz) - ZD.aim; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da))); if (da < Math.max(.12, .55 / Math.max(1, d))) { want = true; break; } }
+    if (want && !ZD.fire) { ZD.autoF = 1; zdFire(true); } else if (!want && ZD.autoF && ZD.fire) { ZD.autoF = 0; zdFire(false); } }
   if (inCar && ZD.car && ZD.car[4] === S.me && t - (ZD.dsent || 0) > 90) { ZD.dsent = t; send({ t: 'drv', x: +(l > .05 ? mx / Math.max(1, l) : 0).toFixed(2), z: +(l > .05 ? mz / Math.max(1, l) : 0).toFixed(2) }); }
   if (alive && !inCar && l > .05) { const sp = (me.buff > 0 ? 6.4 : 5.1) * Math.min(1, l) * dtm, vx = mx / l * sp, vz = mz / l * sp; if (M.walk(ZD.me.x + vx, ZD.me.z, .32)) ZD.me.x += vx; if (M.walk(ZD.me.x, ZD.me.z + vz, .32)) ZD.me.z += vz; }
   if (alive && ZD.mouse && !isMob()) { const rc = ZD.rc || (ZD.rc = new T.Raycaster()); rc.setFromCamera({ x: ZD.mouse[0], y: ZD.mouse[1] }, cam); const pl = ZD.plane || (ZD.plane = new T.Plane(new T.Vector3(0, 1, 0), -1.1)), hit = ZD.hv || (ZD.hv = new T.Vector3()); if (rc.ray.intersectPlane(pl, hit)) { ZD.aim = Math.atan2(hit.x - ZD.me.x, hit.z - ZD.me.z); ZD.aimPt = [hit.x, hit.z]; } }
@@ -682,6 +728,8 @@ function zdFrame(t) {
       e.ch.play(e.zomB ? (run ? 'Zombie_Walk_Fwd_Loop' : 'Zombie_Idle_Loop') : e.st ? 'Idle_Loop' : run ? (back ? 'Jog_Fwd_Loop#b' : 'Jog_Fwd_Loop') : 'Idle_Loop', .2, run ? (e.zomB ? Math.min(2.2, e.sp / 2.2) : back ? -Math.max(.8, sp2) : sp2) : 1);
       e.ch.update(dt); if (!e.zomB && !e.st) zdHoldGun(e); }
     zdAccTick(e);
+    if (!e.zomB && e.ch) { const hp = (e.hpp ?? 100) / 100; if (!e.bl) { const sm = new ZD.T.SpriteMaterial({ map: ZD.X.soft, color: 0x8a0606, transparent: true, opacity: 0, depthWrite: false }); e.bl = new ZD.T.Sprite(sm); e.bl.scale.set(.7, .9, 1); e.bl.position.set(0, 1.25, .2); e.body.add(e.bl); }
+      e.bl.material.opacity = e.st ? .8 : Math.max(0, (1 - hp) * .85); e.bl.scale.set(.5 + (1 - hp) * .5, .6 + (1 - hp) * .6, 1); }
     e.g.visible = e.st !== 2; e.gun.visible = !e.st; e.gun.position.z = .42 - (e.kick && t - e.kick < 60 ? .1 : 0);
     e.hp.scale.x = Math.max(.01, (e.hpp || 0) / 100) * .9; e.hp.material.color.setHex(e.hpp > 50 ? 0x1fa35c : e.hpp > 25 ? 0xffc928 : 0xe8362d);
     e.ring.material.color.setHex(e.st === 1 ? 0xe8362d : e.fl & 4 ? 0xff7a1a : mine ? 0xffc928 : 0x7fd6ff);
@@ -732,7 +780,7 @@ function zdFrame(t) {
   zdLightsTick(t, ZD.cx, ZD.cz);
   if (ZD.hq) { ZD.moon.position.set(ZD.cx - 20, 30, ZD.cz - 44); ZD.moon.target.position.set(ZD.cx, 0, ZD.cz); }
   // كل ما زادت الموجات صار أظلم
-  const dark = Math.min(1, (g.wave || 0) / 12), dk = ZD.darkUntil && t < ZD.darkUntil ? .15 : 1; ZD.hemi.intensity = (.75 - dark * .3) * dk; ZD.moon.intensity = (1.15 - dark * .55) * dk;
+  const dark = Math.min(1, (g.wave || 0) / 12), dk = (ZD.darkUntil && t < ZD.darkUntil || g.wev === 'blackout' ? .15 : 1) * (g.night ? .55 : 1); ZD.hemi.intensity = (.75 - dark * .3) * dk; ZD.moon.intensity = (1.15 - dark * .55) * dk; ZD.moon.color.setHex(g.night ? 0xff8a7a : 0xa8bce8);
   zdWeather(g, t, dt);
   zdJeepTick(g, dt, t);
   if (ZD.mk) { ZD.mk.obj.visible = g.mode === 'stand'; ZD.mk.car.visible = g.mode === 'escape' && g.got >= 3 && !g.drive; const pz = 1 + Math.sin(t / 250) * .15; ZD.mk.obj.scale.setScalar(pz); ZD.mk.car.scale.setScalar(pz); ZD.mk.carB.visible = ZD.mk.car.visible; }
@@ -747,10 +795,10 @@ function zdFrame(t) {
 function zdHud(g, me, t) {
   const $i = id => document.getElementById(id);
   const left = Math.max(0, (ZD.bt || 0) - Date.now());
-  const md = ({ stand: ' · آخر صمود', escape: ' · هروب', pvz: ' · زومبي ضد ناس', night: ' · ليلة كاملة' })[g.mode] || '';
+  const md = ({ stand: ' · آخر صمود', escape: ' · هروب', pvz: ' · زومبي ضد ناس', night: ' · ليلة كاملة', siege: ' · الحصار', weekly: ' · تحدي الأسبوع' })[g.mode] || '' ; const dn = ({ easy: ' · سهل', hard: ' · صعب', nightmare: ' · كابوس' })[g.diff] || '';
   document.body.classList.toggle('zdzom', !!(me && me.zom));
-  $i('zdTop').innerHTML = (g.sub === 'intro' ? `<b>استعدوا</b><span>${zdT(left)}</span>` : g.sub === 'break' ? `<b>استراحة</b><span>الموجة ${g.wave + 1} بعد ${zdT(left)}</span>` : `<b>الموجة ${g.wave}${g.waves ? '/' + g.waves : ''}</b><span>🧟 ${g.left}</span>`).replace('</b>', md + '</b>');
-  { const ob = $i('zdObj'); if (g.mode === 'stand' && g.obj) { ob.hidden = false; const pc = Math.max(0, g.obj[0] / g.obj[1] * 100); ob.innerHTML = `<b>${esc(g.objN || 'باب المسجد')}</b><i><em style="width:${pc}%" class="${pc < 30 ? 'low' : ''}"></em></i>`; } else if (g.mode === 'escape' && g.drive) { ob.hidden = false; ob.innerHTML = `<b>الجيب · ${g.drive.drv === S.me ? 'انت تسوق' : esc(zdName(g.drive.drv)) + ' يسوق'}</b><i><em style="width:${g.drive.hp}%" class="${g.drive.hp < 30 ? 'low' : ''}"></em></i>`; } else if (g.mode === 'pvz') { ob.hidden = false; const zc = (g.sc || []).filter(x => x[6]).length, hc = (g.sc || []).length - zc; ob.innerHTML = `<b>ناس ${hc} · زومبي ${zc}</b>${me && me.zom ? `<small>${me.zrIn > 0 ? 'ترجع بعد ' + Math.ceil(me.zrIn / 1000) : 'انت زومبي: اضغط تخرمش، E تنقض'}</small>` : '<small>اللي يطيح ١٥ ثانية يصير زومبي</small>'}`; } else if (g.mode === 'escape') { ob.hidden = false; ob.innerHTML = g.got >= 3 ? `<b>صلّحوا الجيب</b><i><em style="width:${g.fix}%"></em></i>` : `<b>القطع ${g.got}/3</b><small>دوّروها بالحارة (النور البرتقالي)</small>`; } else ob.hidden = true; }
+  $i('zdTop').innerHTML = (g.sub === 'intro' ? `<b>استعدوا</b><span>${zdT(left)}</span>` : g.sub === 'break' ? `<b>استراحة</b><span>الموجة ${g.wave + 1} بعد ${zdT(left)}</span>` : `<b>الموجة ${g.wave}${g.waves ? '/' + g.waves : ''}</b><span>🧟 ${g.left}</span>`).replace('</b>', md + dn + (g.night ? ' · ليل' : '') + '</b>');
+  { const ob = $i('zdObj'); if (g.mode === 'stand' && g.obj) { ob.hidden = false; const pc = Math.max(0, g.obj[0] / g.obj[1] * 100); ob.innerHTML = `<b>${esc(g.objN || 'باب المسجد')}</b><i><em style="width:${pc}%" class="${pc < 30 ? 'low' : ''}"></em></i>`; } else if (g.mode === 'escape' && g.drive) { ob.hidden = false; ob.innerHTML = `<b>الجيب · ${g.drive.drv === S.me ? 'انت تسوق' : esc(zdName(g.drive.drv)) + ' يسوق'}</b><i><em style="width:${g.drive.hp}%" class="${g.drive.hp < 30 ? 'low' : ''}"></em></i>`; } else if (g.mode === 'pvz') { ob.hidden = false; const zc = (g.sc || []).filter(x => x[6]).length, hc = (g.sc || []).length - zc; ob.innerHTML = `<b>ناس ${hc} · زومبي ${zc}</b>${me && me.zom ? `<small>${me.zrIn > 0 ? 'ترجع بعد ' + Math.ceil(me.zrIn / 1000) : 'انت زومبي: اضغط تخرمش، E تنقض'}</small>` : '<small>اللي يطيح ١٥ ثانية يصير زومبي</small>'}`; } else if (g.mode === 'escape') { ob.hidden = false; ob.innerHTML = g.got >= 3 ? `<b>صلّحوا الجيب</b><i><em style="width:${g.fix}%"></em></i>` : `<b>القطع ${g.got}/3</b><small>دوّروها بالحارة (النور البرتقالي)</small>`; } else if (g.mode === 'weekly' && g.ruleN) { ob.hidden = false; ob.innerHTML = `<b>«${esc(g.ruleN[0])}»</b><small>${esc(g.ruleN[1])}</small>`; } else ob.hidden = true; }
   if (me) {
     $i('zdHp').style.width = Math.max(0, me.hp / me.maxhp * 100) + '%'; $i('zdAr').style.width = (me.armor || 0) + '%'; $i('zdHpT').textContent = me.hp + (me.armor ? ' · درع ' + me.armor : '');
     $i('zdHp').className = me.hp / me.maxhp < .3 ? 'low' : '';
@@ -759,6 +807,7 @@ function zdHud(g, me, t) {
     if (me.zom) $i('zdAbI').textContent = '🧟';
     $i('zdNadeN').textContent = me.nades || 0; $i('zdNade').disabled = !me.nades;
     $i('zdAliB').hidden = !me.ali; if (me.god) $i('zdAliB').textContent = '👑 لوحة علي · خلود'; else $i('zdAliB').textContent = '👑 لوحة علي';
+    zdRPDraw(me); $i('zdAir').hidden = !me.air; $i('zdAirN').textContent = me.air || '';
     { const tn = (me.tinv || []).length; $i('zdTrap').hidden = !tn; $i('zdTrapN').textContent = tn; }
     const dn = $i('zdDown'); dn.hidden = !me.down; if (me.down) { $i('zdDownT').textContent = zdT(Math.max(0, me.downIn - (Date.now() - ZD.stAt))); $i('zdRev').style.width = me.rev + '%'; }
     const sig = me.w.join(',') + me.cur + me.ammo.join(',');
@@ -769,7 +818,7 @@ function zdHud(g, me, t) {
   $i('zdHelp').hidden = isMob() || (g.wave > 1);
   if (!ZD.mt || t - ZD.mt > 120) { ZD.mt = t; const c = $i('zdMini'), x = c.getContext('2d'), M = ZM(), s = c.width / 60;
     if (!ZD.miniBg) { const b = zdCv(c.width, c.width, (bx, w) => { bx.fillStyle = '#16130f'; bx.fillRect(0, 0, w, w); bx.fillStyle = '#2a2a2e'; for (const [rw, rd, rx, rz] of (M.deco || {}).roads || []) bx.fillRect((rx - rw / 2) * s, (rz - rd / 2) * s, rw * s, rd * s); for (const r2 of M.S) { bx.fillStyle = r2[4] === 'mosque' ? '#1f5a48' : r2[4] === 'shop' ? '#1f6b3a' : r2[4] === 'car' || r2[4] === 'dump' ? '#3a3a3a' : '#4a3e32'; bx.fillRect(r2[0] * s, r2[1] * s, (r2[2] - r2[0]) * s, (r2[3] - r2[1]) * s); } for (const sh of M.SHOPS) { bx.fillStyle = '#3fd07a'; bx.fillRect(sh.x0 * s, sh.z0 * s, (sh.x1 - sh.x0) * s, (sh.z1 - sh.z0) * s); } }); ZD.miniBg = b; }
-    x.drawImage(ZD.miniBg, 0, 0); for (const o of Object.values(ZD.zs)) { x.fillStyle = o.k === 'k' || o.k === 'g' || o.k === 's' ? '#ff2a1a' : o.k === 'm' ? '#7aff3a' : o.k === 'c' ? '#5a1010' : '#b01010'; x.beginPath(); x.arc(o.x * s, o.z * s, 'kmgs'.includes(o.k) ? 4.5 : 2, 0, 7); x.fill(); }
+    x.drawImage(ZD.miniBg, 0, 0); for (const o of Object.values(ZD.zs)) { x.fillStyle = o.k === 'x' ? '#ffd84a' : o.k === 'k' || o.k === 'g' || o.k === 's' ? '#ff2a1a' : o.k === 'm' ? '#7aff3a' : o.k === 'c' ? '#5a1010' : '#b01010'; x.beginPath(); x.arc(o.x * s, o.z * s, 'kmgs'.includes(o.k) ? 4.5 : 2, 0, 7); x.fill(); }
     for (const id in ZD.dropM) { const g2 = ZD.dropM[id], k = g2.userData.k; if (k === 'part' || k === 'note') { x.fillStyle = k === 'part' ? (Math.floor(t / 400) % 2 ? '#ff8a1a' : '#ffd080') : '#e8dcc0'; x.fillRect(g2.position.x * s - 2.5, g2.position.z * s - 2.5, 5, 5); } }
     if (g.mode === 'escape' && g.got >= 3) { x.strokeStyle = Math.floor(t / 300) % 2 ? '#ffc928' : '#fff'; x.lineWidth = 2; const mc = M.meta.car; x.strokeRect(mc[0] * s - 2, mc[1] * s - 2, (mc[2] - mc[0]) * s + 4, (mc[3] - mc[1]) * s + 4); }
     if (g.drive && g.drive.ex) { x.fillStyle = Math.floor(t / 300) % 2 ? '#3aff7a' : '#fff'; x.beginPath(); x.arc(g.drive.ex[0] * s, g.drive.ex[1] * s, 5, 0, 7); x.fill(); }
