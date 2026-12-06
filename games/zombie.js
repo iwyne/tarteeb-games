@@ -14,10 +14,10 @@ const WEAP = {
 };
 Object.assign(WEAP, ZM.WEAP_NEW); WEAP.claw = { n: 'مخالب', dmg: 26, rate: 1.5, spread: 0, range: 1.7, pel: 1, pierce: 1, ammo: Infinity, price: 0 }; // أسلحة التقدم (رشاش ثقيل، مسدس ذهبي، منشار)
 const ITEMS = { // اللي ينباع
-  shotgun: 500, ak: 900, sniper: 1200, fire: 1600, ammo: 250, heal: 150, armor: 700, nade: 250, wire: 300, barrel: 250, wall: 200, air: 2500, upg: 450
+  shotgun: 500, ak: 900, sniper: 1200, fire: 1600, ammo: 250, heal: 150, armor: 700, nade: 250, wire: 300, barrel: 250, wall: 200, air: 2500, upg: 450, dog: 1500
 };
 const ZT = { // [hp×، سرعة، ضرر، نصف القطر، فلوس]
-  n: [1, 1.75, 10, .42, 20], f: [.55, 3.5, 7, .38, 20], b: [2.4, 1.15, 14, .55, 30], h: [1.4, 2.2, 8, .4, 45], a: [2.2, 1.45, 13, .48, 40], c: [.8, 2.3, 9, .34, 25], m: [9, 1.05, 18, .75, 150], k: [26, 1.7, 32, 1.05, 400], g: [18, 1.5, 22, .9, 350], s: [16, 1.9, 24, .85, 350], x: [3, 3.3, 0, .42, 250]
+  n: [1, 1.75, 10, .42, 20], d: [.45, 4.3, 6, .36, 25], f: [.55, 3.5, 7, .38, 20], b: [2.4, 1.15, 14, .55, 30], h: [1.4, 2.2, 8, .4, 45], a: [2.2, 1.45, 13, .48, 40], c: [.8, 2.3, 9, .34, 25], m: [9, 1.05, 18, .75, 150], k: [26, 1.7, 32, 1.05, 400], g: [18, 1.5, 22, .9, 350], s: [16, 1.9, 24, .85, 350], x: [3, 3.3, 0, .42, 250]
 };
 // الصعوبة: [صحة الزومبي، عضّه، سرعته، عددهم، الجوايز]
 const DIFF = { easy: [.7, .6, .9, .8, .6], normal: [1, 1, 1, 1, 1], hard: [1.35, 1.3, 1.08, 1.2, 1.4], nightmare: [1.8, 1.7, 1.15, 1.4, 2] };
@@ -125,6 +125,7 @@ module.exports = H => {
     const w = g.wave, r = Math.random();
     if (w >= 5 && r > .9) return 'a';
     if (w >= 3 && r > .8) return 'c';
+    if (w >= 2 && r > .72) return 'd'; // كلب زومبي: سريع وصحته قليلة
     if (w >= 6 && r < .07) return 'h';
     if (w >= 4 && r < .19 + w * .006) return 'b';
     if (w >= 3 && r < .3 + w * .015) return 'f';
@@ -278,6 +279,7 @@ module.exports = H => {
   function buy(r, P, k, any) {
     const UGP = [450, 750, 1100], wk = P.w[P.cur], price = k === 'upg' ? UGP[(P.ug || {})[wk] || 0] : ITEMS[k]; if (!price || P.money < price || !up(P) || (!any && !inShop(P))) return false;
     if (k === 'upg') { P.ug = P.ug || {}; if ((P.ug[wk] || 0) >= 3) return false; P.ug[wk] = (P.ug[wk] || 0) + 1; P.money -= price; ev(r, { e: 'buy', id: P.id, it: 'upg', w: wk, lv: P.ug[wk] }); return true; }
+    if (k === 'dog') { if (P.dog || P.zom || r.g.mode === 'pvz') return false; P.dog = { x: P.x - .7, z: P.z - .7, yaw: P.aim || 0, a: 0, at: 0 }; P.money -= price; ev(r, { e: 'buy', id: P.id, it: 'dog' }); H.log(r, `🐕 ${nm(r, P.id)} جاب كلب يفزع له`); return true; }
     if (k === 'air') { if ((P.air || 0) >= 2) return false; P.air = (P.air || 0) + 1; P.money -= price; ev(r, { e: 'buy', id: P.id, it: 'air' }); return true; }
     if (k === 'wire' || k === 'barrel' || k === 'wall') { P.tinv = P.tinv || []; if (P.tinv.length >= 4) return false; P.tinv.push(k); P.money -= price; ev(r, { e: 'buy', id: P.id, it: k }); return true; }
     if (WEAP[k]) { if (P.w.includes(k)) { P.ammo[k] = WEAP[k].ammo; } else { if (P.w.length >= 3) P.w.splice(P.cur === 0 ? 1 : P.cur, 1); P.w.push(k); P.ammo[k] = WEAP[k].ammo; P.cur = P.w.indexOf(k); } }
@@ -371,10 +373,17 @@ module.exports = H => {
       const hitZ = g.Z.find(Z => Math.hypot(Z.x - nx, Z.z - nz) < ZT[Z.k][3] + .25), wall = M.rayLen(p.x, p.z, p.vx / 17, p.vz / 17, 17 * st + .01) < 17 * st;
       if (hitZ || wall || p.left <= 0) { g.proj.splice(g.proj.indexOf(p), 1); boom(r, nx, nz, 3.3, p.dmg, 0, p.by, 'fire'); } else { p.x = nx; p.z = nz; }
     }
+    // الكلاب المساعدة: تلحق صاحبها، وتعض أقرب زومبي حوله
+    for (const P of ps) { const D = P.dog; if (!D) continue; if (P.zom) { P.dog = null; continue; }
+      const mv = (tx, tz, sp) => { const dx = tx - D.x, dz = tz - D.z, d = Math.hypot(dx, dz); if (d < .05) return d; const st = Math.min(d, sp * dt), nx = D.x + dx / d * st, nz = D.z + dz / d * st; if (M.walk(nx, nz, .25)) { D.x = nx; D.z = nz; } else if (M.walk(nx, D.z, .25)) D.x = nx; else if (M.walk(D.x, nz, .25)) D.z = nz; D.yaw = Math.atan2(dx, dz); return d; };
+      const od = Math.hypot(P.x - D.x, P.z - D.z); if (od > 16 || !M.walk(D.x, D.z, .2)) { D.x = P.x - .6; D.z = P.z - .6; }
+      let T = null, td = 7; if (!P.dead) for (const Z of g.Z) { if (Z.k === 'x') continue; const d = Math.hypot(Z.x - D.x, Z.z - D.z); if (d < td && Math.hypot(Z.x - P.x, Z.z - P.z) < 11) { td = d; T = Z; } }
+      if (T) { if (td > .5 + ZT[T.k][3]) { mv(T.x, T.z, 6.2); D.a = 1; } else { D.yaw = Math.atan2(T.x - D.x, T.z - D.z); D.a = 2; if (now >= D.at) { D.at = now + 650; dmgZ(r, T, Math.round((30 + g.wave * 4) * (isBoss(T.k) ? .5 : 1)), P.id); T.slow = now + 400; } } }
+      else if (od > 2.2) { mv(P.x - Math.sin(P.aim) * 1.2, P.z - Math.cos(P.aim) * 1.2, od > 5 ? 7 : 5.2); D.a = 1; } else D.a = 0; }
     if (g.sub === 'wave' && g.toSpawn <= 0 && !g.Z.some(Z => Z.k !== 'x')) endWave(r);
     // نرسل المواقع كل ١٠٠ms
     if (g.n % 2 === 0) H.cast(r, { t: 'gnet', g: 'zombie', k: 's', p: ps.map(P => [P.id, r1(P.x), r1(P.z), Math.round(P.aim * 100) / 100, Math.round(P.hp / P.maxhp * 100), P.down ? 1 : P.dead ? 2 : 0, P.w[P.cur], P.fire ? 1 : 0, P.char, (P.inv > now ? 1 : 0) | (P.ghostT > now ? 2 : 0) | (P.rapid > now ? 4 : 0) | (P.zom ? 8 : 0) | (P.inCar ? 16 : 0), P.skin || '', P.title || '']), car: g.drive ? [r1(g.drive.x), r1(g.drive.z), Math.round(g.drive.yaw * 100) / 100, Math.round(g.drive.hp / g.drive.max * 100), g.drive.drv] : null,
-      bn: (g.burn || []).map(f => [r1(f.x), r1(f.z), f.r]), z: g.Z.map(Z => [Z.id, r1(Z.x), r1(Z.z), Math.round(Z.yaw * 10) / 10, Z.k, Math.round(Z.hp / Z.max * 100)]), d: g.drops.map(d => [d.id, d.k, d.x, d.z]), tp: (g.traps || []).map(t => [t.id, t.k, t.x, t.z]), pr: g.proj.map(p => [r1(p.x), r1(p.z)]) });
+      bn: (g.burn || []).map(f => [r1(f.x), r1(f.z), f.r]), z: g.Z.map(Z => [Z.id, r1(Z.x), r1(Z.z), Math.round(Z.yaw * 10) / 10, Z.k, Math.round(Z.hp / Z.max * 100)]), d: g.drops.map(d => [d.id, d.k, d.x, d.z]), tp: (g.traps || []).map(t => [t.id, t.k, t.x, t.z]), dg: ps.filter(P => P.dog).map(P => [P.id, r1(P.dog.x), r1(P.dog.z), Math.round(P.dog.yaw * 10) / 10, P.dog.a]), pr: g.proj.map(p => [r1(p.x), r1(p.z)]) });
     // الحالة (الفلوس والذخيرة) كل ثانية
     if (g.n % 20 === 0) H.push(r);
   }
@@ -432,6 +441,7 @@ module.exports = H => {
         else if (a === 'heal') { if (T.zom) { T.dead = false; T.hp = T.maxhp; } else { T.down = false; T.dead = false; T.hp = T.maxhp; T.armor = Math.max(T.armor || 0, 100); } snap(r, T); }
         else if (a === 'nades') T.nades = Math.max(0, (T.nades || 0) + n);
         else if (a === 'god') T.god = !T.god;
+        else if (a === 'dog') { if (T.dog || T.zom) return 'quiet'; T.dog = { x: T.x - .7, z: T.z - .7, yaw: 0, a: 0, at: 0 }; }
         else if (a === 'down') { if (!up(T)) return 'quiet'; if (T.zom) hurtPZ(r, T, 1e6, ''); else { const was = T.god; T.god = false; hurt(r, T, 1e6); T.god = was; } }
         else if (a === 'killall') { for (const Z of g.Z.slice()) killZ(r, Z, P.id); }
         else if (a === 'skip') { if (g.sub !== 'wave') return 'quiet'; g.toSpawn = 0; for (const Z of g.Z.slice()) killZ(r, Z, null); }

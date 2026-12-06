@@ -6,9 +6,9 @@ const ZD = { ents: {}, zs: {}, dying: [], drops: {}, keys: {}, aim: 0, me: { x: 
 const zdg = () => S && S.game === 'zombie' && S.g;
 const ZM = () => window.ZMAP.get(ZD.mapId || 'hara');
 const ZW = { pistol: ['مسدس', '🔫'], shotgun: ['شوزن', '💥'], ak: ['رشاش', '🔥'], sniper: ['قناصة', '🎯'], fire: ['قاذف طراطيع', '🎆'], mg: ['رشاش ثقيل', '⚙️'], gold: ['مسدس ذهبي', '🌟'], saw: ['منشار', '🪚'], rail: ['ريلغن', '⚡'], dragon: ['نفّاث النار', '🐉'], laser: ['ليزر ترتيب', '✴️'], sword: ['سيف ترتيب', '🗡️'] };
-const ZSHOP = [['shotgun', 500, 'شوزن', 'قوي من قريب'], ['ak', 900, 'رشاش', 'سريع وذخيرته كثيرة'], ['sniper', 1200, 'قناصة', 'تخترق 5 زومبي'], ['fire', 1600, 'قاذف طراطيع', 'ينفجر ألعاب نارية'], ['nade', 250, '3 قنابل', 'G ترميها'], ['ammo', 250, 'ذخيرة', 'تعبّي كل أسلحتك'], ['heal', 150, 'علاج', 'صحتك كاملة'], ['armor', 700, 'درع', 'يشيل 60% من العض'], ['wire', 300, 'سلك شائك', 'يبطّئهم ويجرحهم · T تحطه'], ['barrel', 250, 'برميل متفجر', 'ينفجر لو قربوا · T تحطه'], ['wall', 200, 'حاجز خشب', 'يسد الطريق لين يكسرونه · T تحطه'], ['air', 2500, 'غارة جوية', 'طيارة تقصف قدامك · R']];
+const ZSHOP = [['shotgun', 500, 'شوزن', 'قوي من قريب'], ['ak', 900, 'رشاش', 'سريع وذخيرته كثيرة'], ['sniper', 1200, 'قناصة', 'تخترق 5 زومبي'], ['fire', 1600, 'قاذف طراطيع', 'ينفجر ألعاب نارية'], ['nade', 250, '3 قنابل', 'G ترميها'], ['ammo', 250, 'ذخيرة', 'تعبّي كل أسلحتك'], ['heal', 150, 'علاج', 'صحتك كاملة'], ['armor', 700, 'درع', 'يشيل 60% من العض'], ['wire', 300, 'سلك شائك', 'يبطّئهم ويجرحهم · T تحطه'], ['barrel', 250, 'برميل متفجر', 'ينفجر لو قربوا · T تحطه'], ['wall', 200, 'حاجز خشب', 'يسد الطريق لين يكسرونه · T تحطه'], ['air', 2500, 'غارة جوية', 'طيارة تقصف قدامك · R'], ['dog', 1500, 'كلب', 'يلحقك ويعض الزومبي حولك']];
 const ZW_RANGE = { pistol: 14, gold: 15, shotgun: 8, ak: 16, mg: 16, sniper: 30, fire: 18, rail: 30, dragon: 7, laser: 22, sword: 3, saw: 3 };
-const ZUGP = [450, 750, 1100], ZNM = { a: 'المدرّع', c: 'الزاحف', m: 'أم الزومبي', k: 'العمدة', g: 'حارس المقبرة', s: 'الشيبة' };
+const ZUGP = [450, 750, 1100], ZNM = { d: 'كلب زومبي', a: 'المدرّع', c: 'الزاحف', m: 'أم الزومبي', k: 'العمدة', g: 'حارس المقبرة', s: 'الشيبة' };
 const zdT = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const zdName = id => { const p = S.players.find(q => q.id === id); return p ? p.name : '؟'; };
 const zdRnd = (a, b) => a + Math.random() * (b - a);
@@ -273,8 +273,8 @@ function zdPost() {
 // ================= الزومبي =================
 // القريبين: شخصيات haunt-chars (شكل الوحش) بحركات المشي والخرمشة والموت. الباقي InstancedMesh.
 function zdZombiePool() {
-  const T = ZD.T, HC = ZD.HC; ZD.zpool = { n: [], h: [], k: [], a: [], m: [], g: [], s: [] }; if (!ZD.charsOk) return;
-  const mk = (type, i) => { const look = Object.assign({}, HC.DEFAULT_LOOK, type === 'g' ? { mf: 2, ms: 3, me: 1, mt: 2 } : type === 's' ? { mf: 1, ms: 0, me: 0, mt: 2 } : type === 'a' ? { mf: 0, ms: 1, me: 2, mt: 2 } : type === 'm' ? { mf: 1, ms: 3, me: 1, mt: 1 } : type === 'h' ? { mf: 1, ms: i % 4, me: 1, mt: 1 } : type === 'k' ? { mf: 0, ms: 2, me: 0, mt: 2 } : { mf: [3, 3, 0, 3, 2, 3][i % 6], ms: i % 4, me: [0, 2, 0, 1][i % 4], mt: i % 3 === 0 ? 1 : 0 });
+  const T = ZD.T, HC = ZD.HC; ZD.zpool = { n: [], h: [], k: [], a: [], m: [], g: [], s: [], d: [], c: [] }; if (!ZD.charsOk) return;
+  const mk = (type, i) => { if (ZD.kitOk) return zdKitSlot(type, i); const look = Object.assign({}, HC.DEFAULT_LOOK, type === 'g' ? { mf: 2, ms: 3, me: 1, mt: 2 } : type === 's' ? { mf: 1, ms: 0, me: 0, mt: 2 } : type === 'a' ? { mf: 0, ms: 1, me: 2, mt: 2 } : type === 'm' ? { mf: 1, ms: 3, me: 1, mt: 1 } : type === 'h' ? { mf: 1, ms: i % 4, me: 1, mt: 1 } : type === 'k' ? { mf: 0, ms: 2, me: 0, mt: 2 } : { mf: [3, 3, 0, 3, 2, 3][i % 6], ms: i % 4, me: [0, 2, 0, 1][i % 4], mt: i % 3 === 0 ? 1 : 0 });
     const ch = HC.makeChar(HC.cleanLook(look), true), g = new T.Group(); ch.root.rotation.y = 0; g.add(ch.root); g.visible = false; ZD.scene.add(g);
     const ec = HC.MEYES[look.me][1]; const eye = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: ec === '#000000' ? 0xff2010 : ec, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); eye.scale.set(.5, .5, 1); eye.position.set(0, 1.75, .25); g.add(eye);
     if (type === 'a') { const K = zdKit(g); K.add(new T.BoxGeometry(.85, 1.1, .08), zdM('riot', { color: 0x30363c, roughness: .35, metalness: .8 }), 0, 1.05, .55); K.add(new T.BoxGeometry(.6, .12, .09), zdM('riotw', { color: 0xd8d0c0, roughness: .6 }), 0, 1.35, .6); }
@@ -284,11 +284,22 @@ function zdZombiePool() {
     ch.play('Zombie_Walk_Fwd_Loop', 0); return { ch, g, eye, zid: null, type, act: '', until: 0 }; };
   const nN = ZD.hq ? 14 : 7, nH = ZD.hq ? 2 : 1, nK = ZD.hq ? 2 : 1;
   for (let i = 0; i < nN; i++) ZD.zpool.n.push(mk('n', i)); for (let i = 0; i < nH; i++) ZD.zpool.h.push(mk('h', i)); for (let i = 0; i < nK; i++) ZD.zpool.k.push(mk('k', i)); for (let i = 0; i < (ZD.hq ? 3 : 2); i++) ZD.zpool.a.push(mk('a', i)); for (let i = 0; i < (ZD.hq ? 2 : 1); i++) ZD.zpool.m.push(mk('m', i)); ZD.zpool.g.push(mk('g', 0)); ZD.zpool.s.push(mk('s', 0));
+  if (ZD.kitOk) { for (let i = nN; i < (ZD.hq ? 22 : 11); i++) ZD.zpool.n.push(mk('n', i)); for (let i = 0; i < (ZD.hq ? 4 : 3); i++) ZD.zpool.d.push(mk('d', i)); for (let i = 0; i < (ZD.hq ? 4 : 2); i++) ZD.zpool.c.push(mk('c', i)); }
 }
-const ZPK = ['h', 'k', 'a', 'm', 'g', 's'], zdPoolOf = k => ZD.zpool[ZPK.includes(k) ? k : 'n'];
+// زومبي من حزمة Zombie Apocalypse Kit (zkit.js)
+function zdKitSlot(type, i) {
+  const T = ZD.T, ch = ZD.KIT.zombie(type, i), g = new T.Group(); g.add(ch.root); g.visible = false; ZD.scene.add(g);
+  const crawl = ch.kind === 'z_Ribcage', dogK = type === 'd';
+  const eye = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: type === 'k' ? 0xff2010 : type === 'm' ? 0x9aff3a : dogK ? 0xff3010 : 0xffd040, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); eye.scale.set(.4, .4, 1); eye.position.set(0, dogK ? .62 : crawl ? .35 : 1.28, dogK ? .62 : .28); g.add(eye);
+  if (type === 'a') { const K = zdKit(g); K.add(new T.BoxGeometry(.7, .9, .08), zdM('riot', { color: 0x30363c, roughness: .35, metalness: .8 }), 0, .8, .45); K.add(new T.BoxGeometry(.5, .1, .09), zdM('riotw', { color: 0xd8d0c0, roughness: .6 }), 0, 1.05, .5); }
+  if (type === 'g') { const K = zdKit(g); K.cy(.1, .13, .3, 0x2a2a2a, .45, .9, .3, 8); const lan = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: 0x5aff8a, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false })); lan.scale.set(1.3, 1.3, 1); lan.position.set(.45, 1.05, .3); g.add(lan); }
+  if (type === 's' || type === 'm') { const gl = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: type === 's' ? 0xd8e0ff : 0x7aff3a, transparent: true, opacity: type === 's' ? .35 : .45, blending: T.AdditiveBlending, depthWrite: false })); gl.scale.set(3, 3, 1); gl.position.y = 1.1; g.add(gl); }
+  return { ch, g, eye, zid: null, type, act: '', until: 0, kit: true, crawl, dogK };
+}
+const ZPK = ['h', 'k', 'a', 'm', 'g', 's', 'd', 'c'], zdPoolOf = k => ZD.zpool[ZPK.includes(k) ? k : 'n'];
 function zdAssign(cx, cz) {
   if (!ZD.zpool) return;
-  for (const key of ['n', 'h', 'k', 'a', 'm', 'g', 's']) {
+  for (const key of ['n', 'h', 'k', 'a', 'm', 'g', 's', 'd', 'c']) {
     const pool = ZD.zpool[key], live = Object.values(ZD.zs).filter(o => (key === 'n' ? !ZPK.includes(o.k) : o.k === key)).map(o => [Math.hypot(o.x - cx, o.z - cz), o]).sort((a, b) => a[0] - b[0]).slice(0, pool.length).map(x => x[1]);
     const want = new Set(live.map(o => o.id));
     for (const s of pool) if (s.zid != null && !s.dying && !want.has(s.zid)) { const o = ZD.zs[s.zid]; if (o) o.slot = null; s.zid = null; s.g.visible = false; }
@@ -297,10 +308,11 @@ function zdAssign(cx, cz) {
 }
 function zdSlotAnim(s, o, dt, t) {
   const k = o.k, sc = k === 'k' ? 1.75 : k === 'g' ? 1.6 : k === 's' ? 1.5 : k === 'm' ? 1.55 : k === 'a' ? 1.12 : k === 'b' ? 1.18 : k === 'f' || k === 'c' ? .95 : 1.05, crawl = k === 'c' && !o.dead;
-  s.ch.root.rotation.x = crawl ? 1.25 : 0; s.ch.root.position.y = crawl ? .32 : 0; s.eye.material.color.setHex(crawl ? 0x601808 : s.eye.userData.c || (s.eye.userData.c = s.eye.material.color.getHex()));
+  if (!s.kit) { s.ch.root.rotation.x = crawl ? 1.25 : 0; s.ch.root.position.y = crawl ? .32 : 0; } s.eye.material.color.setHex(crawl ? 0x601808 : s.eye.userData.c || (s.eye.userData.c = s.eye.material.color.getHex()));
   if (k === 'x' && !s.gold) { s.gold = new ZD.T.Sprite(new ZD.T.SpriteMaterial({ map: ZD.X.soft, color: 0xffc928, transparent: true, opacity: .8, blending: ZD.T.AdditiveBlending, depthWrite: false })); s.gold.scale.set(2.6, 2.6, 1); s.gold.position.y = 1.1; s.g.add(s.gold); } if (s.gold) s.gold.visible = k === 'x' && !o.dead;
-  s.g.position.set(o.x, o.sink || 0, o.z); s.g.rotation.y = o.yaw; s.g.scale.set(sc * (k === 'b' || k === 'm' ? 1.35 : 1), sc, sc * (k === 'b' || k === 'm' ? 1.25 : 1));
+  const ks = s.kit ? (s.dogK ? .95 : s.crawl ? 1.25 : 1.3) : 1; s.g.position.set(o.x, o.sink || 0, o.z); s.g.rotation.y = o.yaw; s.g.scale.set(sc * ks * (k === 'b' || k === 'm' ? 1.35 : 1), sc * ks, sc * ks * (k === 'b' || k === 'm' ? 1.25 : 1));
   let a = 'Zombie_Walk_Fwd_Loop', sp = k === 'f' ? 2.3 : k === 'b' ? .75 : k === 'k' ? (o.charge > t ? 2.6 : .9) : k === 'h' ? 1.5 : k === 'c' ? 1.9 : k === 'm' ? .6 : 1.15;
+  if (s.kit && !o.dead && (o.sp || 0) >= .2) { a = s.dogK || k === 'f' || k === 'h' || o.charge > t ? 'Run' : s.crawl ? 'Crawl' : 'Walk'; sp = s.dogK ? Math.max(.8, (o.sp || 4) / 4.5) : k === 'f' || k === 'h' ? 1 : sp * .85; }
   if (o.dead) { a = 'Death01'; sp = 1; } else if (o.atk > t) { a = 'Zombie_Scratch'; sp = 1.4; } else if (o.hitT > t) { a = 'Hit_Knockback'; sp = 1.6; } else if ((o.sp || 0) < .2) { a = 'Zombie_Idle_Loop'; sp = 1; }
   s.ch.play(a, .18, sp); s.act = a;
   s.ch.update(dt);
@@ -351,18 +363,20 @@ function zdGun(k, sk) {
 function zdPlayerObj(id) {
   const T = ZD.T, g = new T.Group(), body = new T.Group(), p = S.players.find(q => q.id === id); g.add(body);
   let ch = null;
-  if (ZD.charsOk) { try { ch = ZD.HC.makeChar(ZD.HC.cleanLook((p && p.lk) || ZD.HC.DEFAULT_LOOK)); ch.root.rotation.y = 0; ch.root.scale.setScalar(1.2); body.add(ch.root); } catch { ch = null; } }
+  if (ZD.kitOk) { try { ch = ZD.KIT.survivor('abu'); ch.root.scale.setScalar(1.25); body.add(ch.root); } catch { ch = null; } }
+  else if (ZD.charsOk) { try { ch = ZD.HC.makeChar(ZD.HC.cleanLook((p && p.lk) || ZD.HC.DEFAULT_LOOK)); ch.root.rotation.y = 0; ch.root.scale.setScalar(1.2); body.add(ch.root); } catch { ch = null; } }
   if (!ch) { const K = zdKit(body); K.bx(.5, .8, .3, 0xd8d0c0, 0, .7); K.sp(.2, 0xb08060, 0, 1.7, 0); }
   const gun = new T.Group(); gun.position.set(-.2, 1.36, .42); gun.scale.setScalar(1.3); body.add(gun);
   const ring = new T.Mesh(new T.RingGeometry(.55, .64, 28), new T.MeshBasicMaterial({ color: id === S.me ? 0xffc928 : 0x7fd6ff, transparent: true, opacity: .5, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; g.add(ring);
   const tag = zdTag(p ? p.name : '؟', id === S.me); tag.position.y = 2.7; g.add(tag);
   const shield = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: 0x6ab8ff, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false })); shield.scale.set(3, 3, 1); shield.position.y = 1.1; shield.visible = false; g.add(shield);
   const hp = new T.Sprite(new T.SpriteMaterial({ color: 0x1fa35c, depthTest: false })); hp.center.set(0, .5); hp.scale.set(.9, .07, 1); hp.position.set(-.45, 2.5, 0); hp.renderOrder = 8; g.add(hp);
-  return { g, body, ch, gun, gk: '', hp, ring, tag, shield };
+  return { g, body, ch, gun, gk: '', hp, ring, tag, shield, kch: ZD.kitOk ? 'abu' : '' };
 }
 function zdZomify(e, id, on) { // لاعب يصير زومبي (أو يرجع)
   const T = ZD.T, HC = ZD.HC; e.zomB = on; e.chr = ''; if (e.ch) e.body.remove(e.ch.root);
-  if (on && ZD.charsOk) { const h = [...id].reduce((a, c) => a + c.charCodeAt(0), 0); e.ch = HC.makeChar(HC.cleanLook(Object.assign({}, HC.DEFAULT_LOOK, { mf: 3, ms: h % 4, me: 1, mt: h % 3 === 0 ? 1 : 0 })), true); e.ch.root.rotation.y = 0; e.ch.root.scale.setScalar(1.25); e.body.add(e.ch.root);
+  if (ZD.kitOk) { const h = [...id].reduce((a, c) => a + c.charCodeAt(0), 0); e.ch = on ? ZD.KIT.zombiePlayer(h) : ZD.KIT.survivor(e.char || 'abu'); e.kch = on ? '' : e.char || 'abu'; e.ch.root.scale.setScalar(1.3); e.body.add(e.ch.root); if (on && !e.zeye) { e.zeye = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: 0x7aff3a, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); e.zeye.scale.set(.55, .55, 1); e.zeye.position.set(0, 1.55, .3); e.body.add(e.zeye); } if (e.zeye) e.zeye.visible = on; }
+  else if (on && ZD.charsOk) { const h = [...id].reduce((a, c) => a + c.charCodeAt(0), 0); e.ch = HC.makeChar(HC.cleanLook(Object.assign({}, HC.DEFAULT_LOOK, { mf: 3, ms: h % 4, me: 1, mt: h % 3 === 0 ? 1 : 0 })), true); e.ch.root.rotation.y = 0; e.ch.root.scale.setScalar(1.25); e.body.add(e.ch.root);
     if (!e.zeye) { e.zeye = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: 0x7aff3a, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); e.zeye.scale.set(.6, .6, 1); e.zeye.position.set(0, 2.05, .3); e.body.add(e.zeye); } e.zeye.visible = true; }
   else if (ZD.charsOk) { const p = S.players.find(q => q.id === id); e.ch = HC.makeChar(HC.cleanLook((p && p.lk) || HC.DEFAULT_LOOK)); e.ch.root.rotation.y = 0; e.ch.root.scale.setScalar(1.2); e.body.add(e.ch.root); if (e.zeye) e.zeye.visible = false; }
   e.gun.visible = !on; e.ring.material.color.setHex(on ? 0x7aff3a : id === S.me ? 0xffc928 : 0x7fd6ff);
@@ -385,6 +399,28 @@ function zdHoldGun(e) {
   zdArmTo(B, 'upperarm_r', 'lowerarm_r', 'hand_r', e.body.localToWorld(grip.clone()));
   zdArmTo(B, 'upperarm_l', 'lowerarm_l', 'hand_l', e.body.localToWorld(long ? fore.clone() : grip.clone().add(new T.Vector3(.1, -.02, .02))));
 }
+// سلاح الحزمة باليد (المسدس والشوزن والرشاش والقناصة والمنشار)، والباقي (الريلغن والليزر...) نركّبه عند اليد
+const ZKW = { pistol: 'Pistol', gold: 'Pistol', shotgun: 'Shotgun', ak: 'Rifle', sniper: 'Rifle', mg: 'SMG', saw: 'WoodenBat_Saw', knife: 'Knife' };
+function zdKitGun(e) {
+  const base = String(e.w || 'pistol'), sk = e.gk ? e.gk.slice(base.length) : '', want = e.zomB || e.st ? null : ZKW[base] || null;
+  const SK = sk && window.ZMETA && ZMETA.SKINS[sk], tint = base === 'gold' ? [0xffd040, [0x6a4a00, .6]] : SK ? [SK.col, SK.emi ? [SK.col, .6] : null] : null;
+  e.kw = want; e.ch.weapon(want, tint);
+  if (!want && e.ch.bones.hand_r && !e.zomB) { const v = ZD._v4 || (ZD._v4 = new ZD.T.Vector3()); e.ch.bones.hand_r.getWorldPosition(v); e.body.worldToLocal(v); e.gun.position.set(v.x, v.y, v.z + .1); }
+}
+// الكلاب المساعدة (اشتريتها من البقالة)
+function zdDogs(list, dt) {
+  const T = ZD.T, seen = new Set(); ZD.dogs = ZD.dogs || {};
+  for (const [id, x, z, yaw, a] of list || []) { seen.add(id); let d = ZD.dogs[id];
+    if (!d) { const g = new T.Group(); let ch = null; if (ZD.kitOk) { ch = ZD.KIT.dog(); ch.root.scale.setScalar(.95); g.add(ch.root); } else { const K = zdKit(g); K.bx(.3, .3, .8, 0x6a4a2a, 0, .45, 0); K.bx(.25, .25, .3, 0x6a4a2a, 0, .65, .45); }
+      const tag = zdTag('كلب ' + zdName(id), false); tag.scale.multiplyScalar(.7); tag.position.y = 1.5; g.add(tag); ZD.scene.add(g); d = ZD.dogs[id] = { g, ch, x, z, tx: x, tz: z, yaw, tyaw: yaw, a }; }
+    d.tx = x; d.tz = z; d.tyaw = yaw; d.a = a; }
+  for (const id in ZD.dogs) if (!seen.has(id)) { ZD.scene.remove(ZD.dogs[id].g); delete ZD.dogs[id]; }
+}
+function zdDogsTick(dt) {
+  if (!ZD.dogs) return; const k = 1 - Math.exp(-dt * 12);
+  for (const d of Object.values(ZD.dogs)) { d.x += (d.tx - d.x) * k; d.z += (d.tz - d.z) * k; let da = d.tyaw - d.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); d.yaw += da * k; d.g.position.set(d.x, 0, d.z); d.g.rotation.y = d.yaw;
+    if (d.ch) { if (d.a === 2) { const ac = d.ch.play('Attack', .1, 1.5); if (ac && !ac.isRunning()) ac.reset().play(); } else d.ch.play(d.a === 1 ? 'Run' : 'Idle', .2, 1); d.ch.update(dt); } }
+}
 // إكسسوارات كل شخصية (شماغ، غترة، كاب، خوذة، طرحة...) تمشي مع راس اللاعب
 const ZACC = { abu: 'shemagh', sultan: 'ghutra', noura: 'veil', muhannad: 'cap', saleh: 'helmet', umsalem: 'veil', captain: 'beret', ghost: 'hood', tarteeb: 'crown' };
 function zdAccBuild(kind) {
@@ -403,10 +439,10 @@ function zdAccBuild(kind) {
 }
 function zdAccTick(e) {
   const ch = window.ZMETA && e.char, kind = e.zomB ? '' : ZACC[ch] || '';
-  if (e.accK !== kind) { if (e.acc) { e.body.remove(e.acc.head); e.body.remove(e.acc.vest); } e.acc = null; e.accK = kind; if (kind && e.ch) { e.acc = zdAccBuild(kind); e.body.add(e.acc.head, e.acc.vest); } }
+  if (e.accK !== kind) { if (e.acc) { e.body.remove(e.acc.head); e.body.remove(e.acc.vest); } e.acc = null; e.accK = kind; if (kind && e.ch) { e.acc = zdAccBuild(kind); e.body.add(e.acc.head, e.acc.vest); if (e.ch.kit) { e.acc.head.scale.setScalar(2.05); e.acc.vest.scale.setScalar(.8); } } }
   if (!e.acc || !e.ch || !e.ch.bones) return; const B = e.ch.bones, v = ZD._v3 || (ZD._v3 = new ZD.T.Vector3());
   e.acc.head.visible = e.acc.vest.visible = e.body.visible && e.st !== 2;
-  if (B.Head) { B.Head.getWorldPosition(v); e.body.worldToLocal(v); e.acc.head.position.copy(v).add(ZD._hoff || (ZD._hoff = new ZD.T.Vector3(0, .1, .01))); e.acc.head.rotation.x = e.st === 1 ? -1.35 : 0; }
+  if (B.Head) { B.Head.getWorldPosition(v); e.body.worldToLocal(v); e.acc.head.position.copy(v).add(e.ch.kit ? ZD._hoffK || (ZD._hoffK = new ZD.T.Vector3(0, .36, .02)) : ZD._hoff || (ZD._hoff = new ZD.T.Vector3(0, .1, .01))); e.acc.head.rotation.x = e.st === 1 ? -1.35 : 0; }
   if (B.spine_03) { B.spine_03.getWorldPosition(v); e.body.worldToLocal(v); e.acc.vest.position.copy(v).add(ZD._voff || (ZD._voff = new ZD.T.Vector3(0, .02, .03))); e.acc.vest.rotation.x = e.st === 1 ? -1.35 : 0; }
 }
 function zdTag(text, me) {
@@ -461,6 +497,7 @@ function net_zombie(m) {
     for (const [id, k, x, z] of m.d) { ds.add(id); if (!ZD.dropM[id]) { const g = k === 'crate' ? (ZD.crateM && Math.hypot(ZD.crateM.position.x - x, ZD.crateM.position.z - z) < .5 ? ZD.crateM : zdCrate(x, z)) : zdDropObj(k); if (k !== 'crate') { g.position.set(x, 0, z); ZD.scene.add(g); } g.userData.k = k; ZD.dropM[id] = g; } }
     for (const id in ZD.dropM) if (!ds.has(+id)) { const g = ZD.dropM[id]; ZD.scene.remove(g); if (g === ZD.crateM) ZD.crateM = null; delete ZD.dropM[id]; }
     const ts = new Set(); ZD.trapM = ZD.trapM || {};
+    zdDogs(m.dg, 0);
     for (const [id, k, x, z] of m.tp || []) { ts.add(id); if (!ZD.trapM[id]) { const g = zdTrapObj(k); g.position.set(x, 0, z); ZD.scene.add(g); ZD.trapM[id] = g; } }
     for (const id in ZD.trapM) if (!ts.has(+id)) { ZD.scene.remove(ZD.trapM[id]); delete ZD.trapM[id]; }
     ZD.burn = m.bn || [];
@@ -545,7 +582,7 @@ function zdAliDraw() {
   p.innerHTML = `<div class="zdalih"><b>لوحة علي</b><button type="button" data-x>✕</button></div>
     <label>اللاعب <select id="zdAliTo">${(g.sc || []).map(x => `<option value="${esc(x[0])}"${x[0] === ZD.aliTo ? ' selected' : ''}>${esc(x[0] === S.me ? 'انت' : zdName(x[0]))}${x[6] ? ' (زومبي)' : ''}</option>`).join('')}</select></label>
     <div class="zdalig"><button data-a="money" data-n="1000">+1000 ريال</button><button data-a="money" data-n="-1000">-1000 ريال</button><button data-a="nades" data-n="5">+5 قنابل</button><button data-a="nades" data-n="-99">شيل القنابل</button>
-    <button data-a="heal">عالج / قوّم</button><button data-a="god">خلود (تشغيل/إطفاء)</button><button data-a="take">شيل سلاحه اللي بيده</button><button data-a="down" class="red">طيّحه</button></div>
+    <button data-a="heal">عالج / قوّم</button><button data-a="god">خلود (تشغيل/إطفاء)</button><button data-a="dog">أعطه كلب</button><button data-a="take">شيل سلاحه اللي بيده</button><button data-a="down" class="red">طيّحه</button></div>
     <label>أعطه سلاح <select id="zdAliW">${W.map(w => `<option value="${w}">${ZW[w][0]}</option>`).join('')}</select></label><button type="button" data-a="weap" class="wide">أعطه</button>
     <div class="zdalig"><button data-a="killall" data-all>اقتل كل الزومبي</button><button data-a="skip" data-all>خلّص الموجة</button><button data-a="boss" data-k="k" data-all>طلّع العمدة</button><button data-a="boss" data-k="g" data-all>طلّع الحارس</button><button data-a="boss" data-k="s" data-all>طلّع الشيبة</button></div>`;
   p.querySelector('[data-x]').onclick = () => { p.hidden = true; };
@@ -723,14 +760,15 @@ function zdFrame(t) {
     let rel = e.sp > .8 && e.mva != null ? Math.atan2(Math.sin(e.mva - e.aim), Math.cos(e.mva - e.aim)) : 0; const back = Math.abs(rel) > 1.95, side = !back && Math.abs(rel) > .6;
     const yawOff = e.zomB ? rel : side ? Math.sign(rel) * Math.min(.75, Math.abs(rel) - .45) : 0; e.yo = (e.yo || 0) + (yawOff - (e.yo || 0)) * Math.min(1, dt * 10);
     e.g.position.set(e.x, 0, e.z); e.body.rotation.y = e.aim + e.yo;
+    if (ZD.kitOk && e.ch && !e.zomB && e.char && e.kch !== e.char) { e.body.remove(e.ch.root); e.ch = ZD.KIT.survivor(e.char); e.ch.root.scale.setScalar(1.25); e.body.add(e.ch.root); e.kch = e.char; e.kw = null; if (e.acc) { e.body.remove(e.acc.head); e.body.remove(e.acc.vest); e.acc = null; e.accK = null; } }
     if (e.ch) { e.ch.root.rotation.x = e.st === 1 ? -1.35 : 0; e.ch.root.position.y = e.st === 1 ? .25 : 0;
       const run = e.sp > .8, sp2 = Math.min(1.4, e.sp / 4);
       e.ch.play(e.zomB ? (run ? 'Zombie_Walk_Fwd_Loop' : 'Zombie_Idle_Loop') : e.st ? 'Idle_Loop' : run ? (back ? 'Jog_Fwd_Loop#b' : 'Jog_Fwd_Loop') : 'Idle_Loop', .2, run ? (e.zomB ? Math.min(2.2, e.sp / 2.2) : back ? -Math.max(.8, sp2) : sp2) : 1);
-      e.ch.update(dt); if (!e.zomB && !e.st) zdHoldGun(e); }
+      e.ch.update(dt); if (e.ch.kit) zdKitGun(e); else if (!e.zomB && !e.st) zdHoldGun(e); }
     zdAccTick(e);
     if (!e.zomB && e.ch) { const hp = (e.hpp ?? 100) / 100; if (!e.bl) { const sm = new ZD.T.SpriteMaterial({ map: ZD.X.soft, color: 0x8a0606, transparent: true, opacity: 0, depthWrite: false }); e.bl = new ZD.T.Sprite(sm); e.bl.scale.set(.7, .9, 1); e.bl.position.set(0, 1.25, .2); e.body.add(e.bl); }
       e.bl.material.opacity = e.st ? .8 : Math.max(0, (1 - hp) * .85); e.bl.scale.set(.5 + (1 - hp) * .5, .6 + (1 - hp) * .6, 1); }
-    e.g.visible = e.st !== 2; e.gun.visible = !e.st; e.gun.position.z = .42 - (e.kick && t - e.kick < 60 ? .1 : 0);
+    e.g.visible = e.st !== 2; e.gun.visible = !e.st && !e.kw; e.gun.position.z = .42 - (e.kick && t - e.kick < 60 ? .1 : 0);
     e.hp.scale.x = Math.max(.01, (e.hpp || 0) / 100) * .9; e.hp.material.color.setHex(e.hpp > 50 ? 0x1fa35c : e.hpp > 25 ? 0xffc928 : 0xe8362d);
     e.ring.material.color.setHex(e.st === 1 ? 0xe8362d : e.fl & 4 ? 0xff7a1a : mine ? 0xffc928 : 0x7fd6ff);
     e.shield.visible = !!(e.fl & 1); if (e.fl & 1) e.shield.material.opacity = .4 + Math.sin(t / 120) * .15;
@@ -746,7 +784,7 @@ function zdFrame(t) {
   const inst = [];
   for (const o of Object.values(ZD.zs)) { if (o.slot) zdSlotAnim(o.slot, o, dt, t); else inst.push(o); }
   for (const o of ZD.dying) { if (o.slot) zdSlotAnim(o.slot, o, dt, t); else inst.push(o); }
-  zdDrawInst(t, inst);
+  zdDrawInst(t, inst); zdDogsTick(dt);
   // آهات الزومبي
   if (Math.random() < dt * .9) { const near = Object.values(ZD.zs).filter(o => Math.hypot(o.x - ZD.me.x, o.z - ZD.me.z) < 14); if (near.length) { const o = near[Math.random() * near.length | 0]; zdGrowl(o.x, o.z, .55); } }
   if (Math.random() < dt * .03) zdPlay(Math.random() < .5 ? 'amb_crows' : 'scream_' + (Math.random() * 5 | 0), null, null, .12, .6);
@@ -772,11 +810,11 @@ function zdFrame(t) {
   ZD.cx = ZD.cx == null ? fx : ZD.cx + (fx - ZD.cx) * Math.min(1, dt * 5); ZD.cz = ZD.cz == null ? fz : ZD.cz + (fz - ZD.cz) * Math.min(1, dt * 5);
   let cin = ZD.cine && performance.now() < ZD.cine.until ? Object.values(ZD.zs).find(o => o.k === ZD.cine.k) : null;
   if (cin) { ZD.cx += (cin.x - ZD.cx) * Math.min(1, dtm * 6); ZD.cz += (cin.z - ZD.cz) * Math.min(1, dtm * 6); }
-  const mob = isMob(), port = cam.aspect < .8, H2 = cin ? 7.5 : port ? 20 : mob ? 15.5 : 13.5, B2 = cin ? 5.5 : port ? 6 : mob ? 5.4 : 4.8;
+  const mob = isMob(), port = cam.aspect < .8, H2 = (cin ? 7.5 : port ? 20 : mob ? 15.5 : 13.5) * (ZD.zoomT || 1), B2 = (cin ? 5.5 : port ? 6 : mob ? 5.4 : 4.8) * (ZD.zoomT || 1);
   ZD.camH = ZD.camH == null ? H2 : ZD.camH + (H2 - ZD.camH) * Math.min(1, dt * 3); ZD.camB = ZD.camB == null ? B2 : ZD.camB + (B2 - ZD.camB) * Math.min(1, dt * 3);
   ZD.shake = Math.max(0, (ZD.shake || 0) - dt * 1.3);
   cam.position.set(ZD.cx + (Math.random() - .5) * ZD.shake, ZD.camH, ZD.cz + ZD.camB + (Math.random() - .5) * ZD.shake);
-  cam.lookAt(ZD.cx, cin ? 1.2 : 0, ZD.cz + .5);
+  cam.lookAt(ZD.cx, cin ? 1.2 : ZD.zoomT ? 1 : 0, ZD.cz + .5);
   zdLightsTick(t, ZD.cx, ZD.cz);
   if (ZD.hq) { ZD.moon.position.set(ZD.cx - 20, 30, ZD.cz - 44); ZD.moon.target.position.set(ZD.cx, 0, ZD.cz); }
   // كل ما زادت الموجات صار أظلم
@@ -835,7 +873,8 @@ async function zdLoad() {
     bar(.1);
     const [T, U] = await Promise.all([import('./vendor/three.module.min.js'), import('./vendor/BufferGeometryUtils.js')]);
     ZD.T = T; ZD.U = U; ZD.mats = {}; ZD.hq = !isMob(); bar(.3);
-    try { ZD.HC = await import('./haunt-chars.js'); await ZD.HC.load(); ZD.charsOk = true; } catch (e) { console.warn('chars', e); ZD.charsOk = false; }
+    try { ZD.KIT = await import('./zkit.js'); await ZD.KIT.load(); ZD.kitOk = true; ZD.charsOk = true; } catch (e) { console.warn('kit', e); ZD.kitOk = false; }
+    if (!ZD.kitOk) try { ZD.HC = await import('./haunt-chars.js'); await ZD.HC.load(); ZD.charsOk = true; } catch (e) { console.warn('chars', e); ZD.charsOk = false; }
     bar(.7);
     const r = ZD.r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio || 1, isMob() ? 1.2 : 1.5)); r.shadowMap.enabled = ZD.hq; r.shadowMap.type = T.PCFSoftShadowMap; r.outputColorSpace = T.SRGBColorSpace; r.domElement.className = 'zdcv';
@@ -848,12 +887,12 @@ function zdRebuild(id) { // خريطة ثانية: نبني المشهد من ج
   for (const k of ['jeep', 'jeepAt', 'mk', 'exitB', 'rain', 'wx', 'miniBg', 'crateM', 'crateFlare', 'near', 'lsT', 'fogC', 'fogD']) ZD[k] = null; ZD.trapM = {};
   zdBuild(); try { zdZombiePool(); } catch (e) { console.warn('zpool', e); ZD.zpool = null; } ZD.cw = 0;
   if (old) old.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-  ZD.ents = {}; ZD.zs = {}; ZD.dying = [];
+  ZD.ents = {}; ZD.zs = {}; ZD.dying = []; ZD.dogs = {};
 }
 function renderZombie(body) {
   if (body.dataset.built !== 'zombie' || !document.getElementById('zdW')) { zdUI(body); ZD.gsig = ''; }
   const g = zdg(); if (!g) return;
-  if (ZD.gid !== g.id) { ZD.gid = g.id; ZD.placed = false; ZD.cx = null; ZD.crateFlare = null; ZD.endClip = null; ZD.recFreeze = 0; ZD.endAt = 0; ZD.silent = 0; ZD.stopped = 0; zdRecStop(); if (ZD.trapM) { for (const id in ZD.trapM) ZD.scene && ZD.scene.remove(ZD.trapM[id]); ZD.trapM = {}; } if (ZD.scene) { for (const id in ZD.ents) ZD.scene.remove(ZD.ents[id].g); ZD.ents = {}; for (const o of Object.values(ZD.zs).concat(ZD.dying)) if (o.slot) { o.slot.g.visible = false; o.slot.zid = null; o.slot.dying = false; } ZD.zs = {}; ZD.dying = []; } try { const lk = JSON.parse(localStorage.getItem('tarteeb-look')); if (lk) send({ t: 'look', v: lk }); } catch {} }
+  if (ZD.gid !== g.id) { ZD.gid = g.id; ZD.placed = false; ZD.cx = null; ZD.crateFlare = null; ZD.endClip = null; ZD.recFreeze = 0; ZD.endAt = 0; ZD.silent = 0; ZD.stopped = 0; zdRecStop(); if (ZD.trapM) { for (const id in ZD.trapM) ZD.scene && ZD.scene.remove(ZD.trapM[id]); ZD.trapM = {}; } if (ZD.scene) { for (const id in ZD.ents) ZD.scene.remove(ZD.ents[id].g); ZD.ents = {}; for (const o of Object.values(ZD.zs).concat(ZD.dying)) if (o.slot) { o.slot.g.visible = false; o.slot.zid = null; o.slot.dying = false; } ZD.zs = {}; ZD.dying = []; for (const id in ZD.dogs || {}) ZD.scene.remove(ZD.dogs[id].g); ZD.dogs = {}; } try { const lk = JSON.parse(localStorage.getItem('tarteeb-look')); if (lk) send({ t: 'look', v: lk }); } catch {} }
   ZD.bt = Date.now() + (g.breakIn || 0); ZD.stAt = Date.now();
   document.body.classList.add('zdark');
   zdLoad().then(() => {
