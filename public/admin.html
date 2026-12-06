@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script src="/err.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>ترتيب · إدارة</title>
@@ -94,7 +95,7 @@ async function render(soft) {
   if (soft && TAB === 'home') { const L = S.live; const c = M.querySelectorAll('.stat b'); if (c.length) { c[0].textContent = nn(L.rooms || 0); c[1].textContent = nn(L.players || 0); } return; }
   if (!soft) M.innerHTML = '<div class="empty">نحمّل…</div>';
   try {
-    if (TAB === 'home') { const d = await api('overview'); if (my !== busy) return; NAMES = d.names || {}; M.innerHTML = homeHTML(d); bindCm(); storeCard(); }
+    if (TAB === 'home') { const d = await api('overview'); if (my !== busy) return; NAMES = d.names || {}; M.innerHTML = homeHTML(d); bindCm(); storeCard(); errCard(); bkCard(); }
     if (TAB === 'gal') { const d = await api('gallery'); if (my !== busy) return; M.innerHTML = galHTML(d); bindCm(); bindArt(); }
     if (TAB === 'mural') { const d = await api('mural'); if (my !== busy) return; M.innerHTML = muralHTML(d); bindMural(); }
     if (TAB === 'players') { M.innerHTML = `<h2>اللاعبين والنقاط</h2><div class="bar"><input id="pq" placeholder="دوّر باسم اللاعب أو رقمه"></div><div class="card" id="pl"><div class="empty">نحمّل…</div></div>`; const q = $('#pq'); let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => players(q.value), 300); }; players(''); }
@@ -120,9 +121,28 @@ function homeHTML(d) {
     <div class="cards" style="margin-top:12px;grid-template-columns:repeat(3,1fr)"><div class="card stat"><small>كل الحسابات</small><b>${num(d.users)}</b></div><div class="card stat"><small>أعلى عدد بنفس الوقت</small><b>${nn(st.peak || 0)}</b></div><div class="card stat"><small>كل الجولات</small><b>${num(st.total || 0)}</b></div></div>
     <div class="row2" style="margin-top:12px"><div class="card"><h3>لاعبين مختلفين باليوم</h3><div class="bars">${dau.map(x => `<div><em>${nn(x.v)}</em><i style="height:${Math.round(x.v / dmx * 100)}%"></i><span>${x.n}</span></div>`).join('')}</div><small class="muted">اليوم: ${nn(dau[6].v)} لاعب</small></div>
     <div class="card"><h3>وين الناس يطلعون من اللعبة</h3>${quits.length ? `<div class="hb">${quits.map(q => `<div><small>${esc(NAMES[q.g] || q.g)} · طلع ${nn(q.q)} من ${nn(q.q + q.d)} جولة (${nn(q.p)}٪)</small><p><i style="width:${q.p}%;background:#e8362d"></i></p></div>`).join('')}</div>` : '<div class="empty">للحين ما فيه بيانات كفاية</div>'}<small class="muted">نسبة الجولات اللي طلع فيها لاعب حقيقي قبل ما تخلص</small></div></div>
-    <div class="card" style="margin-top:12px" id="storeCard"><h3>الحفظ الدائم (النقاط والملفات)</h3><div id="storeBody">نشيّك…</div></div>`;
+    <div class="card" style="margin-top:12px" id="storeCard"><h3>الحفظ الدائم (النقاط والملفات)</h3><div id="storeBody">نشيّك…</div></div>
+    <div class="row2" style="margin-top:12px"><div class="card"><h3>أخطاء اللاعبين</h3><div id="errBody">نشيّك…</div></div><div class="card"><h3>النسخ الاحتياطية</h3><div id="bkBody">نشيّك…</div></div></div>`;
 }
 // هل النقاط تنحفظ فعلاً؟ (بدون ما يطلع أي مفتاح)
+// أخطاء صارت عند اللاعبين بمتصفحاتهم (err.js) مجمّعة حسب الخطأ
+async function errCard() {
+  const el = document.getElementById('errBody'); if (!el) return;
+  try { const { list } = await api('errs');
+    el.innerHTML = !list.length ? '<div class="empty">ما فيه أخطاء ✓</div>' : `<div class="list" style="max-height:340px;overflow:auto">${list.slice(0, 40).map(x => `<div class="li"><div class="tx"><b>${esc(x.msg)}</b><small>${esc(x.src || '')}${x.line ? ':' + nn(x.line) : ''} · ${esc(x.game || x.page || '')} · صار ${nn(x.n)} مرة عند ${nn(x.users)} لاعب · آخر مرة ${ago(x.last)}</small><small style="direction:ltr;text-align:left">${esc(x.ua || '')}</small>${x.stack ? `<details><summary style="cursor:pointer;color:var(--mut);font-size:.75rem">التفاصيل</summary><pre style="white-space:pre-wrap;font-size:.7rem;direction:ltr;text-align:left;margin:4px 0">${esc(x.stack)}</pre></details>` : ''}</div><button class="b" data-errx="${esc(x.id)}">انحل</button></div>`).join('')}</div><button class="b r" id="errAll" style="margin-top:8px">امسح الكل</button>`;
+    el.querySelectorAll('[data-errx]').forEach(b => b.onclick = async () => { await api('errclr', { id: b.dataset.errx }); errCard(); });
+    const a = document.getElementById('errAll'); if (a) a.onclick = async () => { if (!confirm('تمسح كل الأخطاء؟')) return; await api('errclr', {}); errCard(); };
+  } catch { el.textContent = 'ما قدرنا نجيب الأخطاء'; }
+}
+// نسخة احتياطية تلقائية كل يوم (آخر ١٤)، وتقدر تسوي وحدة الحين وتنزّلها
+async function bkCard() {
+  const el = document.getElementById('bkBody'); if (!el) return;
+  try { const { list } = await api('backups'), kb = n => nn(Math.max(1, Math.round(n / 1024))) + ' كيلو';
+    el.innerHTML = `${list.length ? `<div class="list">${list.slice(0, 7).map(x => `<div class="li"><div class="tx"><b>${new Date(x.at).toLocaleString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</b><small>${nn(x.keys)} سجل · ${kb(x.size)} · ${esc(x.by)}</small></div><button class="b" data-bk="${esc(x.name)}">نزّلها</button></div>`).join('')}</div>` : '<div class="empty">أول نسخة تنسوى لحالها بعد ١٠ دقايق من تشغيل السيرفر</div>'}<button class="b y" id="bkNow" style="margin-top:8px">سوّ نسخة الحين</button>`;
+    el.querySelectorAll('[data-bk]').forEach(b => b.onclick = async () => { const r = await fetch('/api/admin/bkdl?n=' + encodeURIComponent(b.dataset.bk), { headers: { 'x-team': auth().tok } }); if (!r.ok) return toast('ما قدرنا ننزلها'); const u = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = u; a.download = 'tarteeb-backup.json.gz'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); });
+    document.getElementById('bkNow').onclick = async () => { el.innerHTML = 'ننسخ…'; const r = await api('backup', {}); toast(r.ok ? 'انسوت النسخة' : 'ما ضبطت: ' + (r.err || '')); bkCard(); };
+  } catch { el.textContent = 'ما قدرنا نجيب النسخ'; }
+}
 async function storeCard(probe) {
   const el = document.getElementById('storeBody'); if (!el) return;
   try {

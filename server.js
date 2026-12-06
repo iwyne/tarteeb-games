@@ -68,6 +68,7 @@ function apiRoute(req, res) {
   const u = new URL(req.url, 'http://x'), ip = clientIp(req);
   if (!apiRate(ip)) return json(429, { err: 'شوي شوي' });
   if (req.method === 'GET' && u.pathname === '/api/lb') return json(200, { list: PTS.lb(u.searchParams.get('per'), u.searchParams.get('g')), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
+  if (req.method === 'GET' && u.pathname === '/api/pub') { const l = pubRooms(''); return json(200, { rooms: l.length, players: l.reduce((a, x) => a + x.n, 0) }); } // كم غرفة عامة مفتوحة (لزر العب الحين)
   if (req.method === 'GET' && u.pathname.startsWith('/api/u/')) { const k = PTS.byPid(u.pathname.slice(7)); const o = k && PTS.pub(k); return o ? json(200, o) : json(404, { err: 'ما لقينا اللاعب' }); }
   // التقدّم: بيانات ثابتة (الرانكات، جوائز الباس، الإنجازات)، ترتيب رانك لعبة، السوق
   if (req.method === 'GET' && u.pathname === '/api/prog/meta') return json(200, { ...PTS.PROG.meta, gn: PTS.GN });
@@ -77,7 +78,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/daily') return json(200, PTS.PROG.daily()); // تحدي اليوم (نفسه للكل)
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/team') return json(200, { list: PTS.teamList(), roles: PTS.TEAM_ROLES, items: PTS.TEAM_ITEMS, cb: PTS.CB(), cbcol: PTS.CBCOL });
-  if (req.method !== 'POST' || !['/api/me', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/zb'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -99,6 +100,8 @@ function apiRoute(req, res) {
     }
     const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40), k = d ? 'd:' + d.id : dev ? 'v:' + dev : null;
     if (!k) return json(400, { err: 'ما نعرفك' });
+    if (u.pathname === '/api/zb') { if (!ZARM) return json(503, { err: 'لحظة' }); ZARM.api(k, m, !!(m.teamTok && STAFF && STAFF.check(m.teamTok))).then(o => { if (o && o._notify) { for (const x of o._notify) sockOf(x.k).forEach(ws => send(ws, { t: 'zchal', n: x.n, w: x.w })); delete o._notify; } json(o.err ? 400 : 200, o); }).catch(() => json(500, { err: 'صار خطأ' })); return; }
+    if (u.pathname === '/api/friends') { friendsApi(k, m).then(o => json(o.err ? 400 : 200, o)).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/favs') { // الألعاب المحفوظة (المفضلة) تنحفظ على حسابك عشان تلقاها بأي جهاز
       if (Array.isArray(m.favs)) { const f = [...new Set(m.favs.map(String).filter(g => GAMES[g]))].slice(0, 60); STORE.put('favs:' + k, f); return json(200, { favs: f }); }
       STORE.get('favs:' + k).then(f => json(200, { favs: Array.isArray(f) ? f : null })).catch(() => json(200, { favs: null })); return;
@@ -126,7 +129,30 @@ function apiRoute(req, res) {
 const apiHits = new Map();
 function apiRate(ip) { const now = Date.now(), h = apiHits.get(ip) || { t: now, n: 0 }; if (now - h.t > 10000) { h.t = now; h.n = 0; } h.n++; apiHits.set(ip, h); if (apiHits.size > 5000) apiHits.clear(); return h.n <= 60; }
 // كل اتصالات لاعب (بالغرف وبالعالم)
-function sockOf(k) { const S = new Set(); for (const r of rooms.values()) for (const q of r.players.concat(r.specs)) if (q.ws && PTS.keyOf(q) === k) S.add(q.ws); wss.clients.forEach(c => { if (c.w && c.w.k === k) S.add(c); }); return [...S]; }
+function sockOf(k) { const S = new Set(); for (const r of rooms.values()) for (const q of r.players.concat(r.specs)) if (q.ws && PTS.keyOf(q) === k) S.add(q.ws); wss.clients.forEach(c => { if ((c.w && c.w.k === k) || c.hk === k) S.add(c); }); return [...S]; }
+// ===== الأصدقاء: قائمة لكل حساب (fr:<k>) فيها pid ربعه. تشوف مين أونلاين ووين، وتدعيه لغرفتك =====
+const FR = new Map();
+async function frGet(k) { if (FR.has(k)) return FR.get(k); const l = await STORE.get('fr:' + k).catch(() => null); const s = new Set(Array.isArray(l) ? l : []); FR.set(k, s); return s; }
+function whereIs(k) { // null = أوفلاين، {} = بالموقع، {code,game,...} = بغرفة
+  for (const r of rooms.values()) { const q = r.players.concat(r.specs).find(q => q.ws && q.online !== false && PTS.keyOf(q) === k); if (q) return { game: r.game, phase: r.phase, code: !r.teamOnly && r.phase === 'lobby' && r.players.length < maxOf(r) ? r.code : null, pass: !!r.opts.pass }; }
+  let on = null; wss.clients.forEach(c => { if (c.readyState === 1 && (c.hk === k || (c.w && c.w.k === k))) on = c.w && c.w.k === k ? { world: true } : (on || {}); }); return on;
+}
+async function friendsApi(k, m) {
+  const L = await frGet(k), op = String(m.op || 'list'), pid = String(m.pid || '').slice(0, 20), save = () => STORE.put('fr:' + k, [...L]);
+  if (op === 'add') { const fk = PTS.byPid(pid); if (!fk) return { err: 'ما لقينا اللاعب' }; if (fk === k) return { err: 'هذا أنت' }; if (L.size >= 100) return { err: 'وصلت ١٠٠ صديق' }; L.add(pid); save(); const me = PTS.pub(k); if (me) sockOf(fk).forEach(ws => send(ws, { t: 'fradd', n: me.n, pid: me.pid })); return { ok: true }; }
+  if (op === 'del') { L.delete(pid); save(); return { ok: true }; }
+  if (op === 'invite') {
+    const fk = PTS.byPid(pid); if (!L.has(pid) || !fk || !(await frGet(fk)).has(PTS.pidOf(k))) return { err: 'لازم يكون ضايفك بعد' }; const w = whereIs(k);
+    if (!w || !w.code) return { err: 'لازم تكون بلوبي غرفة فيها مكان' };
+    const now = Date.now(), t = (FR.inv || (FR.inv = new Map())), last = t.get(k + pid) || 0; if (now - last < 15000) return { err: 'دعيته توّك، انتظر شوي' }; t.set(k + pid, now);
+    const fw = fk && sockOf(fk); if (!fw || !fw.length) return { err: 'مو أونلاين' };
+    const me = PTS.pub(k); fw.forEach(ws => send(ws, { t: 'finv', n: (me && me.n) || 'واحد من ربعك', code: w.code, game: w.game })); return { ok: true };
+  }
+  const myPid = PTS.pidOf(k), list = [];
+  for (const p of L) { const fk = PTS.byPid(p), u = fk && PTS.pub(fk); if (!u) continue; const mut = (await frGet(fk)).has(myPid), w = mut ? whereIs(fk) : null; list.push({ pid: p, n: u.n, a: u.a || '', mut, on: !!w, w }); } // وين هو: بس لو هو بعد ضايفك
+  list.sort((a, b) => b.on - a.on || a.n.localeCompare(b.n, 'ar'));
+  const mine = whereIs(k); return { list, inRoom: !!(mine && mine.code) };
+}
 // بالعالم: نحدّث شارته ولقبه بدون ما يطلع ويدخل
 function worldRelook(k) { const u = PTS.user(k); wss.clients.forEach(c => { const w = c.w; if (!w || w.k !== k) return; const lk = PTS.look({ uid: k.startsWith('d:') ? k.slice(2) : null, dev: k.startsWith('v:') ? k.slice(2) : null }) || {}; w.tt = lk.tt || null; w.tb = lk.tb || null; w.ctt = lk.ctt || null; if (WORLD.relook) WORLD.relook(c, u); }); }
 // بعد ما يغيّر تجميله: نحدّث الغرف اللي هو فيها
@@ -165,7 +191,12 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': f.endsWith('.tl') ? 'application/octet-stream' : (b[0] === 0xff ? 'image/jpeg' : b[0] === 0x89 ? 'image/png' : 'image/webp'), 'Cache-Control': 'public, max-age=86400' }); return res.end(b);
   }
   if (req.url.startsWith('/fzimg/')) return FZ.http(req, res); // صور فوازير ترتيب
+  if (req.method === 'POST' && req.url === '/api/err') { // تقرير خطأ من متصفح لاعب (err.js)
+    const ip = clientIp(req); if (!apiRate(ip)) { res.writeHead(429); return res.end(); }
+    let b = ''; req.on('data', d => { b += d; if (b.length > 8192) req.destroy(); }); req.on('end', () => { try { OPS.report(JSON.parse(b), ip); } catch {} res.writeHead(204); res.end(); }); return;
+  }
   if (req.url.startsWith('/api/admin/')) { if (!apiRate(clientIp(req))) { res.writeHead(429); return res.end(); } return adm().handle(req, res).catch(e => { console.error('admin', e); try { res.writeHead(500); res.end(); } catch {} }); } // لوحة الإدارة
+  if (req.url.startsWith('/api/zclip/') || req.url.startsWith('/zclip/')) { if (!apiRate(clientIp(req)) || !ZCLIP) { res.writeHead(429); return res.end(); } return ZCLIP.handle(req, res).catch(e => { console.error('zclip', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/rx/') || req.url.startsWith('/rx/')) { const ip = clientIp(req); if (!apiRate(ip)) { res.writeHead(429); return res.end(); } return RX.handle(req, res, ip).catch(e => { console.error('rx', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/')) return apiRoute(req, res);
   if (req.url.startsWith('/art/')) { // صور مرسم ترتيب: /art/<code>/<key>/<pid>/<tl|final|last>
@@ -269,8 +300,9 @@ function getBody(f, st, tag, origin, ext, cb) {
 
 const wss = new WebSocketServer({ server, maxPayload: 3 * 1024 * 1024 }); // أكبر رسالة ١ ميغا (تسجيل الأصوات تحت ٤٠٠ كيلو)
 const rooms = new Map();
-let PTS = null, WORLD = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
-let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms })); // لوحة الإدارة (admin.js)
+let PTS = null, WORLD = null, ZARM = null, ZCLIP = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
+const OPS = require('./ops')({ STORE }); // أخطاء اللاعبين + النسخ الاحتياطية (ops.js)
+let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS })); // لوحة الإدارة (admin.js)
 let STAFF = null, RX = null, FZ = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
 const COLORS = ['red', 'yellow', 'green', 'blue'];
 const AR = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق' };
@@ -308,6 +340,7 @@ function cname(c) {
 
 // ---- الألعاب الثانية (غير أونو) ----
 const H = {
+  zarm: () => ZARM, keyOf: p => PTS && PTS.keyOf(p),
   log: (r, s) => log(r, s), shuffle, rxList: () => RX ? RX.list() : [], rate: (p, k, ms) => rate(p, k, ms),
   win: (r, ps) => ps.forEach(p => { p.wins = (p.wins || 0) + 1; }),
   alive: r => rooms.get(r.code) === r,
@@ -321,15 +354,15 @@ const H = {
   }
 };
 const GAMES = { uno: { min: 2, max: 8 } };
-for (const k of ['codes', 'hive', 'liars', 'outside', 'typing', 'jackaroo', 'draw', 'flip', 'sus', 'haunt', 'mafia', 'phone', 'fib', 'bomb', 'auction', 'feud', 'flags', 'mimic', 'chess', 'jwb', 'baloot', 'cars', 'rich', 'boxing', 'brawl', 'tartayb', 'redlight', 'bwb', 'elim', 'emo', 'chairs', 'deal', 'qfl', 'ludo', 'bingo', 'art', 'rxg']) GAMES[k] = require('./games/' + k)(H);
-const META = { uno: { bots: true }, codes: { teams: true, bots: true }, hive: { teams: true, bots: true }, liars: { bots: true }, outside: { bots: true }, typing: { bots: true }, jackaroo: { teams: true, bots: true }, draw: { bots: true }, flip: { bots: true }, sus: { bots: true }, haunt: { bots: true }, mafia: { bots: true }, phone: { bots: true }, fib: { bots: true }, bomb: { bots: true }, auction: { bots: true }, feud: { teams: true, bots: true }, flags: { bots: true }, mimic: {}, chess: { bots: true }, jwb: { bots: true }, baloot: { teams: true, bots: true }, cars: { bots: true }, rich: { bots: true }, boxing: { bots: true }, brawl: { bots: true }, tartayb: { bots: true }, redlight: { bots: true }, bwb: { bots: true }, elim: { bots: true }, emo: { bots: true }, chairs: { bots: true }, deal: { bots: true }, qfl: { bots: true }, ludo: { bots: true }, bingo: { bots: true }, art: {}, rxg: { bots: true } };
+for (const k of ['codes', 'hive', 'liars', 'outside', 'typing', 'jackaroo', 'draw', 'flip', 'sus', 'haunt', 'mafia', 'phone', 'fib', 'bomb', 'auction', 'feud', 'flags', 'mimic', 'chess', 'jwb', 'baloot', 'cars', 'rich', 'boxing', 'brawl', 'tartayb', 'redlight', 'bwb', 'elim', 'emo', 'chairs', 'deal', 'qfl', 'ludo', 'bingo', 'art', 'rxg', 'hide', 'zombie']) GAMES[k] = require('./games/' + k)(H);
+const META = { zombie: { bots: true }, hide: { bots: true }, uno: { bots: true }, codes: { teams: true, bots: true }, hive: { teams: true, bots: true }, liars: { bots: true }, outside: { bots: true }, typing: { bots: true }, jackaroo: { teams: true, bots: true }, draw: { bots: true }, flip: { bots: true }, sus: { bots: true }, haunt: { bots: true }, mafia: { bots: true }, phone: { bots: true }, fib: { bots: true }, bomb: { bots: true }, auction: { bots: true }, feud: { teams: true, bots: true }, flags: { bots: true }, mimic: {}, chess: { bots: true }, jwb: { bots: true }, baloot: { teams: true, bots: true }, cars: { bots: true }, rich: { bots: true }, boxing: { bots: true }, brawl: { bots: true }, tartayb: { bots: true }, redlight: { bots: true }, bwb: { bots: true }, elim: { bots: true }, emo: { bots: true }, chairs: { bots: true }, deal: { bots: true }, qfl: { bots: true }, ludo: { bots: true }, bingo: { bots: true }, art: {}, rxg: { bots: true } };
 const AVATARS = ['😎', '🦁', '🐪', '🦅', '🐺', '🦊', '🐯', '🐼', '🦄', '🐸', '👑', '🔥', '⚡', '🌙', '🎩', '🤠'];
 const cleanAv = a => AVATARS.includes(a) ? a : '';
 // شكل الشخصية بالبيت المسكون: جسم، بشرة، شعر، لون الشعر، اللبس، لونين، لحية
 const LOOKMAX = { b: 2, s: 4, h: 6, hc: 8, o: 7, c1: 12, c2: 12, bd: 2, mf: 4, ms: 4, me: 4, mt: 3 };
 const cleanLook = l => { if (!l || typeof l !== 'object') return null; const o = {}; for (const k in LOOKMAX) { const v = +l[k]; o[k] = Number.isInteger(v) && v >= 0 && v < LOOKMAX[k] ? v : 0; } return o; };
 const randLook = () => { const l = Object.fromEntries(Object.entries(LOOKMAX).map(([k, n]) => [k, Math.random() * n | 0])); l.h = 1 + (Math.random() * 5 | 0); l.hc = Math.random() * 6 | 0; return l; };
-const optsView = (r, p) => ({ stack: !!r.opts.stack, powers: !!r.opts.powers, turn: r.opts.turn || 15, lock: !!r.opts.lock, hasPass: !!r.opts.pass, pass: r.host === p.id ? (r.opts.pass || '') : null, target: r.opts.target || 5, imps: r.opts.imps || 1, doctor: !!r.opts.doctor, map: r.opts.map || 'ship', nwords: r.opts.words ? r.opts.words.length : 0, wordsText: r.host === p.id ? (r.opts.wordsText || '') : '', mcount: r.opts.mcount || 0, dayT: r.opts.dayT || 90, reveal: r.opts.reveal !== false, mroles: Object.assign({ doc: 1, det: 1, sniper: 1, god: 1, jester: 1, mayor: 1 }, r.opts.mroles), blives: r.opts.blives || 3, bdiff: r.opts.bdiff || 'mid', frounds: r.opts.frounds || 7, psteps: r.opts.psteps || 0, pdraw: r.opts.pdraw || 90, aitems: r.opts.aitems || 8, drounds: r.opts.drounds || 4, fcount: r.opts.fcount || 10, fmode: r.opts.fmode || 'flags', fdiff: r.opts.fdiff || 'easy', mrounds: r.opts.mrounds || 5, mpack: r.opts.mpack || 'all', ctime: r.opts.ctime || 'none', clevel: r.opts.clevel || 'mid', ccolor: r.opts.ccolor || 'rand' , jrounds: r.opts.jrounds || 7, jtime: r.opts.jtime || 30, jn: r.opts.jn || 3, krounds: r.opts.krounds || 3, ktime: r.opts.ktime || 75, mlim: r.opts.mlim == null ? 25 : r.opts.mlim, bwins: r.opts.bwins || 2, fwins: r.opts.fwins || 2, trounds: r.opts.trounds || 10, ttime: r.opts.ttime || 30, rtime: r.opts.rtime || 60, brounds: r.opts.brounds || 5, btime: r.opts.btime || 90, elives: r.opts.elives || 1, etime: r.opts.etime || 15, erounds: r.opts.erounds || 8, emtime: r.opts.emtime || 45, dsets: r.opts.dsets || 3, dtime: r.opts.dtime || 60, dxbld: r.opts.dxbld || 0, dxbig: r.opts.dxbig || 0, qrounds: r.opts.qrounds || 5, qtime: r.opts.qtime || 30, ltime: r.opts.ltime || 20, bspeed: r.opts.bspeed || 5, bgoal: r.opts.bgoal || 'line', bskin: r.opts.bskin || 'diw', atheme: r.opts.atheme || '', atime: r.opts.atime || 0, ajmode: r.opts.ajmode || 'all', ajudges: r.opts.ajudges || [], acollab: !!r.opts.acollab, amode: r.opts.amode || '', apass: r.opts.apass || 60, tour: !!r.opts.tour, blvl: r.opts.blvl || 'mid', xrounds: r.opts.xrounds || 10, xtime: r.opts.xtime || 20, xmode: r.opts.xmode || 'pick' });
+const optsView = (r, p) => ({ zmode: r.opts.zmode || 'waves', zwx: r.opts.zwx || '', zmap: r.opts.zmap || 'hara', zwaves: r.opts.zwaves === undefined ? 15 : r.opts.zwaves, htime: r.opts.htime || 3, hseek: r.opts.hseek || 0, stack: !!r.opts.stack, powers: !!r.opts.powers, turn: r.opts.turn || 15, lock: !!r.opts.lock, pub: !!r.opts.pub, hasPass: !!r.opts.pass, pass: r.host === p.id ? (r.opts.pass || '') : null, target: r.opts.target || 5, imps: r.opts.imps || 1, doctor: !!r.opts.doctor, map: r.opts.map || 'ship', nwords: r.opts.words ? r.opts.words.length : 0, wordsText: r.host === p.id ? (r.opts.wordsText || '') : '', mcount: r.opts.mcount || 0, dayT: r.opts.dayT || 90, reveal: r.opts.reveal !== false, mroles: Object.assign({ doc: 1, det: 1, sniper: 1, god: 1, jester: 1, mayor: 1 }, r.opts.mroles), blives: r.opts.blives || 3, bdiff: r.opts.bdiff || 'mid', frounds: r.opts.frounds || 7, psteps: r.opts.psteps || 0, pdraw: r.opts.pdraw || 90, aitems: r.opts.aitems || 8, drounds: r.opts.drounds || 4, fcount: r.opts.fcount || 10, fmode: r.opts.fmode || 'flags', fdiff: r.opts.fdiff || 'easy', mrounds: r.opts.mrounds || 5, mpack: r.opts.mpack || 'all', ctime: r.opts.ctime || 'none', clevel: r.opts.clevel || 'mid', ccolor: r.opts.ccolor || 'rand' , jrounds: r.opts.jrounds || 7, jtime: r.opts.jtime || 30, jn: r.opts.jn || 3, krounds: r.opts.krounds || 3, ktime: r.opts.ktime || 75, mlim: r.opts.mlim == null ? 25 : r.opts.mlim, bwins: r.opts.bwins || 2, fwins: r.opts.fwins || 2, trounds: r.opts.trounds || 10, ttime: r.opts.ttime || 30, rtime: r.opts.rtime || 60, brounds: r.opts.brounds || 5, btime: r.opts.btime || 90, elives: r.opts.elives || 1, etime: r.opts.etime || 15, erounds: r.opts.erounds || 8, emtime: r.opts.emtime || 45, dsets: r.opts.dsets || 3, dtime: r.opts.dtime || 60, dxbld: r.opts.dxbld || 0, dxbig: r.opts.dxbig || 0, qrounds: r.opts.qrounds || 5, qtime: r.opts.qtime || 30, ltime: r.opts.ltime || 20, bspeed: r.opts.bspeed || 5, bgoal: r.opts.bgoal || 'line', bskin: r.opts.bskin || 'diw', atheme: r.opts.atheme || '', atime: r.opts.atime || 0, ajmode: r.opts.ajmode || 'all', ajudges: r.opts.ajudges || [], acollab: !!r.opts.acollab, amode: r.opts.amode || '', apass: r.opts.apass || 60, tour: !!r.opts.tour, blvl: r.opts.blvl || 'mid', xrounds: r.opts.xrounds || 10, xtime: r.opts.xtime || 20, xmode: r.opts.xmode || 'pick' });
 const maxOf = r => GAMES[r.game].max;
 
 const newRoom = (code, game = 'uno') => ({ code, game, g: null, opts: {}, owed: 0, botT: null, phase: 'lobby', players: [], host: null, deck: [], discard: [], color: null, dir: 1, turn: 0, pending: null, catchable: null, log: [], winner: null, chat: [], teams: false, score: [0, 0], winTeam: null, specs: [], recorded: false, banned: new Set(), turnSeq: 0, armed: -1, timer: null, deadline: 0, created: Date.now(), teamOnly: false });
@@ -587,7 +620,7 @@ function leaveOther(r, p) {
 // ===== البطولة الإقصائية =====
 // الأونر يفعّل «بطولة» باللوبي، ونسوي جدول مباريات (اثنين ضد بعض). كل مباراة: اللاعبين الباقين يصيرون متفرجين (p.tb)
 // وبعد ما تخلص يرجع الكل للوبي، الفايز يتأهل، وآخر واحد يفوز بشارة «بطل البطولة» وإطار البطل.
-const TOUR_NO = ['art', 'draw', 'phone', 'mimic', 'haunt', 'sus', 'mafia', 'codes', 'outside', 'fib', 'feud', 'hive', 'baloot', 'jackaroo'];
+const TOUR_NO = ['zombie', 'hide', 'art', 'draw', 'phone', 'mimic', 'haunt', 'sus', 'mafia', 'codes', 'outside', 'fib', 'feud', 'hive', 'baloot', 'jackaroo'];
 const tourOk = g => GAMES[g] && GAMES[g].min <= 2 && !(META[g] && META[g].teams) && !TOUR_NO.includes(g);
 function tourMake(r) {
   const ids = shuffle(r.players.map(q => q.id)); let n = 1; while (n < ids.length) n *= 2;
@@ -790,9 +823,13 @@ function botAction(r) {
     const g = r.g; if (!g) return null;
     const spy = r.players.find(q => q.id === g.spy[g.turn]);
     if (g.sub === 'clue' && spy && spy.bot) return { d: 2500 + rnd(2000), fn() { if (g.sub === 'clue' && r.g === g) GAMES.codes.act(r, spy, { t: 'clue', ...GAMES.codes.botClue(g) }); } };
+    // لاعب حقيقي نايم (ما عطى تلميح أو ما خمّن دقيقتين): ما نخلي اللعبة توقف
+    const ak = g.sub + g.turn + g.hist.length + ':' + g.left; if (g.afk !== ak) { g.afk = ak; g.afkAt = Date.now(); }
+    const afkD = Math.max(1000, 120000 - (Date.now() - g.afkAt)), same = () => r.g === g && g.afk === ak && g.sub + g.turn + g.hist.length + ':' + g.left === ak;
+    if (g.sub === 'clue' && spy) return { d: afkD, fn() { if (!same()) return; log(r, `${spy.name} طوّل، التلميح صار تلقائي`); GAMES.codes.act(r, spy, { t: 'clue', ...GAMES.codes.botClue(g) }); } };
     if (g.sub === 'guess') {
       const guessers = r.players.filter(q => q.team === g.turn && (q.id !== g.spy[g.turn] || r.players.filter(x => x.team === g.turn).length === 1));
-      if (guessers.some(q => !q.bot)) return null; // الناس يخمّنون بنفسهم
+      if (guessers.some(q => !q.bot)) { const h = guessers.find(q => !q.bot); return { d: afkD, fn() { if (!same() || g.sub !== 'guess') return; log(r, 'طوّلتوا بالتخمين، الدور انتهى'); GAMES.codes.act(r, h, { t: 'end' }); } }; } // الناس يخمّنون بنفسهم
       const b = guessers.find(q => q.bot); if (!b) return null;
       return { d: 2200 + rnd(1800), fn() { if (g.sub !== 'guess' || r.g !== g) return; const i = GAMES.codes.botPick(g); GAMES.codes.act(r, b, i < 0 ? { t: 'end' } : { t: 'guess', i }); } };
     }
@@ -1014,7 +1051,7 @@ async function saveMsg(r, p, ws, m) {
     rest.forEach(y => { y.spec = true; y.hand = []; r.specs.push(y); }); // الزايدين يتفرجون
     if (!r.players.some(q => q.id === r.host)) r.host = (r.players.find(q => !q.bot) || r.players[0]).id;
     const data = JSON.parse(JSON.stringify(sv.data).replace(/"([a-z0-9]{4,9})"/g, (a, id) => map[id] ? `"${map[id]}"` : a));
-    r.game = sv.game; r.opts = Object.assign({}, sv.opts, { lock: r.opts.lock, pass: r.opts.pass }); r.score = sv.score || [0, 0]; r.tour = null; r.g = null;
+    r.game = sv.game; r.opts = Object.assign({}, sv.opts, { lock: r.opts.lock, pass: r.opts.pass, pub: r.opts.pub }); r.score = sv.score || [0, 0]; r.tour = null; r.g = null;
     statStart(r); PTS.start(r); r.votes = new Map(); r.log = []; r.recorded = false; r.svSid = sv.sid;
     try { if (sv.game === 'uno') unoLoad(r, data); else { fixTeams(r); GAMES[sv.game].load(r, data); } }
     catch (e) { console.error('load', sv.game, e); r.phase = 'lobby'; r.g = null; return err('السيف خربان، ما قدرنا نكمّله'); }
@@ -1049,9 +1086,31 @@ function admit(ws, r, name, extra = {}) {
 // صاحب الموقع (علي، داخل مكان التيم): يقدر يختار رقم النرد بلودو بحركة سرية
 const markBoss = (p, m) => {
   const who = m.teamTok && STAFF ? STAFF.check(m.teamTok) : null;
-  if (who === 'علي' || who === 'بشرى') { p.boss = true; p.artBot = true; } // منيو المود + الرسام الآلي // الرسام الآلي بالمرسم
+  if (who === 'علي' || who === 'بشرى') { p.boss = true; p.artBot = true; }
+  if (who) p.staff = true; // من فريق ترتيب (أسلحة وشخصيات الفريق بزومبي الديرة) // منيو المود + الرسام الآلي // الرسام الآلي بالمرسم
   const d = dCheck(m.dtok); if (d && !p.uid) { p.uid = d.id; p.name = d.n; p.dc = true; p.dcA = d.a || ''; } // داخل بحساب ديسكورد: اسمه من ديسكورد ونقاطه على حسابه
 };
+// «العب الحين»: يدخلك أكثر غرفة عامة فيها ناس (باللوبي، فيها مكان، مضيفها موجود). لو ما فيه، نسوي لك وحدة عامة
+function pubRooms(game) {
+  const out = [];
+  for (const r of rooms.values()) {
+    if (r.phase !== 'lobby' || !r.opts.pub || r.teamOnly || r.opts.pass || (game && r.game !== game)) continue;
+    const humans = r.players.filter(q => !q.bot), host = r.players.find(q => q.id === r.host);
+    if (!host || host.bot || !host.online || !humans.length || r.players.length >= maxOf(r)) continue;
+    out.push({ r, n: humans.length });
+  }
+  return out.sort((a, b) => b.n - a.n);
+}
+function quick(ws, m) {
+  const now = Date.now(); ws.qk = (ws.qk || []).filter(t => now - t < 60000); if (ws.qk.length >= 10) return send(ws, { t: 'err', msg: 'انتظر شوي' }); ws.qk.push(now);
+  const game = GAMES[m.game] ? m.game : '', dev = String(m.dev || '').slice(0, 40);
+  const c = pubRooms(game).find(x => !(dev && x.r.banned.has('dev:' + dev)));
+  if (c) return join(ws, { ...m, code: c.r.code, token: '', pass: '' });
+  const r = newRoom(newCode(), game || 'uno'); r.opts.pub = true; rooms.set(r.code, r);
+  const p = addPlayer(r, cleanName(m.name), cleanAv(m.av)); p.ws = ws; ws.ctx = { r, p }; if (dev) p.dev = dev; markBoss(p, m);
+  send(ws, { t: 'joined', code: r.code, token: p.token, name: p.name, quickNew: true });
+  after(r);
+}
 function join(ws, m) {
   const r = rooms.get(String(m.code || '').toUpperCase().trim());
   if (!r) return send(ws, { t: 'err', msg: 'الغرفة غير موجودة', reset: true });
@@ -1104,6 +1163,8 @@ async function activity(ws, m) {
 }
 
 PTS = require('./points')({ send });
+ZARM = require('./zarmory')({ PTS, STORE }); // مخزن زومبي الديرة
+ZCLIP = require('./zclips')({ STORE, PTS, dCheck }); // مقاطع الأسبوع (زومبي الديرة)
 WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName,
   // رسومات لاعب من المعرض (لدكانه بالسوق): أكثر ٣ لايكات
   artsOf: pid => { const G = GAMES.art && GAMES.art.GALS, X = GAMES.art && GAMES.art.GALX, L = []; if (!G) return L; for (const d in G) for (const it of G[d].items) if (it.pid === pid) L.push({ d, i: it.i, lk: (X[d] && X[d][it.i] ? X[d][it.i].lk.length : 0) + (it.best ? 5 : 0) }); return L.sort((a, b) => b.lk - a.lk).slice(0, 3).map(({ d, i }) => ({ d, i })); },
@@ -1145,6 +1206,8 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'fz') return FZ && FZ.handle(ws, m);
     if (WORLD && /^w(join|mv|say|look|home|like|leave|gm)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
     if (m.t === 'join') return join(ws, m);
+    if (m.t === 'quick') return quick(ws, m);
+    if (m.t === 'hi') { const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40); ws.hk = d ? 'd:' + d.id : dev ? 'v:' + dev : null; return; } // عشان ربعك يشوفونك أونلاين وأنت بالرئيسية
     if (m.t === 'activity') return activity(ws, m);
     const c = ws.ctx; if (!c) return;
     const { r, p } = c;
@@ -1189,7 +1252,7 @@ wss.on('connection', (ws, req) => {
         if (r.host !== p.id || r.phase !== 'lobby' || !GAMES[m.game] || m.game === r.game) break;
         if (r.players.length > GAMES[m.game].max) { send(ws, { t: 'err', msg: 'عدد اللاعبين أكثر من المسموح لهذه اللعبة' }); break; }
         r.game = m.game; r.teams = false; r.score = [0, 0]; r.g = null; r.tour = null;
-        r.opts = { lock: r.opts.lock, pass: r.opts.pass };
+        r.opts = { lock: r.opts.lock, pass: r.opts.pass, pub: r.opts.pub };
         if (!META[r.game].bots) r.players = r.players.filter(q => !q.bot);
         fixTeams(r); break;
       case 'opt': {
@@ -1199,10 +1262,17 @@ wss.on('connection', (ws, req) => {
         else if (k === 'tour') { r.opts.tour = !!v && tourOk(r.game); if (!r.opts.tour || (r.tour && r.tour.champ)) r.tour = null; }
         else if (k === 'tournew') r.tour = null;
         else if (k === 'lock') r.opts.lock = !!v;
+        else if (k === 'pub') r.opts.pub = !!v && !r.teamOnly; // غرفة عامة: تطلع لزر «العب الحين»
         else if (k === 'pass') r.opts.pass = String(v || '').replace(/\s/g, '').slice(0, 12);
         else if (k === 'stack' && r.game === 'uno') r.opts.stack = !!v;
         else if (k === 'powers' && r.game === 'uno') r.opts.powers = !!v;
         else if (k === 'turn' && r.game === 'uno' && [10, 15, 25, 40].includes(+v)) r.opts.turn = +v;
+        else if (k === 'zmode' && r.game === 'zombie' && ['waves', 'stand', 'escape', 'pvz', 'night'].includes(v)) r.opts.zmode = v;
+        else if (k === 'zwx' && r.game === 'zombie' && ['', 'clear', 'storm', 'rain'].includes(v)) r.opts.zwx = v;
+        else if (k === 'zmap' && r.game === 'zombie' && ['hara', 'souq', 'train', 'hosp'].includes(v)) r.opts.zmap = v;
+        else if (k === 'zwaves' && r.game === 'zombie' && [10, 15, 20, 0].includes(+v)) r.opts.zwaves = +v;
+        else if (k === 'htime' && r.game === 'hide' && [2, 3, 5].includes(+v)) r.opts.htime = +v;
+        else if (k === 'hseek' && r.game === 'hide' && [0, 1, 2, 3].includes(+v)) r.opts.hseek = +v;
         else if (k === 'imps' && r.game === 'sus' && [1, 2, 3].includes(+v)) r.opts.imps = +v;
         else if (k === 'doctor' && r.game === 'sus') r.opts.doctor = !!v;
         else if (k === 'map' && r.game === 'sus' && ['ship', 'forest'].includes(v)) r.opts.map = v;

@@ -11,12 +11,19 @@
     ['bakala', 'بقالة ترتيب', '🛒', '#f6e7c8', '#d8342b', '#2b1d12', 'رفوف وفاتورة'],
     ['tv', 'قناة ترتيب', '📺', '#2a1d3a', '#ffe08a', '#ffffff', 'تلفزيون التسعينات'],
     ['airport', 'مطار ترتيب', '✈️', '#14161a', '#ffc928', '#f2f2f2', 'لوحة المغادرة'],
-    ['notebook', 'دفتر الشخبطة', '✏️', '#fdfbf4', '#ef4b4b', '#1f2a7a', 'ورق دفتر وشخبطة']
+    ['notebook', 'دفتر الشخبطة', '✏️', '#fdfbf4', '#ef4b4b', '#1f2a7a', 'ورق دفتر وشخبطة'],
+    ['rmnight', 'ليل رمضان', '🌙', '#141b33', '#f2c14e', '#f3ead2', 'كحلي وذهبي وفوانيس']
   ];
+  // رمضان (تقويم أم القرى بتوقيت الرياض): ثيم ليل رمضان يشتغل لحاله طول الشهر، ويختفي يوم العيد
+  const HJ = (() => { try { const p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { timeZone: 'Asia/Riyadh', month: 'numeric', year: 'numeric' }).formatToParts(new Date()); return { m: +p.find(x => x.type === 'month').value, y: parseInt(p.find(x => x.type === 'year').value) }; } catch { return null; } })();
+  const RM = !!(HJ && HJ.m === 9);
+  if (!RM) WORLDS.pop();
+  const rmOff = () => { try { return localStorage.getItem('tarteeb-rmoff') === String(HJ && HJ.y); } catch { return false; } }; // اختار جو ثاني برمضان هذا
   const KICK = {
     sadu: '☕ مجلس ترتيب · حيّ الله الربع', arcade: '🕹️ PLAYER 1 · جاهز؟', news: '📰 جريدة ترتيب · العدد ٢٥ · تصدر من الديسكورد',
     toybox: '♠ طاولة الليلة جاهزة', bakala: 'مفتوح ٢٤ ساعة · ألعاب طازجة كل يوم', tv: 'على الهوا · قناة ترتيب',
-    airport: '✈️ مطار ترتيب الدولي · الصالة ٢٥', notebook: '✏️ دفتر ألعاب الشلّة الرسمي'
+    airport: '✈️ مطار ترتيب الدولي · الصالة ٢٥', notebook: '✏️ دفتر ألعاب الشلّة الرسمي',
+    rmnight: 'رمضان كريم · سهرة الربع بعد التراويح'
   };
   const TICK = '⚡ عاجل: جوابك الترتيب نزلت رسمياً · المافيا تضرب من جديد · المندس ما زال طليق · رقم قياسي في سبّاق الكتابة · ٣٨ لعبة بدون تحميل ⚡';
   const GC = { rxg: '#fe2c55', uno: '#d8342b', codes: '#d6452f', hive: '#d99a1e', liars: '#7a4ee0', flip: '#c2367a', chess: '#7a5434', mimic: '#c93c78', auction: '#8a5a1c', jwb: '#0f8b8d',
@@ -24,8 +31,8 @@
     typing: '#e0761a', jackaroo: '#1a8a4c', draw: '#2a5bd7', baloot: '#1d6b47', cars: '#3a3c43', rich: '#1fa35c', boxing: '#2b1f45', brawl: '#3b1e5c', tartayb: '#2f7a4a', redlight: '#7a2f5c', bwb: '#2f4a3a', elim: '#5b2a86', emo: '#1f8f52', chairs: '#b5563a', deal: '#8a1c1c', qfl: '#0f3d3a', ludo: '#6b3a1c', bingo: '#8a1c1c', art: '#3d7bff' };
   const FLIGHT = { rxg: 'RXN1', uno: 'UNO7', codes: 'CODE', hive: 'HIVE', liars: 'LIAR', flip: 'FLIP', chess: 'CHSS', mimic: 'VOIC', auction: 'BIDS', jwb: 'JWB1', feud: 'FAML',
     flags: 'FLAG', phone: 'TELE', fib: 'LIES', bomb: 'BOOM', mafia: 'MFIA', haunt: 'GHST', sus: 'SUS4', outside: 'OUTS', typing: 'TYPE', jackaroo: 'JACK', draw: 'DRAW', cars: 'CHSE', rich: 'RICH', boxing: 'KO25', brawl: 'FZ26', tartayb: 'TRTB', art: 'ARTS', bingo: 'BNGO', ludo: 'LUDO', qfl: 'QFL', deal: 'DEAL', chairs: 'SEAT', emo: 'EMOJ', elim: 'QUIZ', bwb: 'BWB1', redlight: 'STOP', baloot: 'BLOT' };
-  const get = () => { try { return JSON.parse(localStorage.getItem('tarteeb-world')) || 'classic'; } catch { return 'classic'; } };
-  const save = w => { try { localStorage.setItem('tarteeb-world', JSON.stringify(w)); } catch {} };
+  const get = () => { if (RM && !rmOff()) return 'rmnight'; try { return JSON.parse(localStorage.getItem('tarteeb-world')) || 'classic'; } catch { return 'classic'; } };
+  const save = w => { try { if (RM) { if (w === 'rmnight') localStorage.removeItem('tarteeb-rmoff'); else localStorage.setItem('tarteeb-rmoff', String(HJ.y)); } if (w !== 'rmnight') localStorage.setItem('tarteeb-world', JSON.stringify(w)); } catch {} };
 
   // عناصر الزينة (تنعرض بس حسب الجو من الـCSS)
   const top = document.querySelector('header.top');
@@ -43,7 +50,7 @@
     kick.textContent = KICK[w] || '';
     document.querySelectorAll('.sp-w').forEach(b => b.classList.toggle('on', b.dataset.w === w));
     const W = WORLDS.find(x => x[0] === w), sp = document.getElementById('splash');
-    if (sp && W) { sp.style.setProperty('--sbg', W[3]); sp.style.setProperty('--sac', W[4]); sp.style.setProperty('--sfg', W[5]); sp.style.setProperty('--sgt', ['arcade', 'toybox', 'tv', 'airport'].includes(w) ? '#16130f' : '#fff'); }
+    if (sp && W) { sp.style.setProperty('--sbg', W[3]); sp.style.setProperty('--sac', W[4]); sp.style.setProperty('--sfg', W[5]); sp.style.setProperty('--sgt', ['arcade', 'toybox', 'tv', 'airport', 'rmnight'].includes(w) ? '#16130f' : '#fff'); }
     const mt = document.querySelector('meta[name=theme-color]'); if (mt && W && w !== 'classic') mt.content = W[3];
     return w;
   }

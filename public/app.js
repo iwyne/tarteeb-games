@@ -14,7 +14,7 @@ const PWR = { spy: ['👀', 'تجسّس', 'شوف أوراق لاعب ٥ ثوا�
 const PTGT = ['spy', 'steal', 'swap', 'freeze', 'gift'];
 
 // ملفات كل لعبة تنحمّل بس لما تدخل غرفتها (أخف وأسرع على الجوال). السيرفر يضيف ?v= من GV عشان الكاش
-const GAME_JS = { _me: ['g-_me.css', 'me.js', 'mprog.js'], rxg: ['g-rxg.css', 'rxg.js'], art: ['g-art.css', 'art.js'], sus: ['g-sus.css', 'sus-map.js', 'sus.js'], haunt: ['g-haunt.css', 'haunt-map.js', 'haunt.js', 'haunt-ext.js'], mafia: ['g-mafia.css', 'mafia.js'], fib: ['g-fib.css', 'fib.js'], phone: ['g-phone.css', 'phone.js'], auction: ['g-auction.css', 'auction.js'], feud: ['g-feud.css', 'feud.js'], jwb: ['g-jwb.css', 'jwb.js'], baloot: ['g-baloot.css', 'baloot.js'], cars: ['g-cars.css', 'cars-map.js', 'cars.js', 'replay.js'], rich: ['g-rich.css', 'rich-board.js', 'rich.js'], boxing: ['g-boxing.css', 'box.js', 'replay.js'], brawl: ['g-brawl.css', 'brawl-chars.js', 'brawl.js', 'replay.js'], tartayb: ['g-tartayb.css', 'tartayb.js'], bingo: ['g-bingo.css', 'bingo.js'], ludo: ['g-ludo.css', 'ludo.js'], qfl: ['g-qfl.css', 'qfl.js'], deal: ['g-deal.css', 'deal.js'], chairs: ['g-chairs.css', 'chairs.js'], emo: ['g-emo.css', 'emo.js'], elim: ['g-elim.css', 'elim.js'], bwb: ['g-bwb.css', 'bwb.js'], redlight: ['g-redlight.css', 'redlight.js', 'replay.js'], flags: ['g-flags.css', 'flags.js'], mimic: ['g-mimic.css', 'mimic.js'], chess: ['g-chess.css', 'chess.js'] };
+const GAME_JS = { zombie: ['g-zombie.css', 'zombie-map.js', 'zombie-meta.js', 'zombie.js', 'zombie-armory.js'], hide: ['g-hide.css', 'hide-map.js', 'hide.js'], _me: ['g-_me.css', 'me.js', 'mprog.js'], rxg: ['g-rxg.css', 'rxg.js'], art: ['g-art.css', 'art.js'], sus: ['g-sus.css', 'sus-map.js', 'sus.js'], haunt: ['g-haunt.css', 'haunt-map.js', 'haunt.js', 'haunt-ext.js'], mafia: ['g-mafia.css', 'mafia.js'], fib: ['g-fib.css', 'fib.js'], phone: ['g-phone.css', 'phone.js'], auction: ['g-auction.css', 'auction.js'], feud: ['g-feud.css', 'feud.js'], jwb: ['g-jwb.css', 'jwb.js'], baloot: ['g-baloot.css', 'baloot.js'], cars: ['g-cars.css', 'cars-map.js', 'cars.js', 'replay.js'], rich: ['g-rich.css', 'rich-board.js', 'rich.js'], boxing: ['g-boxing.css', 'box.js', 'replay.js'], brawl: ['g-brawl.css', 'brawl-chars.js', 'brawl.js', 'replay.js'], tartayb: ['g-tartayb.css', 'tartayb.js'], bingo: ['g-bingo.css', 'bingo.js'], ludo: ['g-ludo.css', 'ludo.js'], qfl: ['g-qfl.css', 'qfl.js'], deal: ['g-deal.css', 'deal.js'], chairs: ['g-chairs.css', 'chairs.js'], emo: ['g-emo.css', 'emo.js'], elim: ['g-elim.css', 'elim.js'], bwb: ['g-bwb.css', 'bwb.js'], redlight: ['g-redlight.css', 'redlight.js', 'replay.js'], flags: ['g-flags.css', 'flags.js'], mimic: ['g-mimic.css', 'mimic.js'], chess: ['g-chess.css', 'chess.js'] };
 const GLOADED = {}; let msgQ = Promise.resolve();
 var isMob = () => matchMedia('(pointer:coarse)').matches; // تستخدمها أكثر من لعبة
 function loadGame(game) {
@@ -54,6 +54,7 @@ function connect() {
   ws.onopen = () => {
     if (activityHello) ws.send(JSON.stringify(activityHello));
     else if (session.code && session.token) ws.send(JSON.stringify({ t: 'join', ...session, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }));
+    if (!IN_DISCORD) ws.send(JSON.stringify({ t: 'hi', dev: DEV, dtok: DC && DC.tok })); // ربعك يشوفونك أونلاين
     while (queue.length) ws.send(JSON.stringify(queue.shift()));
   };
   ws.onmessage = e => { const m = JSON.parse(e.data); msgQ = msgQ.then(() => m.t === 'state' ? loadGame(m.game) : null).then(() => on(m), err => { console.error(err); on(m); }); };
@@ -69,6 +70,7 @@ function on(m) {
   if (m.t === 'joined') {
     if (IN_DISCORD) return;
     session = { code: m.code, token: m.token, name: m.name };
+    if (m.quickNew) toast('ما فيه غرفة مفتوحة الحين، سوينا لك غرفة عامة وأي أحد يضغط «العب الحين» بيدخل عليك');
     store.set('tarteeb-session', session);
     history.replaceState(null, '', location.pathname);
   } else if (m.t === 'err') {
@@ -81,6 +83,8 @@ function on(m) {
   } else if (m.t === 'saveAsk') { if (confirm(`${m.extra.join('، ')} ${m.extra.length > 1 ? 'مو موجودين' : 'مو موجود'} باللعبة المحفوظة، بيصيرون متفرجين.${m.missing.length ? ' وبوت ياخذ مكان: ' + m.missing.join('، ') + '.' : ''} نكمّل؟`)) send({ t: 'gload', sid: m.sid, force: true });
   } else if (m.t === 'staff') {
     if (window.onStaff) onStaff(m);
+  } else if (m.t === 'zchal') { toast(`${m.n} يتحداك بزومبي الديرة: اكسر الموجة ${m.w}`); try { sfx('ding'); } catch {}
+  } else if (m.t === 'finv' || m.t === 'fradd') { frPop(m);
   } else if (m.t === 'teamgift') { if (window.teamGift) teamGift(m); else loadGame('_me').then(() => window.teamGift && teamGift(m));
   } else if (m.t === 'announce') {
     if (window.onAnnounce) onAnnounce(m);
@@ -170,6 +174,16 @@ $('#create').onclick = () => {
   const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); }
   session = {}; lastJoin = null; send({ t: 'create', name, game: SEL, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok });
 };
+// العب الحين: ادخل أي غرفة عامة مفتوحة باللعبة المختارة (أو أي لعبة)، ولو ما فيه نسوي لك وحدة عامة
+$('#playNow').onclick = () => {
+  const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); }
+  session = {}; lastJoin = null; send({ t: 'quick', name, av: myAv, dev: DEV, dtok: DC && DC.tok });
+};
+(function quickN() { // كم غرفة عامة مفتوحة الحين
+  const el = $('#quickN'); if (IN_DISCORD) { $('#playNow').hidden = true; return; } if (!el) return;
+  const go = () => { if (document.hidden || !$('#home') || $('#home').hidden) return; fetch('/api/pub').then(r => r.json()).then(d => { el.textContent = d.rooms ? `${d.players} لاعب ينتظرون بـ ${d.rooms} ${d.rooms > 1 ? 'غرف' : 'غرفة'}` : 'مع ناس من السيرفر'; }).catch(() => {}); };
+  go(); setInterval(go, 20000);
+})();
 $('#join').onclick = () => {
   const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); }
   const code = codeEl.value.trim().toUpperCase();
@@ -186,6 +200,7 @@ $('#copy').onclick = async () => {
   catch { toast('الكود: ' + S.code); }
 };
 // باركود الدعوة: نافذة فيها باركود كبير للرابط والكود (المكتبة تنحمل أول ما تضغط)
+if (IN_DISCORD) ['frInv', 'frBtn'].forEach(id => { const e = document.getElementById(id); if (e) e.hidden = true; });
 $('#qrBtn').onclick = async () => {
   if (!window.qrcode) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/qrcode.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }).catch(() => {});
   if (!window.qrcode || !S) return toast('ما قدرت أطلع الباركود، جرّب مرة ثانية');
@@ -556,6 +571,25 @@ const ncAttr = nc => nc && nc.startsWith('nc:tm-') ? `class="nct nct-${nc.slice(
 window.TMROLE = TMROLE; window.TTNAME = TTNAME; window.tmBadge = tmBadge; window.ncAttr = ncAttr;
 function nmTag(p) { const f = p.cs && p.cs.fr, rk = p.cs && p.cs.rk ? `<i class="rkdot rk-${p.cs.rk}" title="رانكه"></i>` : ''; return tmBadge(p.cs && p.cs.tb) + rk + (f ? `<span class="nf nf-${f.slice(3)}">${esc(p.name)}</span>` : esc(p.name)); }
 function meApi() { return loadGame('_me'); }
+function openFriends() { meApi().then(() => window.meFriends()); }
+// دعوة من صديق أو أحد ضافك: كرت صغير تحت فيه «ادخل»
+function frPop(m) {
+  let el = document.getElementById('frPop'); if (!el) { el = document.createElement('div'); el.id = 'frPop'; el.className = 'frpop'; document.body.appendChild(el); }
+  const inv = m.t === 'finv', g = (typeof GNAME !== 'undefined' && GNAME[m.game]) || '';
+  el.innerHTML = inv ? `<div><b>${esc(m.n)}</b> يدعوك تلعبون${g ? ' ' + esc(g) : ''}</div><button class="btn sm red" id="frGo">ادخل</button><button class="btn sm" id="frNo">لا</button>`
+    : `<div><b>${esc(m.n)}</b> ضافك لربعه</div><button class="btn sm yellow" id="frGo">ضيفه</button><button class="btn sm" id="frNo">بعدين</button>`;
+  el.hidden = false; clearTimeout(frPop.t); frPop.t = setTimeout(() => { el.hidden = true; }, 20000);
+  try { sfx('ding'); } catch {}
+  el.querySelector('#frNo').onclick = () => { el.hidden = true; };
+  el.querySelector('#frGo').onclick = () => {
+    el.hidden = true;
+    if (!inv) return fetch('/api/friends', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev: DEV, dtok: DC && DC.tok, op: 'add', pid: m.pid }) }).then(r => r.json()).then(o => toast(o.err || 'صرتوا ربع'));
+    if (S && S.code === m.code) return;
+    const name = myName() || (store.get('tarteeb-name') || ''); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); }
+    if (S && S.code) send({ t: 'leave' });
+    session = {}; lastJoin = { t: 'join', name, code: m.code, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }; send(lastJoin);
+  };
+}
 function openProfile(pid) { meApi().then(() => window.meProfile(pid)); }
 function openBoard() { meApi().then(() => window.meBoard()); }
 function openWorld(z) { import('./world.js').then(M => M.open(z)).catch(e => { console.error(e); toast('ما قدرنا نفتح العالم'); }); }

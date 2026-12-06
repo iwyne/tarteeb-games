@@ -1,7 +1,7 @@
 // ===== لوحة الإدارة (/admin): نفس دخول التيم (TEAM_PIN + توكن staff)، كل طلب لازم هيدر x-team =====
 // المعرض والتعليقات (حذف/خلّه/حظر المعلّق)، الجدارية (حذف نسخة)، اللاعبين والنقاط (بحث وتعديل الرصيد)، السرعة (ذاكرة وتأخير السيرفر).
 // الغرف والإعلانات والإحصائيات تجي من staff.js بالويب سوكت.
-module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms }) => {
+module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS }) => {
   let BAN = {}; // pid → {n, t, by}  ممنوعين من التعليق
   let OKC = {}; // تعليقات انشافت (خلّه) ما تطلع بالقائمة
   STORE.get('cban').then(v => { if (v) BAN = v; }).catch(() => {});
@@ -33,6 +33,9 @@ module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms }) => {
       if (p === 'mural') return json(res, 200, art().MURAL);
       if (p === 'players') return json(res, 200, { list: PTS.search(u.searchParams.get('q') || '', 60), total: PTS.count() });
       if (p === 'event') return json(res, 200, WORLD && WORLD.api ? (await WORLD.api('/api/world/mg', {}, null)) : {});
+      if (p === 'errs') return json(res, 200, { list: OPS ? OPS.errList() : [] });
+      if (p === 'backups') return json(res, 200, { list: OPS ? OPS.backups() : [] });
+      if (p === 'bkdl') { const b = OPS && await OPS.getBackup(String(u.searchParams.get('n') || '')); if (!b) return json(res, 404, { err: 'ما لقيناها' }); res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': 'attachment; filename="tarteeb-backup.json.gz"', 'Cache-Control': 'no-store' }); return res.end(b); }
       if (p === 'store') { const probe = u.searchParams.get('probe') ? await STORE.probe() : null; return json(res, 200, { ...STORE.health(), probe }); }
       if (p === 'speed') { const m = process.memoryUsage(); return json(res, 200, { up: Math.round(process.uptime()), rss: Math.round(m.rss / 1048576), heap: Math.round(m.heapUsed / 1048576), heapMax: Math.round(m.heapTotal / 1048576), lag: Math.round(lag), lagMax: Math.round(lagMax), sockets: wss.clients.size, rooms: rooms.size, store: STORE.on ? 'supabase' : 'files', node: process.version, world: WORLD && WORLD.counts ? WORLD.counts() : null }); }
       return json(res, 404, {});
@@ -46,6 +49,8 @@ module.exports = ({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms }) => {
       else { OKC[c.id] = 1; STORE.put('cok', OKC); }
       return json(res, 200, { ok: true });
     }
+    if (p === 'errclr') { OPS && OPS.errClear(m.id ? String(m.id) : ''); return json(res, 200, { ok: true }); }
+    if (p === 'backup') { const r = OPS ? await OPS.backup(who) : { err: 'مو جاهز' }; if (r.ok) STAFF.log(who, 'سوّى نسخة احتياطية'); return json(res, r.ok ? 200 : 500, r); }
     if (p === 'ban') { // حظر من التعليق + يحذف تعليقاته
       const pid = String(m.p || ''); if (!pid) return json(res, 400, {});
       if (m.off) { delete BAN[pid]; STAFF.log(who, `فك حظر التعليق عن ${m.n || pid}`); }

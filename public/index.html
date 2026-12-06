@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script src="/err.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ترتيب | ألعاب</title>
 <meta name="theme-color" content="#f3ead8">
@@ -18,8 +19,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ترتيب">
+<link rel="preload" href="/fonts/lalezar-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/tajawal-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="worlds.css">
+<link rel="stylesheet" href="ramadan.css">
 </head>
 <body>
 <div id="splash">
@@ -37,6 +41,7 @@
   <div class="hb">
     <button id="lbBtn" class="btn sm" type="button" onclick="openBoard()">الترتيب</button>
     <button id="meBtn" class="btn sm" type="button" onclick="openProfile('me')">ملفي</button>
+    <button id="frBtn" class="btn sm" type="button" onclick="openFriends()">ربعي</button>
     <button id="wldBtn" class="btn sm yellow wldhot" type="button" onclick="openWorld()">عالم ترتيب<em>جديد</em></button>
     <button id="seaBtn" class="btn sm" type="button" onclick="openSeason()">الموسم</button>
     <button id="langBtn" class="btn sm" type="button" title="Language">EN</button>
@@ -63,6 +68,7 @@
         <div id="avPick" class="avpick" hidden></div>
         <div class="pickrow">اللعبة: <b id="gname">أونو</b> <small id="ginfo"></small></div>
         <button id="create" class="btn red">سوّ غرفة جديدة</button>
+        <button id="playNow" class="btn quick" type="button">العب الحين <small id="quickN">مع ناس من السيرفر</small></button>
         <div class="or"><span>أو ادخل بكود</span></div>
         <div class="joinrow">
           <input id="code" maxlength="4" placeholder="XXXX" autocomplete="off" spellcheck="false">
@@ -72,7 +78,7 @@
     </div>
 
     <button id="wldBanner" class="wldban" type="button" onclick="openWorld()">
-      <span class="wb-img"><img src="/img/world-promo.jpg" alt="" width="880" height="400" loading="lazy" decoding="async"></span>
+      <span class="wb-img"><picture><source srcset="/img/world-promo.webp" type="image/webp"><img src="/img/world-promo.jpg" alt="" width="880" height="400" loading="lazy" decoding="async"></picture></span>
       <span class="wb-tx"><em>جديد</em><b>عالم ترتيب</b><span>امشِ بشخصيتك مع ربعك، العب كورة وسباق وغميضة والأرض حمم، وزور المدينة والسوق.</span><i>ادخل العالم</i></span>
     </button>
 
@@ -385,6 +391,34 @@
         </svg>
         <h3>البيت المسكون</h3><span class="tag">ثري دي · من ٢ إلى ٤٢</span>
       </article>
+      <article class="game play" data-game="zombie" tabindex="0">
+        <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+          <rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/>
+          <rect x="5" y="5" width="86" height="86" rx="20" fill="#4a7a2a" stroke="#16130f" stroke-width="5"/>
+          <path d="M28 30h40v34H28Z" fill="#9aa88a" stroke="#16130f" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M24 30c0-10 10-16 24-16s24 6 24 16Z" fill="#d23a2a" stroke="#16130f" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M30 22l6 6m6-10l4 8m8-8-2 8m10-4-6 6" stroke="#f4f2ec" stroke-width="3" stroke-linecap="round"/>
+          <rect x="34" y="40" width="9" height="7" fill="#fff04a" stroke="#16130f" stroke-width="2.5"/><rect x="53" y="40" width="9" height="7" fill="#fff04a" stroke="#16130f" stroke-width="2.5"/>
+          <path d="M36 56h24l-3 5-3-4-3 4-3-4-3 4-3-4-3 4Z" fill="#16130f"/>
+          <path d="M62 70l22-6v8l-22 4Z" fill="#2a2a2e" stroke="#16130f" stroke-width="3" stroke-linejoin="round"/><path d="M66 76v8h6v-9" fill="#6b4a2e" stroke="#16130f" stroke-width="3"/>
+        </svg>
+        <h3>زومبي الديرة</h3><span class="tag">ثري دي · تعاوني 1 إلى 8</span><span class="newtag">جديدة</span>
+      </article>
+      <article class="game play" data-game="hide" tabindex="0">
+        <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+          <rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/>
+          <rect x="5" y="5" width="86" height="86" rx="20" fill="#1f6b8f" stroke="#16130f" stroke-width="5"/>
+          <path d="M14 78h68" stroke="#16130f" stroke-width="4" stroke-linecap="round"/>
+          <path d="M34 78c-6 0-9-6-8-14l4-20c1-5 4-8 9-8h8c5 0 8 3 9 8l4 20c1 8-2 14-8 14Z" fill="#f2c14e" stroke="#16130f" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M37 36c0-6 4-10 7-10s7 4 7 10" fill="#f2c14e" stroke="#16130f" stroke-width="4"/>
+          <path d="M57 50l15-9" stroke="#16130f" stroke-width="5" stroke-linecap="round"/>
+          <path d="M44 22l0-6" stroke="#16130f" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="38" cy="56" rx="5" ry="6" fill="#fff" stroke="#16130f" stroke-width="2.5"/><ellipse cx="50" cy="56" rx="5" ry="6" fill="#fff" stroke="#16130f" stroke-width="2.5"/>
+          <circle cx="40" cy="57" r="2.4" fill="#16130f"/><circle cx="52" cy="57" r="2.4" fill="#16130f"/>
+          <path d="M70 66c4-2 9 0 10 3s-3 6-8 5-7-6-2-8Z" fill="#2a5bd7" stroke="#16130f" stroke-width="3"/>
+        </svg>
+        <h3>الغميضة</h3><span class="tag">ثري دي · من 2 إلى 16</span><span class="newtag">جديدة</span>
+      </article>
       <article class="game play" data-game="sus" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
           <rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/>
@@ -467,7 +501,7 @@
       <div class="ticket">
         <small>كود الغرفة</small>
         <div id="roomcode" class="roomcode">----</div>
-        <div class="tkbtns"><button id="copy" class="btn sm">انسخ رابط الدعوة</button><button id="qrBtn" class="btn sm">باركود</button></div>
+        <div class="tkbtns"><button id="copy" class="btn sm">انسخ رابط الدعوة</button><button id="qrBtn" class="btn sm">باركود</button><button id="frInv" class="btn sm" type="button" onclick="openFriends()">ادع ربعك</button></div>
       </div>
     </div>
     <div id="svBanner" class="svbanner" hidden></div>
@@ -630,6 +664,7 @@
 <script src="tutor-lite.js"></script>
 <script src="i18n.js"></script>
 <script src="worlds.js"></script>
+<script src="ramadan.js" defer></script>
 <script src="pad.js"></script>
 </body>
 </html>

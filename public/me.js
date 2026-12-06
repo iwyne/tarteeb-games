@@ -59,6 +59,8 @@
       <div class="mebtns">${mine && !IN_DISCORD ? `<span class="mebal">رصيدك للمتجر <b>${NN(u.bal)}</b></span><button class="btn yellow" id="meShop">المتجر</button>` : ''}${mine && !IN_DISCORD ? '<button class="btn yellow" id="meSea">الموسم والمهام</button><button class="btn" id="meMk">السوق</button>' : ''}<button class="btn" id="meAch">${mine ? 'إنجازاتي' : 'الرانك'}</button><button class="btn" id="meArt">رسوماته بالمعرض</button><button class="btn" id="meLb">الترتيب</button></div>
       ${isBoss() ? '<div class="metmadm" id="tmAdm"></div>' : ''}
     </div>`, 'mepro');
+    if (!mine && !IN_DISCORD) frBtn(u);
+    if (mine && !IN_DISCORD) { const mb = document.querySelector('#meOv .mebtns'); if (mb) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'ربعي'; b.onclick = () => friends(); mb.prepend(b); } }
     if (isBoss()) await admPanel(u, admTab || 'team');
     const s = document.getElementById('meShop'); if (s) s.onclick = () => shop();
     const $i = id => document.getElementById(id);
@@ -209,5 +211,32 @@
       <div class="mebtns"><button class="btn yellow" id="tmgMe">شوف ملفي</button><button class="btn" id="tmgShop">غيّر أغراضي</button></div></div>`, 'tmgift');
     document.getElementById('tmgMe').onclick = () => profile('me'); document.getElementById('tmgShop').onclick = () => shop();
   };
+  // ===== الأصدقاء (ربعي) =====
+  const FAPI = o => post('/api/friends', o);
+  async function frBtn(u) {
+    const mb = document.querySelector('#meOv .mebtns'); if (!mb) return;
+    const b = document.createElement('button'); b.className = 'btn yellow'; b.textContent = '…'; mb.prepend(b);
+    let on = false; try { const d = await FAPI({ op: 'list' }); on = (d.list || []).some(x => x.pid === u.pid); } catch {}
+    const paint = () => { b.textContent = on ? 'من ربعك ✓' : 'ضيفه لربعك'; b.className = 'btn ' + (on ? '' : 'yellow'); };
+    paint(); b.onclick = async () => { const r = await FAPI({ op: on ? 'del' : 'add', pid: u.pid }).catch(() => ({ err: 'ما ضبط' })); if (r.err) return toast(r.err); on = !on; paint(); toast(on ? 'انضاف لربعك، لو ضافك بعد تشوفون بعض أونلاين' : 'انشال من ربعك'); };
+  }
+  async function friends() {
+    loading();
+    let d; try { d = await FAPI({ op: 'list' }); } catch { return ov('<div class="meload">ما قدرنا نجيب ربعك</div>'); }
+    if (d.err) return ov(`<div class="meempty"><b>${esc(d.err)}</b><p>العب جولة وحدة عشان يصير لك ملف.</p></div>`);
+    const L = d.list || [], on = L.filter(x => x.on).length;
+    const st = x => !x.mut ? '<small class="frst">ما ضافك للحين</small>' : !x.on ? '<small class="frst">أوفلاين</small>' : x.w.world ? '<small class="frst on">بعالم ترتيب</small>' : x.w.game ? `<small class="frst on">${x.w.phase === 'lobby' ? 'باللوبي' : 'يلعب'} ${esc(gname(x.w.game))}</small>` : '<small class="frst on">أونلاين</small>';
+    ov(`<div class="mefr"><h2 class="metitle">ربعي <small>${N(on)} أونلاين من ${N(L.length)}</small></h2>
+      ${L.length ? `<div class="frlist">${L.map(x => `<div class="frrow${x.on ? ' on' : ''}">${av(x)}<div class="frnm"><b>${esc(x.n)}</b>${st(x)}</div>
+        ${x.on && x.w && x.w.code && !(S && S.code === x.w.code) ? `<button class="btn sm red" data-fj="${esc(x.w.code)}">ادخل معه</button>` : ''}
+        ${x.on && x.mut && d.inRoom ? `<button class="btn sm yellow" data-fi="${esc(x.pid)}">ادعه</button>` : ''}
+        <button class="btn sm" data-fp="${esc(x.pid)}">الملف</button></div>`).join('')}</div>`
+        : '<div class="meempty"><b>ما عندك ربع للحين</b><p>افتح ملف أي لاعب (من الترتيب أو من الغرفة) واضغط «ضيفه لربعك». لما يضيفك هو بعد، تشوفون بعض أونلاين وتقدرون تدعون بعض.</p></div>'}
+      <div class="memut" style="margin-top:10px">مايبان لك وين صديقك إلا لو هو ضايفك بعد.</div></div>`, 'mepro');
+    document.querySelectorAll('[data-fp]').forEach(b => b.onclick = () => profile(b.dataset.fp));
+    document.querySelectorAll('[data-fi]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await FAPI({ op: 'invite', pid: b.dataset.fi }).catch(() => ({ err: 'ما ضبط' })); toast(r.err || 'انرسلت الدعوة'); });
+    document.querySelectorAll('[data-fj]').forEach(b => b.onclick = () => { close(); const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); } if (S && S.code) send({ t: 'leave' }); session = {}; lastJoin = { t: 'join', name, code: b.dataset.fj, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }; send(lastJoin); });
+  }
+  window.meFriends = friends;
   window.meProfile = profile; window.meBoard = board; window.meShop = shop; window.meTut = tut;
 })();

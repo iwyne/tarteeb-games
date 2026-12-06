@@ -1,0 +1,48 @@
+/* ================= أجواء رمضان (٣ خيارات، علي يختار واحد) ================= */
+/* الزينة المعلقة (فوانيس وهلال) + عداد الفطور: تنعرض بس بعوالم رمضان */
+.rmhang,.rmcount{display:none}
+[data-world^=rm] .onhome .rmhang{display:block;position:relative;height:0;z-index:3;pointer-events:none}
+.rmhang .ln{position:absolute;top:0;transform-origin:50% 0;animation:rmSway 3.6s ease-in-out infinite}
+.rmhang .ln svg{display:block}
+.rmhang .mn{position:absolute;top:18px;animation:rmFloat 5s ease-in-out infinite}
+@keyframes rmSway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes rmFloat{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+[data-world^=rm] .onhome .rmcount{display:inline-flex;align-items:center;gap:10px;margin-top:14px;border:3px solid var(--ink);border-radius:14px;padding:6px 14px;font:800 1rem Tajawal,sans-serif;background:var(--surf)}
+.rmcount b{font:800 1.35rem/1 Tajawal,sans-serif;direction:ltr;letter-spacing:.5px}
+@media (max-width:1250px){.rmhang .ln.w{display:none}.rmhang .mn{width:40px;height:40px}}
+@media (max-width:700px){.rmhang .ln{display:none}}
+@media (prefers-reduced-motion:reduce){.rmhang .ln,.rmhang .mn{animation:none}}
+
+/* ---------- رمضان ١: ليل رمضان (كحلي وذهبي) ---------- */
+[data-world=rmnight] .onhome{--ink:#f3ead2;--paper:#141b33;--surf:#1d2748;--surf2:#18213f;--hi:#2c3866;--red:#e0703a;--yellow:#f2c14e;--on-y:#141b33;--dot:transparent;--sh:0 6px 0 #0b1022;--acc:#f2c14e;--acc2:#e0703a;
+  background-color:#141b33;background-image:radial-gradient(rgba(242,193,78,.35) 1px,transparent 1.5px),radial-gradient(rgba(243,234,210,.18) 1px,transparent 1.5px);background-size:120px 120px,47px 47px;background-position:0 0,23px 31px}
+[data-world=rmnight] .onhome .wdeco.band{display:block;height:20px;background:linear-gradient(#0b1022,#141b33)}
+[data-world=rmnight] .onhome .top .logo span{color:#f2c14e}
+[data-world=rmnight] .onhome .top .logo small{background:#e0703a;color:#141b33}
+[data-world=rmnight] .onhome .wkick{color:#f2c14e}
+[data-world=rmnight] .onhome .hero h1{color:#f3ead2}
+[data-world=rmnight] .onhome .hero h1 .dot{color:#f2c14e}
+[data-world=rmnight] .onhome .panel{background:#1d2748;border:3px solid #f2c14e;box-shadow:0 8px 0 #0b1022;transform:none;border-radius:18px}
+[data-world=rmnight] .onhome input{background:#141b33;border-color:#3a4778;color:#f3ead2}
+[data-world=rmnight] .onhome .btn{border-color:#0b1022;box-shadow:0 5px 0 #0b1022}
+[data-world=rmnight] .onhome .btn.red{background:#f2c14e;color:#141b33}
+[data-world=rmnight] .onhome .btn.dark{background:#e0703a;color:#141b33}
+[data-world=rmnight] .onhome .top .btn{background:#1d2748;color:#f3ead2;border-color:#3a4778;box-shadow:none}
+[data-world=rmnight] .onhome .pickrow b{background:#f2c14e;color:#141b33;border-color:#f2c14e}
+[data-world=rmnight] .onhome .sect{color:#f2c14e}
+[data-world=rmnight] .onhome .gfilter button{background:#1d2748;border-color:#3a4778;color:#f3ead2}
+[data-world=rmnight] .onhome .gfilter button.on{background:#f2c14e;color:#141b33;box-shadow:none}
+[data-world=rmnight] .onhome .game.play{background:#1d2748;color:#f3ead2;border:3px solid #3a4778;box-shadow:0 6px 0 #0b1022;border-radius:16px}
+[data-world=rmnight] .onhome .game[data-game]:hover{border-color:#f2c14e}
+[data-world=rmnight] .onhome .game.play .tag{background:#2c3866;color:#f3ead2}
+[data-world=rmnight] .onhome .game.uno{transform:none;background:#0b1022;border:3px solid #f2c14e}
+[data-world=rmnight] .onhome .hstats li{background:#1d2748;border-color:#3a4778;box-shadow:none}
+[data-world=rmnight] .onhome .rmcount{background:#0b1022;border-color:#f2c14e;color:#f3ead2}
+[data-world=rmnight] .onhome .rmcount b{color:#f2c14e}
+[data-world=rmnight] .onhome .foot{background:#0b1022}
+
+/* ---------- رمضان ٢: فوازير (زيتي وكريمي، نفس الفوازير) ---------- */
+  background-color:#607a3b;background-image:radial-gradient(rgba(241,231,198,.1) 1.5px,transparent 1.5px);background-size:18px 18px}
+
+/* ---------- رمضان ٣: فانوس (كريمي بنقشة إسلامية، عنابي وذهبي) ---------- */
+  background-color:#f6ecd9;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cg fill='none' stroke='%238a2b25' stroke-opacity='.09' stroke-width='1.5'%3E%3Cpath d='M32 6l7.5 18.5L58 32l-18.5 7.5L32 58l-7.5-18.5L6 32l18.5-7.5z'/%3E%3Crect x='17' y='17' width='30' height='30' transform='rotate(45 32 32)'/%3E%3Crect x='17' y='17' width='30' height='30'/%3E%3C/g%3E%3C/svg%3E");background-size:64px 64px}

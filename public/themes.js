@@ -38,6 +38,8 @@ const GTI = {
   feud: { s: 'ding', t: 'العائلة الترتيب', html: () => `<div class="bd">${[0, 1, 2, 3, 4, 5].map(i => `<i style="--k:${i}"><b>${i + 1}</b></i>`).join('')}</div><em class="xx">✖</em>` },
   flags: { s: 'whoosh', t: 'أعلام ودول', html: () => `<div class="gl">🌍</div>${['sa', 'br', 'jp', 'eg', 'ca', 'it'].map((c, i) => `<img class="fg" src="flags/${c}.svg" style="--k:${i}" alt="">`).join('')}` },
   mimic: { s: 'boing', t: 'الأصوات الترتيب', html: () => `<div class="mic">🎙️</div>${[0, 1, 2, 3, 4, 5, 6].map(i => `<i class="bar" style="--k:${i}"></i>`).join('')}${['😱', '😂', '🤯'].map((e, i) => `<em class="fx" style="--k:${i}">${e}</em>`).join('')}` },
+  zombie: { s: 'bang', t: 'زومبي الديرة', html: () => `<div class="zmoon"></div><div class="zsky">${[0, 1, 2, 3, 4].map(i => `<i class="zb" style="--k:${i}"></i>`).join('')}</div>${[0, 1, 2].map(i => `<i class="zz" style="--k:${i}"><b></b></i>`).join('')}` },
+  hide: { s: 'whoosh', t: 'الغميضة', html: () => `<div class="hdl"><i class="pot"></i><i class="lid"></i><i class="eyes"></i></div>${[0, 1, 2].map(i => `<i class="hbx" style="--k:${i}"></i>`).join('')}` },
   chess: { s: 'card', t: 'شطرنج', html: () => `<div class="bd">${Array.from({ length: 64 }, (_, i) => `<i class="${((i >> 3) + i) % 2 ? 'd' : 'l'}" style="--k:${(i >> 3) + (i & 7)}"></i>`).join('')}</div><img class="kg w" src="chess/wK.svg" alt=""><img class="kg b" src="chess/bK.svg" alt=""><em class="mt">كش مات</em>` }
 };
 const GT = { last: '', lastAt: 0, cur: '' };

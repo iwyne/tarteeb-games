@@ -26,11 +26,11 @@ const seasonEnd = s => { const m = S1 + s * 2; return Date.UTC(Math.floor(m / 12
 const PASS_LV = 50, PASS_XP = 300; // ٥٠ مستوى، كل مستوى ٢٠٠ خبرة
 // الجوائز: رصيد كل مستوى، وكل ٥ مستويات شي تجميلي (av: لشخصيتك بعالم ترتيب، fr: إطار، nc: لون، tt: لقب)
 const PASS_R = (() => {
-  const big = { 5: ['tt:rookie', 'لقب «لاعب جديد»'], 10: ['av:shmagh-red', 'شماغ أحمر لشخصيتك'], 15: ['nc:purple', 'اسم بنفسجي بالشات'], 20: ['av:shades', 'نظارة شمسية لشخصيتك'],
+  const big = { 8: ['zw:gold', 'مسدس ذهبي بزومبي الديرة'], 18: ['zc:captain', 'شخصية الكابتن بزومبي الديرة'], 28: ['zw:saw', 'منشار بزومبي الديرة'], 38: ['zc:ghost', 'شخصية الشبح بزومبي الديرة'], 5: ['tt:rookie', 'لقب «لاعب جديد»'], 10: ['av:shmagh-red', 'شماغ أحمر لشخصيتك'], 15: ['nc:purple', 'اسم بنفسجي بالشات'], 20: ['av:shades', 'نظارة شمسية لشخصيتك'],
     25: ['fr:season', 'إطار الموسم'], 30: ['av:bisht', 'بشت لشخصيتك'], 35: ['tt:veteran', 'لقب «محارب قديم»'], 40: ['av:crown', 'تاج لشخصيتك'], 45: ['nc:cyan', 'اسم سماوي بالشات'], 50: ['fr:passmax', 'إطار نهاية الباس + لقب «أسطورة الموسم»'] };
   return Array.from({ length: PASS_LV }, (_, i) => { const l = i + 1; return big[l] ? { l, id: big[l][0], t: big[l][1], bal: 100 } : { l, bal: l % 2 ? 40 : 60, t: '' }; });
 })();
-const PASS_ITEMS = { 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'nc:purple': 'اسم بنفسجي', 'nc:cyan': 'اسم سماوي', 'fr:season': 'إطار الموسم', 'fr:passmax': 'إطار نهاية الباس', 'av:shmagh-red': 'شماغ أحمر', 'av:shades': 'نظارة شمسية', 'av:bisht': 'بشت', 'av:crown': 'تاج', 'fr:sdia': 'إطار ماسي الموسم', 'tt:slegend': 'أسطوري موسم', 'av:officer': 'زي القائدة (رانك ماسي)', 'tt:wkchamp': 'بطل الأسبوع' };
+const PASS_ITEMS = { 'zw:gold': 'مسدس ذهبي (زومبي)', 'zc:captain': 'الكابتن (زومبي)', 'zw:saw': 'منشار (زومبي)', 'zc:ghost': 'الشبح (زومبي)', 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'nc:purple': 'اسم بنفسجي', 'nc:cyan': 'اسم سماوي', 'fr:season': 'إطار الموسم', 'fr:passmax': 'إطار نهاية الباس', 'av:shmagh-red': 'شماغ أحمر', 'av:shades': 'نظارة شمسية', 'av:bisht': 'بشت', 'av:crown': 'تاج', 'fr:sdia': 'إطار ماسي الموسم', 'tt:slegend': 'أسطوري موسم', 'av:officer': 'زي القائدة (رانك ماسي)', 'tt:wkchamp': 'بطل الأسبوع' };
 
 // ---------- المهام ----------
 const POP = ['uno', 'ludo', 'baloot', 'jackaroo', 'chess', 'outside', 'sus', 'bomb', 'flags', 'feud', 'fib', 'hive', 'rxg', 'draw', 'tartayb', 'liars'];
