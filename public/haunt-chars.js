@@ -385,6 +385,7 @@ export function makeChar(look, ghost) {
   let cur = null, curName = '';
   // الوحش: نحذف حركة المكان من الأطراف (عشان التطويل يثبت) ونخلي الحوض بس
   const clipFor = name => {
+    if (name.endsWith('#b')) { const b = A.clips[name]; if (b) return b; const o = A.clips[name.slice(0, -2)]; return o ? (A.clips[name] = new THREE.AnimationClip(name, o.duration, o.tracks)) : null; } // نسخة للرجوع لورا (نشغلها بالعكس)
     const c = A.clips[name]; if (!c || !ghost) return c;
     const k = name + '#m'; if (A.clips[k]) return A.clips[k];
     return A.clips[k] = new THREE.AnimationClip(k, c.duration, c.tracks.filter(t => !/\.position$/.test(t.name) || /^(root|pelvis)\./.test(t.name)));

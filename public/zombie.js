@@ -266,7 +266,7 @@ function zdPost() {
 function zdZombiePool() {
   const T = ZD.T, HC = ZD.HC; ZD.zpool = { n: [], h: [], k: [], a: [], m: [], g: [], s: [] }; if (!ZD.charsOk) return;
   const mk = (type, i) => { const look = Object.assign({}, HC.DEFAULT_LOOK, type === 'g' ? { mf: 2, ms: 3, me: 1, mt: 2 } : type === 's' ? { mf: 1, ms: 0, me: 0, mt: 2 } : type === 'a' ? { mf: 0, ms: 1, me: 2, mt: 2 } : type === 'm' ? { mf: 1, ms: 3, me: 1, mt: 1 } : type === 'h' ? { mf: 1, ms: i % 4, me: 1, mt: 1 } : type === 'k' ? { mf: 0, ms: 2, me: 0, mt: 2 } : { mf: [3, 3, 0, 3, 2, 3][i % 6], ms: i % 4, me: [0, 2, 0, 1][i % 4], mt: i % 3 === 0 ? 1 : 0 });
-    const ch = HC.makeChar(HC.cleanLook(look), true), g = new T.Group(); ch.root.rotation.y = Math.PI; g.add(ch.root); g.visible = false; ZD.scene.add(g);
+    const ch = HC.makeChar(HC.cleanLook(look), true), g = new T.Group(); ch.root.rotation.y = 0; g.add(ch.root); g.visible = false; ZD.scene.add(g);
     const ec = HC.MEYES[look.me][1]; const eye = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: ec === '#000000' ? 0xff2010 : ec, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); eye.scale.set(.5, .5, 1); eye.position.set(0, 1.75, .25); g.add(eye);
     if (type === 'a') { const K = zdKit(g); K.add(new T.BoxGeometry(.85, 1.1, .08), zdM('riot', { color: 0x30363c, roughness: .35, metalness: .8 }), 0, 1.05, .55); K.add(new T.BoxGeometry(.6, .12, .09), zdM('riotw', { color: 0xd8d0c0, roughness: .6 }), 0, 1.35, .6); }
     if (type === 'g') { const K = zdKit(g); K.cy(.12, .16, .35, 0x2a2a2a, .55, 1.1, .35, 8); const lan = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: 0x5aff8a, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false })); lan.scale.set(1.4, 1.4, 1); lan.position.set(.55, 1.3, .35); g.add(lan); }
@@ -341,9 +341,9 @@ function zdGun(k, sk) {
 function zdPlayerObj(id) {
   const T = ZD.T, g = new T.Group(), body = new T.Group(), p = S.players.find(q => q.id === id); g.add(body);
   let ch = null;
-  if (ZD.charsOk) { try { ch = ZD.HC.makeChar(ZD.HC.cleanLook((p && p.lk) || ZD.HC.DEFAULT_LOOK)); ch.root.rotation.y = Math.PI; ch.root.scale.setScalar(1.2); body.add(ch.root); } catch { ch = null; } }
+  if (ZD.charsOk) { try { ch = ZD.HC.makeChar(ZD.HC.cleanLook((p && p.lk) || ZD.HC.DEFAULT_LOOK)); ch.root.rotation.y = 0; ch.root.scale.setScalar(1.2); body.add(ch.root); } catch { ch = null; } }
   if (!ch) { const K = zdKit(body); K.bx(.5, .8, .3, 0xd8d0c0, 0, .7); K.sp(.2, 0xb08060, 0, 1.7, 0); }
-  const gun = new T.Group(); gun.position.set(.3, 1.3, .42); gun.scale.setScalar(1.3); body.add(gun);
+  const gun = new T.Group(); gun.position.set(-.2, 1.36, .42); gun.scale.setScalar(1.3); body.add(gun);
   const ring = new T.Mesh(new T.RingGeometry(.55, .64, 28), new T.MeshBasicMaterial({ color: id === S.me ? 0xffc928 : 0x7fd6ff, transparent: true, opacity: .5, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = .05; g.add(ring);
   const tag = zdTag(p ? p.name : '؟', id === S.me); tag.position.y = 2.7; g.add(tag);
   const shield = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: 0x6ab8ff, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false })); shield.scale.set(3, 3, 1); shield.position.y = 1.1; shield.visible = false; g.add(shield);
@@ -352,10 +352,52 @@ function zdPlayerObj(id) {
 }
 function zdZomify(e, id, on) { // لاعب يصير زومبي (أو يرجع)
   const T = ZD.T, HC = ZD.HC; e.zomB = on; e.chr = ''; if (e.ch) e.body.remove(e.ch.root);
-  if (on && ZD.charsOk) { const h = [...id].reduce((a, c) => a + c.charCodeAt(0), 0); e.ch = HC.makeChar(HC.cleanLook(Object.assign({}, HC.DEFAULT_LOOK, { mf: 3, ms: h % 4, me: 1, mt: h % 3 === 0 ? 1 : 0 })), true); e.ch.root.rotation.y = Math.PI; e.ch.root.scale.setScalar(1.25); e.body.add(e.ch.root);
+  if (on && ZD.charsOk) { const h = [...id].reduce((a, c) => a + c.charCodeAt(0), 0); e.ch = HC.makeChar(HC.cleanLook(Object.assign({}, HC.DEFAULT_LOOK, { mf: 3, ms: h % 4, me: 1, mt: h % 3 === 0 ? 1 : 0 })), true); e.ch.root.rotation.y = 0; e.ch.root.scale.setScalar(1.25); e.body.add(e.ch.root);
     if (!e.zeye) { e.zeye = new T.Sprite(new T.SpriteMaterial({ map: ZD.X.soft, color: 0x7aff3a, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); e.zeye.scale.set(.6, .6, 1); e.zeye.position.set(0, 2.05, .3); e.body.add(e.zeye); } e.zeye.visible = true; }
-  else if (ZD.charsOk) { const p = S.players.find(q => q.id === id); e.ch = HC.makeChar(HC.cleanLook((p && p.lk) || HC.DEFAULT_LOOK)); e.ch.root.rotation.y = Math.PI; e.ch.root.scale.setScalar(1.2); e.body.add(e.ch.root); if (e.zeye) e.zeye.visible = false; }
+  else if (ZD.charsOk) { const p = S.players.find(q => q.id === id); e.ch = HC.makeChar(HC.cleanLook((p && p.lk) || HC.DEFAULT_LOOK)); e.ch.root.rotation.y = 0; e.ch.root.scale.setScalar(1.2); e.body.add(e.ch.root); if (e.zeye) e.zeye.visible = false; }
   e.gun.visible = !on; e.ring.material.color.setHex(on ? 0x7aff3a : id === S.me ? 0xffc928 : 0x7fd6ff);
+}
+// مسك السلاح: بعد الحركة نوجّه الذراعين للسلاح (اليمين على المقبض واليسار قدام لو السلاح طويل)
+function zdRot(bone, q) { // تدوير عظمة بزاوية بالعالم
+  const pq = ZD._q2 || (ZD._q2 = new ZD.T.Quaternion()); bone.parent.getWorldQuaternion(pq); const inv = pq.clone().invert(); bone.quaternion.premultiply(inv.multiply(q).multiply(pq)); bone.updateMatrixWorld(true);
+}
+function zdArmTo(B, up, mid, lo, tgt) { // IK بعظمتين: نثني الكوع عشان المسافة، وبعدين نوجّه الكتف
+  const T = ZD.T, U = B[up], E = B[mid], H = B[lo]; if (!U || !E || !H) return;
+  const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); U.getWorldPosition(a); E.getWorldPosition(b); H.getWorldPosition(c);
+  const l1 = a.distanceTo(b), l2 = b.distanceTo(c), d = Math.max(.05, Math.min(l1 + l2 - .01, a.distanceTo(tgt)));
+  const ba = a.clone().sub(b).normalize(), bc = c.clone().sub(b).normalize(), cur = Math.acos(Math.max(-1, Math.min(1, ba.dot(bc)))), want = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2))));
+  let ax = bc.clone().cross(ba); if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0); ax.normalize(); zdRot(E, new T.Quaternion().setFromAxisAngle(ax, cur - want));
+  H.getWorldPosition(c); const q = new T.Quaternion().setFromUnitVectors(c.sub(a).normalize(), tgt.clone().sub(a).normalize()); zdRot(U, q);
+}
+function zdHoldGun(e) {
+  const B = e.ch.bones; if (!B || !B.upperarm_r) return; const T = ZD.T;
+  e.body.updateMatrixWorld(true); const grip = new T.Vector3(-.17, 1.32, .36), fore = new T.Vector3(-.12, 1.4, .74), long = !['pistol', 'gold', 'sword', 'saw'].includes(e.gk ? e.gk.replace(/(std|desert|camo|blood|neon|gold|void|tarteeb|crown|sand|frost|toxic|ember|ocean|rose)$/, '') : 'pistol');
+  zdArmTo(B, 'upperarm_r', 'lowerarm_r', 'hand_r', e.body.localToWorld(grip.clone()));
+  zdArmTo(B, 'upperarm_l', 'lowerarm_l', 'hand_l', e.body.localToWorld(long ? fore.clone() : grip.clone().add(new T.Vector3(.1, -.02, .02))));
+}
+// إكسسوارات كل شخصية (شماغ، غترة، كاب، خوذة، طرحة...) تمشي مع راس اللاعب
+const ZACC = { abu: 'shemagh', sultan: 'ghutra', noura: 'veil', muhannad: 'cap', saleh: 'helmet', umsalem: 'veil', captain: 'beret', ghost: 'hood', tarteeb: 'crown' };
+function zdAccBuild(kind) {
+  const T = ZD.T, g = new T.Group(), K = zdKit(g), red = zdM('shemR', { map: zdTex(zdCv(64, 64, (x) => { x.fillStyle = '#f2eee6'; x.fillRect(0, 0, 64, 64); x.strokeStyle = '#c0141c'; x.lineWidth = 4; for (let i = -64; i < 128; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 64, 64); x.stroke(); x.beginPath(); x.moveTo(i + 64, 0); x.lineTo(i, 64); x.stroke(); } })), roughness: 1 });
+  const cloth = c => zdM('acc' + c, { color: c, roughness: .95 }), agal = () => { const r = K.add(new T.TorusGeometry(.13, .022, 6, 18), cloth(0x0a0a0a), 0, .12, 0, Math.PI / 2); r.scale.set(1, 1, 1); };
+  if (kind === 'shemagh' || kind === 'ghutra') { const m = kind === 'shemagh' ? red : cloth(0xf4f2ec); K.add(new T.SphereGeometry(.15, 12, 8, 0, Math.PI * 2, 0, Math.PI / 1.9), m, 0, .02, -.005); const back = K.add(new T.ConeGeometry(.16, .4, 12, 1, true), m, 0, -.14, -.12); back.scale.set(.9, 1, .55); agal(); }
+  else if (kind === 'veil') { K.add(new T.SphereGeometry(.16, 12, 8, 0, Math.PI * 2, 0, Math.PI / 1.7), cloth(0x141218), 0, 0, -.01); const b2 = K.add(new T.ConeGeometry(.22, .5, 12, 1, true), cloth(0x141218), 0, -.2, -.05); b2.scale.set(1, 1, .75); }
+  else if (kind === 'cap') { K.add(new T.SphereGeometry(.145, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2.2), cloth(0x1a3a6a), 0, .04, 0); K.add(new T.BoxGeometry(.2, .02, .14), cloth(0x1a3a6a), 0, .06, .14); }
+  else if (kind === 'helmet') { K.add(new T.SphereGeometry(.16, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), zdM('helm', { color: 0x3a4a2a, roughness: .7, metalness: .2 }), 0, .03, 0); K.add(new T.BoxGeometry(.2, .05, .02), cloth(0x111111), 0, .05, .15); }
+  else if (kind === 'beret') { const b3 = K.add(new T.CylinderGeometry(.16, .15, .06, 14), cloth(0x6a1418), .02, .12, 0, 0, 0, -.18); b3.scale.set(1, 1, 1.05); K.add(new T.BoxGeometry(.04, .04, .01), zdM('badge', { color: 0xd4a53a, metalness: .9, roughness: .3 }), -.06, .12, .15); }
+  else if (kind === 'hood') { const h2 = K.add(new T.SphereGeometry(.19, 12, 10, 0, Math.PI * 2, 0, Math.PI / 1.5), cloth(0x16161c), 0, 0, -.03); h2.scale.set(1, 1.1, 1.05); }
+  else if (kind === 'crown') { K.add(new T.TorusGeometry(.12, .02, 6, 18), zdM('crown', { color: 0xffc928, emissive: 0x6a4a00, metalness: .9, roughness: .25 }), 0, .14, 0, Math.PI / 2); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; K.add(new T.ConeGeometry(.025, .07, 5), zdM('crown', {}), Math.sin(a) * .12, .19, Math.cos(a) * .12); } }
+  // صدرية تكتيكية للكل
+  const vest = new T.Group(), VK = zdKit(vest); VK.add(new T.BoxGeometry(.4, .34, .26), zdM('vest', { color: 0x2a2e26, roughness: .9 }), 0, 0, 0); for (const x of [-.1, 0, .1]) VK.add(new T.BoxGeometry(.08, .1, .05), zdM('vestp', { color: 0x3a3e32, roughness: 1 }), x, -.06, .15);
+  return { head: g, vest };
+}
+function zdAccTick(e) {
+  const ch = window.ZMETA && e.char, kind = e.zomB ? '' : ZACC[ch] || '';
+  if (e.accK !== kind) { if (e.acc) { e.body.remove(e.acc.head); e.body.remove(e.acc.vest); } e.acc = null; e.accK = kind; if (kind && e.ch) { e.acc = zdAccBuild(kind); e.body.add(e.acc.head, e.acc.vest); } }
+  if (!e.acc || !e.ch || !e.ch.bones) return; const B = e.ch.bones, v = ZD._v3 || (ZD._v3 = new ZD.T.Vector3());
+  e.acc.head.visible = e.acc.vest.visible = e.body.visible && e.st !== 2;
+  if (B.Head) { B.Head.getWorldPosition(v); e.body.worldToLocal(v); e.acc.head.position.copy(v).add(ZD._hoff || (ZD._hoff = new ZD.T.Vector3(0, .1, .01))); e.acc.head.rotation.x = e.st === 1 ? -1.35 : 0; }
+  if (B.spine_03) { B.spine_03.getWorldPosition(v); e.body.worldToLocal(v); e.acc.vest.position.copy(v).add(ZD._voff || (ZD._voff = new ZD.T.Vector3(0, .02, .03))); e.acc.vest.rotation.x = e.st === 1 ? -1.35 : 0; }
 }
 function zdTag(text, me) {
   const T = ZD.T, c = zdCv(256, 64, (x) => { x.font = '700 28px Tajawal, sans-serif'; const w = Math.min(250, x.measureText(text).width + 24); x.fillStyle = 'rgba(10,6,6,.75)'; x.beginPath(); x.roundRect((256 - w) / 2, 10, w, 42, 10); x.fill(); x.fillStyle = me ? '#ffc928' : '#d8d0c0'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 32); });
@@ -391,6 +433,7 @@ function net_zombie(m) {
     const seen = new Set();
     ZD.car = m.car || null;
     for (const [id, x, z, a, hp, st, w, f, ch, fl, skn, ttl] of m.p) {
+      if (ZD.ents[id]) ZD.ents[id].char = ch;
       seen.add(id); const e = ZD.ents[id] || (ZD.ents[id] = Object.assign(zdPlayerObj(id), { x, z, tx: x, tz: z, aim: a, ta: a }));
       if (!e.g.parent) ZD.scene.add(e.g);
       e.tx = x; e.tz = z; e.ta = a; e.hpp = hp; e.st = st; e.w = w; e.f = f; e.fl = fl || 0;
@@ -628,9 +671,17 @@ function zdFrame(t) {
   for (const [id, e] of plist) {
     const mine = id === S.me;
     if (mine && alive) { e.x = ZD.me.x; e.z = ZD.me.z; e.aim = ZD.aim; } else { e.x += (e.tx - e.x) * k12; e.z += (e.tz - e.z) * k12; let da = e.ta - e.aim; da = Math.atan2(Math.sin(da), Math.cos(da)); e.aim += da * k12; }
-    const spd = Math.hypot(e.x - (e.px ?? e.x), e.z - (e.pz ?? e.z)) / Math.max(dt, .001); e.px = e.x; e.pz = e.z; e.sp = (e.sp || 0) * .8 + spd * .2;
-    e.g.position.set(e.x, 0, e.z); e.body.rotation.y = e.aim;
-    if (e.ch) { e.ch.root.rotation.x = e.st === 1 ? -1.35 : 0; e.ch.root.position.y = e.st === 1 ? .25 : 0; e.ch.play(e.zomB ? (e.sp > .8 ? 'Zombie_Walk_Fwd_Loop' : 'Zombie_Idle_Loop') : e.st ? 'Idle_Loop' : e.sp > .8 ? 'Jog_Fwd_Loop' : 'Idle_Torch_Loop', .2, e.sp > .8 ? Math.min(e.zomB ? 2.2 : 1.4, e.sp / (e.zomB ? 2.2 : 4)) : 1); e.ch.update(dt); }
+    const vx = e.x - (e.px ?? e.x), vz = e.z - (e.pz ?? e.z), spd = Math.hypot(vx, vz) / Math.max(dt, .001); e.px = e.x; e.pz = e.z; e.sp = (e.sp || 0) * .8 + spd * .2;
+    if (spd > .5) { const ma = Math.atan2(vx, vz); let dd = ma - (e.mva ?? ma); dd = Math.atan2(Math.sin(dd), Math.cos(dd)); e.mva = (e.mva ?? ma) + dd * Math.min(1, dt * 10); }
+    // الاتجاه: الجسم يطالع وين يصوّب، ولو يمشي ورا يرجع لورا (مو يركض للقدام بالمقلوب)، ولو يمشي جنب يلتفت شوي
+    let rel = e.sp > .8 && e.mva != null ? Math.atan2(Math.sin(e.mva - e.aim), Math.cos(e.mva - e.aim)) : 0; const back = Math.abs(rel) > 1.95, side = !back && Math.abs(rel) > .6;
+    const yawOff = e.zomB ? rel : side ? Math.sign(rel) * Math.min(.75, Math.abs(rel) - .45) : 0; e.yo = (e.yo || 0) + (yawOff - (e.yo || 0)) * Math.min(1, dt * 10);
+    e.g.position.set(e.x, 0, e.z); e.body.rotation.y = e.aim + e.yo;
+    if (e.ch) { e.ch.root.rotation.x = e.st === 1 ? -1.35 : 0; e.ch.root.position.y = e.st === 1 ? .25 : 0;
+      const run = e.sp > .8, sp2 = Math.min(1.4, e.sp / 4);
+      e.ch.play(e.zomB ? (run ? 'Zombie_Walk_Fwd_Loop' : 'Zombie_Idle_Loop') : e.st ? 'Idle_Loop' : run ? (back ? 'Jog_Fwd_Loop#b' : 'Jog_Fwd_Loop') : 'Idle_Loop', .2, run ? (e.zomB ? Math.min(2.2, e.sp / 2.2) : back ? -Math.max(.8, sp2) : sp2) : 1);
+      e.ch.update(dt); if (!e.zomB && !e.st) zdHoldGun(e); }
+    zdAccTick(e);
     e.g.visible = e.st !== 2; e.gun.visible = !e.st; e.gun.position.z = .42 - (e.kick && t - e.kick < 60 ? .1 : 0);
     e.hp.scale.x = Math.max(.01, (e.hpp || 0) / 100) * .9; e.hp.material.color.setHex(e.hpp > 50 ? 0x1fa35c : e.hpp > 25 ? 0xffc928 : 0xe8362d);
     e.ring.material.color.setHex(e.st === 1 ? 0xe8362d : e.fl & 4 ? 0xff7a1a : mine ? 0xffc928 : 0x7fd6ff);
