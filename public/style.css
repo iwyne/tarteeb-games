@@ -3012,3 +3012,39 @@ html.lowfx *,html.lowfx *::before,html.lowfx *::after{animation-duration:.01ms!i
 .nwday{border-top:2px dashed rgba(22,19,15,.25);padding-top:8px;margin-top:8px}.nwday small{opacity:.6}
 .nwday p{margin:6px 0;line-height:1.6}.nwday b{display:inline-block;background:#ffc928;border:2px solid var(--ink);border-radius:8px;padding:0 7px;margin-left:6px;font-size:.85rem}
 .wpn{display:block;font-size:.78rem;opacity:.8;margin:2px 0 4px}
+/* ===== ثيمات ستايل الألعاب (ديسمبر ٢٠٢٦): لوبي كرتوني / تكتيكي / متجر أسطوري ===== */
+@font-face{font-family:'Noto Kufi Arabic';font-weight:700;font-display:swap;src:url(fonts/noto-kufi-arabic-arabic-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Noto Kufi Arabic';font-weight:900;font-display:swap;src:url(fonts/noto-kufi-arabic-arabic-900-normal.woff2) format('woff2')}
+@font-face{font-family:'Baloo Bhaijaan 2';font-weight:600;font-display:swap;src:url(fonts/baloo-bhaijaan-2-arabic-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Baloo Bhaijaan 2';font-weight:800;font-display:swap;src:url(fonts/baloo-bhaijaan-2-arabic-800-normal.woff2) format('woff2')}
+/* لوبي كرتوني: أشعة سما، إطارات كحلي سميكة، أزرار بارزة */
+:root[data-theme=toon]{--ink:#1b1035;--paper:#8fd0ff;--surf:#fff;--surf2:#eef7ff;--hi:#fff3a6;--dot:transparent;--acc:#ff4d6d;--acc2:#ffc21f;--red:#ff4d6d;--yellow:#ffc21f;--green:#2ec26b;--blue:#2a63ff;--sh:0 6px 0 var(--ink)}
+:root[data-theme=toon] body{background:repeating-conic-gradient(from 0deg at 50% 18%,#8fd0ff 0 9deg,#7cc4ff 9deg 18deg) fixed}
+:root[data-theme=toon] .btn{border-radius:16px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.5),0 6px 0 var(--ink)}
+:root[data-theme=toon] .btn:hover{transform:translateY(-2px);box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),inset 0 3px 0 rgba(255,255,255,.5),0 8px 0 var(--ink)}
+:root[data-theme=toon] .btn:active{transform:translateY(5px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 1px 0 var(--ink)}
+:root[data-theme=toon] .game{border-radius:22px;transform:none!important;box-shadow:0 6px 0 var(--ink)}
+:root[data-theme=toon] .hero h1,:root[data-theme=toon] .sect{color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink)}
+/* تكتيكي: كحلي غامق وأحمر، زوايا مقصوصة، خط كوفي */
+:root[data-theme=tac]{--ink:#ece8e1;--paper:#0f1923;--surf:#16222d;--surf2:#1b2833;--hi:#3a1a20;--dot:rgba(236,232,225,.04);--acc:#ff4655;--acc2:#ece8e1;--red:#ff4655;--yellow:#ece8e1;--on-y:#0f1923;--green:#3ddc84;--blue:#4a9eff;--sh:none}
+:root[data-theme=tac] body{font-family:'Noto Kufi Arabic',Tajawal,sans-serif;background-image:repeating-linear-gradient(115deg,transparent 0 60px,rgba(236,232,225,.025) 60px 61px)}
+:root[data-theme=tac] .btn,:root[data-theme=tac] .game{border-width:1px;border-color:rgba(236,232,225,.22);border-radius:0;box-shadow:none!important;transform:none!important;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+:root[data-theme=tac] .btn{font-family:'Noto Kufi Arabic',sans-serif;font-weight:900}
+:root[data-theme=tac] .btn.red,:root[data-theme=tac] .btn.yellow{border-color:transparent}
+:root[data-theme=tac] .btn.yellow{color:#0f1923}
+:root[data-theme=tac] .hero h1,:root[data-theme=tac] .sect,:root[data-theme=tac] .game h3,:root[data-theme=tac] .logo span{font-family:'Noto Kufi Arabic',sans-serif;font-weight:900;letter-spacing:-.01em}
+:root[data-theme=tac] .hero h1{line-height:1.15}
+/* متجر أسطوري: سما فاتحة لبنفسجي، كل شي مايل، كروت بألوان الندرة */
+:root[data-theme=shop]{--ink:#1b1440;--paper:#c9d8ff;--surf:#fff;--surf2:#f2efff;--hi:#fff1a0;--dot:transparent;--acc:#8a3cff;--acc2:#ffcf2e;--red:#8a3cff;--yellow:#ffcf2e;--green:#2ec26b;--blue:#2f8cff;--sh:0 0 0 3px #fff,0 10px 22px rgba(40,10,120,.28)}
+:root[data-theme=shop] body{font-family:'Baloo Bhaijaan 2',Tajawal,sans-serif;background:linear-gradient(180deg,#bfe6ff 0%,#cfd4ff 45%,#dccbff 100%) fixed}
+:root[data-theme=shop] .btn{font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;border-radius:4px;border-color:transparent;transform:skewX(-8deg);box-shadow:0 5px 0 rgba(27,20,64,.35)}
+:root[data-theme=shop] .btn:hover{transform:skewX(-8deg) translateY(-2px)}
+:root[data-theme=shop] .btn:active{transform:skewX(-8deg) translateY(3px);box-shadow:0 1px 0 rgba(27,20,64,.35)}
+:root[data-theme=shop] .game{border:0;border-radius:8px;transform:none!important;color:#fff;box-shadow:var(--sh)}
+:root[data-theme=shop] .game:not(.uno):nth-child(4n+1){background:radial-gradient(80% 90% at 60% 30%,#e78bff,#a33cff 45%,#5a12a8)}
+:root[data-theme=shop] .game:not(.uno):nth-child(4n+2){background:radial-gradient(80% 90% at 60% 30%,#7fd8ff,#2f8cff 45%,#14408f)}
+:root[data-theme=shop] .game:not(.uno):nth-child(4n+3){background:radial-gradient(80% 90% at 60% 30%,#a8f57a,#3fbf4a 45%,#1a6a2a)}
+:root[data-theme=shop] .game:not(.uno):nth-child(4n){background:radial-gradient(80% 90% at 60% 30%,#ffd36b,#ff9a1f 45%,#c4520a)}
+:root[data-theme=shop] .game.uno{background:radial-gradient(80% 90% at 60% 30%,#ffd36b,#ff9a1f 45%,#c4520a)}
+:root[data-theme=shop] .hero h1,:root[data-theme=shop] .sect,:root[data-theme=shop] .game h3,:root[data-theme=shop] .logo span{font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;transform:skewX(-8deg)}
+:root[data-theme=shop] .hero h1{line-height:1.05}
