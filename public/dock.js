@@ -7,6 +7,8 @@
     me: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
     more: '<circle class="d1" cx="6" cy="12" r="1.7"/><circle class="d2" cx="12" cy="12" r="1.7"/><circle class="d3" cx="18" cy="12" r="1.7"/><path class="x" d="M7 7l10 10M17 7 7 17"/>',
     orb: '<circle cx="12" cy="12" r="6.5"/><path d="M5.6 10.6c2.8 1.6 9.6 1.6 12.8 0M7 15.6c3 .9 7 .9 10 0"/><ellipse class="ring" cx="12" cy="12" rx="10.5" ry="3.4" transform="rotate(-18 12 12)"/>',
+    dallah: '<path d="M9 7.5h6l-.6 2.2c2.4 1 3.6 3.6 3.1 6.3l-.5 2.5H7l-.5-2.5c-.5-2.7.7-5.3 3.1-6.3L9 7.5Z"/><path d="M12 4.2v3.3"/><circle cx="12" cy="3.6" r=".9"/><path d="M7.6 11.5C5 10.4 3.4 8.6 2.8 6.8"/><path d="M17 12.3c1.8.4 3 1.7 3 3.4 0 1.3-.7 2.2-1.7 2.6"/><path class="steam" d="M3 4.4c.4-.7.4-1.4 0-2"/>',
+    live: '<circle cx="12" cy="12" r="2.3"/><path class="w1" d="M8.4 8.4a5 5 0 0 0 0 7.2M15.6 8.4a5 5 0 0 1 0 7.2"/><path class="w2" d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
     sea: '<path d="M6 21V4M6 4.5c3-1.6 5.5 1.6 8.5 0s3.5-.5 3.5-.5v8.5s-.6-.6-3.5.5-5.5-1.6-8.5 0"/>',
     news: '<path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9L12 3.5Z"/><path d="M18.5 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8.8-1.9Z"/>',
     theme: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.8-1 1.4-2-.5-1.2.2-2.5 1.6-2.5h2a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9Z"/><circle cx="7.8" cy="11" r="1.2"/><circle cx="10.5" cy="7.4" r="1.2"/><circle cx="15" cy="7.6" r="1.2"/>',
@@ -15,6 +17,7 @@
     dc: '<path d="M7.5 6.5c3-1.3 6-1.3 9 0 1.6 2.4 2.4 5 2.2 8-1.4 1.2-2.8 1.9-4.2 2.3l-.9-1.6M7.5 6.5c-1.6 2.4-2.4 5-2.2 8 1.4 1.2 2.8 1.9 4.2 2.3l.9-1.6M8 15c2.6 1.1 5.4 1.1 8 0"/><circle cx="9.7" cy="11.6" r="1"/><circle cx="14.3" cy="11.6" r="1"/>'
   };
   const svg = k => `<svg class="dk-ic" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+  const orbIc = () => ({ majlis: 'dallah', live: 'live' })[document.documentElement.dataset.theme] || 'orb';
   const lowfx = () => document.documentElement.classList.contains('lowfx') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function item(el, ic, label, cls = '') {
@@ -41,7 +44,7 @@
     const list = [
       item($('#lbBtn'), 'lb', 'الترتيب'),
       item($('#frBtn'), 'fr', 'ربعي'),
-      orb && (() => { orb.className = 'dk-it dk-orbit'; orb.removeAttribute('style'); orb.innerHTML = `<span class="dk-orb"><i class="dk-sp s1"></i><i class="dk-sp s2"></i><i class="dk-sp s3"></i>${svg('orb')}</span><span class="dk-lb">عالم ترتيب</span>${isNew ? '<em class="dk-new">جديد</em>' : ''}`; return orb; })(),
+      orb && (() => { orb.className = 'dk-it dk-orbit'; orb.removeAttribute('style'); orb.innerHTML = `<span class="dk-orb"><i class="dk-sp s1"></i><i class="dk-sp s2"></i><i class="dk-sp s3"></i><span class="dk-oi">${svg(orbIc())}</span></span><span class="dk-lb">عالم ترتيب</span>${isNew ? '<em class="dk-new">جديد</em>' : ''}`; return orb; })(),
       item($('#meBtn'), 'me', 'ملفي'),
       item(more, 'more', 'المزيد', 'dk-more')
     ].filter(Boolean);
@@ -85,6 +88,9 @@
       if (lowfx()) return;
       const w = document.createElement('i'); w.className = 'dk-wave'; (el.querySelector('.dk-bub,.dk-orb') || el).appendChild(w); setTimeout(() => w.remove(), 650);
     });
+    // أيقونة الكرة تتغيّر مع الثيم (دلّة بالمجلس، بث بمباشر)
+    let lastIc = orbIc();
+    new MutationObserver(() => { const k = orbIc(), oi = d.querySelector('.dk-oi'); if (!oi || k === lastIc) return; lastIc = k; oi.classList.add('swap'); setTimeout(() => { oi.innerHTML = svg(k); oi.classList.remove('swap'); }, 220); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     // دخلة الرف
     requestAnimationFrame(() => d.classList.add('in'));
   }

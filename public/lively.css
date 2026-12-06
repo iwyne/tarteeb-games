@@ -1,0 +1,103 @@
+/* حركات الموقع (lively.js) */
+
+/* ستارة الانتقال */
+#scrCur{position:fixed;inset:0;z-index:9500;pointer-events:none;display:none}
+#scrCur.on{display:grid;place-items:center}
+#scrCur .sc-band{position:absolute;inset:0;transform:translateX(105%)}
+#scrCur .b1{background:var(--acc)}
+#scrCur .b2{background:var(--paper);background-image:radial-gradient(var(--dot,transparent) 1.2px,transparent 1.2px);background-size:16px 16px}
+#scrCur.on .b1{animation:scIn .32s cubic-bezier(.7,0,.3,1) forwards}
+#scrCur.on .b2{animation:scIn .32s cubic-bezier(.7,0,.3,1) .07s forwards}
+#scrCur.off .b1{animation:scOut .5s cubic-bezier(.7,0,.3,1) .08s forwards}
+#scrCur.off .b2{animation:scOut .5s cubic-bezier(.7,0,.3,1) forwards}
+#scrCur.quick.on .b1,#scrCur.quick.on .b2{animation-duration:.2s}
+@keyframes scIn{from{transform:translateX(105%)}to{transform:none}}
+@keyframes scOut{from{transform:none}to{transform:translateX(-105%)}}
+.sc-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);text-align:center;opacity:0}
+#scrCur.on .sc-in{animation:scTx .45s cubic-bezier(.34,1.56,.64,1) .2s forwards}
+#scrCur.off .sc-in{animation:scTxOut .25s ease-in forwards}
+@keyframes scTx{from{opacity:0;transform:scale(.6) translateY(20px)}to{opacity:1;transform:none}}
+@keyframes scTxOut{to{opacity:0;transform:scale(1.15)}}
+.sc-in small{font:800 1.1rem Tajawal,sans-serif;opacity:.7}
+.sc-in b{font:400 clamp(3.4rem,11vw,7rem)/1 Lalezar,Tajawal,sans-serif}
+.sc-in em{font:800 1.3rem Tajawal,sans-serif;font-style:normal;letter-spacing:.3em;padding:4px 14px;border:2.5px dashed var(--ink);border-radius:12px;margin-top:6px}
+#scrCur.go .sc-in b.cd{font-size:clamp(6rem,22vw,12rem)}
+.cd.hit{animation:cdHit .34s cubic-bezier(.34,1.8,.64,1)}
+@keyframes cdHit{from{transform:scale(2.2) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.cd[data-n="يلا!"]{color:var(--acc2,var(--red))}
+
+/* الشاشة اللي تطلع: عناصرها تنزل ورا بعض */
+.scr-in>*{animation:scrRise .55s cubic-bezier(.22,1.2,.36,1) both}
+.scr-in>*:nth-child(2){animation-delay:.05s}.scr-in>*:nth-child(3){animation-delay:.1s}.scr-in>*:nth-child(4){animation-delay:.15s}.scr-in>*:nth-child(5){animation-delay:.2s}.scr-in>*:nth-child(n+6){animation-delay:.25s}
+@keyframes scrRise{from{opacity:0;transform:translateY(24px)}}
+#game.scr-in>*,#game2.scr-in>*{animation-name:scrFade}
+@keyframes scrFade{from{opacity:0}}
+
+/* اللوبي: دخول وطلوع اللاعبين */
+#plist li.lj{animation:lpIn .6s cubic-bezier(.34,1.56,.64,1) both;animation-delay:var(--d,0ms)}
+@keyframes lpIn{0%{opacity:0;transform:translateY(-40px) scale(.6) rotate(-6deg)}60%{opacity:1}100%{transform:none}}
+#plist li.lj .pav{animation:lpAv .7s cubic-bezier(.34,1.8,.64,1) both;animation-delay:calc(var(--d,0ms) + .15s)}
+@keyframes lpAv{from{transform:scale(0) rotate(-90deg)}}
+.lghost{position:fixed!important;margin:0!important;z-index:30;pointer-events:none;list-style:none;animation:lpOut .5s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes lpOut{to{opacity:0;transform:translateY(30px) scale(.5) rotate(8deg)}}
+#plist li .pav{cursor:pointer;position:relative;transition:transform .15s}
+#plist li .pav:hover{transform:scale(1.12) rotate(-6deg)}
+#plist li .pav.tap{animation:pkTap .3s ease}
+@keyframes pkTap{50%{transform:scale(.8)}}
+#plist li .pav.poked{animation:pkShake .6s cubic-bezier(.36,.07,.19,.97)}
+@keyframes pkShake{10%,90%{transform:translateX(-2px) rotate(-4deg)}20%,80%{transform:translateX(4px) rotate(6deg)}30%,50%,70%{transform:translateX(-6px) rotate(-10deg) scale(1.15)}40%,60%{transform:translateX(6px) rotate(10deg) scale(1.15)}}
+.pkwave{position:absolute;inset:-4px;border-radius:50%;border:3px solid var(--acc);animation:dkWave .65s ease-out forwards;pointer-events:none}
+.pkdot{position:fixed;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--acc);border:2px solid var(--ink);z-index:40;pointer-events:none;box-shadow:0 0 14px var(--acc)}
+.pktxt{position:fixed;z-index:40;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;font:800 .85rem Tajawal,sans-serif;background:var(--ink);color:var(--paper);padding:4px 10px;border-radius:99px;animation:pkTx 1.4s cubic-bezier(.34,1.56,.64,1) forwards}
+@keyframes pkTx{0%{opacity:0;transform:translate(-50%,-60%) scale(.5)}15%{opacity:1;transform:translate(-50%,-130%) scale(1)}80%{opacity:1;transform:translate(-50%,-150%)}100%{opacity:0;transform:translate(-50%,-180%)}}
+#start.ready{position:relative;overflow:hidden;animation:stGlow 1.8s ease-in-out infinite}
+#start.ready::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);animation:stShine 2.4s ease-in-out infinite;pointer-events:none}
+@keyframes stGlow{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--green) 35%,transparent),var(--sh)}}
+@keyframes stShine{0%,55%{left:-50%}100%{left:130%}}
+
+/* دورك */
+#turnFlash{position:fixed;left:50%;top:18%;z-index:45;pointer-events:none;transform:translateX(-50%)}
+#turnFlash span{display:block;font:400 clamp(2.4rem,7vw,4rem)/1 Lalezar,sans-serif;color:var(--on-y);background:var(--yellow);border:3px solid var(--ink);border-radius:18px;padding:10px 26px;box-shadow:var(--sh);animation:tfIn 1.5s cubic-bezier(.34,1.56,.64,1) forwards}
+@keyframes tfIn{0%{opacity:0;transform:scale(.3) rotate(-12deg)}18%{opacity:1;transform:scale(1.08) rotate(3deg)}28%{transform:none}78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-30px) scale(.9)}}
+
+/* لحظة الفوز */
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;z-index:9400;pointer-events:none}
+.ptscard.won{border-color:var(--yellow);box-shadow:0 0 0 4px var(--yellow),var(--sh)}
+.ptsstamp{position:absolute;top:-22px;inset-inline-start:-14px;font:400 1.7rem/1 Lalezar,sans-serif;background:var(--red);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px 14px;transform:rotate(-12deg);animation:stamp .55s cubic-bezier(.34,1.8,.64,1) both .1s;z-index:2}
+@keyframes stamp{from{opacity:0;transform:scale(3) rotate(-30deg)}to{opacity:1;transform:rotate(-12deg)}}
+.ptsbig.done{animation:bigPop .4s cubic-bezier(.34,1.8,.64,1)}
+@keyframes bigPop{50%{transform:scale(1.25)}}
+.lvup{position:fixed;inset:0;z-index:9450;display:grid;place-items:center;background:radial-gradient(circle,color-mix(in srgb,var(--yellow) 30%,rgba(8,6,20,.9)),rgba(8,6,20,.92) 60%);opacity:0;transition:opacity .35s;cursor:pointer;overflow:hidden}
+.lvup.on{opacity:1}.lvup.out{opacity:0}
+.lv-rays{position:absolute;width:160vmax;height:160vmax;left:50%;top:50%;margin:-80vmax;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--yellow) 22%,transparent) 0 8deg,transparent 8deg 20deg);animation:dkSpin 14s linear infinite;-webkit-mask:radial-gradient(circle,#000 10%,transparent 55%);mask:radial-gradient(circle,#000 10%,transparent 55%)}
+.lv-box{position:relative;text-align:center;color:#fff}
+.lv-box small{display:block;font:800 1.3rem Tajawal,sans-serif;opacity:0;animation:scTx .5s cubic-bezier(.34,1.56,.64,1) .15s forwards}
+.lv-box p{font:800 1rem Tajawal,sans-serif;opacity:0;margin:6px 0 0;animation:scTx .5s ease 1.2s forwards}
+.lv-n{position:relative;display:grid;font:400 clamp(7rem,26vw,13rem)/1 Lalezar,sans-serif;color:var(--yellow);text-shadow:0 8px 0 #16130f,0 0 40px color-mix(in srgb,var(--yellow) 60%,transparent)}
+.lv-n span{grid-area:1/1}
+.lv-n .old{animation:lvOld .5s cubic-bezier(.5,0,.75,0) .5s forwards}
+.lv-n .new{opacity:0;animation:lvNew .7s cubic-bezier(.34,1.8,.64,1) .85s forwards}
+@keyframes lvOld{to{transform:translateY(-60%) scale(.5);opacity:0}}
+@keyframes lvNew{from{opacity:0;transform:translateY(60%) scale(.3)}to{opacity:1;transform:none}}
+
+/* النوافذ وهي تطلع */
+.overlay:not([hidden]){animation:ovBg .25s ease}
+@keyframes ovBg{from{background-color:transparent}}
+.overlay.ovout{animation:ovBgOut .32s ease forwards}
+.overlay.ovout .box,.overlay.ovout>div{animation:ovBox .32s cubic-bezier(.5,0,.75,0) forwards}
+@keyframes ovBgOut{to{background-color:transparent}}
+@keyframes ovBox{to{opacity:0;transform:translateY(30px) scale(.88)}}
+
+/* كروت الألعاب بالرئيسية */
+#allGames .game.rv{opacity:0;transform:translateY(34px) scale(.94)}
+#allGames .game.rv.rv-on{opacity:1;transform:none;transition:opacity .5s ease var(--rd,0ms),transform .6s cubic-bezier(.34,1.56,.64,1) var(--rd,0ms)}
+#allGames{perspective:900px}
+#allGames .game.tilt{transform:rotateX(var(--rx,0)) rotateY(var(--ry,0)) translateY(-4px)!important;transition:transform .08s linear!important}
+#allGames .game.tilt::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.28),transparent 50%)}
+
+@media (prefers-reduced-motion:reduce){#plist li.lj,#plist li.lj .pav,.scr-in>*,#start.ready,#start.ready::after,.lv-rays{animation:none!important}#allGames .game.rv{opacity:1;transform:none}}
+.lowfx #start.ready::after,.lowfx .lv-rays{display:none}
+
+/* كرت النقاط يقرا زين بكل الثيمات */
+.ptscard h3{color:var(--paper)}
+.ptsrow{background:var(--surf);color:var(--ink)}

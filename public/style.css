@@ -3068,5 +3068,5 @@ html.lowfx *,html.lowfx *::before,html.lowfx *::after{animation-duration:.01ms!i
 :root[data-theme=cards] .game:nth-child(4n)::before{content:'\2666'}
 
 /* شارة الحدث بالرئيسية: جنب الشعار بدل ما تغطي الأزرار */
-body.onhome #evPill{top:24px;left:auto;right:calc(clamp(16px,5vw,56px) + 200px);transform:none}
+body.onhome #evPill{position:absolute;top:24px;left:auto;right:calc(clamp(16px,5vw,56px) + 200px);transform:none}
 @media(max-width:900px){body.onhome #evPill{top:auto;bottom:14px;right:auto;left:50%;transform:translateX(-50%)}}

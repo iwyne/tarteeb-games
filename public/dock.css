@@ -106,3 +106,16 @@ body.hasdock.ingame .fabs{bottom:214px}
 .lowfx .dk-sp{display:none}
 .lowfx .dock,.lowfx .dk-scrim,.lowfx .dk-sheet{backdrop-filter:none;-webkit-backdrop-filter:none}
 @media (prefers-reduced-motion:reduce){.dock,.dk-it,.dk-tile,.dk-sheet{transition:none!important;animation:none!important;opacity:1!important}.dk-orb,.dk-orb::before,.dk-orb::after,.dk-sp,.dk-new,.dk-orb .ring{animation:none!important}}
+
+/* أيقونة الكرة حسب الثيم */
+.dk-oi{display:grid;place-items:center;transition:transform .22s cubic-bezier(.5,0,.75,0),opacity .22s}
+.dk-oi.swap{transform:scale(0) rotate(-120deg);opacity:0}
+.dk-oi:not(.swap){animation:dkOiIn .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes dkOiIn{from{transform:scale(.2) rotate(90deg)}}
+.dk-orb .steam{animation:dkSteam 1.8s ease-in-out infinite}
+@keyframes dkSteam{0%{transform:translateY(2px);opacity:0}40%{opacity:1}100%{transform:translateY(-3px);opacity:0}}
+.dk-orb .w1{animation:dkLive 1.6s ease-out infinite}.dk-orb .w2{animation:dkLive 1.6s ease-out .3s infinite}
+@keyframes dkLive{0%,100%{opacity:.25}30%{opacity:1}}
+:root[data-theme=live] .dk-orb{background:radial-gradient(circle at 34% 28%,#fff6 0 12%,transparent 32%),radial-gradient(circle at 50% 60%,#ff7a5c,#e2553a);color:#fff}
+:root[data-theme=live] .dk-orb::after{border-color:#ff7a5c}
+.lowfx .dk-orb .steam,.lowfx .dk-orb .w1,.lowfx .dk-orb .w2{animation:none}

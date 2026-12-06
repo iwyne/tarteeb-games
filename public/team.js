@@ -2,13 +2,13 @@
 // ويرجع لمكانه بنفس الحركة. بدون مكتبات: الحركة محسوبة من معادلة النابض ومشغّلة بـ WAAPI.
 (() => {
   const TEAM = [
-    { n: 'بشرى', img: 'team/m1.webp', c: '#ff4fa3' },
+    { n: 'بشرى', img: 'team/m1.webp', c: '#ff4fa3', acc: ['bushra22'] },
     { n: 'مازن', img: 'team/m2.webp', c: '#e8362d' },
     { n: 'أفراح', img: 'team/m3.webp', c: '#a66bff' },
     { n: 'سلمان', img: 'team/m4.webp', c: '#ff8a1f' },
     { n: 'ايزن', img: 'team/m5.webp', c: '#19c3d6' },
     { n: 'حميد', img: 'team/m6.webp', c: '#2a5bd7' },
-    { n: 'علي', img: 'team/m7.webp', c: '#2fbf6a' },
+    { n: 'علي', img: 'team/m7.webp', c: '#2fbf6a', acc: ['wyne'] },
     { n: 'هدهد', img: 'team/m8.webp', c: '#e0524a' },
     { n: 'لافي', img: 'team/m9.webp', c: '#ff8fc0' },
     { n: 'دانية', img: 'team/m10.webp', c: '#7fa6ff' },
@@ -27,8 +27,8 @@
   const ROLE = {}; // الاسم → الدور
   fetch('/api/team').then(r => r.json()).then(d => {
     const L = (d && d.list) || []; if (!L.length) return;
-    L.forEach(x => { ROLE[x.n] = d.roles[x.role] || ''; });
-    stage.querySelectorAll('.tt-card').forEach(c => { const m = TEAM[+c.dataset.i], r = ROLE[m.n]; if (r) c.querySelector('.tt-name').insertAdjacentHTML('beforeend', `<small class="tt-role">${window.tmBadge ? tmBadge('team') : ''}${r}</small>`); });
+    L.forEach(x => { ROLE[String(x.n).trim().toLowerCase()] = d.roles[x.role] || ''; }); // اسم الحساب ممكن يختلف عن اسم اللوحة (علي = WYNE، بشرى = Bushra22)
+    stage.querySelectorAll('.tt-card').forEach(c => { const m = TEAM[+c.dataset.i], r = [m.n, ...(m.acc || [])].map(k => ROLE[k.toLowerCase()]).find(Boolean); if (r) c.querySelector('.tt-name').insertAdjacentHTML('beforeend', `<small class="tt-role">${window.tmBadge ? tmBadge('team') : ''}${r}</small>`); });
     const box = document.createElement('div'); box.className = 'tt-live';
     box.innerHTML = `<small>بالموقع الحين بشارة التيم</small><div>${L.map(x => { const f = x.eq && x.eq.fr; return `<button type="button" data-pid="${x.pid}">${x.eq && x.eq.tb && window.tmBadge ? tmBadge(x.role) : ''}${f ? `<span class="nf nf-${f.slice(3)}">${esc(x.n)}</span>` : esc(x.n)}<em>${esc(d.roles[x.role] || '')}</em></button>`; }).join('')}</div>`;
     root.appendChild(box);

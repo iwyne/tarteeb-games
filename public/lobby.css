@@ -1,0 +1,83 @@
+/* اللوبي بشكل «اختيار اللاعبين» + البنرات + تيم ترتيب + الإعدادات كروت (lively.js يضيف الكلاسات) */
+#lobby .plist.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;align-items:stretch}
+#lobby .plist.slots li{--pc:var(--slotc,#6b5cff);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-height:200px;padding:14px 8px 12px;border-radius:22px;border:2.5px solid var(--ink);box-shadow:var(--sh);overflow:hidden;text-align:center;color:#fff!important;isolation:isolate;margin:0}
+#lobby .plist.slots li:nth-child(4n+1){--slotc:var(--red)}#lobby .plist.slots li:nth-child(4n+2){--slotc:var(--blue)}#lobby .plist.slots li:nth-child(4n+3){--slotc:var(--green)}#lobby .plist.slots li:nth-child(4n){--slotc:#c9962f}
+#lobby .plist.slots li[data-id]:not(.bnr){background:linear-gradient(180deg,color-mix(in srgb,var(--slotc) 35%,#0b0920) 0%,var(--slotc) 100%)!important}
+#lobby .plist.slots li.t0{--slotc:var(--red)}#lobby .plist.slots li.t1{--slotc:var(--blue)}
+#lobby .plist.slots li[data-id]::after{content:'';position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(transparent,#0009);z-index:-1;pointer-events:none}
+#lobby .plist.slots .pav{display:grid;place-items:center;width:72px;height:72px;margin:0 0 auto;border-radius:50%;background:#ffffff26;border:3px solid #fff;font-size:2.1rem;line-height:1;box-shadow:0 8px 18px #0006;transition:transform .2s}
+#lobby .plist.slots li[data-id] .pav{margin-top:14px}
+#lobby .plist.slots li .nf,#lobby .plist.slots li{font-weight:800}
+#lobby .plist.slots li>em{font-style:normal;font-size:.72rem;opacity:.85}
+#lobby .plist.slots .crown{position:absolute;top:8px;inset-inline-start:8px;margin:0;background:var(--yellow);color:var(--on-y);font-weight:800}
+#lobby .plist.slots .kick{position:absolute;top:8px;inset-inline-end:8px;margin:0}
+#lobby .plist.slots .wins{font-size:.75rem;opacity:.9}
+#lobby .plist.slots .botx,#lobby .plist.slots li>.tag{font-size:.72rem;background:#0005;border-radius:99px;padding:0 8px}
+#lobby .plist.slots .slv{font-size:.72rem;opacity:.85}
+#lobby .plist.slots li.lj::before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#fff6,transparent);z-index:-1;animation:slFill .8s ease-out forwards}
+@keyframes slFill{from{transform:translateY(100%)}to{transform:translateY(-100%)}}
+#lobby .plist.slots li.addchip{background:transparent!important;border-style:dashed;box-shadow:none;justify-content:center}
+#lobby .plist.slots li.addchip button{border:0;background:var(--surf);color:var(--ink);border-radius:999px;padding:8px 14px;font:800 .9rem Tajawal,sans-serif;cursor:pointer}
+#lobby .plist.slots li.pslot-empty{background:color-mix(in srgb,var(--ink) 6%,transparent)!important;border:2.5px dashed color-mix(in srgb,var(--ink) 35%,transparent);box-shadow:none;color:var(--ink)!important;justify-content:center}
+#lobby .plist.slots li.pslot-empty::before{content:'';position:absolute;inset:0;height:40%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--ink) 10%,transparent),transparent);animation:slScan 2.6s linear infinite;animation-delay:var(--dl)}
+@keyframes slScan{from{transform:translateY(-100%)}to{transform:translateY(260%)}}
+#lobby .plist.slots li.pslot-empty .pav{background:transparent;border:2.5px dashed color-mix(in srgb,var(--ink) 40%,transparent);box-shadow:none;color:color-mix(in srgb,var(--ink) 50%,transparent);margin:0 0 8px;animation:slBreath 2s ease-in-out infinite;animation-delay:var(--dl)}
+@keyframes slBreath{50%{transform:scale(.86);opacity:.6}}
+#lobby .plist.slots li.pslot-empty b{font-size:.85rem;opacity:.55}
+#lobby .plist.slots li.pslot-empty b i{font-style:normal;animation:slDot 1.2s infinite}#lobby .plist.slots li.pslot-empty b i:nth-child(2){animation-delay:.2s}#lobby .plist.slots li.pslot-empty b i:nth-child(3){animation-delay:.4s}
+@keyframes slDot{50%{opacity:0}}
+#lobby .plist.slots li.off{filter:grayscale(.7);opacity:.6}
+
+/* البنرات: ورا اللاعب (تنشرى من المتجر) */
+#lobby .plist.slots li.bnr,.mebn{background-size:cover!important}
+.bn-night,#lobby .plist.slots li.bn-night{background:radial-gradient(circle at 75% 22%,#fff6c4 0 9%,transparent 10%),radial-gradient(circle at 20% 30%,#fff 1px,transparent 1.5px) 0 0/34px 34px,radial-gradient(circle at 60% 60%,#fff9 1px,transparent 1.5px) 0 0/52px 52px,linear-gradient(180deg,#0b1240,#1c2a6b 70%,#2b2f5a)!important}
+.bn-sunset,#lobby .plist.slots li.bn-sunset{background:radial-gradient(circle at 50% 78%,#ffd36b 0 16%,transparent 17%),linear-gradient(180deg,#3b1f6b 0%,#c2367a 45%,#ff7a45 75%,#ffb347 100%)!important}
+.bn-sadu,#lobby .plist.slots li.bn-sadu{background:linear-gradient(135deg,#b3261e 25%,transparent 25%) 0 0/26px 26px,linear-gradient(225deg,#b3261e 25%,transparent 25%) 0 0/26px 26px,linear-gradient(315deg,#e8b44a 25%,transparent 25%) 13px 13px/26px 26px,linear-gradient(45deg,#e8b44a 25%,#7a1712 25%) 13px 13px/26px 26px!important}
+.bn-waves,#lobby .plist.slots li.bn-waves{background:radial-gradient(circle at 50% 120%,transparent 30%,#ffffff22 31%,transparent 34%) 0 0/60px 30px,linear-gradient(180deg,#0a4d8c,#0f8bb3 60%,#3fd0d4)!important;animation:bnWave 4s linear infinite}
+@keyframes bnWave{to{background-position:60px 0,0 0}}
+.bn-oasis,#lobby .plist.slots li.bn-oasis{background:radial-gradient(ellipse at 50% 100%,#2f7a4a 0 30%,transparent 31%),radial-gradient(circle at 70% 25%,#fff3c4 0 8%,transparent 9%),linear-gradient(180deg,#7fd3e6,#e8d49a 70%,#d9b26a)!important}
+.bn-galaxy,#lobby .plist.slots li.bn-galaxy{background:radial-gradient(circle at 30% 40%,#fff 1px,transparent 1.6px) 0 0/40px 40px,radial-gradient(circle at 70% 70%,#fffc 1px,transparent 1.6px) 0 0/63px 63px,radial-gradient(ellipse at 40% 50%,#b04bff88,transparent 60%),radial-gradient(ellipse at 70% 30%,#2bd1ff66,transparent 55%),#120a2e!important;animation:bnTw 6s linear infinite}
+@keyframes bnTw{to{background-position:40px 40px,-63px 63px,0 0,0 0,0 0}}
+.bn-fire,#lobby .plist.slots li.bn-fire{background:radial-gradient(ellipse at 50% 110%,#fff3a0 0 15%,#ffb02e 30%,#ff4e1f 55%,transparent 75%),linear-gradient(0deg,#ff4e1f,#7a0f0f 70%,#2a0505)!important;background-size:100% 130%,100% 100%!important;animation:bnFire 1.4s ease-in-out infinite alternate}
+@keyframes bnFire{to{background-position:0 -18px,0 0}}
+.bn-gold,#lobby .plist.slots li.bn-gold{background:linear-gradient(115deg,transparent 30%,#fff8 45%,transparent 60%) -150% 0/200% 100% no-repeat,linear-gradient(160deg,#fbe39a,#c9962f 50%,#8a6418)!important;animation:bnShine 2.8s ease-in-out infinite}
+@keyframes bnShine{0%,40%{background-position:-150% 0,0 0}100%{background-position:250% 0,0 0}}
+.bn-tm-team,#lobby .plist.slots li.bn-tm-team{background:linear-gradient(120deg,#ff3d8b,#7b5cff,#22d3ee,#3ef0a6,#ff3d8b) 0 0/400% 400%!important;animation:bnAur 8s ease infinite}
+@keyframes bnAur{50%{background-position:100% 100%}}
+#lobby .plist.slots li.bnr::after{height:60%}
+
+/* تيم ترتيب: لوحة مميزة */
+#lobby .plist.slots li.tmm{border-color:transparent;box-shadow:0 0 0 3px #fff,0 0 22px #7b5cffaa,var(--sh)}
+#lobby .plist.slots li.tmm::before{content:'';position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0 70%,#ffffff55 80%,transparent 90%);animation:tmSweep 4s linear infinite;z-index:-1;pointer-events:none}
+@keyframes tmSweep{to{transform:rotate(1turn)}}
+#lobby .plist.slots li.tmm .pav{border-color:#fff;box-shadow:0 0 0 3px #7b5cff,0 0 24px #22d3ee}
+.tmrib{position:absolute;top:44%;left:-2px;right:-2px;z-index:1;background:linear-gradient(90deg,#ff3d8b,#7b5cff,#22d3ee);color:#fff;font-size:.68rem;font-weight:800;padding:2px 4px;transform:skewY(-6deg);box-shadow:0 4px 10px #0006;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmrib i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#fff;margin-inline-end:5px;vertical-align:middle;animation:gvBlink 1.4s steps(1) infinite}
+
+/* معاينة البنر بالمتجر */
+.mebn{position:relative;display:grid;place-items:center;width:64px;height:84px;border-radius:12px;border:2px solid var(--ink);overflow:hidden;background:#333}
+.mebn i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff33;border:2px solid #fff;color:#fff;font:400 1.1rem Lalezar,sans-serif;font-style:normal}
+
+/* الإعدادات كروت */
+#lobbyset .ls-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+#lobbyset .ls-opts>:not(.chk){grid-column:1/-1}
+#lobbyset .ls-opts .chk{position:relative;display:flex;flex-direction:column;justify-content:center;gap:8px;min-height:76px;margin:0;padding:14px 14px 14px 76px;border-radius:18px;background:var(--surf2);border:2px solid color-mix(in srgb,var(--ink) 22%,transparent);font-weight:800;line-height:1.45;cursor:pointer;transition:border-color .25s,box-shadow .25s,transform .15s}
+#lobbyset .ls-opts .chk:active{transform:scale(.97)}
+#lobbyset .ls-opts .chk:has(select){padding-left:14px}
+#lobbyset .ls-opts .chk input[type=checkbox]{position:absolute;left:14px;top:50%;margin:-15px 0 0;appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:999px;background:color-mix(in srgb,var(--ink) 22%,transparent);cursor:pointer;transition:background .3s}
+#lobbyset .ls-opts .chk input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0004;transition:left .35s cubic-bezier(.34,1.8,.64,1)}
+#lobbyset .ls-opts .chk input[type=checkbox]:checked{background:var(--green)}
+#lobbyset .ls-opts .chk input[type=checkbox]:checked::after{left:25px}
+#lobbyset .ls-opts .chk:has(input[type=checkbox]:checked){border-color:var(--green);box-shadow:0 0 0 1px var(--green),0 0 22px color-mix(in srgb,var(--green) 30%,transparent)}
+#lobbyset .ls-opts .chk:has(input[type=checkbox]:checked)::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,transparent 30%,#ffffff30 50%,transparent 70%) -100% 0/200% 100% no-repeat;animation:lsSweep .7s ease forwards;pointer-events:none}
+@keyframes lsSweep{to{background-position:200% 0}}
+#lobbyset .ls-opts .chk select,#lobbyset .ls-opts .chk input:not([type=checkbox]){width:100%;font:800 .95rem Tajawal,sans-serif;color:var(--ink);background:var(--surf);border:2px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:12px;padding:8px 10px}
+.lsum span{animation:lsPop .45s cubic-bezier(.34,1.8,.64,1) both}
+.lsum span:nth-child(2){animation-delay:.04s}.lsum span:nth-child(3){animation-delay:.08s}.lsum span:nth-child(4){animation-delay:.12s}.lsum span:nth-child(n+5){animation-delay:.16s}
+@keyframes lsPop{from{opacity:0;transform:scale(.6)}}
+
+@media (max-width:600px){#lobby .plist.slots{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#lobby .plist.slots li{min-height:150px;padding:10px 4px}#lobby .plist.slots .pav{width:50px;height:50px;font-size:1.5rem}#lobby .plist.slots li .nf,#lobby .plist.slots li{font-size:.85rem}.tmrib{font-size:.6rem}#lobbyset .ls-opts{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){#lobby .plist.slots *,#lobby .plist.slots li,#lobby .plist.slots li::before,.bn-waves,.bn-galaxy,.bn-fire,.bn-gold,.bn-tm-team{animation:none!important}}
+.lowfx #lobby .plist.slots li::before,.lowfx .bn-waves,.lowfx .bn-galaxy,.lowfx .bn-fire,.lowfx .bn-gold,.lowfx .bn-tm-team{animation:none!important}
+/* الجوال: زر البدء بسطر لحاله فوق */
+@media (max-width:600px){#lobby .lbar .row{flex-wrap:wrap}#lobby .lbar #start{order:-1;flex:1 1 100%;min-height:54px}#lobby .lbar .row>.btn:not(#start){flex:1 1 0;font-size:.95rem;padding-block:10px}}

@@ -67,6 +67,7 @@ const SHOP = {
   'fr:gold': { t: 'إطار ذهبي', c: 500, k: 'fr' }, 'fr:rainbow': { t: 'إطار قوس قزح', c: 800, k: 'fr' }, 'fr:neon': { t: 'إطار نيون', c: 1200, k: 'fr' }, 'fr:royal': { t: 'إطار ملكي', c: 2000, k: 'fr' }, 'fr:champ': { t: 'إطار البطل', c: 0, k: 'fr', only: 'tour' },
   'nc:red': { t: 'اسم أحمر بالشات', c: 300, k: 'nc' }, 'nc:blue': { t: 'اسم أزرق بالشات', c: 300, k: 'nc' }, 'nc:green': { t: 'اسم أخضر بالشات', c: 300, k: 'nc' }, 'nc:gold': { t: 'اسم ذهبي بالشات', c: 600, k: 'nc' }, 'nc:pink': { t: 'اسم وردي بالشات', c: 400, k: 'nc' },
   'fr:fire': { t: 'إطار النار', c: 1500, k: 'fr' }, 'fr:ice': { t: 'إطار الثلج', c: 1500, k: 'fr' },
+  'bn:night': { t: 'بنر ليل الديرة', c: 500, k: 'bn' }, 'bn:sunset': { t: 'بنر الغروب', c: 600, k: 'bn' }, 'bn:sadu': { t: 'بنر السدو', c: 700, k: 'bn' }, 'bn:waves': { t: 'بنر الموج', c: 800, k: 'bn' }, 'bn:oasis': { t: 'بنر الواحة', c: 900, k: 'bn' }, 'bn:galaxy': { t: 'بنر المجرة', c: 1500, k: 'bn' }, 'bn:fire': { t: 'بنر النار', c: 1800, k: 'bn' }, 'bn:gold': { t: 'بنر الذهب', c: 2000, k: 'bn' },
   'ludo:wood': { t: 'لودو خشب', c: 600, k: 'ludo' }, 'ludo:marble': { t: 'لودو رخام', c: 600, k: 'ludo' }, 'ludo:neon': { t: 'لودو نيون', c: 900, k: 'ludo' }
 };
 // ===== تيم ترتيب: أغراض ما تنشرى، علي وبشرى يعطونها (u.team = {role, at}) =====
@@ -74,9 +75,9 @@ const TEAM_ROLES = { founder: 'المؤسس', dev: 'المطوّر', design: 'ا
 const TEAM_ITEMS = {
   'tb:team': 'شارة تيم ترتيب', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما',
   'nc:tm-aurora': 'اسم الشفق', 'nc:tm-sunset': 'اسم الغروب', 'nc:tm-holo': 'اسم الهولو', 'cb:tm-aurora': 'بطاقة الشفق', 'cb:tm-night': 'بطاقة الليل',
-  'av:tm-bisht': 'بشت التيم', 'av:tm-crown': 'تاج الكريستال'
+  'av:tm-bisht': 'بشت التيم', 'av:tm-crown': 'تاج الكريستال', 'bn:tm-team': 'بنر تيم ترتيب'
 };
-const TEAM_EQ = { tb: 'tb:team', fr: 'fr:tm-aurora', nc: 'nc:tm-aurora', cb: 'cb:tm-aurora' }; // يتلبس على طول أول ما ينعطى
+const TEAM_EQ = { tb: 'tb:team', fr: 'fr:tm-aurora', nc: 'nc:tm-aurora', cb: 'cb:tm-aurora', bn: 'bn:tm-team' }; // يتلبس على طول أول ما ينعطى
 const ownsTeam = (u, id) => !!(u && u.team && (TEAM_ITEMS[id] || id === 'tt:tm-' + u.team.role || id === 'tt:tm-team'));
 const isTeamId = id => !!TEAM_ITEMS[id] || /^tt:tm-/.test(String(id));
 const owns = (u, id) => !!(u && ((u.own || []).includes(id) || (SHOP[id] && SHOP[id].only && u.b && u.b[SHOP[id].only])));
@@ -133,7 +134,7 @@ module.exports = ({ send }) => {
       return board(per2, g || 'all', 50).map((x, i) => { const u = D[x.k], prev = per2 === 'week' && (!g || g === 'all') ? SNAP.r[x.k] : 0; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl, d: prev ? prev - (i + 1) : null }; });
     },
     // تجميل اللاعب داخل الغرفة (إطار الاسم ولونه)
-    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { pid: pidOf(k), tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]) }; },
+    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { pid: pidOf(k), tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]), bn: e.bn ? e.bn.slice(3) : null, tm: tm ? tm.role : null, lvl: D[k] ? lvl(D[k].pts || 0).lvl : 0 }; },
     // تيم ترتيب: إعطاء وسحب (التحقق إن اللي يعطي علي أو بشرى بـ server.js)
     TEAM_ROLES, TEAM_ITEMS,
     teamGrant(pid, role, by) {
@@ -189,7 +190,7 @@ module.exports = ({ send }) => {
     },
     equip(k, id, kind) {
       const u = D[k]; if (!u) return { err: 'العب جولة وحدة أول' };
-      if (!['fr', 'nc', 'ludo', 'tt', 'av', 'tb', 'cb'].includes(kind)) return { err: 'غلط' };
+      if (!['fr', 'nc', 'ludo', 'tt', 'av', 'tb', 'cb', 'bn'].includes(kind)) return { err: 'غلط' };
       if (id && (!ownsAny(u, id) || id.split(':')[0] !== kind || (kind === 'ludo' && SHOP[id].k !== 'ludo'))) return { err: 'ما تملكه' };
       u.eq = u.eq || {}; if (id) u.eq[kind] = id; else delete u.eq[kind]; save(k); return { ok: true, me: pub(k, true) };
     },
@@ -236,7 +237,7 @@ module.exports = ({ send }) => {
       for (const x of rows) {
         const { p, k, u } = x; save(k);
         const after = rankOf(k, 'week'), L = lvl(u.pts);
-        if (p.online && p.ws) send(p.ws, { t: 'pts', add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), ...(ex.get(k) || {}) });
+        if (p.online && p.ws) send(p.ws, { t: 'pts', won: x.won, add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), ...(ex.get(k) || {}) });
       }
     },
     // بطل البطولة

@@ -1254,6 +1254,7 @@ wss.on('connection', (ws, req) => {
     else if (p.spec && !['chat', 'emoji', 'leave', 'report'].includes(m.t) && !(r.game === 'deal' && ['dst', 'dsv'].includes(m.t)) && !(r.game === 'art' && ['avote', 'awatch', 'acheer', 'aneed'].includes(m.t))) return; // المتفرّج يشوف ويسولف بس
     if (['gsave', 'gsaves', 'gload', 'gdel'].includes(m.t)) return saveMsg(r, p, ws, m);
     if (m.t === 'mod') return modMsg(r, p, ws, m);
+    if (m.t === 'poke') { if (r.phase !== 'lobby' || !rate(p, 'pk', 1200)) return; const to = r.players.find(q => q.id === m.id); if (to) everyone(r).forEach(q => q.online && send(q.ws, { t: 'poke', f: p.id, fn: p.name, to: to.id })); return; } // نغزة باللوبي
     if (m.t === 'report') { if (!rate(p, 'rp', 3000)) return; const to = r.players.concat(r.specs).find(q => q.id === m.id); const o = SITE.report(r, p, to, m.why); send(ws, o.err ? { t: 'err', msg: o.err } : { t: 'reported', n: o.name, muted: o.muted }); if (o.muted && to.ws) send(to.ws, { t: 'err', msg: 'انكتمت بالشات 10 دقايق بسبب بلاغات اللاعبين' }); return; }
     if (r.game !== 'uno' && !['start', 'teams', 'shuffle', 'again', 'leave', 'kick', 'chat', 'emoji', 'setgame', 'opt', 'addbot', 'tolobby', 'wav', 'look'].includes(m.t)) { if (GAMES[r.game].act(r, p, m) === 'quiet') return; return after(r); }
     switch (m.t) {
