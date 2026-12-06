@@ -1,109 +1,93 @@
-// فريق ترتيب: لوحات طويلة مايلة، ولما تضغط على أحد يطلع من لوحته لنص الشاشة بحركة نابض (spring)
-// ويرجع لمكانه بنفس الحركة. بدون مكتبات: الحركة محسوبة من معادلة النابض ومشغّلة بـ WAAPI.
+// فريق ترتيب: المؤسس بالنص مثل الشمس والباقي يدورون حوله بمدارين (ثري دي).
+// تضغط أي أحد: الشاشة الكبيرة تطلع من صورته دائرة تكبر لين تعبي الشاشة (اسمه ضخم وصورته كبيرة وتتبدل كل 5 ثواني)،
+// و«رجوع للمدار» تصغّرها لين ترجع لصورته بمكانه.
 (() => {
   const TEAM = [
-    { n: 'بشرى', img: 'team/m1.webp', c: '#ff4fa3', acc: ['bushra22'] },
+    { n: 'حميد', img: 'team/m6.webp', c: '#2a5bd7', d: 'المؤسس' },
+    { n: 'علي', img: 'team/m7.webp', c: '#2fbf6a', acc: ['wyne'], d: 'المطوّر' },
+    { n: 'بشرى', img: 'team/m1.webp', c: '#ff4fa3', acc: ['bushra22'], d: 'المشرف' },
     { n: 'مازن', img: 'team/m2.webp', c: '#e8362d' },
+    { n: 'اشجان', img: 'team/m12.webp', c: '#b9a8ff' },
     { n: 'أفراح', img: 'team/m3.webp', c: '#a66bff' },
     { n: 'سلمان', img: 'team/m4.webp', c: '#ff8a1f' },
     { n: 'ايزن', img: 'team/m5.webp', c: '#19c3d6' },
-    { n: 'حميد', img: 'team/m6.webp', c: '#2a5bd7' },
-    { n: 'علي', img: 'team/m7.webp', c: '#2fbf6a', acc: ['wyne'] },
     { n: 'هدهد', img: 'team/m8.webp', c: '#e0524a' },
     { n: 'لافي', img: 'team/m9.webp', c: '#ff8fc0' },
     { n: 'دانية', img: 'team/m10.webp', c: '#7fa6ff' },
-    { n: 'بانا', img: 'team/m11.webp', c: '#d99a6c' },
-    { n: 'اشجان', img: 'team/m12.webp', c: '#b9a8ff' }
+    { n: 'بانا', img: 'team/m11.webp', c: '#d99a6c' }
   ];
-  const SKEW = -8, reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.getElementById('ttTeam'); if (!root) return;
-  const pad = i => String(i + 1).padStart(2, '0');
-  const face = (m, cls = '') => m.img ? `<img class="tt-img ${cls}" src="${m.img}" alt="${m.n}" loading="lazy" decoding="async" draggable="false">` : `<span class="tt-ph ${cls}"><b>${m.n[0]}</b><small>الصورة قريباً</small></span>`;
-  root.innerHTML = `<div class="tt-head"><span class="tt-tag">TRTB TEAM</span><h2>فريق ترتيب</h2><p>الناس اللي ورا كل لعبة هنا. اضغط على أي واحد 👆</p></div>
-    <div class="tt-stage">${TEAM.map((m, i) => `<button type="button" class="tt-card" data-i="${i}" style="--c:${m.c};--k:${i}" aria-label="${m.n}">
-      <span class="tt-in">${face(m)}</span><i class="tt-shine"></i><span class="tt-name"><b>${m.n}</b></span></button>`).join('')}</div>`;
-  const stage = root.querySelector('.tt-stage');
-  // أعضاء التيم بالموقع (اللي علي وبشرى عطوهم أغراض التيم): يطلعون تحت بشاراتهم، والضغط يفتح ملفه
-  const ROLE = {}; // الاسم → الدور
-  fetch('/api/team').then(r => r.json()).then(d => {
-    const L = (d && d.list) || []; if (!L.length) return;
-    L.forEach(x => { ROLE[String(x.n).trim().toLowerCase()] = d.roles[x.role] || ''; }); // اسم الحساب ممكن يختلف عن اسم اللوحة (علي = WYNE، بشرى = Bushra22)
-    stage.querySelectorAll('.tt-card').forEach(c => { const m = TEAM[+c.dataset.i], r = [m.n, ...(m.acc || [])].map(k => ROLE[k.toLowerCase()]).find(Boolean); if (r) c.querySelector('.tt-name').insertAdjacentHTML('beforeend', `<small class="tt-role">${window.tmBadge ? tmBadge('team') : ''}${r}</small>`); });
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const roleOf = m => m.rl || m.d || 'تيم ترتيب';
+
+  function draw() {
+    const [f, ...rest] = TEAM, inner = rest.slice(0, 4), outer = rest.slice(4), s = innerWidth < 500 ? .4 : innerWidth < 760 ? .62 : 1;
+    const pl = (L, R, ring) => L.map((m, i) => `<div class="to-pl" style="--a:${i * 360 / L.length}deg;--r:${R}px;--c:${m.c}"><div class="to-pin ${ring}"><button type="button" class="to-bd" data-i="${TEAM.indexOf(m)}" aria-label="${esc(m.n)}"><span class="to-av"><img src="${m.img}" alt="" loading="lazy" draggable="false"></span><b>${esc(m.n)}</b></button></div></div>`).join('');
+    root.innerHTML = `<div class="to"><i class="to-stars"></i><div class="to-head"><span class="tt-tag">TRTB TEAM</span><h2>فريق ترتيب</h2><p>الناس اللي ورا كل لعبة هنا. اضغط على أي واحد</p></div>
+      <div class="to-sys"><div class="to-ring r1" style="width:${440 * s}px;height:${440 * s}px">${pl(inner, 220 * s, 'p1')}</div><div class="to-ring r2" style="width:${760 * s}px;height:${760 * s}px">${pl(outer, 380 * s, 'p2')}</div>
+      <button type="button" class="to-sun to-bd" data-i="0" aria-label="${esc(f.n)}"><span class="to-av"><img src="${f.img}" alt="" draggable="false"></span><b>${esc(f.n)}</b><small>${esc(roleOf(f))}</small></button></div></div>`;
+  }
+  draw();
+  let rz = 0; addEventListener('resize', () => { if (document.querySelector('.to-cast')) return; clearTimeout(rz); rz = setTimeout(() => { draw(); live(); }, 200); });
+
+  // ===== الشاشة الكبيرة =====
+  function cast(host, start, back) {
+    let k = 0, tm;
+    host.innerHTML = `<div class="cs"><div class="cs-img"></div><div class="cs-glow"></div><div class="cs-big" aria-hidden="true"></div><div class="cs-num"></div><div class="cs-tx"></div>
+      <button type="button" class="cs-back">‹ رجوع للمدار</button><div class="cs-strip">${TEAM.map((m, i) => `<button type="button" style="--c:${m.c}" data-i="${i}" aria-label="${esc(m.n)}"><img src="${m.img}" alt=""><i></i></button>`).join('')}</div></div>`;
+    const cs = host.querySelector('.cs');
+    function show(i) {
+      k = (i + TEAM.length) % TEAM.length; const m = TEAM[k]; cs.style.setProperty('--c', m.c);
+      cs.querySelector('.cs-img').innerHTML = `<img src="${m.img}" alt="${esc(m.n)}">`;
+      const big = cs.querySelector('.cs-big'); big.textContent = m.n; big.style.animation = 'none'; void big.offsetWidth; big.style.animation = '';
+      cs.querySelector('.cs-num').innerHTML = `<b>${String(k + 1).padStart(2, '0')}</b> / ${TEAM.length}`;
+      cs.querySelector('.cs-tx').innerHTML = `<span class="k">TRTB TEAM</span><h2><span>${esc(m.n)}</span></h2><span class="role"><i></i>${esc(roleOf(m))}</span>`;
+      cs.querySelectorAll('.cs-strip button').forEach((b, j) => { b.classList.remove('on'); if (j === k) { void b.offsetWidth; b.classList.add('on'); } });
+      clearTimeout(tm); if (!reduce) tm = setTimeout(() => show(k + 1), 5000);
+    }
+    cs.querySelectorAll('.cs-strip button').forEach(b => b.onclick = () => show(+b.dataset.i));
+    cs.querySelector('.cs-back').onclick = () => { clearTimeout(tm); back(k); };
+    show(start);
+    return () => clearTimeout(tm);
+  }
+  let ov = null, stopCast = () => {};
+  function open(i, btn) {
+    if (ov) return;
+    const to = root.querySelector('.to'), av = btn.querySelector('.to-av').getBoundingClientRect();
+    const x = av.left + av.width / 2, y = av.top + av.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    to.classList.add('pause');
+    ov = document.createElement('div'); ov.className = 'to-cast'; document.body.appendChild(ov);
+    document.documentElement.classList.add('tt-lock');
+    stopCast = cast(ov, i, close);
+    try { sfx('whoosh'); } catch {}
+    if (!reduce) ov.animate([{ clipPath: `circle(${av.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${R}px at ${x}px ${y}px)` }], { duration: 750, easing: 'cubic-bezier(.7,0,.3,1)' });
+    ov.querySelector('.cs-back').focus({ preventScroll: true });
+  }
+  function close(k) {
+    if (!ov) return; stopCast();
+    const o = ov; ov = null;
+    const el = root.querySelector(`.to-bd[data-i="${k}"]`), to = root.querySelector('.to');
+    const fin = () => { o.remove(); to.classList.remove('pause'); document.documentElement.classList.remove('tt-lock'); if (el) { el.classList.add('land'); setTimeout(() => el.classList.remove('land'), 650); } };
+    if (reduce || !el) return fin();
+    const a = el.querySelector('.to-av').getBoundingClientRect(), x = a.left + a.width / 2, y = a.top + a.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    o.animate([{ clipPath: `circle(${R}px at ${x}px ${y}px)` }, { clipPath: `circle(${a.width / 2}px at ${x}px ${y}px)` }], { duration: 650, easing: 'cubic-bezier(.6,0,.3,1)' }).onfinish = fin;
+  }
+  root.addEventListener('click', e => { const b = e.target.closest('.to-bd'); if (b) open(+b.dataset.i, b); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && ov) { const n = ov.querySelector('.cs-strip .on'); close(n ? +n.dataset.i : 0); } });
+
+  // الأدوار وأعضاء التيم بالموقع (اسم الحساب ممكن يختلف عن اسم اللوحة: علي = WYNE، بشرى = Bushra22)
+  let DATA = null;
+  function live() {
+    if (!DATA) return; const d = DATA, L = (d.list || []), R = {};
+    L.forEach(x => { R[String(x.n).trim().toLowerCase()] = d.roles[x.role] || ''; });
+    TEAM.forEach(m => { m.rl = [m.n, ...(m.acc || [])].map(k => R[k.toLowerCase()]).find(Boolean) || ''; });
+    const sun = root.querySelector('.to-sun small'); if (sun) sun.textContent = roleOf(TEAM[0]);
+    if (!L.length || root.querySelector('.tt-live')) return;
     const box = document.createElement('div'); box.className = 'tt-live';
-    box.innerHTML = `<small>بالموقع الحين بشارة التيم</small><div>${L.map(x => { const f = x.eq && x.eq.fr; return `<button type="button" data-pid="${x.pid}">${x.eq && x.eq.tb && window.tmBadge ? tmBadge(x.role) : ''}${f ? `<span class="nf nf-${f.slice(3)}">${esc(x.n)}</span>` : esc(x.n)}<em>${esc(d.roles[x.role] || '')}</em></button>`; }).join('')}</div>`;
+    box.innerHTML = `<small>بالموقع الحين بشارة التيم</small><div>${L.map(x => { const f = x.eq && x.eq.fr; return `<button type="button" data-pid="${x.pid}">${x.eq && x.eq.tb && window.tmBadge ? tmBadge(x.role) : ''}${f ? `<span class="nf nf-${f.slice(3)}">${esc(x.n)}</span>` : `<b>${esc(x.n)}</b>`}<small>${esc(d.roles[x.role] || '')}</small></button>`; }).join('')}</div>`;
     root.appendChild(box);
     box.addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (b && typeof openProfile === 'function') openProfile(b.dataset.pid); });
-  }).catch(() => {});
-
-  // ---- النابض: نحسب منحنى الحركة من معادلة (كتلة + نابض + احتكاك) ----
-  function springCurve(k = 210, c = 20, m = 1) {
-    const out = [], dt = 1 / 120; let x = 1, v = 0, t = 0;
-    while (t < 2.5) { const a = (-k * x - c * v) / m; v += a * dt; x += v * dt; t += dt; out.push(1 - x); if (t > .3 && Math.abs(x) < .0008 && Math.abs(v) < .01) break; }
-    return { p: out, ms: out.length * dt * 1000 };
   }
-  const SP = springCurve(), SPB = springCurve(260, 26);
-  const lerp = (a, b, p) => a + (b - a) * p;
-  function frames(from, to, sp, n = 48) {
-    const f = [];
-    for (let j = 0; j <= n; j++) {
-      const idx = Math.min(sp.p.length - 1, Math.round(j / n * (sp.p.length - 1))), p = sp.p[idx];
-      f.push({ offset: j / n, left: lerp(from.x, to.x, p) + 'px', top: lerp(from.y, to.y, p) + 'px', width: lerp(from.w, to.w, p) + 'px', height: lerp(from.h, to.h, p) + 'px', transform: `skewX(${lerp(from.s, to.s, p)}deg)`, borderRadius: lerp(from.r, to.r, p) + 'px' });
-    }
-    return f;
-  }
-  // مقاس الشخصية بالنص: كبيرة مرة مع الحفاظ على نسبة الصورة
-  function target() {
-    const vw = innerWidth, vh = innerHeight, ar = .585;
-    let h = Math.min(vh * .72, 720), w = h * ar;
-    if (w > vw * .78) { w = vw * .78; h = w / ar; }
-    return { x: (vw - w) / 2, y: Math.max(16, (vh - h) / 2 - 34), w, h, s: 0, r: 22 };
-  }
-  const rectOf = card => { const b = card.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height, s: SKEW, r: 10 }; };
-
-  let ov = null, busy = false, cur = -1;
-  function open(i) {
-    if (busy || ov) return; busy = true; cur = i;
-    const m = TEAM[i], card = stage.querySelector(`.tt-card[data-i="${i}"]`), from = rectOf(card), to = target();
-    ov = document.createElement('div'); ov.className = 'tt-ov'; ov.style.setProperty('--c', m.c);
-    ov.innerHTML = `<div class="tt-back"><i class="tt-glow"></i><i class="tt-rays"></i><b class="tt-big" aria-hidden="true">${m.n}</b></div>
-      <div class="tt-fly" style="--c:${m.c}"><div class="tt-tilt"><span class="tt-in">${face(m, 'big')}</span><i class="tt-glare"></i></div></div>
-      <div class="tt-cap"><em>TRTB TEAM${ROLE[m.n] ? ' · ' + ROLE[m.n] : ''}</em><h3><span>${m.n}</span></h3></div>
-      <button type="button" class="tt-x" aria-label="سكّر">✕</button>`;
-    document.body.appendChild(ov);
-    const fly = ov.querySelector('.tt-fly');
-    Object.assign(fly.style, { left: to.x + 'px', top: to.y + 'px', width: to.w + 'px', height: to.h + 'px' });
-    card.classList.add('tt-gone');
-    document.documentElement.classList.add('tt-lock');
-    requestAnimationFrame(() => ov.classList.add('on'));
-    const cap = ov.querySelector('.tt-cap'); cap.style.top = (to.y + to.h + 14) + 'px';
-    try { sfx('whoosh'); } catch {}
-    const a = reduce ? null : fly.animate(frames(from, to, SP), { duration: SP.ms, easing: 'linear', fill: 'both' });
-    const done = () => { busy = false; ov && ov.classList.add('ready'); };
-    a ? a.finished.then(done) : done();
-    ov.addEventListener('click', e => { if (e.target.closest('.tt-tilt') && !e.target.closest('.tt-x')) return; close(); });
-    ov.querySelector('.tt-x').focus({ preventScroll: true });
-    // ميلان خفيف مع الماوس + لمعة
-    const tilt = ov.querySelector('.tt-tilt');
-    ov.addEventListener('pointermove', e => {
-      if (!ov || !ov.classList.contains('ready') || e.pointerType !== 'mouse') return;
-      const b = fly.getBoundingClientRect(), dx = (e.clientX - (b.left + b.width / 2)) / innerWidth, dy = (e.clientY - (b.top + b.height / 2)) / innerHeight;
-      tilt.style.transform = `rotateY(${dx * 14}deg) rotateX(${-dy * 14}deg)`;
-      tilt.style.setProperty('--gx', (50 + dx * 120) + '%'); tilt.style.setProperty('--gy', (40 + dy * 120) + '%');
-    });
-  }
-  function close() {
-    if (!ov || busy) return; busy = true;
-    const o = ov, fly = o.querySelector('.tt-fly'), card = stage.querySelector(`.tt-card[data-i="${cur}"]`);
-    const b = fly.getBoundingClientRect(), from = { x: b.left, y: b.top, w: b.width, h: b.height, s: 0, r: 22 }, to = rectOf(card);
-    o.querySelector('.tt-tilt').style.transform = '';
-    fly.getAnimations().forEach(a => a.cancel());
-    Object.assign(fly.style, { left: to.x + 'px', top: to.y + 'px', width: to.w + 'px', height: to.h + 'px', transform: `skewX(${SKEW}deg)`, borderRadius: '10px' });
-    o.classList.remove('on', 'ready'); o.classList.add('off');
-    const a = reduce ? null : fly.animate(frames(from, to, SPB), { duration: SPB.ms, easing: 'linear', fill: 'both' });
-    const done = () => { card.classList.remove('tt-gone'); card.classList.add('tt-back-in'); setTimeout(() => card.classList.remove('tt-back-in'), 500); o.remove(); ov = null; busy = false; document.documentElement.classList.remove('tt-lock'); card.focus({ preventScroll: true }); };
-    a ? a.finished.then(done) : done();
-  }
-  stage.addEventListener('click', e => { const c = e.target.closest('.tt-card'); if (c) open(+c.dataset.i); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && ov) close(); });
-  addEventListener('resize', () => { if (ov && !busy) { const t = target(), f = ov.querySelector('.tt-fly'); f.getAnimations().forEach(a => a.cancel()); Object.assign(f.style, { left: t.x + 'px', top: t.y + 'px', width: t.w + 'px', height: t.h + 'px', transform: 'none', borderRadius: '22px' }); ov.querySelector('.tt-cap').style.top = (t.y + t.h + 14) + 'px'; } });
+  fetch('/api/team').then(r => r.json()).then(d => { DATA = d; live(); }).catch(() => {});
 })();
