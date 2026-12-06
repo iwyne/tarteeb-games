@@ -19,7 +19,7 @@ function zdMuted() { try { return localStorage.getItem('tarteeb-mute') === '1'; 
 const ZSND = ['growl_0', 'growl_1', 'growl_2', 'growl_3', 'growl_4', 'growl_5', 'growl_6', 'moan_0', 'moan_1', 'moan_2', 'moan_3', 'moan_4', 'scream_0', 'scream_1', 'scream_2', 'scream_3', 'scream_4', 'heart_loop', 'wind', 'amb_main', 'amb_crows', 'hit_0', 'hit_1', 'hit_2', 'hit_3', 'hit_4', 'js_0', 'js_1', 'js_2', 'rise_0', 'drip', 'laugh_1'];
 function zdLoadSounds() { const ac = zdAC(); if (!ac || ZD.sndL) return; ZD.sndL = 1; for (const n of ZSND) fetch('haunt/snd/' + n + '.mp3?v=1').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => { ZD.snd[n] = buf; if (n === 'wind' || n === 'amb_main') zdAmb(); }).catch(() => {}); }
 function zdPlay(n, x, z, vol = 1, rate = 1, loop = false) {
-  const ac = zdAC(), buf = ZD.snd[n]; if (!ac || !buf || zdMuted()) return null;
+  const ac = zdAC(), buf = ZD.snd[n]; if (!ac || !buf || zdMuted() || ZD.silent) return null;
   const d = x == null ? 0 : Math.hypot(x - ZD.me.x, z - ZD.me.z), v = vol * (x == null ? 1 : Math.max(0, Math.min(1, 7 / (5 + d * 1.2))));
   if (v < .03 && !loop) return null;
   const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null;
@@ -31,7 +31,7 @@ function zdAmb() { if (ZD.ambOn || !ZD.snd.wind || !ZD.snd.amb_main) return; ZD.
 function zdAmbStop() { for (const k of ['amb1', 'amb2', 'heart']) { try { ZD[k] && ZD[k].s.stop(); } catch {} ZD[k] = null; } ZD.ambOn = 0; }
 function zdNoise(ac, dur) { const k = 'n' + dur; if (ZD[k]) return ZD[k]; const b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return ZD[k] = b; }
 function zdSyn(kind, x, z, vol = 1) { // الأسلحة والانفجارات (مولّدة)
-  const ac = zdAC(); if (!ac || zdMuted()) return;
+  const ac = zdAC(); if (!ac || zdMuted() || ZD.silent) return;
   const d = x == null ? 0 : Math.hypot(x - ZD.me.x, z - ZD.me.z), v = vol * Math.max(.05, Math.min(1, 6 / (4 + d))); if (v < .06) return;
   const t = ac.currentTime, out = ac.createGain(); out.gain.value = v; out.connect(zdOut(ac));
   const nz = (dur, f, q, g0, type = 'lowpass', at = 0) => { const s = ac.createBufferSource(); s.buffer = zdNoise(ac, Math.max(.05, Math.ceil(dur * 10) / 10)); const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(); g.gain.setValueAtTime(g0, t + at); g.gain.exponentialRampToValueAtTime(.001, t + at + dur); s.connect(fl).connect(g).connect(out); s.start(t + at); s.stop(t + at + dur + .02); };
@@ -476,6 +476,20 @@ function zdNote(n, by) {
   const t = window.ZMETA && ZMETA.NOTES[n]; if (!t) return; zdPlay('drip', null, null, .5); const d = document.getElementById('zdNoteBox'); if (!d) return;
   d.innerHTML = `<small>${by === S.me ? 'لقيت ورقة' : esc(zdName(by)) + ' لقى ورقة'} · ${n + 1}/${ZMETA.NOTES.length}</small><p>${esc(t)}</p>`; d.hidden = false; clearTimeout(ZD.noteT); ZD.noteT = setTimeout(() => { d.hidden = true; }, 7000);
 }
+function zdAliDraw() {
+  const p = document.getElementById('zdAli'), g = zdg(); if (!p || !g || !g.me) return; ZD.aliTo = ZD.aliTo && (g.sc || []).some(x => x[0] === ZD.aliTo) ? ZD.aliTo : S.me;
+  const W = Object.keys(ZW).filter(w => w !== 'pistol'), adm = (a, o) => send(Object.assign({ t: 'adm', a, to: ZD.aliTo }, o || {}));
+  p.innerHTML = `<div class="zdalih"><b>لوحة علي</b><button type="button" data-x>✕</button></div>
+    <label>اللاعب <select id="zdAliTo">${(g.sc || []).map(x => `<option value="${esc(x[0])}"${x[0] === ZD.aliTo ? ' selected' : ''}>${esc(x[0] === S.me ? 'انت' : zdName(x[0]))}${x[6] ? ' (زومبي)' : ''}</option>`).join('')}</select></label>
+    <div class="zdalig"><button data-a="money" data-n="1000">+1000 ريال</button><button data-a="money" data-n="-1000">-1000 ريال</button><button data-a="nades" data-n="5">+5 قنابل</button><button data-a="nades" data-n="-99">شيل القنابل</button>
+    <button data-a="heal">عالج / قوّم</button><button data-a="god">خلود (تشغيل/إطفاء)</button><button data-a="take">شيل سلاحه اللي بيده</button><button data-a="down" class="red">طيّحه</button></div>
+    <label>أعطه سلاح <select id="zdAliW">${W.map(w => `<option value="${w}">${ZW[w][0]}</option>`).join('')}</select></label><button type="button" data-a="weap" class="wide">أعطه</button>
+    <div class="zdalig"><button data-a="killall" data-all>اقتل كل الزومبي</button><button data-a="skip" data-all>خلّص الموجة</button><button data-a="boss" data-k="k" data-all>طلّع العمدة</button><button data-a="boss" data-k="g" data-all>طلّع الحارس</button><button data-a="boss" data-k="s" data-all>طلّع الشيبة</button></div>`;
+  p.querySelector('[data-x]').onclick = () => { p.hidden = true; };
+  p.querySelector('#zdAliTo').onchange = e => { ZD.aliTo = e.target.value; };
+  p.querySelectorAll('[data-a]').forEach(b => b.onclick = e => { e.stopPropagation(); const a = b.dataset.a; adm(a, { n: +b.dataset.n || 0, w: a === 'weap' ? p.querySelector('#zdAliW').value : undefined, k: b.dataset.k }); zdPop('تم', 'good'); });
+  p.addEventListener('mousedown', e => e.stopPropagation()); p.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+}
 function zdTrap() { const g = zdg(); if (!g || !g.me || !(g.me.tinv || []).length) return zdPop('ما عندك فخاخ · اشترها من البقالة', ''); send({ t: 'trap', k: g.me.tinv[0], a: +ZD.aim.toFixed(3) }); }
 // ===== آخر ١٠ ثواني: مسجّلين يتبادلون، واحد منهم دايم فيه ١٠ ثواني أو أكثر =====
 function zdRecMime() { for (const t of ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']) try { if (MediaRecorder.isTypeSupported(t)) return t; } catch {} return ''; }
@@ -535,7 +549,7 @@ function zdUI(body) {
     <div class="zdbanner" id="zdBan" hidden><b></b><small></small></div><div class="zdcombo" id="zdCombo"></div><div class="zdcine" id="zdCine"><i></i><i></i><b></b><small></small></div><div class="zdnote" id="zdNoteBox" hidden></div><div class="zdobj" id="zdObj" hidden></div>
     <div class="zdpops" id="zdPops"></div>
     <div class="zddown" id="zdDown" hidden><b>طحت…</b><span id="zdDownT"></span><small>ربعك يقدرون يقوّمونك لو وقفوا جنبك</small><i><em id="zdRev"></em></i></div>
-    <div class="zdacts" id="zdActs"><button type="button" class="zda abil" id="zdAbil"><b id="zdAbI">⚡</b><i id="zdAbCd"></i><kbd>E</kbd></button><button type="button" class="zda" id="zdNade">💣<em id="zdNadeN"></em><kbd>G</kbd></button><button type="button" class="zda" id="zdShove">✋<kbd>F</kbd></button><button type="button" class="zda" id="zdTrap" hidden>🪤<em id="zdTrapN"></em><kbd>T</kbd></button></div><button type="button" class="zdclipb" id="zdClipB" title="آخر 10 ثواني">🎬 آخر 10 ثواني</button>
+    <div class="zdacts" id="zdActs"><button type="button" class="zda abil" id="zdAbil"><b id="zdAbI">⚡</b><i id="zdAbCd"></i><kbd>E</kbd></button><button type="button" class="zda" id="zdNade">💣<em id="zdNadeN"></em><kbd>G</kbd></button><button type="button" class="zda" id="zdShove">✋<kbd>F</kbd></button><button type="button" class="zda" id="zdTrap" hidden>🪤<em id="zdTrapN"></em><kbd>T</kbd></button></div><button type="button" class="zdclipb" id="zdClipB" title="آخر 10 ثواني">🎬 آخر 10 ثواني</button><button type="button" class="zdalib" id="zdAliB" hidden>👑 لوحة علي</button><div class="zdali" id="zdAli" hidden></div>
     <button type="button" class="zdshopb" id="zdShopB" hidden>🛒 البقالة <kbd>B</kbd></button>
     <div class="zdshop" id="zdShop" hidden></div>
     <div class="zdstick l" id="zdSL" hidden><i></i></div><div class="zdstick r" id="zdSR" hidden><i></i></div>
@@ -554,6 +568,7 @@ function zdUI(body) {
   document.getElementById('zdNade').onclick = e => { e.stopPropagation(); zdNade(); };
   document.getElementById('zdAbil').onclick = e => { e.stopPropagation(); zdAbil(); };
   document.getElementById('zdTrap').onclick = e => { e.stopPropagation(); zdTrap(); };
+  document.getElementById('zdAliB').onclick = e => { e.stopPropagation(); const p = document.getElementById('zdAli'); p.hidden = !p.hidden; if (!p.hidden) zdAliDraw(); };
   document.getElementById('zdClipB').onclick = e => { e.stopPropagation(); ZD.endClip = null; zdClip(); };
   document.getElementById('zdShove').onclick = e => { e.stopPropagation(); send({ t: 'shove', a: +ZD.aim.toFixed(3) }); };
 }
@@ -594,6 +609,8 @@ function zdFrame(t) {
   ZD.raf = requestAnimationFrame(zdFrame);
   const raw = (t - (ZD.last || t)) / 1000, dt = ZD.dt = Math.min(.05, raw), dtm = Math.min(.12, raw); ZD.last = t;
   const g = zdg(), M = ZM(), me = g.me, T = ZD.T, cam = ZD.cam, r = ZD.r;
+  // الجولة خلصت: نكمّل ثانيتين (عشان المقطع واللقطة الأخيرة) وبعدها كل شي يسكت ويوقف
+  if (g.win || S.phase !== 'play') { if (!ZD.endAt) ZD.endAt = t; if (t - ZD.endAt > 2200) { ZD.silent = 1; zdAmbStop(); cancelAnimationFrame(ZD.raf); ZD.raf = 0; ZD.stopped = 1; return; } }
   const cw = w.clientWidth, ch = w.clientHeight; if (ZD.cw !== cw || ZD.ch !== ch) { ZD.cw = cw; ZD.ch = ch; r.setSize(cw, ch, false); cam.aspect = cw / ch; cam.updateProjectionMatrix(); const pr = r.getPixelRatio(); ZD.rt.setSize(Math.floor(cw * pr), Math.floor(ch * pr)); ZD.pq.material.uniforms.uAsp.value = cw / ch; }
   const alive = me && !me.down && !me.dead && S.phase === 'play';
   let mx = 0, mz = 0; if (ZD.keys.f) mz -= 1; if (ZD.keys.b) mz += 1; if (ZD.keys.l) mx -= 1; if (ZD.keys.r) mx += 1;
@@ -690,6 +707,7 @@ function zdHud(g, me, t) {
     { const C = window.ZMETA && ZMETA.CHARS[me.char], left2 = Math.max(0, me.cdIn - (Date.now() - ZD.stAt)), ab = $i('zdAbil'); if (C) { $i('zdAbI').textContent = ({ abu: '🤝', sultan: '🔥', noura: '🩺', muhannad: '💨', saleh: '🛡️', umsalem: '🍲', captain: '✈️', ghost: '👻' })[me.char] || '⚡'; ab.title = C.ab; } $i('zdAbCd').style.height = (me.cdMax ? left2 / me.cdMax * 100 : 0) + '%'; ab.classList.toggle('ready', left2 <= 0 && !me.down && !me.dead); }
     if (me.zom) $i('zdAbI').textContent = '🧟';
     $i('zdNadeN').textContent = me.nades || 0; $i('zdNade').disabled = !me.nades;
+    $i('zdAliB').hidden = !me.ali; if (me.god) $i('zdAliB').textContent = '👑 لوحة علي · خلود'; else $i('zdAliB').textContent = '👑 لوحة علي';
     { const tn = (me.tinv || []).length; $i('zdTrap').hidden = !tn; $i('zdTrapN').textContent = tn; }
     const dn = $i('zdDown'); dn.hidden = !me.down; if (me.down) { $i('zdDownT').textContent = zdT(Math.max(0, me.downIn - (Date.now() - ZD.stAt))); $i('zdRev').style.width = me.rev + '%'; }
     const sig = me.w.join(',') + me.cur + me.ammo.join(',');
@@ -735,7 +753,7 @@ function zdRebuild(id) { // خريطة ثانية: نبني المشهد من ج
 function renderZombie(body) {
   if (body.dataset.built !== 'zombie' || !document.getElementById('zdW')) { zdUI(body); ZD.gsig = ''; }
   const g = zdg(); if (!g) return;
-  if (ZD.gid !== g.id) { ZD.gid = g.id; ZD.placed = false; ZD.cx = null; ZD.crateFlare = null; ZD.endClip = null; ZD.recFreeze = 0; zdRecStop(); if (ZD.trapM) { for (const id in ZD.trapM) ZD.scene && ZD.scene.remove(ZD.trapM[id]); ZD.trapM = {}; } if (ZD.scene) { for (const id in ZD.ents) ZD.scene.remove(ZD.ents[id].g); ZD.ents = {}; for (const o of Object.values(ZD.zs).concat(ZD.dying)) if (o.slot) { o.slot.g.visible = false; o.slot.zid = null; o.slot.dying = false; } ZD.zs = {}; ZD.dying = []; } try { const lk = JSON.parse(localStorage.getItem('tarteeb-look')); if (lk) send({ t: 'look', v: lk }); } catch {} }
+  if (ZD.gid !== g.id) { ZD.gid = g.id; ZD.placed = false; ZD.cx = null; ZD.crateFlare = null; ZD.endClip = null; ZD.recFreeze = 0; ZD.endAt = 0; ZD.silent = 0; ZD.stopped = 0; zdRecStop(); if (ZD.trapM) { for (const id in ZD.trapM) ZD.scene && ZD.scene.remove(ZD.trapM[id]); ZD.trapM = {}; } if (ZD.scene) { for (const id in ZD.ents) ZD.scene.remove(ZD.ents[id].g); ZD.ents = {}; for (const o of Object.values(ZD.zs).concat(ZD.dying)) if (o.slot) { o.slot.g.visible = false; o.slot.zid = null; o.slot.dying = false; } ZD.zs = {}; ZD.dying = []; } try { const lk = JSON.parse(localStorage.getItem('tarteeb-look')); if (lk) send({ t: 'look', v: lk }); } catch {} }
   ZD.bt = Date.now() + (g.breakIn || 0); ZD.stAt = Date.now();
   document.body.classList.add('zdark');
   zdLoad().then(() => {
@@ -744,7 +762,7 @@ function renderZombie(body) {
     if (ZD.r.domElement.parentNode !== w) { w.prepend(ZD.r.domElement); ZD.cw = 0; }
     const ld = document.getElementById('zdLoad'); if (ld) ld.hidden = true;
     zdLoadSounds(); zdAmb();
-    if (!ZD.raf) { ZD.last = 0; ZD.raf = requestAnimationFrame(zdFrame); }
+    if (!ZD.raf && !ZD.stopped) { ZD.last = 0; ZD.raf = requestAnimationFrame(zdFrame); }
     if (S.phase === 'play' && !g.win) zdRecStart();
   }).catch(e => { const ld = document.getElementById('zdLoad'); if (ld) ld.innerHTML = '<b>ما قدرنا نحمّل الثري دي على جهازك</b>'; console.error(e); });
 }

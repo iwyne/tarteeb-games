@@ -157,3 +157,16 @@ body.zdzom .zdobj b{color:#8aff3a}
 .zaclipg{display:grid;grid-template-columns:repeat(auto-fill,minmax(13em,1fr));gap:.6em}.zaclipc{border:1px solid #3a2a24;background:#0a0706}.zaclipc video{width:100%;aspect-ratio:16/10;background:#000;display:block}
 .zaclipc>div{display:flex;align-items:center;gap:.5em;padding:.4em .5em}.zaclipc>div b{flex:1;min-width:0;overflow-wrap:anywhere}.zaclipc>div span{color:#ff6a6a;font-weight:800}
 @media (max-width:600px){.zatiers{grid-template-columns:repeat(3,1fr)}}
+.zawarn{background:rgba(232,54,45,.15);border:1px solid #c81818;color:#ffb0a8;padding:.5em .8em;margin:.4em 0;font-weight:700}
+.zateamok{color:#ffe060;font-weight:800;margin:.3em 0}
+.zaadm select{background:#0a0706;border:1px solid #4a3a30;color:#e8dcc8;padding:.45em;font:700 .9rem Tajawal,sans-serif}
+.zaout{white-space:pre-wrap;background:#000;color:#c8bca8;padding:.6em;font:600 .8rem/1.6 Tajawal,sans-serif;min-height:2em}
+.zab.red{border-color:#c81818;color:#ff8a80}
+.zdalib{all:unset;cursor:pointer;position:absolute;top:11.2em;left:.8em;z-index:4;background:rgba(40,30,0,.8);color:#ffd84a;border:1px solid #8a6a1a;padding:.3em .7em;font:800 .78rem Tajawal,sans-serif}
+.zdalib[hidden]{display:none}
+.zdali{position:absolute;top:13.4em;left:.8em;z-index:6;width:min(22em,90%);max-height:70%;overflow:auto;background:rgba(10,7,6,.95);border:1px solid #8a6a1a;padding:.7em;display:grid;gap:.5em;color:#e8dcc8;font:700 .82rem Tajawal,sans-serif}
+.zdali[hidden]{display:none}.zdalih{display:flex;justify-content:space-between;align-items:center}.zdalih b{color:#ffd84a}.zdalih button{all:unset;cursor:pointer;padding:0 .3em}
+.zdali select{width:100%;background:#000;color:#e8dcc8;border:1px solid #4a3a30;padding:.35em;font:inherit}
+.zdalig{display:grid;grid-template-columns:1fr 1fr;gap:.35em}.zdali button:not(.zdalih button){all:unset;cursor:pointer;text-align:center;background:#1a1410;border:1px solid #4a3a30;padding:.4em .3em}.zdali button:hover{border-color:#ffd84a}
+.zdali button.red{border-color:#c81818;color:#ff8a80}.zdali button.wide{display:block;width:100%;box-sizing:border-box}
+@media (pointer:coarse){.zdalib{top:auto;bottom:5.2em;left:auto;right:.8em}.zdali{top:auto;bottom:7.5em;left:auto;right:.8em}}

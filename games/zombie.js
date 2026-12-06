@@ -129,6 +129,7 @@ module.exports = H => {
     if (dp) for (const P of plist(g)) if (hum(P) && Math.hypot(P.x - x, P.z - z) < rad) hurt(r, P, dp);
   }
   function hurt(r, P, d) {
+    if (P.god) return;
     if (!up(P) || P.inv > Date.now()) return;
     if (P.armor > 0) { const a = Math.min(P.armor, d * .6); P.armor -= a; d -= a; }
     P.hp -= d; P.hurtAt = Date.now();
@@ -364,7 +365,7 @@ module.exports = H => {
         Object.assign(P, { skin: lo.s || '', char: lo.c, cl: lo.cl, wl: lo.wl || {}, pow: st.pow, abilCd: st.cd * 1000, cdAt: now + 6000, dmgM: st.dmg * (st.tdmg || 1) * (1 + .05 * (pk.dmg || 0)), spdM: st.spd, cashM: st.cash, revM: st.rev * (1 + .12 * (pk.rev || 0)), regen: st.regen, aggro: st.aggro, luck: pk.luck || 0 });
         P.maxhp = 100 + st.hp + (st.thp || 0) + 10 * (pk.hp || 0); P.hp = P.maxhp; P.nades = 2 + st.nades + (pk.nade || 0); P.money = 150 * (pk.cash || 0); P.armor = 20 * (pk.armor || 0);
         if (lo.w && WEAP[lo.w]) { P.w.push(lo.w); P.ammo[lo.w] = WEAP[lo.w].ammo; }
-        P.title = lo.t || '';
+        P.title = lo.t || ''; P.ali = !!q.ali;
       });
       if (g.mode === 'pvz') { const ids = Object.keys(g.P).sort(() => Math.random() - .5), nz = Math.max(1, Math.round(ids.length / 4)); if (ids.length < 2) g.mode = 'waves'; else ids.slice(0, nz).forEach(id => { const P = g.P[id]; P.orig = true; turnZ(r, P, true); const e = M.ENTRY[Math.random() * M.ENTRY.length | 0]; P.x = Math.max(.6, Math.min(M.W - .6, e[0])); P.z = Math.max(.6, Math.min(M.H - .6, e[1])); }); }
       r.winner = null; r.winTeam = null; r.phase = 'play';
@@ -393,6 +394,21 @@ module.exports = H => {
       }
       if (m.t === 'fire') { P.fire = !!m.on && up(P); if (isFinite(+m.a)) P.aim = +m.a; return 'quiet'; }
       if (m.t === 'sw') { if (!up(P) || P.w.length < 2) return 'quiet'; P.cur = Number.isInteger(m.i) && m.i >= 0 && m.i < P.w.length ? m.i : (P.cur + 1) % P.w.length; return; }
+      if (m.t === 'adm') { // صلاحيات علي داخل الجولة
+        if (!P.ali) return 'quiet'; const T = g.P[String(m.to || P.id)] || P, a = String(m.a || ''), n = Math.max(-1e6, Math.min(1e6, Math.round(+m.n || 0)));
+        if (a === 'money') T.money = Math.max(0, T.money + n);
+        else if (a === 'weap') { const w = String(m.w || ''); if (!WEAP[w] || w === 'claw' || T.zom) return 'quiet'; if (!T.w.includes(w)) T.w.push(w); T.ammo[w] = WEAP[w].ammo; T.cur = T.w.indexOf(w); }
+        else if (a === 'take') { const w = T.w[T.cur]; if (!w || w === 'pistol' || T.zom) return 'quiet'; T.w.splice(T.cur, 1); T.cur = 0; }
+        else if (a === 'heal') { if (T.zom) { T.dead = false; T.hp = T.maxhp; } else { T.down = false; T.dead = false; T.hp = T.maxhp; T.armor = Math.max(T.armor || 0, 100); } snap(r, T); }
+        else if (a === 'nades') T.nades = Math.max(0, (T.nades || 0) + n);
+        else if (a === 'god') T.god = !T.god;
+        else if (a === 'down') { if (!up(T)) return 'quiet'; if (T.zom) hurtPZ(r, T, 1e6, ''); else { const was = T.god; T.god = false; hurt(r, T, 1e6); T.god = was; } }
+        else if (a === 'killall') { for (const Z of g.Z.slice()) killZ(r, Z, P.id); }
+        else if (a === 'skip') { if (g.sub !== 'wave') return 'quiet'; g.toSpawn = 0; for (const Z of g.Z.slice()) killZ(r, Z, null); }
+        else if (a === 'boss') { if (g.sub !== 'wave') return 'quiet'; const B = spawnZ(g, BOSS.includes(m.k) ? m.k : 'k'); B.hp = B.max = Math.round(g.baseHp * ZT[B.k][0]); }
+        else return 'quiet';
+        ev(r, { e: 'adm', a, to: T.id }); return;
+      }
       if (P.zom && ['buy', 'nade', 'trap', 'sw', 'shove'].includes(m.t)) return 'quiet';
       if (m.t === 'buy') { return buy(r, P, String(m.k)) ? undefined : 'quiet'; }
       if (m.t === 'nade') { // قنبلة: تنرمى لمكان (لين ١٤م) وتنفجر بعد ثانية
@@ -425,7 +441,7 @@ module.exports = H => {
       const P = g.P[p.id], now = Date.now();
       return {
         id: g.id, sub: g.sub, wave: g.wave, waves: g.waves, left: g.Z.length + Math.max(0, g.toSpawn), breakIn: g.sub === 'break' || g.sub === 'intro' ? Math.max(0, (r.deadline || now) - now) : 0,
-        me: P ? { hp: Math.round(P.hp), maxhp: P.maxhp, armor: Math.round(P.armor), money: P.money, w: P.w, cur: P.cur, ammo: P.w.map(w => P.ammo[w] === Infinity ? -1 : P.ammo[w]), down: P.down, dead: P.dead, downIn: P.down ? Math.max(0, BLEED - (now - P.downAt)) : 0, rev: P.down ? Math.round(P.rev / REVIVE * 100) : 0, buff: Math.max(0, P.buff - now), shop: inShop(P), zom: !!P.zom, zrIn: P.zom && P.dead ? Math.max(0, (P.zr || 0) - now) : 0, inCar: !!P.inCar, nades: P.nades, ug: P.ug || {}, tinv: P.tinv || [], char: P.char, cl: P.cl, cdIn: Math.max(0, (P.cdAt || 0) - now), cdMax: P.abilCd } : null,
+        me: P ? { hp: Math.round(P.hp), maxhp: P.maxhp, armor: Math.round(P.armor), money: P.money, w: P.w, cur: P.cur, ammo: P.w.map(w => P.ammo[w] === Infinity ? -1 : P.ammo[w]), down: P.down, dead: P.dead, downIn: P.down ? Math.max(0, BLEED - (now - P.downAt)) : 0, rev: P.down ? Math.round(P.rev / REVIVE * 100) : 0, buff: Math.max(0, P.buff - now), shop: inShop(P), ali: !!P.ali, god: !!P.god, zom: !!P.zom, zrIn: P.zom && P.dead ? Math.max(0, (P.zr || 0) - now) : 0, inCar: !!P.inCar, nades: P.nades, ug: P.ug || {}, tinv: P.tinv || [], char: P.char, cl: P.cl, cdIn: Math.max(0, (P.cdAt || 0) - now), cdMax: P.abilCd } : null,
         map: g.map, objN: M.meta.objN, sc: plist(g).map(x => [x.id, x.kills, x.money, x.downs, x.char, x.revives || 0, x.zom ? 1 : 0, x.pk || 0, x.inf || 0]), win: g.win, mode: g.mode, wx: g.wx, drive: g.drive ? { drv: g.drive.drv, hp: Math.round(g.drive.hp / g.drive.max * 100), ex: M.meta.exit } : null, obj: g.obj ? [Math.round(g.obj.hp), g.obj.max] : null, got: g.got || 0, fix: g.fixN ? Math.round((g.fix || 0) / g.fixN * 100) : 0, rw: g.rw ? g.rw[p.id] || null : null, lb: g.lb || null
       };
     },

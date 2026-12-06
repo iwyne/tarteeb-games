@@ -100,7 +100,7 @@ function apiRoute(req, res) {
     }
     const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40), k = d ? 'd:' + d.id : dev ? 'v:' + dev : null;
     if (!k) return json(400, { err: 'ما نعرفك' });
-    if (u.pathname === '/api/zb') { if (!ZARM) return json(503, { err: 'لحظة' }); ZARM.api(k, m, !!(m.teamTok && STAFF && STAFF.check(m.teamTok))).then(o => { if (o && o._notify) { for (const x of o._notify) sockOf(x.k).forEach(ws => send(ws, { t: 'zchal', n: x.n, w: x.w })); delete o._notify; } json(o.err ? 400 : 200, o); }).catch(() => json(500, { err: 'صار خطأ' })); return; }
+    if (u.pathname === '/api/zb') { if (!ZARM) return json(503, { err: 'لحظة' }); ZARM.api(k, m, (m.teamTok && STAFF && STAFF.check(m.teamTok)) || '').then(o => { if (o && o._notify) { for (const x of o._notify) sockOf(x.k).forEach(ws => send(ws, { t: 'zchal', n: x.n, w: x.w })); delete o._notify; } json(o.err ? 400 : 200, o); }).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/friends') { friendsApi(k, m).then(o => json(o.err ? 400 : 200, o)).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/favs') { // الألعاب المحفوظة (المفضلة) تنحفظ على حسابك عشان تلقاها بأي جهاز
       if (Array.isArray(m.favs)) { const f = [...new Set(m.favs.map(String).filter(g => GAMES[g]))].slice(0, 60); STORE.put('favs:' + k, f); return json(200, { favs: f }); }
@@ -1087,7 +1087,7 @@ function admit(ws, r, name, extra = {}) {
 const markBoss = (p, m) => {
   const who = m.teamTok && STAFF ? STAFF.check(m.teamTok) : null;
   if (who === 'علي' || who === 'بشرى') { p.boss = true; p.artBot = true; }
-  if (who) p.staff = true; // من فريق ترتيب (أسلحة وشخصيات الفريق بزومبي الديرة) // منيو المود + الرسام الآلي // الرسام الآلي بالمرسم
+  if (who) p.staff = true; if (who === 'علي') p.ali = true; // من فريق ترتيب (أسلحة وشخصيات الفريق بزومبي الديرة) // منيو المود + الرسام الآلي // الرسام الآلي بالمرسم
   const d = dCheck(m.dtok); if (d && !p.uid) { p.uid = d.id; p.name = d.n; p.dc = true; p.dcA = d.a || ''; } // داخل بحساب ديسكورد: اسمه من ديسكورد ونقاطه على حسابه
 };
 // «العب الحين»: يدخلك أكثر غرفة عامة فيها ناس (باللوبي، فيها مكان، مضيفها موجود). لو ما فيه، نسوي لك وحدة عامة

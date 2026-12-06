@@ -49,12 +49,17 @@ function zaDraw(flash) {
       <p class="zanote">ربع الجماجم اللي يجمعها كل عضو تنحسب للعشيرة، وكل ما تعبّت العدّاد كل الأعضاء ياخذون صندوق ذهبي. وشعار العشيرة يطلع جنب اسمك.</p>`
       : `<p class="zanote">العشيرة: لين 20 لاعب، ربع جماجمكم تنجمع للعشيرة وتعطيكم صناديق ذهبية مع بعض.</p><div class="zaform"><input id="zaCN" maxlength="20" placeholder="اسم العشيرة"><input id="zaCT" maxlength="4" placeholder="شعار (4 حروف)"><button type="button" class="zab g" id="zaCNew" ${d.c < Z.CLAN_COST ? 'disabled' : ''}>سوّها 💀${Z.CLAN_COST}</button></div>
       <div class="zaform"><input id="zaCC" maxlength="8" placeholder="كود عشيرة ربعك"><button type="button" class="zab" id="zaCJoin">ادخل</button></div>`; }
+  else if (ZA.tab === 'adm') body = `<div class="zaadm"><div class="zaform"><input id="zaAq" placeholder="دوّر لاعب بالاسم (فاضي = آخر اللاعبين)"><button type="button" class="zab" id="zaAs">دوّر</button></div><div id="zaAl" class="zafrl"></div>
+      <p class="zanote">اللاعب المختار: <b id="zaAw">انت</b></p>
+      <div class="zaform"><input id="zaAn" type="number" value="1000" placeholder="العدد"><button type="button" class="zab g" data-ad="coins">+ جماجم</button><button type="button" class="zab" data-ad="coins" data-neg>- جماجم</button><button type="button" class="zab g" data-ad="crw">+ صناديق خشب</button><button type="button" class="zab g" data-ad="crg">+ صناديق ذهب</button><button type="button" class="zab" data-ad="crg" data-neg>- صناديق ذهب</button></div>
+      <div class="zaform"><select id="zaAk"><option value="char">شخصية</option><option value="weap">سلاح</option><option value="skin">سكن</option><option value="perk">بيرك</option><option value="ach">إنجاز</option></select><select id="zaAi"></select><select id="zaAv">${[1, 2, 3, 4, 5].map(v => `<option value="${v}">مستوى ${v}</option>`).join('')}</select><button type="button" class="zab g" id="zaAg">أعطه</button><button type="button" class="zab" id="zaAt">شيله</button></div>
+      <div class="zaform"><button type="button" class="zab g" data-ad="all">افتح له كل شي ماكس</button><button type="button" class="zab red" data-ad="reset">صفّر حسابه</button></div><pre id="zaAo" class="zaout"></pre></div>`;
   else if (ZA.tab === 'v') body = '<div id="zaClips" class="zaclips">نجيب المقاطع…</div>';
   else body = `<div class="zalb">${(d.night && d.night.top.length) ? `<p class="zanote">🌙 ليلة كاملة: أبطال هالأسبوع (الأول ياخذ سكن «تاج الليل»)</p><table>${d.night.top.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.n)}</td><td>الموجة ${x.w}</td><td>${x.k}</td></tr>`).join('')}</table>` : ''}<p class="zanote">أبطال الحارة: أبعد موجة وصلوها</p>${(d.lb || []).length ? `<table>${d.lb.map((x, i) => `<tr><td>${i + 1}</td><td>${ZICON[x.c] || ''} ${esc(x.n)}</td><td>الموجة ${x.w}</td><td>${x.k} زومبي</td></tr>`).join('')}</table>` : '<p class="zanote">محد سجّل للحين. كن أول واحد!</p>'}
       <div class="zame"><span>أفضل لك: <b>الموجة ${d.best.w}</b> (${d.best.k} زومبي)</span><span>جولاتك: ${d.games}</span><span>قتلت: ${d.kills}</span></div>
       <h4 class="zah4">أوراق الحارة ${(d.nt || []).length}/${Z.NOTES.length}</h4><div class="zanotes">${Z.NOTES.map((t, i) => (d.nt || []).includes(i) ? `<p>${esc(t)}</p>` : '<p class="lk">ورقة ما لقيتها للحين…</p>').join('')}</div></div>`;
   el.innerHTML = `<div class="zabox"><div class="zahd"><b>مخزن الحارة</b><span class="zac">💀 ${d.c} جمجمة</span><span class="zacrn">📦 ${d.cr.w || 0} · 🎁 ${d.cr.g || 0}</span><button type="button" class="zax">✕</button></div>
-    <div class="zatabs">${[['c', 'الشخصيات'], ['w', 'الأسلحة'], ['s', 'السكنات'], ['p', 'البيركات'], ['b', 'الصناديق'], ['m', 'المهام'], ['ss', 'الموسم'], ['a', 'الإنجازات'], ['k', 'العشيرة'], ['x', 'التحديات'], ['v', 'مقاطع الأسبوع'], ['l', 'الأبطال']].map(([k, t]) => `<button type="button" data-tab="${k}" class="${ZA.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div><div class="zabody">${body}</div></div>`;
+    <div class="zatabs">${[['c', 'الشخصيات'], ['w', 'الأسلحة'], ['s', 'السكنات'], ['p', 'البيركات'], ['b', 'الصناديق'], ['m', 'المهام'], ['ss', 'الموسم'], ['a', 'الإنجازات'], ['k', 'العشيرة'], ['x', 'التحديات'], ['v', 'مقاطع الأسبوع'], ['l', 'الأبطال']].concat(d.ali ? [['adm', '👑 لوحة علي']] : []).map(([k, t]) => `<button type="button" data-tab="${k}" class="${ZA.tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>${window.teamTok && teamTok() && !d.teamOk ? '<p class="zawarn">انت داخل مكان التيم بس السيرفر ما تعرّف عليك. اطلع من مكان التيم وادخل من جديد، وتأكد إن TEAM_PIN وSESSION_SECRET محطوطين بـ Render.</p>' : d.teamOk ? '<p class="zateamok">فريق ترتيب ✓ أسلحتك وشخصيتك الحصرية مفتوحة</p>' : ''}<div class="zabody">${body}</div></div>`;
   const act = async (o, f) => { const r = await zaPost(o).catch(() => ({ err: 'ما ضبط' })); if (r.err) { toast(r.err); return; } ZA.d = r; zaDraw(f && f(r)); };
   el.querySelector('.zax').onclick = () => el.remove();
   el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { ZA.tab = b.dataset.tab; zaDraw(); });
@@ -67,12 +72,25 @@ function zaDraw(flash) {
   el.querySelectorAll('[data-chx]').forEach(b => b.onclick = () => act({ op: 'chalx', id: b.dataset.chx }));
   if (ZA.tab === 'x') zaFriends();
   if (ZA.tab === 'v') zaClips();
+  if (ZA.tab === 'adm') zaAdmin();
   el.querySelectorAll('[data-ttl]').forEach(b => b.onclick = () => act({ op: 'title', id: b.dataset.ttl }));
   { const q = id => el.querySelector('#' + id); if (q('zaCNew')) q('zaCNew').onclick = () => act({ op: 'clanNew', n: q('zaCN').value, tag: q('zaCT').value }); if (q('zaCJoin')) q('zaCJoin').onclick = () => act({ op: 'clanJoin', code: q('zaCC').value }); if (q('zaCLeave')) q('zaCLeave').onclick = () => { if (confirm('أكيد تطلع من العشيرة؟')) act({ op: 'clanLeave' }); }; }
   el.querySelectorAll('[data-crate]').forEach(b => b.onclick = () => act({ op: 'crate', kind: b.dataset.crate }));
   el.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => { const k = b.dataset.open; zaDraw({ kind: k }); try { sfx('drum'); } catch {} await new Promise(r => setTimeout(r, 900)); act({ op: 'open', kind: k }, r => ({ kind: '', got: r.got })); });
 }
 const zaWho = () => 'dev=' + encodeURIComponent(DEV || '') + (DC && DC.tok ? '&dtok=' + encodeURIComponent(DC.tok) : '');
+function zaAdmin() {
+  const $ = id => document.getElementById(id), Z = ZMETA; if (!$('zaAk')) return;
+  const ids = () => { const k = $('zaAk').value, L = k === 'char' ? Object.entries(Z.CHARS).map(([i, x]) => [i, x.n]) : k === 'weap' ? Object.entries(Z.WEAPX).map(([i, x]) => [i, x.n]) : k === 'skin' ? Object.entries(Z.SKINS).map(([i, x]) => [i, x.n]) : k === 'perk' ? Object.entries(Z.PERKS).map(([i, x]) => [i, x.n]) : Z.ACH.map(a => [a.id, a.n]); $('zaAi').innerHTML = L.map(([i, n]) => `<option value="${i}">${esc(n)}</option>`).join(''); };
+  ids(); $('zaAk').onchange = ids;
+  const go = async o => { const r = await zaPost(Object.assign({ op: 'adm', pid: ZA.adm || '' }, o)).catch(() => ({ err: 'ما ضبط' })); if (r.err) return toast(r.err); if (r.players) return r; const t = r.t; $('zaAo').textContent = `${r.who}: ${t.c} جمجمة · خشب ${t.cr.w || 0} · ذهب ${t.cr.g || 0}\nالشخصيات: ${Object.keys(t.ch).map(c => (Z.CHARS[c] || {}).n + ' ' + t.ch[c]).join('، ')}\nالأسلحة: ${Object.keys(t.w).map(w => (Z.WEAPX[w] || {}).n + ' ' + t.w[w]).join('، ') || '-'}\nالسكنات: ${Object.keys(t.sk).map(q => (Z.SKINS[q] || {}).n).join('، ') || '-'}`; toast('تم'); if (!ZA.adm) { ZA.d = await zaPost({ op: 'get' }).catch(() => ZA.d); } return r; };
+  const list = async () => { const r = await go({ a: 'list', q: $('zaAq').value }); if (!r || !r.players) return; $('zaAl').innerHTML = `<button type="button" class="zab ${!ZA.adm ? 'g' : ''}" data-ap="">انت</button>` + r.players.map(x => `<button type="button" class="zab ${ZA.adm === x.p ? 'g' : ''}" data-ap="${esc(x.p)}">${esc(x.n)}</button>`).join('');
+    $('zaAl').querySelectorAll('[data-ap]').forEach(b => b.onclick = () => { ZA.adm = b.dataset.ap; $('zaAw').textContent = b.textContent; list(); }); };
+  $('zaAs').onclick = list; list();
+  document.querySelectorAll('[data-ad]').forEach(b => b.onclick = () => { const a = b.dataset.ad; if (a === 'reset' && !confirm('أكيد تصفّر حسابه بالزومبي؟')) return; go({ a, n: (b.hasAttribute('data-neg') ? -1 : 1) * Math.abs(+$('zaAn').value || 0) }); });
+  $('zaAg').onclick = () => go({ a: $('zaAk').value, id: $('zaAi').value, n: +$('zaAv').value || 1 });
+  $('zaAt').onclick = () => go({ a: $('zaAk').value, id: $('zaAi').value, n: 0 });
+}
 async function zaClips() {
   const box = document.getElementById('zaClips'); if (!box) return; let o; try { o = await fetch('/api/zclip/list?' + zaWho()).then(r => r.json()); } catch { o = null; }
   if (!document.getElementById('zaClips')) return; if (!o) { box.textContent = 'ما ضبط، جرّب بعدين'; return; }

@@ -22,7 +22,7 @@ module.exports = ({ PTS, STORE }) => {
     for (const [w, x] of Object.entries(Z.WEAPX)) if (x.pass && !z.w[w] && passOwn(u, 'zw:' + w)) z.w[w] = 1;
   }
   function msView(z) { const M = Z.missions(); if (!z.ms || z.ms.w !== M.w) z.ms = { d: M.d, w: M.w, p: {}, done: [] }; if (z.ms.d !== M.d) { z.ms.d = M.d; for (const k in z.ms.p) if (k.startsWith('d:')) delete z.ms.p[k]; z.ms.done = z.ms.done.filter(k => !k.startsWith('d:')); } return M.list.map(m => ({ ...m, p: Math.min(m.n, z.ms.p[m.id] || 0), done: z.ms.done.includes(m.id) })); }
-  function view(u, staff, k) { const z = zb(u); syncPass(u, z); nightRoll(); if (k) z.pid = PTS.pidOf(k); clanSync(z); return { lt: z.lt || {}, ach: z.ach || [], title: z.title || '', ss: ssView(z), clan: clanPub(clanOf(z), z.pid), night: { top: NB.top.slice(0, 10), prev: NB.prev ? NB.prev.top.slice(0, 3) : [] }, sk: z.sk || {}, nt: z.nt || [], inbox: (z.inbox || []).slice(-20), ms: msView(z), staff: !!staff, c: z.c, ch: z.ch, w: z.w, pk: z.pk, cr: z.cr, sel: z.sel, best: z.best, games: z.games || 0, kills: z.kills || 0, pass: (u.sp && u.sp.lv) || 0, lb: LB.slice(0, 10) }; }
+  function view(u, staff, k) { const z = zb(u); syncPass(u, z); nightRoll(); if (k) z.pid = PTS.pidOf(k); clanSync(z); return { teamOk: staff, lt: z.lt || {}, ach: z.ach || [], title: z.title || '', ss: ssView(z), clan: clanPub(clanOf(z), z.pid), night: { top: NB.top.slice(0, 10), prev: NB.prev ? NB.prev.top.slice(0, 3) : [] }, sk: z.sk || {}, nt: z.nt || [], inbox: (z.inbox || []).slice(-20), ms: msView(z), staff: !!staff, c: z.c, ch: z.ch, w: z.w, pk: z.pk, cr: z.cr, sel: z.sel, best: z.best, games: z.games || 0, kills: z.kills || 0, pass: (u.sp && u.sp.lv) || 0, lb: LB.slice(0, 10) }; }
   // فتح صندوق: يرجع وش طلع
   function open(z, kind) {
     const R = Math.random(), lockedC = Object.keys(Z.CHARS).filter(c => !Z.CHARS[c].pass && !Z.CHARS[c].team && !z.ch[c]), lockedW = Object.keys(Z.WEAPX).filter(w => !Z.WEAPX[w].pass && !Z.WEAPX[w].team && !Z.WEAPX[w].rare && !z.w[w]);
@@ -42,8 +42,32 @@ module.exports = ({ PTS, STORE }) => {
     if (R < .36) { const ow = Object.keys(z.w).filter(w => z.w[w] < Z.MAXLV); if (ow.length) { const w = pick(ow); z.w[w]++; return { k: 'weapup', id: w, lv: z.w[w], r: 'r' }; } }
     return coins(90, 300);
   }
-  async function api(k, m, staff) {
+  // اللاعبين اللي شفناهم (عشان لوحة علي يختار منهم)
+  let SEEN = {}; STORE.get('zb:seen').then(j => { if (j && typeof j === 'object') SEEN = j; }).catch(() => {}); let seenT = 0;
+  function seen(k, n) { const pid = PTS.pidOf(k); if (!pid) return; const me = PTS.pub ? PTS.pub(k) : null; SEEN[pid] = { n: String(n || (me && me.n) || 'لاعب').slice(0, 24), t: Date.now() }; const ks = Object.keys(SEEN); if (ks.length > 400) { ks.sort((a, b) => SEEN[a].t - SEEN[b].t).slice(0, ks.length - 400).forEach(x => delete SEEN[x]); } if (Date.now() - seenT > 60000) { seenT = Date.now(); STORE.put('zb:seen', SEEN); } }
+  // لوحة علي: يعطي أو ياخذ أي شي من أي لاعب (علي بس)
+  function admin(k, m) {
+    const tp = String(m.pid || ''), tk = tp ? PTS.byPid && PTS.byPid(tp) : k, tu = tk && PTS.user(tk); if (!tu) return { err: 'ما لقيت اللاعب' };
+    const t = zb(tu), a = String(m.a || ''), id = String(m.id || ''), n = Math.max(-1e7, Math.min(1e7, Math.round(+m.n || 0)));
+    if (a === 'list') { const q = String(m.q || '').trim(); return { players: Object.entries(SEEN).filter(([, v]) => !q || v.n.includes(q)).sort((x, y) => y[1].t - x[1].t).slice(0, 40).map(([p, v]) => ({ p, n: v.n })) }; }
+    if (a === 'coins') t.c = Math.max(0, t.c + n);
+    else if (a === 'crw') t.cr.w = Math.max(0, (t.cr.w || 0) + n);
+    else if (a === 'crg') t.cr.g = Math.max(0, (t.cr.g || 0) + n);
+    else if (a === 'char') { if (!Z.CHARS[id]) return { err: 'شخصية غلط' }; if (n <= 0) { if (id !== 'abu') delete t.ch[id]; if (t.sel.c === id) t.sel.c = 'abu'; } else t.ch[id] = Math.min(Z.MAXLV, n); }
+    else if (a === 'weap') { if (!Z.WEAPX[id]) return { err: 'سلاح غلط' }; if (n <= 0) { delete t.w[id]; if (t.sel.w === id) t.sel.w = ''; } else t.w[id] = Math.min(Z.MAXLV, n); }
+    else if (a === 'skin') { if (!Z.SKINS[id]) return { err: 'سكن غلط' }; t.sk = t.sk || {}; if (n <= 0) { delete t.sk[id]; if (t.sel.s === id) t.sel.s = ''; } else t.sk[id] = 1; }
+    else if (a === 'perk') { if (!Z.PERKS[id]) return { err: 'بيرك غلط' }; if (n <= 0) delete t.pk[id]; else t.pk[id] = Math.min(Z.MAXLV, n); }
+    else if (a === 'ach') { const A = Z.ACH.find(x => x.id === id); if (!A) return { err: 'إنجاز غلط' }; t.ach = t.ach || []; if (n <= 0) { t.ach = t.ach.filter(x => x !== id); if (t.title === id) t.title = ''; } else if (!t.ach.includes(id)) t.ach.push(id); }
+    else if (a === 'all') { for (const c in Z.CHARS) if (!Z.CHARS[c].team) t.ch[c] = Z.MAXLV; for (const w in Z.WEAPX) if (!Z.WEAPX[w].team) t.w[w] = Z.MAXLV; for (const p in Z.PERKS) t.pk[p] = Z.MAXLV; t.sk = t.sk || {}; for (const q in Z.SKINS) if (!Z.SKINS[q].team && q !== 'std') t.sk[q] = 1; t.ach = Z.ACH.map(x => x.id); }
+    else if (a === 'reset') { tu.zb = Z.blank(); zb(tu); }
+    else return { err: 'أمر غلط' };
+    PTS.saveUser(tk); const v = zb(tu); return { ok: 1, who: (SEEN[tp] || {}).n || 'انت', t: { c: v.c, cr: v.cr, ch: v.ch, w: v.w, sk: v.sk || {}, pk: v.pk, ach: v.ach || [] } };
+  }
+  async function api(k, m, staffWho) {
+    const staff = !!staffWho, ali = staffWho === 'علي';
+    if (String(m.op) === 'adm') { if (!ali) return { err: 'هذي لعلي بس' }; return admin(k, m); }
     const u = PTS.user(k); if (!u) return { err: 'العب جولة وحدة عشان يصير لك حساب' };
+    seen(k);
     const z = zb(u); syncPass(u, z); const op = String(m.op || 'get'); let out = null;
     if (op === 'sel') {
       if (m.s != null) { const K = Z.SKINS[m.s]; if (!K || !(m.s === 'std' || (z.sk || {})[m.s] || (K.team && staff))) return { err: 'السكن مقفل' }; z.sel.s = String(m.s); }
@@ -53,7 +77,7 @@ module.exports = ({ PTS, STORE }) => {
       if (!z.best || !z.best.w) return { err: 'العب جولة أول' }; const pids = (Array.isArray(m.pids) ? m.pids : []).slice(0, 20).map(x => String(x).slice(0, 20)); const me = PTS.pub ? PTS.pub(k) : null, myPid = PTS.pidOf(k), sent = [];
       const now = Date.now(); z.chT = z.chT || {};
       for (const pid of pids) { const fk = PTS.byPid && PTS.byPid(pid); if (!fk || fk === k || now - (z.chT[pid] || 0) < 60000) continue; const fu = PTS.user(fk); if (!fu) continue; const fz = zb(fu); fz.inbox = (fz.inbox || []).filter(e => e.p !== myPid).concat([{ id: now.toString(36) + Math.random().toString(36).slice(2, 5), n: String((me && me.n) || 'واحد من ربعك').slice(0, 24), p: myPid, w: z.best.w, k: z.best.k, at: now }]).slice(-20); z.chT[pid] = now; PTS.saveUser(fk); sent.push(fk); }
-      if (!sent.length) return { err: 'ما انرسل لأحد (أو أرسلت لهم توّك)' }; PTS.saveUser(k); return Object.assign(view(u, staff, k), { sent: sent.length, _notify: sent.map(fk => ({ k: fk, n: String((me && me.n) || '').slice(0, 24), w: z.best.w })) });
+      if (!sent.length) return { err: 'ما انرسل لأحد (أو أرسلت لهم توّك)' }; PTS.saveUser(k); return Object.assign(Object.assign(view(u, staff, k), { ali }), { sent: sent.length, _notify: sent.map(fk => ({ k: fk, n: String((me && me.n) || '').slice(0, 24), w: z.best.w })) });
     } else if (op === 'title') { const id = String(m.id || ''); if (id && !(z.ach || []).includes(id)) return { err: 'ما فتحت هذا اللقب' }; z.title = id;
     } else if (op === 'clanNew') { if (clanOf(z)) return { err: 'انت بعشيرة' }; const n = String(m.n || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 20), tag = String(m.tag || '').replace(/[^A-Za-z0-9\u0600-\u06FF]/g, '').slice(0, 4);
       if (n.length < 2 || !tag) return { err: 'اكتب اسم وشعار (حروف)' }; if (z.c < Z.CLAN_COST) return { err: 'تبي ' + Z.CLAN_COST + ' جمجمة' }; if (Object.keys(CL).length > 5000) return { err: 'العشاير كثير' };
@@ -64,7 +88,7 @@ module.exports = ({ PTS, STORE }) => {
     } else if (op === 'clanLeave') { const c = clanOf(z); if (c) { const pid = PTS.pidOf(k); c.mem = c.mem.filter(x => x.p !== pid); if (!c.mem.length) delete CL[c.id]; else if (c.own === pid) c.own = c.mem[0].p; saveCL(); } z.clan = '';
     } else if (op === 'chalx') { z.inbox = (z.inbox || []).filter(e => e.id !== String(m.id)); PTS.saveUser(k);
     } else if (op === 'buy') { // شراء شخصية أو سلاح بالجماجم
-      const id = String(m.id || ''); if (m.kind === 's') { const K = Z.SKINS[id]; if (!K || K.rare || K.team || !K.price) return { err: 'ما ينباع' }; z.sk = z.sk || {}; if (z.sk[id]) return { err: 'عندك إياه' }; if (z.c < K.price) return { err: 'جماجمك ما تكفي' }; z.c -= K.price; z.sk[id] = 1; return Object.assign(view(u, staff, k), { ok: 1 }); }
+      const id = String(m.id || ''); if (m.kind === 's') { const K = Z.SKINS[id]; if (!K || K.rare || K.team || !K.price) return { err: 'ما ينباع' }; z.sk = z.sk || {}; if (z.sk[id]) return { err: 'عندك إياه' }; if (z.c < K.price) return { err: 'جماجمك ما تكفي' }; z.c -= K.price; z.sk[id] = 1; return Object.assign(Object.assign(view(u, staff, k), { ali }), { ok: 1 }); }
       const C = Z.CHARS[id], W = Z.WEAPX[id], x = m.kind === 'w' ? W : C;
       if (!x || x.pass || !x.price) return { err: 'ما ينباع' }; if (m.kind === 'w' ? z.w[id] : z.ch[id]) return { err: 'عندك إياه' };
       if (z.c < x.price) return { err: 'جماجمك ما تكفي' }; z.c -= x.price; if (m.kind === 'w') z.w[id] = 1; else z.ch[id] = 1;
@@ -78,12 +102,12 @@ module.exports = ({ PTS, STORE }) => {
       const kind = m.kind === 'g' ? 'g' : 'w'; if (!(z.cr[kind] > 0)) return { err: 'ما عندك صناديق' }; z.cr[kind]--; out = open(z, kind);
     }
     if (op !== 'get') PTS.saveUser(k);
-    return Object.assign(view(u, staff, k), out ? { got: out } : {});
+    return Object.assign(Object.assign(view(u, staff, k), { ali }), out ? { got: out } : {});
   }
   // بداية الجولة: وش اختار اللاعب ومستوياته
   function loadout(k, staff) {
     const u = k && PTS.user(k), z = u && zb(u); const ttl = z && z.title ? (Z.ACH.find(a => a.id === z.title) || {}).n || '' : '', cl = z && clanOf(z); if (!z) return { c: staff ? 'tarteeb' : 'abu', cl: staff ? Z.MAXLV : 1, w: staff ? 'laser' : '', s: staff ? 'tarteeb' : '', wl: {}, pk: {} };
-    syncPass(u, z); const okC = c => z.ch[c] || (staff && Z.CHARS[c] && Z.CHARS[c].team), okW = w => z.w[w] || (staff && Z.WEAPX[w] && Z.WEAPX[w].team); const c = okC(z.sel.c) ? z.sel.c : 'abu';
+    syncPass(u, z); const okC = c => z.ch[c] || (staff && Z.CHARS[c] && Z.CHARS[c].team), okW = w => z.w[w] || (staff && Z.WEAPX[w] && Z.WEAPX[w].team); const c = okC(z.sel.c) ? z.sel.c : 'abu'; if (staff && !z.teamSet) { z.teamSet = 1; z.sel.c = 'tarteeb'; z.sel.w = 'laser'; PTS.saveUser(k); return loadout(k, staff); }
     const sk = z.sel.s && z.sel.s !== 'std' && ((z.sk || {})[z.sel.s] || (staff && Z.SKINS[z.sel.s] && Z.SKINS[z.sel.s].team)) ? z.sel.s : '';
     return { t: (cl ? '[' + cl.tag + '] ' : '') + ttl, s: sk, c, cl: z.ch[c] || (Z.CHARS[c].team ? Z.MAXLV : 1), w: z.sel.w && okW(z.sel.w) ? z.sel.w : '', wl: Object.assign({}, z.w), pk: Object.assign({}, z.pk) };
   }
@@ -91,6 +115,7 @@ module.exports = ({ PTS, STORE }) => {
   function finish(k, name, st) {
     const coins = Math.round(st.kills * 2 + st.wave * 18 + (st.win ? 300 : 0) + st.boss * 60 + st.revives * 15);
     const crates = { w: Math.floor(st.wave / 4) + (st.win ? 1 : 0), g: st.boss + (st.wave >= 15 ? 1 : 0) };
+    if (k) seen(k, name);
     const u = k && PTS.user(k), z = u && zb(u); let newBest = false, mythGot = ''; const msDone = [], chalWon = [], achNew = [], ssUp = [];
     if (z) { z.c += coins; z.cr.w = (z.cr.w || 0) + crates.w; z.cr.g = (z.cr.g || 0) + crates.g; z.games = (z.games || 0) + 1; z.kills = (z.kills || 0) + st.kills;
       if (st.wave > z.best.w || (st.wave === z.best.w && st.kills > z.best.k)) { z.best = { w: st.wave, k: st.kills }; newBest = true; }
