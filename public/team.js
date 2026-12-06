@@ -73,6 +73,8 @@
     const a = el.querySelector('.to-av').getBoundingClientRect(), x = a.left + a.width / 2, y = a.top + a.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
     o.animate([{ clipPath: `circle(${R}px at ${x}px ${y}px)` }, { clipPath: `circle(${a.width / 2}px at ${x}px ${y}px)` }], { duration: 650, easing: 'cubic-bezier(.6,0,.3,1)' }).onfinish = fin;
   }
+  root.addEventListener('pointermove', e => { const r = root.getBoundingClientRect(); root.style.setProperty('--mx', e.clientX - r.left + 'px'); root.style.setProperty('--my', e.clientY - r.top + 'px'); }, { passive: true });
+  root.addEventListener('pointerenter', () => { root.classList.add('hit'); setTimeout(() => root.classList.remove('hit'), 900); });
   root.addEventListener('click', e => { const b = e.target.closest('.to-bd'); if (b) open(+b.dataset.i, b); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && ov) { const n = ov.querySelector('.cs-strip .on'); close(n ? +n.dataset.i : 0); } });
 

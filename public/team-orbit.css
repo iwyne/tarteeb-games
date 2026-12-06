@@ -63,3 +63,15 @@ html.tt-lock{overflow:hidden}
   .to-cast .cs-img img{width:100vw}.to-cast .cs-tx{right:6vw;max-width:88vw;top:auto;bottom:140px;transform:none}.to-cast .cs-strip{justify-content:flex-start;bottom:20px}.to-cast .cs-strip button{width:44px;height:60px}}
 @media (prefers-reduced-motion:reduce){.to *,.to-cast *{animation:none!important}}
 .lowfx .to-stars,.lowfx .to-head h2{animation:none}
+
+/* الإطار: حلقة ألوان تدور حول الفضاء، وتوهج يلحق الماوس */
+@property --tta{syntax:'<angle>';initial-value:0deg;inherits:false}
+#ttTeam.tt{background:#0d0a1f;border:0;padding:4px;box-shadow:0 0 40px #7b5cff44,0 20px 50px #0008;border-radius:30px;overflow:hidden}
+#ttTeam.tt::before{z-index:0;inset:0;border-radius:inherit;background:conic-gradient(from var(--tta),#ff3d8b,#e8b44a,#22d3ee,#7b5cff,#ff3d8b);animation:ttSpin 6s linear infinite}
+@keyframes ttSpin{to{--tta:360deg}}
+#ttTeam.tt::after{z-index:3;inset:0;height:auto;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,-40%),#ffffff26,transparent 60%);opacity:0;transition:opacity .3s;mix-blend-mode:screen}
+#ttTeam.tt:hover::after{opacity:1}
+#ttTeam .to{position:relative;z-index:1;border:0;border-radius:26px;box-shadow:none}
+#ttTeam .tt-live{position:relative;z-index:1;background:#0d0a1f;margin:0;padding:14px;border-radius:0 0 26px 26px}
+#ttTeam.tt.hit::before{animation-duration:1.2s}
+.lowfx #ttTeam.tt::before{animation:none}
