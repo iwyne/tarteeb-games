@@ -20,6 +20,11 @@
   }
   const pick = (g, play) => { g.a.click(); if (play) { const c = $('#create'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => c.click(), 350); } } else { const p = document.querySelector('#skinRoot [data-slot=panel], .home-top .panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
   const pill = g => `<small>${esc(g.t)}</small>`;
+  const BM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>';
+  const favB = g => `<span class="gv-fav${g.fav ? ' on' : ''}" role="button" tabindex="0" data-fav="${g.k}" aria-label="${g.fav ? 'شيل من المحفوظة' : 'احفظ اللعبة'}" title="${g.fav ? 'شيل من المحفوظة' : 'احفظ'}">${BM}</span>`;
+  const favClick = e => { const f = e.target.closest('[data-fav]'); if (!f) return false; e.stopPropagation(); e.preventDefault(); const a = document.querySelector(`#allGames .game[data-game="${f.dataset.fav}"] .gfav`); if (a) { f.classList.toggle('on'); f.classList.add('pop'); a.click(); } return true; };
+  document.addEventListener('click', e => { if (e.target.closest('#gView [data-fav]')) favClick(e); }, true);
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#gView [data-fav]')) favClick(e); }, true);
 
   // ===== المعرض =====
   function gallery(box, L, live) {
@@ -29,7 +34,7 @@
     const fv = L.filter(g => g.fav && g.on); if (fv.length) rows.unshift(['المحفوظة', fv]);
     box.innerHTML = `${F.length ? `<div class="gv-hero"><div class="gv-hbg"></div><div class="gv-htx"></div><div class="gv-hic"></div><div class="gv-bars">${F.map(() => '<i><b></b></i>').join('')}</div></div>` : ''}
       ${rows.map(([c, gs]) => `<div class="gv-rowt"><h3>${c} <small>${gs.length}</small></h3><div><button type="button" data-d="1" aria-label="اللي قبل">›</button><button type="button" data-d="-1" aria-label="اللي بعد">‹</button></div></div>
-      <div class="gv-shelf">${gs.map((g, i) => `<button type="button" class="gv-sc${g.sel ? ' sel' : ''}" data-k="${g.k}" style="--c:${g.c};--d:${Math.min(i, 8) * 45}ms"><span class="tp"><span class="ic">${g.svg}</span>${g.nw ? '<em class="gv-nw">جديد</em>' : ''}</span><span class="bt"><b>${esc(g.n)}</b>${pill(g)}</span></button>`).join('')}</div>`).join('')}`;
+      <div class="gv-shelf">${gs.map((g, i) => `<button type="button" class="gv-sc${g.sel ? ' sel' : ''}" data-k="${g.k}" style="--c:${g.c};--d:${Math.min(i, 8) * 45}ms"><span class="tp"><span class="ic">${g.svg}</span>${g.nw ? '<em class="gv-nw">جديد</em>' : ''}${favB(g)}</span><span class="bt"><b>${esc(g.n)}</b>${pill(g)}</span></button>`).join('')}</div>`).join('')}`;
     box.querySelectorAll('.gv-rowt button').forEach(b => b.onclick = () => b.closest('.gv-rowt').nextElementSibling.scrollBy({ left: -b.dataset.d * 420, behavior: 'smooth' }));
     box.querySelectorAll('.gv-sc').forEach(b => b.onclick = () => pick(L.find(g => g.k === b.dataset.k)));
     let k = 0, tm = 0; const hero = box.querySelector('.gv-hero');
@@ -60,7 +65,7 @@
       if (live && (it.offsetTop < list.scrollTop || it.offsetTop > list.scrollTop + list.clientHeight - 70)) list.scrollTo({ top: it.offsetTop - list.clientHeight / 2, behavior: 'smooth' });
       box.querySelector('.gv-cmr').style.setProperty('--c', g.c);
       const big = box.querySelector('.gv-big'); big.innerHTML = `<span class="ic">${g.svg}</span>`; big.classList.remove('sw'); void big.offsetWidth; big.classList.add('sw');
-      const tx = box.querySelector('.gv-tx'); tx.innerHTML = `<h2>${esc(g.n)}</h2><p>${esc(g.d)}</p><div class="gv-meta"><span>${esc(g.t)}</span><span>${catOf(g.k)}</span>${g.nw ? '<span class="nw">جديد</span>' : ''}</div><button type="button" class="btn yellow" data-play>العب ▶</button>`; tx.classList.remove('sw'); void tx.offsetWidth; tx.classList.add('sw');
+      const tx = box.querySelector('.gv-tx'); tx.innerHTML = `<h2>${esc(g.n)}</h2><p>${esc(g.d)}</p><div class="gv-meta"><span>${esc(g.t)}</span><span>${catOf(g.k)}</span>${g.nw ? '<span class="nw">جديد</span>' : ''}</div><button type="button" class="btn yellow" data-play>العب ▶</button> ${favB(g).replace('gv-fav', 'gv-fav gv-favbig')}`; tx.classList.remove('sw'); void tx.offsetWidth; tx.classList.add('sw');
       tx.querySelector('[data-play]').onclick = () => pick(g, live);
     }
     items.querySelectorAll('.gv-it').forEach(b => { b.onmouseenter = () => sel(+b.dataset.i); b.onfocus = () => sel(+b.dataset.i); b.onclick = () => { sel(+b.dataset.i); pick(V[+b.dataset.i]); }; });
@@ -74,7 +79,7 @@
     const secs = CAT.map(([c, ks]) => [c, ks.map(k => L.find(g => g.k === k)).filter(g => g && g.on)]).filter(r => r[1].length);
     const rest = L.filter(g => g.on && !CAT.some(c => c[1].includes(g.k))); if (rest.length) secs.push(['ألعاب ثانية', rest]);
     const fv = L.filter(g => g.fav && g.on); if (fv.length) secs.unshift(['المحفوظة', fv]);
-    box.innerHTML = secs.map(([c, gs]) => `<section class="gv-sec"><h3>${c} <small>${gs.length} لعبة</small></h3><div class="gv-grid">${gs.map((g, i) => `<button type="button" class="gv-ct${g.sel ? ' sel' : ''}" data-k="${g.k}" style="--c:${g.c};--d:${(i % 6) * 55}ms">${g.nw ? '<em class="gv-nw">جديد</em>' : ''}<span class="tp"></span><span class="ic">${g.svg}</span><span class="bt"><b>${esc(g.n)}</b>${pill(g)}</span><span class="go">اختار ▶</span></button>`).join('')}</div></section>`).join('');
+    box.innerHTML = secs.map(([c, gs]) => `<section class="gv-sec"><h3>${c} <small>${gs.length} لعبة</small></h3><div class="gv-grid">${gs.map((g, i) => `<button type="button" class="gv-ct${g.sel ? ' sel' : ''}" data-k="${g.k}" style="--c:${g.c};--d:${(i % 6) * 55}ms">${favB(g)}${g.nw ? '<em class="gv-nw">جديد</em>' : ''}<span class="tp"></span><span class="ic">${g.svg}</span><span class="bt"><b>${esc(g.n)}</b>${pill(g)}</span><span class="go">اختار ▶</span></button>`).join('')}</div></section>`).join('');
     box.querySelectorAll('.gv-ct').forEach(b => b.onclick = () => pick(L.find(g => g.k === b.dataset.k)));
     if (calm() || !('IntersectionObserver' in window)) return;
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }));
