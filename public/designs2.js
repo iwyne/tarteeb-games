@@ -69,3 +69,9 @@
   const spark = el => { const r = el.getBoundingClientRect(); for (let j = 0; j < 14; j++) { const s = document.createElement('i'); s.className = 'acsp'; const a = j / 14 * 6.283; s.style.left = r.left + r.width / 2 + 'px'; s.style.top = r.top + 24 + 'px'; s.style.setProperty('--x', Math.cos(a) * 80 + 'px'); s.style.setProperty('--y', Math.sin(a) * 80 + 'px'); document.body.appendChild(s); setTimeout(() => s.remove(), 900); } };
   let at = null; new MutationObserver(() => { clearTimeout(at); at = setTimeout(achFx, 120); }).observe(document.documentElement, { childList: true, subtree: true });
 })();
+// ===== مقدمة القنبلة والأعلام بستايل اللعبة الجديد =====
+(() => {
+  if (typeof GTI === 'undefined') return;
+  GTI.bomb.html = () => `<div class="b2i"><svg viewBox="0 0 200 200" aria-hidden="true"><path class="b2f" pathLength="100" d="M192,100 A92,70 0 1,1 8,100 A92,70 0 1,1 192,100"/><circle r="7" class="b2sp"/></svg><div class="b2b"><i></i></div><i class="b2x"></i></div>`;
+  GTI.flags.html = () => `<div class="f2i"><div class="f2h"><span>المغادرة</span><span>البوابة 7</span></div>${['sa', 'br', 'jp', 'eg', 'ca', 'it'].map((c, i) => `<div class="f2r" style="--k:${i}"><i class="f2t"><img src="flags/${c}.svg" alt=""></i><b>${['السعودية', 'البرازيل', 'اليابان', 'مصر', 'كندا', 'إيطاليا'][i]}</b><em>${['في الموعد', 'صعود', 'في الموعد', 'تأخير', 'صعود', 'في الموعد'][i]}</em></div>`).join('')}</div>`;
+})();

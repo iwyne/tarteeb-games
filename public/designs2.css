@@ -61,3 +61,41 @@ body.lowfx .dhero::before,body.lowfx #discard .card::after{animation:none!import
 .dh-art>*{position:static!important;transform:none!important;margin:0!important;max-width:100%}
 .dh-art .tag,.dh-art .gnew,.dh-art [class*="badge"],.dh-art .new,.dh-art .favb,.dh-art .gsv{display:none!important}
 @media (max-width:560px){.dh-art{width:120px;height:120px}}
+
+/* مقدمة القنبلة الجديدة */
+.gti-bomb{background:radial-gradient(circle at 50% 45%,#3a1a12,#0c0806 70%)!important;color:#fff!important}
+.gti-bomb .gtt{color:#fff;text-shadow:0 0 24px #ff6a1f,3px 3px 0 #000!important}
+.gti-bomb .gtskip{color:#fff}
+.b2i{position:absolute;inset:0;display:grid;place-items:center}
+.b2i svg{position:absolute;width:100%;height:100%;overflow:visible}
+.b2f{fill:none;stroke:#ff6a1f;stroke-width:5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:0;filter:drop-shadow(0 0 6px #ff6a1f);animation:b2burn 1.9s linear forwards}
+@keyframes b2burn{to{stroke-dashoffset:-100}}
+.b2b{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5f5f5f,#141414 62%);box-shadow:0 0 0 4px #000,0 0 40px #ff5a1f55;animation:b2pulse .5s ease-in-out infinite;position:relative}
+.b2b i{position:absolute;left:24px;top:20px;width:22px;height:14px;border-radius:50%;background:#ffffff44}
+@keyframes b2pulse{50%{transform:scale(1.06)}}
+.b2s{position:absolute;width:14px;height:14px;border-radius:50%;background:#ffd23f;box-shadow:0 0 14px 6px #ff7a1f;offset-path:ellipse(46% 35% at 50% 50%);animation:b2spark 1.9s linear forwards}
+@keyframes b2spark{from{offset-distance:0%}to{offset-distance:100%}}
+.b2x{position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,#fff 0,#ffd23f 25%,#ff5a1f 45%,transparent 70%);opacity:0;animation:b2boom .5s 1.85s ease-out forwards}
+@keyframes b2boom{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(1.4)}}
+
+/* مقدمة الأعلام: لوحة مطار */
+.gti-flags{background:#0f1113!important;color:#e9e4d4!important}
+.gti-flags .gtt{color:#ffd23f!important;text-shadow:none!important;letter-spacing:1px}
+.gti-flags .gtskip{color:#e9e4d4}
+.gti-flags .gtstage{height:auto!important;width:min(380px,90vw)!important}
+.f2i{display:grid;gap:4px;background:#16191c;border:3px solid #000;border-radius:14px;padding:10px;box-shadow:0 20px 40px #0008}
+.f2h{display:flex;justify-content:space-between;font:800 .75rem Tajawal,sans-serif;color:#ffd23f;padding:0 4px 4px;border-bottom:1px solid #2c3036}
+.f2r{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px;padding:4px;background:linear-gradient(#202328 49%,#000 50%,#1a1d21 51%);border-radius:6px;transform-origin:50% 0;animation:f2flip .45s calc(var(--k) * 110ms + 150ms) cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes f2flip{from{transform:perspective(300px) rotateX(-90deg);opacity:0}}
+.f2t{width:44px;height:30px;border-radius:4px;overflow:hidden;background:#000}
+.f2t img{width:100%;height:100%;object-fit:cover;display:block}
+.f2r b{font:800 1rem Tajawal,sans-serif;color:#fff}
+.f2r em{font:800 .72rem Tajawal,sans-serif;font-style:normal;color:#2fbf6a}
+.f2r:nth-child(5) em{color:#ff6a1f}
+@media (prefers-reduced-motion:reduce){.b2f,.b2s,.b2b,.b2x,.f2r{animation:none!important}}
+.gtstage .f2i,.gtstage .f2i *{position:relative}
+.gti-flags .gtstage{display:grid;place-items:center}
+.gtstage .b2i{inset:auto;left:50%;top:50%;width:min(250px,62vw);height:min(250px,62vw);transform:translate(-50%,-50%)}
+.gtstage .b2b{position:relative}
+.gti-bomb .gtt{animation-delay:1.9s!important}
+.b2sp{offset-path:path('M192,100 A92,70 0 1,1 8,100 A92,70 0 1,1 192,100');offset-rotate:0deg;animation:b2spark 1.9s linear forwards;fill:#ffd23f;filter:drop-shadow(0 0 6px #ff7a1f) drop-shadow(0 0 12px #ff3b1f)}
