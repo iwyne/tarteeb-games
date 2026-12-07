@@ -14,8 +14,19 @@ function chDrum(type) {
     if (type !== 'dum') { const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * .06, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); n.buffer = b; const gn = ac.createGain(); gn.gain.value = .18; n.connect(gn); gn.connect(ac.destination); n.start(t); }
   } catch {}
 }
+// الأغنية: مقطع يكمل من وين وقف كل جولة، وصوته واطي. لو ما اشتغل نرجع للطقاقة
+function chSong(on) {
+  if (!CR.song) { CR.song = new Audio('sounds/chairs.mp3'); CR.song.loop = true; CR.song.preload = 'auto'; CR.song.volume = 0.3; }
+  const a = CR.song;
+  if (!on) { a.pause(); return true; }
+  clearInterval(CR.songW); CR.songW = setInterval(() => { if (typeof S === 'undefined' || !S || S.game !== 'chairs' || S.phase !== 'play' && S.phase !== 'game') { a.pause(); clearInterval(CR.songW); } }, 500);
+  const p = a.play(); if (p && p.catch) p.catch(() => { CR.songBad = 1; chMusic(true); });
+  return true;
+}
 function chMusic(on) {
-  clearInterval(CR.loop); CR.loop = 0; let muted = false; try { muted = localStorage.getItem('tarteeb-mute') === '1'; } catch {} if (!on || muted) return;
+  clearInterval(CR.loop); CR.loop = 0; let muted = false; try { muted = localStorage.getItem('tarteeb-mute') === '1'; } catch {}
+  if (!CR.songBad) { chSong(on && !muted); return; }
+  if (!on || muted) return;
   const pat = ['dum', '', 'tak', 'tak', 'dum', 'tak', '', 'tak']; CR.beat = 0;
   CR.loop = setInterval(() => { const p = pat[CR.beat++ % pat.length]; if (p) chDrum(p); }, 170);
 }
