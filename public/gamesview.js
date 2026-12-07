@@ -18,7 +18,7 @@
         c: (typeof LBCOL !== 'undefined' && LBCOL[k]) || '#6b5cff', d: (typeof LBLURB !== 'undefined' && LBLURB[k]) || (typeof GINFO !== 'undefined' && GINFO[k]) || '', on: !a.hidden, fav: a.classList.contains('fav'), sel: a.classList.contains('sel'), nw: /جديد/.test(a.textContent) };
     });
   }
-  const pick = (g, play) => { g.a.click(); if (play) { const c = $('#create'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => c.click(), 350); } } else { const p = document.querySelector('#skinRoot [data-slot=panel], .home-top .panel'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); } };
+  const pick = (g, play) => { g.a.click(); const c = $('#create'); if (c) c.click(); };
   const pill = g => `<small>${esc(g.t)}</small>`;
   const BM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>';
   const favB = g => `<span class="gv-fav${g.fav ? ' on' : ''}" role="button" tabindex="0" data-fav="${g.k}" aria-label="${g.fav ? 'شيل من المحفوظة' : 'احفظ اللعبة'}" title="${g.fav ? 'شيل من المحفوظة' : 'احفظ'}">${BM}</span>`;

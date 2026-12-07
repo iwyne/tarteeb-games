@@ -13,7 +13,7 @@
     const h = document.createElement('section'); h.id = 'dHero'; h.className = 'dhero';
     h.innerHTML = `<div class="dh-txt"><small>لعبة اليوم</small><h2>${esc2(nm)}</h2><span>${esc2(tag)}</span><button class="btn yellow dh-go" type="button">العبها</button></div><div class="dh-stage"></div>`;
     h.querySelector('.dh-stage').appendChild(art);
-    h.querySelector('.dh-go').onclick = () => { g.click(); g.scrollIntoView({ behavior: rm ? 'auto' : 'smooth', block: 'center' }); };
+    h.querySelector('.dh-go').onclick = () => { g.click(); const c = document.getElementById('create'); if (c) c.click(); };
     grid.parentNode.insertBefore(h, grid);
     if (!rm) all.forEach((a, i) => { a.style.setProperty('--di', Math.min(i, 14)); a.classList.add('d2in'); setTimeout(() => a.classList.remove('d2in'), 1400 + i * 50); });
     const sync = () => { const q = document.getElementById('gSearch'), f = document.querySelector('[data-f].on'); h.hidden = !!(q && q.value.trim()) || !!(f && f.dataset.f !== 'all'); };
