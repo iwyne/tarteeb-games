@@ -154,7 +154,7 @@
       const ol = loadGame; const lov = document.createElement('div'); lov.id = 'gLoad'; lov.hidden = true; lov.innerHTML = '<div><span class="ld3" aria-hidden="true"><i></i><i></i><i></i></span><small></small><em class="ldtip"></em></div>'; const TIPS = ['تدري؟ تقدر تنغز ربعك باللوبي', 'اضغط / عشان تدور على لعبة', 'كمّل 7 أيام ورا بعض وتاخذ 75 نقطة', 'البنرات تطلع ورا مكانك باللوبي', 'المضيف يقدر يلف عجلة الألعاب', 'احفظ ألعابك المفضلة من علامة الحفظ']; let tipT = 0; const tip = () => { const e = lov.querySelector('.ldtip'); e.textContent = TIPS[Math.floor(Math.random() * TIPS.length)]; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }; document.body.appendChild(lov);
       loadGame = function (game) {
         const p = ol(game); if (!p || !p.then || game === '_me') return p;
-        let done = false; const t = setTimeout(() => { if (!done) { lov.querySelector('small').textContent = 'نجهّز ' + gn(game) + '…'; tip(); clearInterval(tipT); tipT = setInterval(tip, 2400); lov.hidden = false; } }, 300);
+        lov.dataset.g = game; let done = false; const t = setTimeout(() => { if (!done) { lov.querySelector('small').textContent = 'نجهّز ' + gn(game) + '…'; tip(); clearInterval(tipT); tipT = setInterval(tip, 2400); lov.hidden = false; } }, 300);
         const fin = () => { done = true; clearTimeout(t); clearInterval(tipT); lov.hidden = true; };
         p.then(fin, fin); return p;
       };

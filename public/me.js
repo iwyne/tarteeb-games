@@ -132,8 +132,8 @@
     const col = (typeof LBCOL !== 'undefined' && LBCOL[game]) || '#8a5a2b';
     // بطاقة تعريف اللعبة: رأس بلون اللعبة والخطوات تطلع ورا بعض
     const logo = (() => { const a = document.querySelector(`#allGames .game[data-game="${game}"] svg.logo`); return a ? a.outerHTML.replace(' class="logo"', ' class="gi2-ic"') : ''; })();
-    ov(`<div class="gi2" style="--c:${col}"><div class="gi2-hd">${logo}<div><small>كيف تلعب</small><h2>${esc(gname(game))}</h2></div></div>
-      <div class="gi2-steps">${cards.map((c, k) => `<div class="gi2-st" style="--i:${k}"><i>${N(k + 1)}</i><p>${esc(c)}</p></div>`).join('')}</div>
+    ov(`<div class="gi2" data-g="${game}" style="--c:${col}"><div class="gi2-hd">${logo}<div><small>كيف تلعب</small><h2>${esc(gname(game))}</h2></div></div>
+      <div class="gi2-steps">${cards.map((c, k) => `<div class="gi2-st" style="--i:${k}"><i>${k + 1}</i><p>${esc(c)}</p></div>`).join('')}</div>
       <div class="gi2-ft">${typeof tutHas === 'function' && tutHas(game) ? '<button class="btn" id="mtVid">الشرح بالفيديو</button>' : ''}<button class="btn yellow" id="mtGo">فهمت، يلا نلعب</button></div></div>`, 'metutov gi2ov');
     const $b = id => document.getElementById(id);
     if ($b('mtGo')) $b('mtGo').onclick = close;
