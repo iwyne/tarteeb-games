@@ -149,6 +149,25 @@ function hdBuild() {
   HD.ents = {}; HD.fx = [];
   HD.cam = new T.PerspectiveCamera(70, 1, .05, 120);
 }
+// الدوّار: حبة فول بغترة وعقال، ولونها حسب اللاعب
+const HD_BEAN = [0xc8312a, 0x2a5bd7, 0x2f8f4e, 0x7b4fc9, 0xe07b1f, 0x1fa3a3];
+function hdBean(col) {
+  const T = HD.T, g = new T.Group(), L = {}, m = c => hdMat(c);
+  const sph = (par, r, c, x, y, z, sx = 1, sy = 1, sz = 1) => { const o = new T.Mesh(new T.SphereGeometry(r, 18, 14), m(c)); o.position.set(x, y, z); o.scale.set(sx, sy, sz); par.add(o); return o; };
+  const b = new T.Mesh(new T.CapsuleGeometry(.42, .6, 6, 18), m(col)); b.position.y = .85; g.add(b);
+  sph(g, .36, 0xf4f1ea, 0, .7, .14, 1, 1.2, .7);
+  sph(g, .3, 0xffffff, 0, 1.12, .26, 1.1, .7, .6);
+  for (const x of [-.1, .1]) sph(g, .07, 0x16130f, x, 1.14, .43);
+  L.lA = new T.Group(); L.lA.position.set(-.42, .9, 0); g.add(L.lA); sph(L.lA, .11, col, 0, -.12, 0, 1, 1.4, 1);
+  L.rA = new T.Group(); L.rA.position.set(.42, .9, 0); g.add(L.rA); sph(L.rA, .11, col, 0, -.12, 0, 1, 1.4, 1);
+  const sd = hdSandal(); sd.scale.setScalar(.9); sd.position.set(0, -.28, .1); sd.rotation.x = -.6; L.rA.add(sd);
+  L.lL = new T.Group(); L.lL.position.set(-.16, .22, 0); g.add(L.lL); sph(L.lL, .12, col, 0, -.06, .04, 1, .8, 1.3);
+  L.rL = new T.Group(); L.rL.position.set(.16, .22, 0); g.add(L.rL); sph(L.rL, .12, col, 0, -.06, .04, 1, .8, 1.3);
+  sph(g, .4, 0xf4f1ea, 0, 1.48, -.02, 1.05, .45, 1.05);
+  for (let i = 0; i < 5; i++) sph(g, .035, 0xc8312a, -.24 + i * .12, 1.5, .33);
+  const ag = new T.Mesh(new T.TorusGeometry(.3, .04, 8, 24), m(0x16130f)); ag.rotation.x = Math.PI / 2; ag.position.y = 1.6; g.add(ag);
+  g.userData.bean = L; return g;
+}
 function hdSandal() {
   const T = HD.T, g = new T.Group();
   const s = new T.Mesh(new T.BoxGeometry(.11, .025, .27), hdMat(0x2a5bd7)); g.add(s);
@@ -161,12 +180,12 @@ function hdEnt(id, seek, k) {
   const T = HD.T, e = HD.ents[id] || (HD.ents[id] = { id, x: 0, z: 0, tx: 0, tz: 0, yaw: 0, tyaw: 0, obj: null, seek: null, k: null, ch: null, sp: 0 });
   if (e.seek === seek && e.k === k && e.obj) return e;
   if (e.obj) HD.scene.remove(e.obj);
-  e.seek = seek; e.k = k; e.ch = null;
+  e.seek = seek; e.k = k; e.ch = null; e.bean = null;
   const g = new T.Group();
   if (seek) {
     const p = S.players.find(q => q.id === id);
-    if (HD.HC && HD.charsOk) { try { const ch = HD.HC.makeChar(HD.HC.cleanLook((p && p.lk) || HD.HC.DEFAULT_LOOK)); ch.root.rotation.y = Math.PI; ch.root.scale.setScalar(.9); g.add(ch.root); e.ch = ch; const hand = ch.bones.hand_r; if (hand) { const sd = hdSandal(); sd.scale.setScalar(1.1); sd.position.set(0, .1, 0); hand.add(sd); } } catch { e.ch = null; } }
-    if (!e.ch) { const b = new T.Mesh(new T.CapsuleGeometry(.28, .9, 4, 8), hdMat(0xf4f2ec)); b.position.y = .75; g.add(b); const hd = new T.Mesh(new T.SphereGeometry(.2, 10, 8), hdMat(0xd9a882)); hd.position.y = 1.5; g.add(hd); }
+    { const i = Math.max(0, S.players.findIndex(q => q.id === id)); const bg = hdBean(HD_BEAN[i % HD_BEAN.length]); g.add(bg); e.bean = bg.userData.bean; e.ch = null; }
+    if (!e.ch && !e.bean) { const b = new T.Mesh(new T.CapsuleGeometry(.28, .9, 4, 8), hdMat(0xf4f2ec)); b.position.y = .75; g.add(b); const hd = new T.Mesh(new T.SphereGeometry(.2, 10, 8), hdMat(0xd9a882)); hd.position.y = 1.5; g.add(hd); }
     const tag = hdTag(p ? p.name : '؟'); tag.position.y = 2.05; g.add(tag);
   } else g.add(hdMake(k || 'box'));
   g.traverse(m => { if (m.isMesh) { m.castShadow = true; } });
@@ -194,7 +213,7 @@ function net_hide(m) {
     for (const id in HD.ents) if (!seen.has(id)) hdDrop(id);
   } else if (m.k === 'snap') { HD.me.x = m.x; HD.me.z = m.z; }
   else if (m.k === 'ev') {
-    if (m.e === 'taunt') { hdWhistle(m.s, m.x, m.z); hdRing(m.x, m.z, 0xffc928); }
+    if (m.e === 'taunt') { hdWhistle(m.s, m.x, m.z); }
     else if (m.e === 'throw') hdThrow(m.by, m.x, m.z);
     else if (m.e === 'hit') { setTimeout(() => { hdSfx('slap'); hdShake(m.id === S.me ? .25 : 0); if (m.id === S.me) hdPop('انضربت بالنعال! باقي لك ' + hdN(m.hp) + ' ❤', 'bad'); else if (m.by === S.me) hdPop('صدت! 🎯', 'good'); }, 330); }
     else if (m.e === 'miss') setTimeout(() => { hdSfx('boing'); if (m.by === S.me) hdPop('غرض عادي… دخت شوي 😵', 'bad'); }, 330);
@@ -206,7 +225,7 @@ function net_hide(m) {
 function hdDrop(id) { const e = HD.ents[id]; if (e && e.obj) HD.scene.remove(e.obj); delete HD.ents[id]; }
 function hdRing(x, z, col) { const T = HD.T, m = new T.Mesh(new T.RingGeometry(.3, .42, 28), new T.MeshBasicMaterial({ color: col, transparent: true, side: T.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, .05, z); HD.scene.add(m); HD.fx.push({ m, t: 0, d: 1.1, k: 'ring' }); }
 function hdThrow(by, x, z) {
-  const src = by === S.me ? { x: HD.me.x, z: HD.me.z } : HD.ents[by]; if (!src) return;
+  const src = by === S.me ? { x: HD.me.x, z: HD.me.z } : HD.ents[by]; if (!src) return; if (HD.ents[by]) HD.ents[by].thrAt = performance.now();
   const s = hdSandal(); s.scale.setScalar(1.6); HD.scene.add(s); hdSfx('whoosh');
   HD.fx.push({ m: s, t: 0, d: .33, k: 'throw', a: [src.x, 1.4, src.z], b: [x, .5, z] });
 }
@@ -248,7 +267,7 @@ function hdAction(a) {
   else if (a === 'lock' && !g.me.seek) { send({ t: 'lock', v: !g.me.lock }); hdSfx('flick'); }
   else if (a === 'taunt' && !g.me.seek) send({ t: 'taunt' });
   else if (a === 'throw' && g.me.seek && g.sub === 'seek') {
-    const now = performance.now(); if (now - (HD.thrown || 0) < 700 || g.me.dizzy > 0) return; HD.thrown = now;
+    const now = performance.now(); if (now - (HD.thrown || 0) < 1500 || g.me.dizzy > 0) return; HD.thrown = now; document.body.classList.add('hdcd'); clearTimeout(HD.cdT); HD.cdT = setTimeout(() => document.body.classList.remove('hdcd'), 1500);
     const h = hdPick(16, true); const o = { t: 'hit' };
     if (h) { o.x = h.p.x; o.z = h.p.z; if (h.id) o.id = h.id; else if (h.obj) o.obj = 1; } else { const d = hdDir(); o.x = HD.me.x + d.x * 12; o.z = HD.me.z + d.z * 12; }
     send(o);
@@ -293,6 +312,7 @@ function hdFrame(t) {
     else { const k = 1 - Math.exp(-dt * 12); const ox = e.x, oz = e.z; e.x += (e.tx - e.x) * k; e.z += (e.tz - e.z) * k; let dy = e.tyaw - e.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.yaw += dy * k; e.sp = Math.hypot(e.x - ox, e.z - oz) / Math.max(dt, .001); }
     e.obj.position.set(e.x, 0, e.z); e.obj.rotation.y = e.yaw;
     if (e.ch) { e.ch.play(e.sp > .6 ? 'Jog_Fwd_Loop' : 'Idle_Loop', .2); e.ch.update(dt); }
+    if (e.bean) { const L = e.bean, run = e.sp > .6, w = Math.sin(performance.now() / 70); e.ph = (e.ph || 0); L.lA.rotation.x = run ? w * .9 : 0; L.lL.rotation.x = run ? -w * .7 : 0; L.rL.rotation.x = run ? w * .7 : 0; const th = performance.now() - (e.thrAt || 0); L.rA.rotation.x = th < 180 ? -2.6 : th < 330 ? .8 : run ? -w * .9 : 0; e.obj.position.y = run ? Math.abs(w) * .06 : 0; }
   }
   // الكاميرا
   HD.shake = Math.max(0, (HD.shake || 0) - dt * 1.5);
@@ -368,7 +388,7 @@ async function hdLoad() {
     bar(.1);
     const [T, U] = await Promise.all([import('./vendor/three.module.min.js'), import('./vendor/BufferGeometryUtils.js')]);
     HD.T = T; HD.U = U; HD.mats = {}; HD.ink = new T.LineBasicMaterial({ color: 0x16130f }); HD.B = hdBuilders(); bar(.4);
-    try { HD.HC = await import('./haunt-chars.js'); await HD.HC.load(); HD.charsOk = true; } catch (e) { console.warn('chars', e); HD.charsOk = false; }
+    HD.charsOk = false; // الدوّار صار حبة فول، ما نحتاج موديلات الشخصيات
     bar(.85);
     HD.shadows = !isMob();
     const r = HD.r = new T.WebGLRenderer({ antialias: !isMob(), powerPreference: 'high-performance' });

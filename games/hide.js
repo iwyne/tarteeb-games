@@ -3,7 +3,7 @@
 // النعال على متخبّي = يخسر قلب (٣ قلوب)، ونعال على غرض عادي = الدوّار يدوخ شوي. المتخبّي يصفّر غصب كل شوي.
 const M = require('../public/hide-map.js');
 const SC = +process.env.HIDE_SCALE || 1;
-const INTRO = 5000 * SC, HIDE = 40000 * SC, HP = 3, THROW_CD = 700, DIZZY = 2500, REACH = 16, SPEED = 5.2;
+const INTRO = 5000 * SC, HIDE = 40000 * SC, HP = 3, THROW_CD = 1400, DIZZY = 2500, REACH = 16, SPEED = 5.2;
 const TAUNT_EVERY = 35000 * SC, TAUNT_LATE = 15000 * SC, TAUNT_CD = 4000;
 const r2 = v => Math.round(v * 100) / 100;
 

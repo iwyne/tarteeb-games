@@ -90,3 +90,7 @@ body.bmkb .bmlet,body.bmkb .bmlast,body.bmkb .bmpow{display:none}
 #bmStats h3{font-size:1.15rem;margin-bottom:6px}
 #bmStats .bms-c{padding:6px}
 .bmw[data-mode="cat"] .bmlet{display:none}
+
+/* المقطع بالقنبلة واضح، وشلنا «دوره» اللي كان يغطيه */
+.bmw.bfx .bmseat.on::before{display:none}
+.bmw.bfx .bmbomb b{color:#ffd23f;background:none;padding:0;-webkit-text-stroke:2px #16130f;paint-order:stroke fill;text-shadow:0 3px 0 #16130f,0 0 18px #ff6a00aa;font-size:clamp(2.2rem,8.5vw,3.4rem);z-index:2;position:relative}

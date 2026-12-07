@@ -34,3 +34,8 @@
 /* أزرار الجوال: لمسة مباشرة بدون تأخير */
 .hdb{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 .hdb.press{transform:scale(.9)}
+
+/* كول داون الرمي */
+body.hdcd [data-a="throw"]{filter:grayscale(.9);opacity:.6;position:relative;overflow:hidden}
+body.hdcd [data-a="throw"]::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.35);transform-origin:right;animation:hdCd 1.5s linear forwards}
+@keyframes hdCd{from{transform:scaleX(1)}to{transform:scaleX(0)}}
