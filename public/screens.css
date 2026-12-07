@@ -323,3 +323,36 @@ body.spec2 .room,body.spec2 #game,body.spec2 #game2{box-shadow:inset 0 0 0 3px #
 .tt-live button b{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tt-live button small{font-size:.72rem;color:var(--rc);font-weight:800}
 @media (max-width:420px){.tt-live .ttl-grid{grid-template-columns:1fr 1fr}}
+
+/* ===== شريط الشات: عمود جانبي ===== */
+#chatfab.fabs.dock{position:fixed;left:10px;right:auto;top:50%;bottom:auto!important;transform:translateY(-50%);flex-direction:column!important;align-items:center;gap:4px;padding:6px;border-radius:18px;background:rgba(22,19,15,.86);border:2px solid rgba(255,255,255,.14);box-shadow:0 8px 22px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:1!important}
+#chatfab.dock .fab{width:46px;height:46px;min-width:0;padding:0;border-radius:12px;display:grid!important;place-items:center;color:#f3e2c0;font-size:1.2rem;position:relative}
+#chatfab.dock .fab:hover{transform:none;background:rgba(243,226,192,.14)}
+#chatfab.dock .fab[hidden]{display:none!important}
+#chatfab.dock .dkl{display:none!important}
+#chatfab.dock .dki{height:auto}
+#chatfab.dock #chatBtn{order:1;height:54px;background:#ffc928;box-shadow:none}
+#chatfab.dock #chatBtn svg{width:28px;height:28px}
+#chatfab.dock #chatBtn.on{background:#fff3c4;box-shadow:inset 0 0 0 2px #16130f}
+#chatfab.dock #emojiBtn{order:2}
+#chatfab.dock #emojiBtn .dki svg{width:32px;height:32px}
+#chatfab.dock::after{content:"";order:3;width:30px;border-top:1px solid rgba(255,255,255,.18);margin:2px 0}
+#chatfab.dock #bellBtn{order:4}#chatfab.dock #lowFab{order:5}#chatfab.dock #themeFab{order:6}
+#chatfab.dock #fabMore{order:7;display:none!important}
+#chatfab.dock .fab i{top:-6px;right:-6px;left:auto}
+/* الشات يطلع جنب العمود */
+#chatbox.chatbox,#emojiBar.popbar{left:70px!important;right:auto;top:50%;bottom:auto!important;transform:translateY(-50%)}
+#emojiBar.popbar.rwheel{transform:translateY(-50%)}
+.chhead{display:flex;align-items:center;gap:8px}
+.chhead .chx{margin-inline-start:auto;width:30px;height:30px;border-radius:9px;border:2px solid #3a2416;background:#fff3c4;color:#3a2416;font:800 1rem Tajawal,sans-serif;display:grid;place-items:center;cursor:pointer;padding:0}
+@media (max-width:760px){
+  #chatfab.fabs.dock{left:6px;padding:4px;gap:3px;border-radius:14px}
+  #chatfab.dock .fab{width:40px;height:40px;font-size:1.05rem}
+  #chatfab.dock #chatBtn{height:46px}
+  #chatfab.dock:not(.open) #bellBtn,#chatfab.dock:not(.open) #lowFab,#chatfab.dock:not(.open) #themeFab,#chatfab.dock:not(.open)::after{display:none!important}
+  #chatfab.dock #fabMore{display:grid!important}
+  #chatbox.chatbox{left:56px!important;width:min(calc(100vw - 66px),320px);height:min(60vh,360px)}
+  #emojiBar.popbar{left:56px!important}
+}
+body #chatfab.fabs.dock #emojiBtn{display:grid!important}
+#chatbox.chatbox,#emojiBar.popbar{z-index:60}

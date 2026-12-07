@@ -103,3 +103,14 @@
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrap); else wrap();
 })();
+
+// الشات: زر ✕ واضح، ويتسكّر لو ضغطت برا (مهم بالجوال)
+(() => {
+  const box = document.getElementById('chatbox'), btn = document.getElementById('chatBtn'), bar = document.getElementById('emojiBar'), fab = document.getElementById('chatfab'); if (!box || !btn) return;
+  const hd = box.querySelector('.chhead'); if (hd && !hd.querySelector('.chx')) { const x = document.createElement('button'); x.type = 'button'; x.className = 'chx'; x.setAttribute('aria-label', 'سكّر الشات'); x.textContent = '✕'; x.onclick = e => { e.stopPropagation(); box.hidden = true; }; hd.appendChild(x); }
+  new MutationObserver(() => btn.classList.toggle('on', !box.hidden)).observe(box, { attributes: true, attributeFilter: ['hidden'] });
+  document.addEventListener('pointerdown', e => {
+    if (!box.hidden && !box.contains(e.target) && !btn.contains(e.target)) box.hidden = true;
+    if (bar && !bar.hidden && !bar.contains(e.target) && !(fab && fab.contains(e.target))) bar.hidden = true;
+  }, true);
+})();
