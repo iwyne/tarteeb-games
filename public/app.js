@@ -218,7 +218,9 @@ $('#qrBtn').onclick = async () => {
   if (!window.qrcode || !S) return toast('ما قدرت أطلع الباركود، جرّب مرة ثانية');
   const q = qrcode(0, 'M'); q.addData(`${location.origin}/?room=${S.code}`); q.make();
   const m = document.createElement('div'); m.className = 'overlay qrmodal';
-  m.innerHTML = `<div class="qrbox"><h3>صوّرها وادخل</h3><div class="qrimg">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div><b class="qrcode">${[...S.code].map((ch, i) => `<i style="--i:${i}">${esc(ch)}</i>`).join('')}</b><small>افتح كاميرا جوالك ووجهها على الباركود</small><button type="button" class="btn sm">تم</button></div>`;
+  const gc = (typeof LBCOL !== 'undefined' && LBCOL[S.game]) || '#5d3a8c', gi = ($('#lbIc') || {}).innerHTML || '', gn = (typeof GNAME !== 'undefined' && GNAME[S.game]) || ($('#lobbyTitle') || {}).textContent || '';
+  m.innerHTML = `<div class="qrbox qrtk" style="--gc:${esc(gc)}"><div class="qrtk-top"><span class="qrtk-ic">${gi}</span><div><small>تذكرة دخول</small><h3>${esc(gn)}</h3></div></div><div class="qrtk-body"><div class="qrimg">${q.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div><b class="qrcode">${[...S.code].map((ch, i) => `<i style="--i:${i}">${esc(ch)}</i>`).join('')}</b><small>صوّر الباركود بكاميرا جوالك، أو اكتب الكود بالموقع</small><div class="qrtk-act"><button type="button" class="btn yellow" data-qcopy>انسخ الرابط</button><button type="button" class="btn">تم</button></div></div></div>`;
+  m.querySelector('[data-qcopy]').onclick = e => { e.stopPropagation(); $('#copy').click(); };
   m.onclick = e => { if (e.target === m || e.target.closest('button')) { m.classList.add('out'); setTimeout(() => m.remove(), 250); } };
   document.body.appendChild(m); sfx('pop');
 };

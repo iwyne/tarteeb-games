@@ -218,22 +218,51 @@
     const paint = () => { b.textContent = on ? 'من ربعك ✓' : 'ضيفه لربعك'; b.className = 'btn ' + (on ? '' : 'yellow'); };
     paint(); b.onclick = async () => { const r = await FAPI({ op: on ? 'del' : 'add', pid: u.pid }).catch(() => ({ err: 'ما ضبط' })); if (r.err) return toast(r.err); on = !on; paint(); toast(on ? 'انضاف لربعك، لو ضافك بعد تشوفون بعض أونلاين' : 'انشال من ربعك'); };
   }
+  // ربعي: عمود صور على الجنب، وتضغط أي صورة تطلع بطاقته
+  const FRU = {}; // كاش أرقام الملفات
+  const gIcon = g => { const l = document.querySelector(`#allGames .game[data-game="${g}"] svg.logo`); return l ? l.outerHTML.replace(' class="logo"', '') : ''; };
+  const en = n => Number(n || 0).toLocaleString('en-US');
   async function friends() {
     loading();
     let d; try { d = await FAPI({ op: 'list' }); } catch { return ov('<div class="meload">ما قدرنا نجيب ربعك</div>'); }
     if (d.err) return ov(`<div class="meempty"><b>${esc(d.err)}</b><p>العب جولة وحدة عشان يصير لك ملف.</p></div>`);
-    const L = d.list || [], on = L.filter(x => x.on).length;
-    const st = x => !x.mut ? '<small class="frst">ما ضافك للحين</small>' : !x.on ? '<small class="frst">أوفلاين</small>' : x.w.world ? '<small class="frst on">بعالم ترتيب</small>' : x.w.game ? `<small class="frst on">${x.w.phase === 'lobby' ? 'باللوبي' : 'يلعب'} ${esc(gname(x.w.game))}</small>` : '<small class="frst on">أونلاين</small>';
-    ov(`<div class="mefr"><h2 class="metitle">ربعي <small>${N(on)} أونلاين من ${N(L.length)}</small></h2>
-      ${L.length ? `<div class="frlist">${[...L].sort((a, b) => (b.on && b.mut) - (a.on && a.mut)).map((x, i, A) => `${i === 0 && x.on && x.mut ? '<h4 class="frh on"><i></i>أونلاين</h4>' : ''}${i > 0 && (A[i - 1].on && A[i - 1].mut) && !(x.on && x.mut) || i === 0 && !(x.on && x.mut) ? '<h4 class="frh">مو موجودين</h4>' : ''}<div class="frrow${x.on ? ' on' : ''}" style="--i:${i}">${av(x)}<div class="frnm"><b>${esc(x.n)}</b>${st(x)}</div>
-        ${x.on && x.w && x.w.code && !(S && S.code === x.w.code) ? `<button class="btn sm red" data-fj="${esc(x.w.code)}">ادخل معه</button>` : ''}
-        ${x.on && x.mut && d.inRoom ? `<button class="btn sm yellow" data-fi="${esc(x.pid)}">ادعه</button>` : ''}
-        <button class="btn sm" data-fp="${esc(x.pid)}">الملف</button></div>`).join('')}</div>`
-        : '<div class="meempty"><b>ما عندك ربع للحين</b><p>افتح ملف أي لاعب (من الترتيب أو من الغرفة) واضغط «ضيفه لربعك». لما يضيفك هو بعد، تشوفون بعض أونلاين وتقدرون تدعون بعض.</p></div>'}
-      <div class="memut" style="margin-top:10px">مايبان لك وين صديقك إلا لو هو ضايفك بعد.</div></div>`, 'mepro');
-    document.querySelectorAll('[data-fp]').forEach(b => b.onclick = () => profile(b.dataset.fp));
-    document.querySelectorAll('[data-fi]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await FAPI({ op: 'invite', pid: b.dataset.fi }).catch(() => ({ err: 'ما ضبط' })); toast(r.err || 'انرسلت الدعوة'); if (!r.err) { b.textContent = 'انرسلت'; b.classList.add('sent'); } });
-    document.querySelectorAll('[data-fj]').forEach(b => b.onclick = () => { close(); const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); } if (S && S.code) send({ t: 'leave' }); session = {}; lastJoin = { t: 'join', name, code: b.dataset.fj, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }; send(lastJoin); });
+    const L = [...(d.list || [])].sort((a, b) => (b.on && b.mut) - (a.on && a.mut) || (b.mut - a.mut) || a.n.localeCompare(b.n, 'ar'));
+    const onN = L.filter(x => x.on && x.mut).length;
+    if (!L.length) return ov(`<div class="mefr"><h2 class="metitle">ربعي</h2><div class="meempty"><b>ما عندك ربع للحين</b><p>افتح ملف أي لاعب (من الترتيب أو من الغرفة) واضغط «ضيفه لربعك». لما يضيفك هو بعد، تشوفون بعض أونلاين وتقدرون تدعون بعض.</p><button class="btn yellow" id="fr3Lb">افتح الترتيب</button></div></div>`, 'mepro').querySelector('#fr3Lb').onclick = () => board();
+    const live = x => x.on && x.mut;
+    const rail = L.map((x, i) => `${i > 0 && live(L[i - 1]) && !live(x) ? '<hr>' : ''}<button type="button" class="fr3-p${live(x) ? ' on' : ''}${x.mut ? '' : ' wait'}" data-i="${i}" title="${esc(x.n)}" aria-label="${esc(x.n)}">${av(x)}<i></i></button>`).join('');
+    const o = ov(`<div class="fr3"><div class="fr3-rail" role="tablist">${rail}<button type="button" class="fr3-add" data-i="add" aria-label="أضف صديق">+</button></div>
+      <div class="fr3-main"><div class="fr3-hd"><h2>ربعي</h2><span class="fr3-pill${onN ? '' : ' z'}">${en(onN)} أونلاين</span></div><div class="fr3-card" id="fr3Card"></div></div></div>`, 'mepro fr3ov');
+    const card = o.querySelector('#fr3Card');
+    const now = x => {
+      if (!x.mut) return { ic: '', t: 'ما ضافك للحين', s: 'مايبان لك وين هو إلا لو ضايفك بعد' };
+      if (!x.on) return { ic: '', t: 'أوفلاين', s: 'أول ما يدخل تشوفه هنا' };
+      const w = x.w || {};
+      if (w.world) return { ic: '', t: 'بعالم ترتيب', s: 'يتمشى بالعالم', on: 1 };
+      if (w.game) return { ic: gIcon(w.game), t: `${w.phase === 'lobby' ? 'باللوبي' : 'يلعب'} ${gname(w.game)}`, s: w.code ? `غرفة ${w.code}` : '', on: 1 };
+      return { ic: '', t: 'أونلاين', s: 'بالرئيسية', on: 1 };
+    };
+    const play = '<svg viewBox="0 0 20 20" width="20" height="20"><path d="M6 4l10 6-10 6z" fill="currentColor"/></svg>';
+    async function show(i) {
+      o.querySelectorAll('.fr3-rail button').forEach(b => b.classList.toggle('sel', b.dataset.i === String(i)));
+      if (i === 'add') { card.innerHTML = `<div class="fr3-tip"><b>تبي تضيف أحد؟</b><p>افتح ملف أي لاعب، من الترتيب أو من صورته بالغرفة، واضغط «ضيفه لربعك». لما يضيفك هو بعد، يطلع هنا بنقطة خضرا وتقدرون تدعون بعض.</p><button class="btn yellow" id="fr3Lb">افتح الترتيب</button></div>`; card.querySelector('#fr3Lb').onclick = () => board(); return; }
+      const x = L[i], n = now(x), w = x.w || {};
+      const canInv = live(x) && d.inRoom, canJoin = live(x) && w.code && !(typeof S !== 'undefined' && S && S.code === w.code);
+      card.innerHTML = `<div class="fr3-who">${av(x, ' big')}<div><b>${esc(x.n)}</b><small class="${n.on ? 'on' : ''}">${live(x) ? 'أونلاين' : x.mut ? 'أوفلاين' : 'ينتظر يضيفك'}</small></div></div>
+        <div class="fr3-now${n.on ? ' on' : ''}"><span class="fr3-ic">${n.ic || (n.on ? play : '')}</span><div><b>${esc(n.t)}</b>${n.s ? `<small>${esc(n.s)}</small>` : ''}</div></div>
+        <div class="fr3-st" id="fr3St"><span><b>…</b>نقطة</span><span><b>…</b>فوز</span><span><b>…</b>المستوى</span></div>
+        <div class="fr3-acts">${canInv ? `<button class="btn yellow" data-fi="${esc(x.pid)}">ادعه</button>` : ''}${canJoin ? `<button class="btn red" data-fj="${esc(w.code)}">ادخل معه</button>` : ''}<button class="btn" data-fp="${esc(x.pid)}">الملف</button></div>`;
+      card.classList.remove('sw'); void card.offsetWidth; card.classList.add('sw');
+      card.querySelector('[data-fp]').onclick = () => profile(x.pid);
+      const fi = card.querySelector('[data-fi]'); if (fi) fi.onclick = async () => { fi.disabled = true; const r = await FAPI({ op: 'invite', pid: x.pid }).catch(() => ({ err: 'ما ضبط' })); toast(r.err || 'انرسلت الدعوة'); if (!r.err) { fi.textContent = 'انرسلت'; fi.classList.add('sent'); } else fi.disabled = false; };
+      const fj = card.querySelector('[data-fj]'); if (fj) fj.onclick = () => { close(); const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); } if (S && S.code) send({ t: 'leave' }); session = {}; lastJoin = { t: 'join', name, code: fj.dataset.fj, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }; send(lastJoin); };
+      let u = FRU[x.pid]; if (!u) { try { u = FRU[x.pid] = await fetch('/api/u/' + encodeURIComponent(x.pid)).then(r => r.ok ? r.json() : null); } catch {} }
+      const st = card.querySelector('#fr3St'); if (!st) return;
+      if (!u) { st.remove(); return; }
+      st.innerHTML = `<span><b>${en(u.pts)}</b>نقطة</span><span><b>${en(u.wins)}</b>فوز</span><span><b>${en(u.lvl)}</b>المستوى</span>`;
+    }
+    o.querySelectorAll('.fr3-rail button').forEach(b => b.onclick = () => show(b.dataset.i === 'add' ? 'add' : +b.dataset.i));
+    show(0);
   }
   window.meFriends = friends;
   window.meProfile = profile; window.meBoard = board; window.meShop = shop; window.meTut = tut;

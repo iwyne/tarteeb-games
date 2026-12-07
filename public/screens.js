@@ -69,3 +69,37 @@
     return r;
   };
 })();
+
+// ===== شريط الغرفة: الكود حروف تنضغط وتنسخ، والأزرار أيقونات، وصور اللي دخلوا =====
+(() => {
+  const ICO = {
+    copy: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 12l4-4M7 9l-2 2a3 3 0 004 4l2-2M13 11l2-2a3 3 0 00-4-4l-2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+    qrBtn: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3zM12 12h2v2h-2zM15 15h2v2h-2z" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+    frInv: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="7" cy="7" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 17c.8-3 2.6-4.5 5-4.5s4.2 1.5 5 4.5M15 6v6M12 9h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+  };
+  const TXT = { copy: 'الرابط', qrBtn: 'باركود', frInv: 'ادع ربعك' };
+  const chips = () => {
+    const tk = document.querySelector('#lbanner .ticket'); if (!tk || tk.dataset.r3) return; tk.dataset.r3 = 1; tk.classList.add('r3');
+    const sm = tk.querySelector(':scope > small'); if (sm) sm.textContent = 'اضغط الكود ينسخ الرابط';
+    Object.keys(ICO).forEach(id => { const b = document.getElementById(id); if (b) { b.classList.add('r3chip'); b.innerHTML = ICO[id] + `<span>${TXT[id]}</span>`; } });
+    const rc = document.getElementById('roomcode'); if (rc) { rc.tabIndex = 0; rc.setAttribute('role', 'button'); rc.setAttribute('aria-label', 'انسخ رابط الدعوة');
+      const go = () => { const c = document.getElementById('copy'); if (c) c.click(); rc.classList.remove('ok'); void rc.offsetWidth; rc.classList.add('ok'); };
+      rc.onclick = go; rc.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; }
+  };
+  const paint = () => {
+    if (typeof S === 'undefined' || !S || !S.code) return;
+    chips();
+    const rc = document.getElementById('roomcode');
+    if (rc && !rc.querySelector('i')) rc.innerHTML = [...S.code].map(ch => `<i>${ch.replace(/[<>&]/g, '')}</i>`).join('');
+    const tx = document.querySelector('#lbanner .lb-tx'); if (!tx) return;
+    let pp = tx.querySelector('.r3ppl'); if (!pp) { pp = document.createElement('div'); pp.className = 'r3ppl'; tx.appendChild(pp); }
+    const avs = [...document.querySelectorAll('#plist li[data-id]:not(.off) .pav')].slice(0, 5).map(a => { const c = a.cloneNode(true); c.removeAttribute('id'); c.className = 'r3av'; return c.outerHTML; }).join('');
+    const key = S.players.length + '/' + S.max + avs.length; if (pp.dataset.k === key) return; pp.dataset.k = key;
+    pp.innerHTML = `<span class="r3stack">${avs}</span><em>${S.players.length} / ${S.max}</em>`;
+  };
+  const wrap = () => {
+    if (typeof renderLobby !== 'function' || renderLobby.r3) return;
+    const o = renderLobby; window.renderLobby = renderLobby = function () { const r = o.apply(this, arguments); try { paint(); } catch {} return r; }; renderLobby.r3 = 1;
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrap); else wrap();
+})();
