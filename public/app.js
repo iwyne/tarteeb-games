@@ -57,10 +57,18 @@ function connect() {
     if (!IN_DISCORD) ws.send(JSON.stringify({ t: 'hi', dev: DEV, dtok: DC && DC.tok })); // ربعك يشوفونك أونلاين
     while (queue.length) ws.send(JSON.stringify(queue.shift()));
   };
-  ws.onmessage = e => { const m = JSON.parse(e.data); msgQ = msgQ.then(() => m.t === 'state' ? loadGame(m.game) : null).then(() => on(m), err => { console.error(err); on(m); }); };
+  ws.onmessage = e => { lastRx = Date.now(); const m = JSON.parse(e.data); if (m.t === 'hb') return; msgQ = msgQ.then(() => m.t === 'state' ? Promise.race([loadGame(m.game), new Promise(r => setTimeout(r, 15000))]) : null).then(() => on(m), err => { console.error(err); on(m); }); };
   const me = ws;
   ws.onclose = () => { if (me !== ws) return; if (S) toast('انقطع الاتصال… نرجع نتصل'); clearTimeout(window.__rc); window.__rc = setTimeout(connect, 1500); };
 }
+// نبضة كل 20 ثانية: لو ما وصلنا شي من السيرفر 45 ثانية والصفحة قدامه، الخط ميت بصمت (يصير بالجوال لما يتنقل بين الواي فاي والبيانات) فنفتح اتصال جديد بدل ما يعلّق
+let lastRx = Date.now();
+setInterval(() => {
+  if (!ws || ws.readyState !== 1) return;
+  try { ws.send('{"t":"hb"}'); } catch {}
+  if (document.visibilityState === 'visible' && Date.now() - lastRx > 45000) { lastRx = Date.now(); try { ws.close(); } catch {} clearTimeout(window.__rc); connect(); }
+}, 20000);
+addEventListener('online', () => { if (ws && ws.readyState !== 1) { clearTimeout(window.__rc); connect(); } });
 // لما يرجع للتطبيق من الخلفية (بالجوال) نتأكد إن الاتصال شغّال ونرجع نتصل على طول
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ws && ws.readyState > 1) { clearTimeout(window.__rc); connect(); } });
 function send(o) { ws && ws.readyState === 1 ? ws.send(JSON.stringify(o)) : queue.push(o); }
@@ -84,6 +92,8 @@ function on(m) {
   } else if (m.t === 'staff') {
     if (window.onStaff) onStaff(m);
   } else if (m.t === 'zchal') { toast(`${m.n} يتحداك بزومبي الديرة: اكسر الموجة ${m.w}`); try { sfx('ding'); } catch {}
+  } else if (m.t === 'gwheel' || m.t === 'gvote' || m.t === 'gvend') { if (window.gpickNet) gpickNet(m);
+  } else if (m.t === 'agv') { if (window.agvNet) agvNet(m);
   } else if (m.t === 'poke') { if (window.lvlyPoke) lvlyPoke(m);
   } else if (m.t === 'siteev' || m.t === 'fron' || m.t === 'reported') { if (window.siteNet) siteNet(m);
   } else if (m.t === 'finv' || m.t === 'fradd') { frPop(m);

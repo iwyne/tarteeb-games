@@ -1,0 +1,32 @@
+/* القنبلة: الشكل الجديد (bomb-fx.js) */
+.bmw.bfx{background:radial-gradient(80% 70% at 50% 45%,#2a2160,#141033 70%,#0b0920);color:#f6ead0;border:2.5px solid #16130f}
+.bmw.bfx .bmtop{color:#f6ead0}
+.bmw.bfx .bmyou{color:#ffb02e}
+.bmw.bfx .bmring{container-type:size}
+.bfx-floor{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(closest-side,#2a2160,#17123d 70%,transparent 72%);pointer-events:none}
+.bfx-fuse{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.bfx-fuse .rope{fill:none;stroke:#8a5a2b;stroke-width:1.3;stroke-dasharray:1.8 1.1}
+.bfx-fuse .burn{fill:none;stroke:#140c05;stroke-width:1.6}
+.bfx-spark{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:radial-gradient(#fff,#ffd36b 40%,#ff6a00 70%,transparent 72%);box-shadow:0 0 18px #ff9a2e,0 0 40px #ff6a00;z-index:3;pointer-events:none;animation:bfxFl .12s infinite alternate}
+@keyframes bfxFl{to{transform:scale(1.35)}}
+.bfx-ember{position:absolute;width:5px;height:5px;border-radius:50%;background:#ffb02e;z-index:3;pointer-events:none}
+.bmw.bfx .bmcore{transition:transform .5s cubic-bezier(.5,-.3,.5,1.3);z-index:2}
+.bmw.bfx .bmbomb{background:radial-gradient(circle at 34% 30%,#6a6a6a,#1a1a1a 55%,#000);box-shadow:inset -10px -14px 0 #0006,0 16px 30px #000a;border:0}
+.bmw.bfx .bmring.hot .bmbomb{background:radial-gradient(circle at 34% 30%,#ff8a6a,#c22 55%,#400);box-shadow:inset -10px -14px 0 #0006,0 0 40px #ff3d1a}
+.bmw.bfx .bmbomb b{color:#fff;text-shadow:0 0 14px #ff6a00;background:#ff6a0022;border-radius:12px;padding:0 8px}
+.bmw.bfx .bmfuse{display:none}
+.bmw.bfx .bmseat>b{color:#f6ead0;background:#0b0920bb;border-radius:99px;padding:0 8px}
+.bmw.bfx .bmseat.me>b{color:#ffb02e}
+.bmw.bfx .bmav{border-color:#f6ead0;box-shadow:0 8px 16px #0007;background:#2a2360;color:#f6ead0}
+.bmw.bfx .bmseat.on .bmav{background:#e8b44a;color:#141033;box-shadow:0 0 0 5px #e8b44a66,0 0 30px #e8b44a}
+.bmw.bfx .bmseat.on::before{content:'دوره';position:absolute;bottom:-20px;font:800 .7rem Tajawal,sans-serif;background:#e8b44a;color:#141033;border-radius:99px;padding:0 8px}
+.bmw.bfx .bmtyped{background:#f6ead0;color:#141033;border:0}
+.bmw.bfx .bmin input{background:#0b0920dd;color:#f6ead0;border-color:#ffffff44}
+.bmw.bfx .bmlet i{background:#ffffff12;border-color:#ffffff30;color:#f6ead0}
+.bmw.bfx .bmlet i.on{background:#2bb3a3;border-color:#2bb3a3;color:#fff}
+.bmw.bfx .bmlast span{background:#ffffff12;color:#f6ead0}
+.bfx-wave{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:8px solid #ffb02e;z-index:4;pointer-events:none;animation:bfxWave .7s ease-out forwards}
+@keyframes bfxWave{to{scale:9;opacity:0;border-width:1px}}
+.bfx-flash{position:fixed;inset:0;z-index:8000;background:#fff3d0;pointer-events:none;animation:bfxFlash .45s forwards}
+@keyframes bfxFlash{from{opacity:.85}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.bfx-spark,.bfx-wave{animation:none}}

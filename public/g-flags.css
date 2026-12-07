@@ -23,3 +23,58 @@
 .flp{display:flex;align-items:center;gap:6px;background:#fffaf0;border:2px solid #16130f;border-radius:999px;padding:2px 10px 2px 4px;font-size:.88rem}
 .flp i{font-style:normal;font-weight:900}
 .flp em{font-style:normal;color:#127a40;font-weight:900}
+
+/* ===== لوحة المطار ===== */
+.flw.fla{display:grid;gap:12px;padding:12px;border-radius:18px;background:linear-gradient(#10132a,#05060f);color:#f4f4f4}
+.fla-board{background:#0a0a0a;border-radius:16px;padding:12px 14px;box-shadow:inset 0 0 0 3px #222,0 16px 40px #000a}
+.fla-hd{display:flex;align-items:center;gap:8px;color:#ffcf3f;font:400 1.15rem Lalezar,sans-serif;margin-bottom:10px;flex-wrap:wrap}
+.fla-hd>svg{width:26px;height:26px;fill:#ffcf3f}
+.fla .fltop{margin-inline-start:auto;display:flex;gap:10px;align-items:center;font:800 .85rem Tajawal,sans-serif;color:#aaa}
+.fla .fltop b{color:#fff}
+.fla .flstreak{font-style:normal;background:#ff6a00;color:#fff;border-radius:99px;padding:0 8px}
+.fla .flme{font-family:monospace;font-size:1rem;color:#7ef0a0;background:#000;border-radius:6px;padding:0 8px}
+.fla .flq{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-height:120px;justify-content:center}
+.fla-flag{width:min(240px,60vw);aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:#222;box-shadow:0 0 0 3px #333;perspective:600px}
+.fla-flag.sm{width:min(150px,40vw)}
+.fla-flag img{width:100%;height:100%;object-fit:cover;display:block;animation:flaFlip .6s cubic-bezier(.3,1.3,.4,1)}
+@keyframes flaFlip{from{transform:rotateX(-90deg)}}
+.fla-ask{font:400 1.7rem/1.2 Lalezar,sans-serif;color:#fff}
+.fla-flap{display:flex;gap:4px;flex-wrap:wrap}
+.fla-flap span{position:relative;display:grid;place-items:center;height:54px;padding:0 16px;background:linear-gradient(#262626 50%,#1b1b1b 50%);border-radius:6px;color:#fff;font:800 1.6rem Tajawal,sans-serif;box-shadow:0 2px 0 #000}
+.fla-flap span::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#000}
+.fla-flap span.go{animation:flaFlp .09s steps(2) var(--n)}
+@keyframes flaFlp{50%{transform:scaleY(.1)}}
+.fla-time{position:relative;height:40px}
+.fla-time .trk{position:absolute;left:0;right:0;top:50%;border-top:2px dashed #ffffff33}
+.fla-time .pl{position:absolute;top:50%;right:0;width:40px;height:40px;margin-top:-20px}
+.fla-time .pl svg{width:100%;height:100%;fill:#ffcf3f;transform:rotate(-90deg)}
+.fla-time .dst{position:absolute;left:0;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:3px;background:repeating-conic-gradient(#fff 0 25%,#000 0 50%) 0 0/11px 11px}
+.fla .flopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fla .flo{position:relative;display:flex;align-items:center;gap:12px;min-height:64px;border:0;border-radius:14px;padding:10px 14px;background:#f3e6c4;color:#2a160c;font:400 1.4rem Lalezar,sans-serif;text-align:right;overflow:hidden;box-shadow:0 6px 0 #b89e68;cursor:pointer;transition:transform .15s;animation:flaTk .45s cubic-bezier(.34,1.56,.64,1) both;animation-delay:var(--d)}
+@keyframes flaTk{from{opacity:0;transform:translateY(30px) rotate(-3deg)}}
+.fla .flo::before{content:'';position:absolute;left:58px;top:-6px;bottom:-6px;border-left:2px dashed #2a160c44}
+.fla .flo .fla-l{font-style:normal;width:30px;text-align:center;opacity:.45}
+.fla .flo>span{flex:1}
+.fla .flo .flimg{height:46px;width:auto;max-width:90px;border-radius:5px;box-shadow:0 0 0 2px #2a160c33}
+.fla .flo:active:not(:disabled){transform:translateY(4px);box-shadow:0 2px 0 #b89e68}
+.fla .flo.sel{box-shadow:0 0 0 3px #ffcf3f,0 6px 0 #b89e68}
+.fla .flo:disabled{cursor:default}
+.fla .flo.ok{background:#bdf0c9;animation:flaOk .5s cubic-bezier(.34,1.8,.64,1)}
+.fla .flo.ok::after{content:'صح';position:absolute;left:10px;top:50%;transform:translateY(-50%) rotate(-12deg);border:3px solid #1f8a46;color:#1f8a46;border-radius:8px;padding:0 6px;font:400 1rem Lalezar,sans-serif;animation:flaSt .35s cubic-bezier(.34,1.8,.64,1)}
+.fla .flo.bad{background:#f7c3bd;animation:flaNo .4s}
+@keyframes flaOk{40%{transform:scale(1.05)}}
+@keyframes flaSt{from{transform:translateY(-50%) rotate(-30deg) scale(2.5);opacity:0}}
+@keyframes flaNo{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fla .flwho{position:absolute;bottom:4px;left:64px;display:flex;gap:2px}
+.fla .flwho i{font-style:normal;width:22px;height:22px;border-radius:50%;background:#2a160c;color:#f3e6c4;display:grid;place-items:center;font-size:.75rem}
+.fla .flppl{background:#0a0a0a;border-radius:14px;padding:8px 12px;display:flex;flex-direction:column;gap:4px}
+.fla .flp{display:flex;align-items:center;gap:10px;color:#ddd;font-weight:800;font-size:.9rem;background:none;border:0;padding:2px 0}
+.fla .flp .fla-n{font-style:normal;color:#ffcf3f;width:20px}
+.fla .flp .bmav{width:26px;height:26px;font-size:.9rem;border-width:2px;box-shadow:none}
+.fla .flp b{flex:1;color:#f4f4f4}
+.fla .flp.me b{color:#ffcf3f}
+.fla .flp .fla-st{font-size:.75rem;color:#888}
+.fla .flp.done .fla-st{color:#7ef0a0}
+.fla .flp .fla-g{font-style:normal;color:#7ef0a0;animation:flaOk .5s}
+.fla .flp>i{font-style:normal;font-family:monospace;color:#7ef0a0;font-size:1rem}
+@media (max-width:600px){.fla .flopts{grid-template-columns:1fr}.fla-ask{font-size:1.4rem}.fla-flap span{height:46px;font-size:1.3rem}}

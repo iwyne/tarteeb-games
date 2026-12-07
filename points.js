@@ -234,10 +234,12 @@ module.exports = ({ send }) => {
       try { FEED(G, rows.filter(x => x.won && !x.p.bot).map(x => x.p.name), humans); } catch {} // شريط «مباشر» بالرئيسية
       // الرانك والباس والمهام والإنجازات
       let ex = new Map(); try { ex = PROG.round(rows, { G, humans }); } catch (e) { console.error('prog', e); }
+      // منصة الجولة: أكثر ٥ أخذوا نقاط (الفايز أول)
+      const pod = rows.slice().sort((a, b) => (b.won - a.won) || (b.add - a.add)).slice(0, 5).map(x => ({ n: x.p.name, add: x.add, won: x.won, id: x.p.id }));
       for (const x of rows) {
         const { p, k, u } = x; save(k);
         const after = rankOf(k, 'week'), L = lvl(u.pts);
-        if (p.online && p.ws) send(p.ws, { t: 'pts', won: x.won, add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), ...(ex.get(k) || {}) });
+        if (p.online && p.ws) send(p.ws, { t: 'pts', pod, won: x.won, add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), ...(ex.get(k) || {}) });
       }
     },
     // بطل البطولة

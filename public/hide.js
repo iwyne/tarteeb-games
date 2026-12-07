@@ -230,7 +230,7 @@ function hdUI(body) {
   w.addEventListener('mousedown', e => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (e.target.closest('button')) return; if (isMob()) return; if (document.pointerLockElement !== w) { w.requestPointerLock && w.requestPointerLock(); return; } if (e.button === 0) hdAction('throw'); });
   // لمس: يسار = جويستك، يمين = لف الكاميرا
   const touches = {};
-  w.addEventListener('touchstart', e => { for (const t of e.changedTouches) { if (t.target.closest('button')) continue; const r = w.getBoundingClientRect(), left = t.clientX - r.left < r.width * .45; touches[t.identifier] = { left, x: t.clientX, y: t.clientY, ox: t.clientX, oy: t.clientY }; if (left) HD.joy = { x: 0, y: 0, ox: t.clientX - r.left, oy: t.clientY - r.top }; } e.preventDefault(); }, { passive: false });
+  w.addEventListener('touchstart', e => { if ([...e.changedTouches].every(t => t.target.closest && t.target.closest('button,input,a'))) return; for (const t of e.changedTouches) { if (t.target.closest('button')) continue; const r = w.getBoundingClientRect(), left = t.clientX - r.left < r.width * .45; touches[t.identifier] = { left, x: t.clientX, y: t.clientY, ox: t.clientX, oy: t.clientY }; if (left) HD.joy = { x: 0, y: 0, ox: t.clientX - r.left, oy: t.clientY - r.top }; } e.preventDefault(); }, { passive: false });
   w.addEventListener('touchmove', e => { for (const t of e.changedTouches) { const s = touches[t.identifier]; if (!s) continue; if (s.left) { const dx = t.clientX - s.ox, dy = t.clientY - s.oy, l = Math.hypot(dx, dy), k = Math.min(1, l / 55) / (l || 1); HD.joy = Object.assign(HD.joy || {}, { x: dx * k, y: dy * k }); } else { HD.yaw -= (t.clientX - s.x) * .006; HD.pitch = Math.max(-1.2, Math.min(.9, HD.pitch - (t.clientY - s.y) * .005)); s.x = t.clientX; s.y = t.clientY; } } e.preventDefault(); }, { passive: false });
   const end = e => { for (const t of e.changedTouches) { const s = touches[t.identifier]; if (s && s.left) HD.joy = null; delete touches[t.identifier]; } };
   w.addEventListener('touchend', end); w.addEventListener('touchcancel', end);
@@ -349,7 +349,13 @@ function hdHud(g, me, dead, blind) {
     }
   }
   const bb = $i('hdBtns'); bb.innerHTML = B.join('');
-  bb.querySelectorAll('[data-a]').forEach(b => b.onclick = e => { e.stopPropagation(); hdAction(b.dataset.a); });
+  bb.querySelectorAll('[data-a]').forEach(b => {
+    // بالجوال: الضغطة تشتغل على طول (pointerdown) بدل ما تنتظر click اللي ممكن ينلغى مع اللمس على الشاشة
+    let fired = 0;
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.pointerType === 'mouse' || b.disabled) return; e.preventDefault(); fired = performance.now(); b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 150); hdAction(b.dataset.a); });
+    b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
+    b.onclick = e => { e.stopPropagation(); if (performance.now() - fired < 600) return; hdAction(b.dataset.a); };
+  });
   $i('hdJoy').hidden = !mob;
   $i('hdHelp').textContent = mob ? '' : 'اضغط على الشاشة عشان تتحكم بالماوس · WASD للمشي · Esc تطلع';
 }

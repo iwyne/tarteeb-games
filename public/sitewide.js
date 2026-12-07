@@ -35,7 +35,7 @@
       b.onclick = () => { setLowFx(!low); toast(low ? 'وضع التوفير: رسم أخف وحركات أقل (يطبّق كامل لما تفتح لعبة جديدة)' : 'رجعنا الرسم الكامل'); }; applyLow(); }
 
     // ----- شاشة «نصحّي السيرفر» وشريط الانقطاع -----
-    const wake = document.createElement('div'); wake.id = 'wakeOv'; wake.hidden = true; wake.innerHTML = '<div class="wkbox"><b>ترتيب</b><p>نصحّي السيرفر… ثواني بس</p><i><s></s></i><small>لو طوّل، السيرفر كان نايم وياخذ أقل من دقيقة</small></div>'; document.body.appendChild(wake);
+    const wake = document.createElement('div'); wake.id = 'wakeOv'; wake.hidden = true; wake.innerHTML = '<div class="wkbox"><span class="ld3" aria-hidden="true"><i></i><i></i><i></i></span><b>ترتيب</b><p>نصحّي السيرفر… ثواني بس</p><i><s></s></i><small>لو طوّل، السيرفر كان نايم وياخذ أقل من دقيقة</small></div>'; document.body.appendChild(wake);
     const bar = document.createElement('div'); bar.id = 'netBar'; bar.hidden = true; document.body.appendChild(bar);
     let downAt = 0, everUp = false, barT = 0;
     setInterval(() => {
@@ -90,10 +90,18 @@
       if (d.need) return; LS.set('tarteeb-ld', today()); if (!d.got) return;
       const L = d.LD || [10, 15, 20, 25, 30, 40, 75], cur = (d.run - 1) % 7;
       const ov = document.createElement('div'); ov.className = 'overlay ldov';
-      ov.innerHTML = `<div class="box ldbox"><h3>حيّاك اليوم!</h3><p>${d.run > 1 ? `${N(d.run)} أيام ورا بعض` : 'أول يوم بالسلسلة'}، أخذت <b>${N(d.got)}</b> رصيد للمتجر</p>
-        <div class="ldrow">${L.map((v, i) => `<div class="ldd${i < cur ? ' got' : i === cur ? ' now' : ''}"><small>يوم ${N(i + 1)}</small><b>${N(v)}</b></div>`).join('')}</div>
-        <p class="muted">ادخل كل يوم والجايزة تكبر، واليوم السابع أكبر شي. لو فوّت يوم ترجع من الأول.</p><button type="button" class="btn yellow">تمام</button></div>`;
-      document.body.appendChild(ov); ov.querySelector('button').onclick = () => ov.remove();
+      ov.innerHTML = `<div class="box sk2"><div class="sk2-flame" aria-hidden="true"><i class="a"></i><i class="b"></i><b>${N(d.run)}</b></div>
+        <h3>${d.run > 1 ? `${N(d.run)} أيام ورا بعض!` : 'أول يوم بالسلسلة!'}</h3><p class="muted">ارجع بكرا عشان تكمل. اليوم السابع فيه جائزة كبيرة، ولو فوّت يوم ترجع من الأول.</p>
+        <div class="sk2-days">${L.map((v, i) => `<div class="sk2-d${i < cur ? ' got' : i === cur ? ' now' : ''}${i === 6 ? ' big' : ''}" style="--i:${i}"><small>يوم ${N(i + 1)}</small><span class="co"></span><b>${N(v)}</b></div>`).join('')}</div>
+        <button type="button" class="btn yellow sk2-go">استلم ${N(d.got)} نقطة</button></div>`;
+      document.body.appendChild(ov);
+      ov.querySelector('.sk2-go').onclick = e => {
+        const bt = e.currentTarget, r = bt.getBoundingClientRect();
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let i = 0; i < 12; i++) { const c = document.createElement('i'); c.className = 'sk2-coin'; c.style.left = r.left + r.width / 2 + 'px'; c.style.top = r.top + 'px'; document.body.appendChild(c); c.animate([{ transform: 'none' }, { transform: `translate(${(Math.random() - .5) * 220}px,${-80 - Math.random() * 120}px) scale(.7)` }, { transform: `translate(${(Math.random() - .5) * 60}px,${-r.top - 40}px) scale(.3)`, opacity: 0 }], { duration: 900 + i * 40, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => c.remove(); }
+        try { sfx('coin'); } catch {}
+        const now = ov.querySelector('.sk2-d.now'); if (now) now.classList.replace('now', 'got');
+        bt.textContent = 'انستلمت!'; bt.disabled = true; setTimeout(() => ov.remove(), 1100);
+      };
       try { sfx('coin'); } catch {}
     }
 
@@ -143,11 +151,11 @@
 
     // ----- شاشة تحميل موحّدة للألعاب -----
     if (typeof loadGame === 'function') {
-      const ol = loadGame; const lov = document.createElement('div'); lov.id = 'gLoad'; lov.hidden = true; lov.innerHTML = '<div><b>ترتيب</b><i><s></s></i><small></small></div>'; document.body.appendChild(lov);
+      const ol = loadGame; const lov = document.createElement('div'); lov.id = 'gLoad'; lov.hidden = true; lov.innerHTML = '<div><span class="ld3" aria-hidden="true"><i></i><i></i><i></i></span><small></small><em class="ldtip"></em></div>'; const TIPS = ['تدري؟ تقدر تنغز ربعك باللوبي', 'اضغط / عشان تدور على لعبة', 'كمّل 7 أيام ورا بعض وتاخذ 75 نقطة', 'البنرات تطلع ورا مكانك باللوبي', 'المضيف يقدر يلف عجلة الألعاب', 'احفظ ألعابك المفضلة من علامة الحفظ']; let tipT = 0; const tip = () => { const e = lov.querySelector('.ldtip'); e.textContent = TIPS[Math.floor(Math.random() * TIPS.length)]; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }; document.body.appendChild(lov);
       loadGame = function (game) {
         const p = ol(game); if (!p || !p.then || game === '_me') return p;
-        let done = false; const t = setTimeout(() => { if (!done) { lov.querySelector('small').textContent = 'نجهّز ' + gn(game) + '…'; lov.hidden = false; } }, 300);
-        const fin = () => { done = true; clearTimeout(t); lov.hidden = true; };
+        let done = false; const t = setTimeout(() => { if (!done) { lov.querySelector('small').textContent = 'نجهّز ' + gn(game) + '…'; tip(); clearInterval(tipT); tipT = setInterval(tip, 2400); lov.hidden = false; } }, 300);
+        const fin = () => { done = true; clearTimeout(t); clearInterval(tipT); lov.hidden = true; };
         p.then(fin, fin); return p;
       };
     }
@@ -185,6 +193,7 @@
 
     // ----- وش الجديد: تطلع مرة بعد كل تحديث (أحدث نسخة فوق) -----
     const NEWS = [
+      { v: '2026-12-07', d: '7 ديسمبر', items: [['تغيير اللعبة صار فعالية', 'المضيف يختار من الرف، أو يلف العجلة قدام الكل، أو يخليكم تصوّتون ١٠ ثواني.'], ['القنبلة بشكل جديد', 'فتيل يحترق حول الطاولة، والقنبلة تروح للي عليه الدور وتحمر قبل تنفجر.'], ['الغميضة بالجوال', 'أزرار الرمي والتصفير والتنكر صارت تشتغل باللمس.'], ['الاتصال', 'الموقع صار يكتشف لو الخط علّق ويرجع يتصل لحاله.']] },
       { v: '2026-12-06g', d: '6 ديسمبر', items: [['شكل عرض الألعاب', 'تقدر تختار كيف تنعرض الألعاب: الشبكة، المعرض، قائمة المنصة، أو الشبكة الواضحة. زر «شكل العرض» يوريك كل شكل شغّال قبل تختاره.'], ['اللوبي الجديد', 'كل لاعب له لوحة طويلة، والأماكن الفاضية تنتظر ربعك. الإعدادات صارت كروت تضيء لما تشغلها.'], ['البنرات', 'بنرات تطلع ورا مكانك باللوبي، تشتريها من المتجر بنقاطك. وتيم ترتيب لهم لوحة مميزة.']] },
       { v: '2026-12-06f', d: '6 ديسمبر', items: [['اللوبي صار حي', 'اضغط صورة أي لاعب باللوبي وانغزه، واللاعبين يدخلون ويطلعون بحركة.'], ['عدّ قبل اللعبة', '3، 2، 1، يلا! قبل كل جولة.'], ['لحظة الفوز', 'قصاصات ملونة لما تفوز، والنقاط تعد قدامك، وشاشة كاملة لما يطلع مستواك.']] },
       { v: '2026-12-06e', d: '6 ديسمبر', items: [['قائمة جديدة', 'الأزرار نزلت تحت برف طاير يتحرك، وعالم ترتيب صار كرة بالنص. الباقي بزر «المزيد».']] },

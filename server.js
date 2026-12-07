@@ -584,6 +584,15 @@ const everyone = r => r.players.concat(r.specs);
 const reHost = r => { const h = r.players.find(q => !q.bot); if (h) r.host = h.id; return !!h; };
 function cast(r, o) { everyone(r).forEach(p => p.online && send(p.ws, o)); }
 const rate = (p, k, ms) => { const n = Date.now(); if (p['_' + k] && n - p['_' + k] < ms) return false; p['_' + k] = n; return true; };
+// تغيير اللعبة (من المضيف، أو من العجلة والتصويت)
+function setGame(r, g, ws) {
+  if (r.phase !== 'lobby' || !GAMES[g] || g === r.game) return false;
+  if (r.players.length > GAMES[g].max) { if (ws) send(ws, { t: 'err', msg: 'عدد اللاعبين أكثر من المسموح لهذه اللعبة' }); return false; }
+  r.game = g; r.teams = false; r.score = [0, 0]; r.g = null; r.tour = null;
+  r.opts = { lock: r.opts.lock, pass: r.opts.pass, pub: r.opts.pub };
+  if (!META[r.game].bots) r.players = r.players.filter(q => !q.bot);
+  fixTeams(r); return true;
+}
 function broadcast(r) { everyone(r).forEach(p => p.online && send(p.ws, view(r, p))); }
 
 // لو دور لاعب انقطع نتصرف عنه بعد ثانيتين عشان اللعبة ما توقف
@@ -1210,7 +1219,7 @@ wss.on('connection', (ws, req) => {
   const nIp = (ipSocks.get(ws.ip) || 0) + 1; if (nIp > 40) { ws.close(1008, 'too many'); return; } ipSocks.set(ws.ip, nIp);
   ws.once('close', () => { const k = (ipSocks.get(ws.ip) || 1) - 1; if (k > 0) ipSocks.set(ws.ip, k); else ipSocks.delete(ws.ip); });
   ws.dead = false;
-  ws.on('pong', () => { ws.dead = false; });
+  ws.on('pong', () => { ws.dead = false; ws.miss = 0; });
   ws.on('message', raw => { try { onMsg(ws, raw); } catch (e) { console.error('message error', e); } });
   function onMsg(ws, raw) {
     // حماية من الإغراق: أكثر من ١٠٠ رسالة بالثانية من نفس الاتصال تنتجاهل
@@ -1219,6 +1228,8 @@ wss.on('connection', (ws, req) => {
     if (++ws.rl.n > 100) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
+    ws.dead = false; ws.miss = 0; // أي رسالة منه تكفي إنه حي
+    if (m.t === 'hb') { if (ws.readyState === 1) ws.send('{"t":"hb"}'); return; } // نبضة من المتصفح عشان يعرف إن الخط شغّال
     if (m.t === 'create') { // ما يسوي أكثر من ٨ غرف بالدقيقة
       ws.cr = (ws.cr || []).filter(t => now - t < 60000);
       if (ws.cr.length >= 8) return send(ws, { t: 'err', msg: 'سويت غرف كثير، انتظر دقيقة' });
@@ -1255,10 +1266,18 @@ wss.on('connection', (ws, req) => {
     if (['gsave', 'gsaves', 'gload', 'gdel'].includes(m.t)) return saveMsg(r, p, ws, m);
     if (m.t === 'mod') return modMsg(r, p, ws, m);
     if (m.t === 'poke') { if (r.phase !== 'lobby' || !rate(p, 'pk', 1200)) return; const to = r.players.find(q => q.id === m.id); if (to) everyone(r).forEach(q => q.online && send(q.ws, { t: 'poke', f: p.id, fn: p.name, to: to.id })); return; } // نغزة باللوبي
+    if (m.t === 'agv') { // «أنا معكم» بشاشة جولة ثانية
+      if (r.phase !== 'over' || p.spec || !rate(p, 'ag', 800)) return; r.agv = r.agv || new Set(); r.agv.add(p.id);
+      const hum = r.players.filter(q => q.online && !q.bot), ids = [...r.agv].filter(id => hum.some(q => q.id === id));
+      everyone(r).forEach(q => q.online && send(q.ws, { t: 'agv', ids, n: hum.length }));
+      if (!r.tourAll && hum.length && ids.length >= hum.length) { r.agv = null; r.players = r.players.filter(q => q.online); r.players.forEach(q => { q.hand = []; q.uno = false; }); r.phase = 'lobby'; r.winner = null; r.winTeam = null; r.log = []; r.g = null; clearTimeout(r.timer); r.deadline = 0; return after(r); }
+      return;
+    }
     if (m.t === 'report') { if (!rate(p, 'rp', 3000)) return; const to = r.players.concat(r.specs).find(q => q.id === m.id); const o = SITE.report(r, p, to, m.why); send(ws, o.err ? { t: 'err', msg: o.err } : { t: 'reported', n: o.name, muted: o.muted }); if (o.muted && to.ws) send(to.ws, { t: 'err', msg: 'انكتمت بالشات 10 دقايق بسبب بلاغات اللاعبين' }); return; }
-    if (r.game !== 'uno' && !['start', 'teams', 'shuffle', 'again', 'leave', 'kick', 'chat', 'emoji', 'setgame', 'opt', 'addbot', 'tolobby', 'wav', 'look'].includes(m.t)) { if (GAMES[r.game].act(r, p, m) === 'quiet') return; return after(r); }
+    if (r.game !== 'uno' && !['start', 'teams', 'shuffle', 'again', 'leave', 'kick', 'chat', 'emoji', 'setgame', 'gwheel', 'gvote', 'gv', 'opt', 'addbot', 'tolobby', 'wav', 'look'].includes(m.t)) { if (GAMES[r.game].act(r, p, m) === 'quiet') return; return after(r); }
     switch (m.t) {
-      case 'start': if (r.host === p.id && r.phase === 'lobby' && r.players.length >= GAMES[r.game].min) {
+      case 'start': if (r.host === p.id && r.phase === 'lobby' && !r.gpick && r.players.length >= GAMES[r.game].min) {
+        r.agv = null;
         // زومبي الديرة: لو تلعب لحالك يجيك رفيق (بوت) يقاتل معك ويقوّمك
         if (r.game === 'zombie' && r.opts.zcomp !== false && r.opts.zmode !== 'pvz' && !r.players.some(q => q.bot) && r.players.length === 1 && r.players.length < maxOf(r)) { const bp = addPlayer(r, 'رفيقك', '🤖'); bp.bot = true; bp.look = randLook(); }
         startGame(r); } break;
@@ -1285,12 +1304,34 @@ wss.on('connection', (ws, req) => {
         return;
       }
       case 'setgame':
-        if (r.host !== p.id || r.phase !== 'lobby' || !GAMES[m.game] || m.game === r.game) break;
-        if (r.players.length > GAMES[m.game].max) { send(ws, { t: 'err', msg: 'عدد اللاعبين أكثر من المسموح لهذه اللعبة' }); break; }
-        r.game = m.game; r.teams = false; r.score = [0, 0]; r.g = null; r.tour = null;
-        r.opts = { lock: r.opts.lock, pass: r.opts.pass, pub: r.opts.pub };
-        if (!META[r.game].bots) r.players = r.players.filter(q => !q.bot);
-        fixTeams(r); break;
+        if (r.host !== p.id) break;
+        setGame(r, m.game, ws); break;
+      case 'gwheel': { // عجلة: السيرفر يختار، والكل يشوفها تلف
+        if (r.host !== p.id || r.phase !== 'lobby' || r.gpick || !Array.isArray(m.games)) break;
+        const L = [...new Set(m.games)].filter(g => GAMES[g] && r.players.length <= GAMES[g].max).slice(0, 12);
+        if (L.length < 2) { send(ws, { t: 'err', msg: 'حط لعبتين أو أكثر بالعجلة' }); break; }
+        const win = Math.floor(Math.random() * L.length);
+        r.gpick = { k: 'wheel', until: Date.now() + 5200 };
+        everyone(r).forEach(q => q.online && send(q.ws, { t: 'gwheel', games: L, win, by: p.name }));
+        setTimeout(() => { if (rooms.get(r.code) !== r) return; r.gpick = null; setGame(r, L[win]); after(r); }, 5200);
+        return;
+      }
+      case 'gvote': { // تصويت: ٣ ألعاب و١٠ ثواني
+        if (r.host !== p.id || r.phase !== 'lobby' || r.gpick || !Array.isArray(m.games)) break;
+        const L = [...new Set(m.games)].filter(g => GAMES[g] && r.players.length <= GAMES[g].max).slice(0, 3);
+        if (L.length < 2) { send(ws, { t: 'err', msg: 'اختار لعبتين أو ثلاث للتصويت' }); break; }
+        r.gpick = { k: 'vote', games: L, votes: {}, until: Date.now() + 10000 };
+        const tell = () => { const v = r.gpick; if (!v) return; const out = L.map((_, i) => Object.keys(v.votes).filter(id => v.votes[id] === i).map(id => (r.players.find(q => q.id === id) || {}).name || '؟')); everyone(r).forEach(q => q.online && send(q.ws, { t: 'gvote', games: L, votes: out, left: Math.max(0, v.until - Date.now()), by: p.name })); };
+        r.gpick.tell = tell; tell();
+        setTimeout(() => {
+          const v = r.gpick; if (rooms.get(r.code) !== r || !v || v.k !== 'vote') return;
+          const n = L.map((_, i) => Object.values(v.votes).filter(x => x === i).length), mx = Math.max(...n), top = L.filter((_, i) => n[i] === mx), win = top[Math.floor(Math.random() * top.length)];
+          r.gpick = null; everyone(r).forEach(q => q.online && send(q.ws, { t: 'gvend', win, i: L.indexOf(win) }));
+          setTimeout(() => { if (rooms.get(r.code) !== r) return; setGame(r, win); after(r); }, 1600);
+        }, 10000);
+        return;
+      }
+      case 'gv': { const v = r.gpick; if (!v || v.k !== 'vote' || !(m.i >= 0 && m.i < v.games.length)) return; v.votes[p.id] = m.i | 0; v.tell(); return; }
       case 'opt': {
         if (r.host !== p.id || r.phase !== 'lobby') break;
         const k = m.k, v = m.v;
@@ -1403,7 +1444,7 @@ wss.on('connection', (ws, req) => {
         if (r.host === p.id && r.phase === 'over') {
           r.players = r.players.filter(q => q.online);
           r.players.forEach(q => { q.hand = []; q.uno = false; });
-          r.phase = 'lobby'; r.winner = null; r.winTeam = null; r.log = []; r.g = null; clearTimeout(r.timer); r.deadline = 0;
+          r.phase = 'lobby'; r.winner = null; r.winTeam = null; r.log = []; r.g = null; clearTimeout(r.timer); r.deadline = 0; r.agv = null;
         }
         break;
       case 'tolobby':
@@ -1452,7 +1493,8 @@ wss.on('connection', (ws, req) => {
   });
 });
 
-setInterval(() => wss.clients.forEach(w => { if (w.dead) return w.terminate(); w.dead = true; w.ping(); }), 30000);
+// نسمح بنبضتين ضايعة (دقيقة كاملة) قبل نقطع، عشان النت الضعيف بالجوال ما يطلّع اللاعب على أول تعليقة
+setInterval(() => wss.clients.forEach(w => { if (w.dead) { w.miss = (w.miss || 0) + 1; if (w.miss >= 2) return w.terminate(); } w.dead = true; try { w.ping(); } catch {} }), 30000);
 server.listen(PORT, () => console.log(`ترتيب شغّال على http://localhost:${PORT}`));
 
 // شبكة أمان: خطأ في لعبة وحدة ما يطيّح السيرفر كامل (ويطلّع كل الغرف)

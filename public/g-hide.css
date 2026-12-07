@@ -31,3 +31,6 @@
 .hdhelp:empty{display:none}
 .hdover table{width:100%;border-collapse:collapse;margin-top:.4em}.hdover td,.hdover th{padding:.3em .4em;border-top:2px solid var(--ink);text-align:right}.hdover th{border-top:0;opacity:.7;font-size:.8rem}.hdover small{display:block;margin-top:.5em;opacity:.8}
 @media (pointer:coarse){.hdw{height:calc(100dvh - 7.5em)}.hdjoy{bottom:6.5em}.hdhelp{display:none}.hdtop{font-size:.8rem}.hdrole{font-size:.78rem;top:4em}}
+/* أزرار الجوال: لمسة مباشرة بدون تأخير */
+.hdb{touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+.hdb.press{transform:scale(.9)}

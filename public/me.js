@@ -45,7 +45,8 @@
     const since = u.since ? new Date(u.since).toLocaleDateString('ar-SA-u-nu-arab', { month: 'long', year: 'numeric' }) : '';
     const tm = u.team, cb = tm && u.eq && u.eq.cb;
     const tmSince = tm ? new Date(tm.at).toLocaleDateString('ar-SA-u-nu-arab', { month: 'long', year: 'numeric', calendar: 'gregory' }) : '';
-    ov(`<div class="mepf${cb ? ' tmcard ' + cb.replace(':', '-') : ''}">
+    ov(`<div class="mepf pc2${cb ? ' tmcard ' + cb.replace(':', '-') : ''}">
+      <div class="pc2-bn${u.eq && u.eq.bn ? ' bn-' + esc(String(u.eq.bn).slice(3)) : ''}"></div>
       <div class="mehd">${av(u, ' big')}<div><div class="menm">${nm(u)}${u.best && typeof tierSvg === 'function' ? `<span class="mebest" title="${esc(u.best.tier)} بـ${esc(gname(u.best.g))}">${tierSvg(u.best.tid, (/\s(I{1,3})$/.exec(u.best.tier) || ['', ''])[1].length, 30)}</span>` : ''}</div>${u.tt ? `<div class="mett${u.tt.startsWith('tt:tm-') ? ' tmt' : u.tt === 'tt:custom' ? ' ctt' : ''}"><span>${esc(u.tt === 'tt:custom' ? u.ctt || '' : TTN[u.tt] || '')}</span></div>` : ''}${tm ? `<div><span class="metmst">${tmBadge(tm.role)}عضو رسمي بتيم ترتيب · من ${esc(tmSince)}</span></div>` : ''}<div class="memut">${since ? `عضو من ${since} · ` : ''}مستوى ${N(u.lvl)}${u.rank.week ? ` · المركز ${N(u.rank.week)} بالأسبوع` : ''}</div>
         <div class="melvbar"><i style="width:${Math.round(u.into / u.need * 100)}%"></i></div><small class="memut">باقي ${N(u.need - u.into)} للمستوى ${N(u.lvl + 1)}</small></div></div>
       <div class="mestats"><div><b>${NN(u.pts)}</b>نقطة</div><div><b>${NN(u.games)}</b>جولة</div><div><b>${NN(u.wins)}</b>فوز</div><div><b>${N(winp)}٪</b>نسبة الفوز</div></div>
@@ -129,19 +130,14 @@
     const sents = txt.split(/(?<=[.؟!])\s+/).map(x => x.trim()).filter(Boolean), n = Math.min(4, Math.max(1, Math.ceil(sents.length / 2))), per = Math.ceil(sents.length / n);
     const cards = Array.from({ length: n }, (_, i) => sents.slice(i * per, i * per + per).join(' ')).filter(Boolean);
     const col = (typeof LBCOL !== 'undefined' && LBCOL[game]) || '#8a5a2b';
-    let i = 0;
-    const draw = () => {
-      ov(`<div class="metut"><h2>كيف تلعب ${esc(gname(game))}؟</h2>
-        <div class="metcards">${cards.map((c, k) => `<div class="metc${k === i ? ' on' : k < i ? ' done' : ''}"><div class="metill" style="--c:${col}"><span>${N(k + 1)}</span><i></i><i></i><i></i></div><p>${esc(c)}</p></div>`).join('')}</div>
-        <div class="medots">${cards.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="mebtns">${i ? '<button class="btn" id="mtPrev">السابق</button>' : ''}${i < cards.length - 1 ? '<button class="btn yellow" id="mtNext">التالي</button>' : '<button class="btn yellow" id="mtGo">فهمت، يلا</button>'}${typeof tutHas === 'function' && tutHas(game) ? '<button class="btn" id="mtVid">الشرح بالفيديو</button>' : ''}</div></div>`, 'metutov');
-      const $b = id => document.getElementById(id);
-      if ($b('mtPrev')) $b('mtPrev').onclick = () => { i--; draw(); };
-      if ($b('mtNext')) $b('mtNext').onclick = () => { i++; draw(); };
-      if ($b('mtGo')) $b('mtGo').onclick = close;
-      if ($b('mtVid')) $b('mtVid').onclick = () => { close(); tutOpen(game); };
-    };
-    draw();
+    // بطاقة تعريف اللعبة: رأس بلون اللعبة والخطوات تطلع ورا بعض
+    const logo = (() => { const a = document.querySelector(`#allGames .game[data-game="${game}"] svg.logo`); return a ? a.outerHTML.replace(' class="logo"', ' class="gi2-ic"') : ''; })();
+    ov(`<div class="gi2" style="--c:${col}"><div class="gi2-hd">${logo}<div><small>كيف تلعب</small><h2>${esc(gname(game))}</h2></div></div>
+      <div class="gi2-steps">${cards.map((c, k) => `<div class="gi2-st" style="--i:${k}"><i>${N(k + 1)}</i><p>${esc(c)}</p></div>`).join('')}</div>
+      <div class="gi2-ft">${typeof tutHas === 'function' && tutHas(game) ? '<button class="btn" id="mtVid">الشرح بالفيديو</button>' : ''}<button class="btn yellow" id="mtGo">فهمت، يلا نلعب</button></div></div>`, 'metutov gi2ov');
+    const $b = id => document.getElementById(id);
+    if ($b('mtGo')) $b('mtGo').onclick = close;
+    if ($b('mtVid')) $b('mtVid').onclick = () => { close(); tutOpen(game); };
   }
 
   // ===== لوحة علي وبشرى بملف أي لاعب: التيم، الشارات، الفوزات والنقاط، الأغراض، اللقب =====
@@ -227,14 +223,14 @@
     const L = d.list || [], on = L.filter(x => x.on).length;
     const st = x => !x.mut ? '<small class="frst">ما ضافك للحين</small>' : !x.on ? '<small class="frst">أوفلاين</small>' : x.w.world ? '<small class="frst on">بعالم ترتيب</small>' : x.w.game ? `<small class="frst on">${x.w.phase === 'lobby' ? 'باللوبي' : 'يلعب'} ${esc(gname(x.w.game))}</small>` : '<small class="frst on">أونلاين</small>';
     ov(`<div class="mefr"><h2 class="metitle">ربعي <small>${N(on)} أونلاين من ${N(L.length)}</small></h2>
-      ${L.length ? `<div class="frlist">${L.map(x => `<div class="frrow${x.on ? ' on' : ''}">${av(x)}<div class="frnm"><b>${esc(x.n)}</b>${st(x)}</div>
+      ${L.length ? `<div class="frlist">${[...L].sort((a, b) => (b.on && b.mut) - (a.on && a.mut)).map((x, i, A) => `${i === 0 && x.on && x.mut ? '<h4 class="frh on"><i></i>أونلاين</h4>' : ''}${i > 0 && (A[i - 1].on && A[i - 1].mut) && !(x.on && x.mut) || i === 0 && !(x.on && x.mut) ? '<h4 class="frh">مو موجودين</h4>' : ''}<div class="frrow${x.on ? ' on' : ''}" style="--i:${i}">${av(x)}<div class="frnm"><b>${esc(x.n)}</b>${st(x)}</div>
         ${x.on && x.w && x.w.code && !(S && S.code === x.w.code) ? `<button class="btn sm red" data-fj="${esc(x.w.code)}">ادخل معه</button>` : ''}
         ${x.on && x.mut && d.inRoom ? `<button class="btn sm yellow" data-fi="${esc(x.pid)}">ادعه</button>` : ''}
         <button class="btn sm" data-fp="${esc(x.pid)}">الملف</button></div>`).join('')}</div>`
         : '<div class="meempty"><b>ما عندك ربع للحين</b><p>افتح ملف أي لاعب (من الترتيب أو من الغرفة) واضغط «ضيفه لربعك». لما يضيفك هو بعد، تشوفون بعض أونلاين وتقدرون تدعون بعض.</p></div>'}
       <div class="memut" style="margin-top:10px">مايبان لك وين صديقك إلا لو هو ضايفك بعد.</div></div>`, 'mepro');
     document.querySelectorAll('[data-fp]').forEach(b => b.onclick = () => profile(b.dataset.fp));
-    document.querySelectorAll('[data-fi]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await FAPI({ op: 'invite', pid: b.dataset.fi }).catch(() => ({ err: 'ما ضبط' })); toast(r.err || 'انرسلت الدعوة'); });
+    document.querySelectorAll('[data-fi]').forEach(b => b.onclick = async () => { b.disabled = true; const r = await FAPI({ op: 'invite', pid: b.dataset.fi }).catch(() => ({ err: 'ما ضبط' })); toast(r.err || 'انرسلت الدعوة'); if (!r.err) { b.textContent = 'انرسلت'; b.classList.add('sent'); } });
     document.querySelectorAll('[data-fj]').forEach(b => b.onclick = () => { close(); const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); } if (S && S.code) send({ t: 'leave' }); session = {}; lastJoin = { t: 'join', name, code: b.dataset.fj, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }; send(lastJoin); });
   }
   window.meFriends = friends;
