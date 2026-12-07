@@ -273,6 +273,7 @@ function tuAnimate(d, e) {
 // آخر وقت فيه حركة بالمشهد، عشان ما ننتقل قبل لا تخلص
 const tuLast = sc => Math.max(0, ...sc.e.map(e => Math.max(e.d || 0, e.out || 0, e.ft ? e.ft[0] + .5 : 0, ...(e.mv || []).map(m => m[2] + (m[3] || .5))) + .5));
 function tutOpen(g, start = 0) {
+  if (g === 'bomb' && window.bombTut2) return bombTut2();
   if (!TUT[g]) return;
   tutClose(true);
   TU.g = g; TU.i = start; TU.rate = 1; TU.playing = true;

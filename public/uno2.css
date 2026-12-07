@@ -1,0 +1,70 @@
+/* ورق خاص: حافة ذهبية ولمعة */
+.card.sp2:not(.power){box-shadow:0 0 0 2px #7a5410,0 0 16px #e8b44a88,3px 3px 0 var(--ink)}
+.card.sp2:not(.power)::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,transparent 35%,#ffffff77 50%,transparent 65%) -200% 0/250% 100% no-repeat;animation:u2sh 3s 1s ease-in-out infinite;pointer-events:none}
+@keyframes u2sh{45%,100%{background-position:200% 0}}
+#hand .card{transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s}
+@media (hover:hover){#hand .card:hover{z-index:9;box-shadow:0 26px 34px #0006}}
+
+/* دولاب الألوان */
+#colorModal .box{background:transparent;border:0;box-shadow:none;display:grid;justify-items:center;gap:14px}
+#colorModal h2{color:#fff;text-shadow:3px 3px 0 var(--ink)}
+#colorModal .colors{position:relative;display:grid!important;grid-template-columns:1fr 1fr;gap:0!important;width:min(280px,78vw);aspect-ratio:1;border-radius:50%;overflow:hidden;border:5px solid var(--ink);box-shadow:0 18px 40px #0008;animation:u2wh .7s cubic-bezier(.3,1.4,.5,1)}
+@keyframes u2wh{from{transform:rotate(-180deg) scale(.4);opacity:0}}
+#colorModal .colors button{border-radius:0!important;border:2.5px solid #fff!important;margin:0!important;min-height:0!important;height:100%;box-shadow:none!important;font:400 1.3rem Lalezar,sans-serif;transition:filter .2s,transform .2s;transform:none!important}
+#colorModal .colors button:hover,#colorModal .colors button:focus-visible{filter:brightness(1.15)}
+#colorModal .colors::after{content:'';position:absolute;left:50%;top:50%;width:30%;height:30%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ink);border:4px solid #fff;pointer-events:none}
+.u2wave{position:fixed;z-index:9000;width:40px;height:40px;margin:-20px;border-radius:50%;pointer-events:none;opacity:.55;animation:u2wv .85s ease-out forwards}
+@keyframes u2wv{to{transform:scale(70);opacity:0}}
+
+/* لحظة أونو */
+.seat .u2bub{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:30px;background:var(--r,#e8362d);color:#fff;border:3px solid #fff;border-radius:16px;padding:2px 12px;font:400 1.15rem Lalezar,sans-serif;white-space:nowrap;box-shadow:0 6px 0 #0004;z-index:5;animation:u2b .55s cubic-bezier(.34,1.8,.64,1) both,u2s .12s .6s 8 alternate}
+.seat .u2bub::after{content:'';position:absolute;bottom:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-bottom-color:#fff}
+@keyframes u2b{from{transform:translateX(-50%) scale(0)}}@keyframes u2s{from{rotate:-5deg}to{rotate:5deg}}
+#catch:not([hidden]){animation:u2p 1s infinite}@keyframes u2p{50%{transform:scale(1.07)}}
+
+/* ورق يطير */
+.u2fly{position:fixed;z-index:9001;width:44px;height:64px;border-radius:7px;background:#16130f;border:3px solid #fff;box-shadow:0 6px 12px #0006;pointer-events:none;animation:u2f .6s cubic-bezier(.5,0,.5,1) forwards}
+@keyframes u2f{to{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.6);opacity:.3}}
+.u2big{direction:ltr;unicode-bidi:isolate;position:fixed;z-index:9002;transform:translate(-50%,0) scale(0);font:400 3.4rem Lalezar,sans-serif;color:#fff;-webkit-text-stroke:2.5px #e8362d;text-shadow:0 0 24px #e8362d;pointer-events:none;animation:u2bg 1.3s cubic-bezier(.34,1.8,.64,1) forwards}
+@keyframes u2bg{25%{transform:translate(-50%,0) scale(1)}80%{opacity:1;transform:translate(-50%,-20%) scale(1)}100%{opacity:0;transform:translate(-50%,-40%) scale(.9)}}
+
+/* طاولات المتجر */
+body[data-unot="majlis"] .felt{background:repeating-linear-gradient(90deg,#8a5a2b 0 34px,#7a4e24 34px 68px)!important;box-shadow:inset 0 0 0 12px #5a3a18,inset 0 0 60px #0007,10px 10px 0 var(--ink)!important}
+body[data-unot="majlis"] .felt::before{content:'';position:absolute;inset:7%;border-radius:inherit;border:3px dashed #e8b44a88}
+body[data-unot="live"] .felt{background:radial-gradient(circle at 50% 30%,#3a2a8a,#0b0920)!important;box-shadow:inset 0 0 0 3px #e8362d,inset 0 0 60px #e8362d55,10px 10px 0 var(--ink)!important}
+body[data-unot="live"] .felt::before{content:'● مباشر';position:absolute;top:8%;left:12%;color:#e8362d;font:800 .85rem Tajawal,sans-serif}
+body[data-unot="night"] .felt{background:radial-gradient(circle,#1a3a5a,#0a1220)!important;box-shadow:inset 0 0 50px #4fc3ff55,10px 10px 0 var(--ink)!important}
+.meunot{display:block;width:64px;height:44px;margin:auto;border-radius:50%;border:3px solid var(--ink);background:var(--surf2,#fbf6ea)}
+.meunot.ut-majlis{background:repeating-linear-gradient(90deg,#8a5a2b 0 8px,#7a4e24 8px 16px);box-shadow:inset 0 0 0 4px #5a3a18}
+.meunot.ut-live{background:radial-gradient(circle at 50% 30%,#3a2a8a,#0b0920);box-shadow:inset 0 0 0 2px #e8362d}
+.meunot.ut-night{background:radial-gradient(circle,#1a3a5a,#0a1220)}
+
+/* شرح القنبلة */
+.bx2{position:fixed;inset:0;z-index:9800;display:grid;place-items:center;background:#000a;backdrop-filter:blur(3px);padding:12px}
+.bx2-box{width:min(760px,100%);max-height:96vh;overflow:hidden;border-radius:24px;border:3px solid #000;background:radial-gradient(circle at 50% 40%,#3a1a12,#0c0806 75%);color:#f5e9dc;box-shadow:0 24px 60px #000a;animation:u2in .4s cubic-bezier(.34,1.4,.64,1)}
+@keyframes u2in{from{opacity:0;transform:scale(.94)}}
+.bx2-top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+.bx2-top b{font:400 1.4rem Lalezar,sans-serif}
+.bx2-x{width:36px;height:36px;border-radius:50%;border:2px solid #fff6;background:#0006;color:#fff;cursor:pointer}
+.bx2-ar{position:relative;height:min(420px,56vh)}
+.bx2-fz{position:absolute;inset:0;width:100%;height:100%}.bx2-fz ellipse{fill:none;stroke:#ff6a1f33;stroke-width:4}
+.bx2-bb{position:absolute;left:50%;top:50%;width:110px;height:110px;margin:-55px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5f5f5f,#141414 62%);box-shadow:0 0 0 4px #000,0 0 50px #ff5a1f66;display:grid;place-items:center;font:400 2rem Lalezar,sans-serif;color:#ffd23f;transition:transform .7s cubic-bezier(.5,1.4,.5,1);z-index:3}
+.bx2-pl{position:absolute;width:120px;text-align:center;transform:translate(50%,-50%)}
+.bx2-cd{width:108px;height:62px;margin:auto;border-radius:14px;border:3px solid #000;display:flex;align-items:center;gap:8px;padding:0 10px;color:#fff;box-shadow:0 8px 18px #0008;transition:.3s}
+.bx2-cd i{width:34px;height:34px;flex:none;border-radius:50%;background:#ffffff33;border:2px solid #fff;display:grid;place-items:center;font:400 1.1rem Lalezar,sans-serif;font-style:normal}
+.bx2-pl.on .bx2-cd{box-shadow:0 0 0 3px #ffd23f,0 0 26px #ffd23f88;transform:scale(1.08)}
+.bx2-hp{font-size:.85rem;color:#ff4d4d;letter-spacing:2px;margin-top:4px}
+.bx2-ty{height:24px;margin-top:4px;font:800 1rem Tajawal,sans-serif;color:#ffd23f}
+.bx2-pl.dead .bx2-cd{filter:grayscale(1);opacity:.5}
+.bx2-boom{position:absolute;width:280px;height:280px;margin:-140px;border-radius:50%;background:radial-gradient(circle,#fff,#ffd23f 25%,#ff5a1f 45%,transparent 70%);opacity:0;pointer-events:none;z-index:5}
+.bx2-boom.go{animation:u2bm .6s ease-out}@keyframes u2bm{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(1.3)}}
+.bx2-fb{height:6px;margin:0 16px;border-radius:9px;background:#3a2a20;position:relative}
+.bx2-fb i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff6a1f,#ffd23f);border-radius:9px;transition:width .1s linear}
+.bx2-fb i::after{content:'';position:absolute;left:100%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#ffd23f;box-shadow:0 0 10px 4px #ff7a1f}
+.bx2-tk{display:flex;align-items:center;gap:14px;margin:12px 16px 16px;padding:10px 14px;background:#0008;border:1.5px solid #3a2a20;border-radius:16px}
+.bx2-n{font:400 2.2rem/1 Lalezar,sans-serif;color:#ff6a1f}
+.bx2-tp{flex:1;margin:0;font:800 1rem Tajawal,sans-serif;animation:u2fd .4s}@keyframes u2fd{from{opacity:0;transform:translateY(8px)}}
+.bx2-rp{border:2px solid #fff6;background:none;color:#fff;border-radius:999px;padding:4px 12px;font:800 .8rem Tajawal,sans-serif;cursor:pointer}
+@media (max-width:520px){.bx2-cd{width:90px}.bx2-cd b{font-size:.8rem}.bx2-pl{width:96px}}
+@media (prefers-reduced-motion:reduce){.card.sp2::after,#colorModal .colors,.seat .u2bub,#catch,.bx2-box,.bx2-tp{animation:none!important}}
+body.lowfx .card.sp2::after{animation:none!important}

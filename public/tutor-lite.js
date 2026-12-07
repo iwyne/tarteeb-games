@@ -2,7 +2,7 @@
 (() => {
   const HAS = ['auction', 'bomb', 'chess', 'codes', 'draw', 'feud', 'fib', 'flags', 'flip', 'haunt', 'hive', 'jackaroo', 'jwb', 'liars', 'mafia', 'mimic', 'outside', 'phone', 'sus', 'typing', 'uno'];
   let p = null; const load = () => p || (p = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'tutor.js' + (window.GV && GV['tutor.js'] ? '?v=' + GV['tutor.js'] : ''); s.onload = ok; s.onerror = () => { p = null; no(); }; document.body.appendChild(s); }));
-  window.tutOpen = (g, i) => load().then(() => window.tutOpen(g, i)).catch(() => toast && toast('ما قدرنا نفتح الشرح، جرب مرة ثانية'));
+  window.tutOpen = (g, i) => g === 'bomb' && window.bombTut2 ? bombTut2() : load().then(() => window.tutOpen(g, i)).catch(() => toast && toast('ما قدرنا نفتح الشرح، جرب مرة ثانية'));
   const r0 = render;
   render = function () {
     r0.apply(this, arguments);

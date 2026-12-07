@@ -68,6 +68,7 @@ const SHOP = {
   'nc:red': { t: 'اسم أحمر بالشات', c: 300, k: 'nc' }, 'nc:blue': { t: 'اسم أزرق بالشات', c: 300, k: 'nc' }, 'nc:green': { t: 'اسم أخضر بالشات', c: 300, k: 'nc' }, 'nc:gold': { t: 'اسم ذهبي بالشات', c: 600, k: 'nc' }, 'nc:pink': { t: 'اسم وردي بالشات', c: 400, k: 'nc' },
   'fr:fire': { t: 'إطار النار', c: 1500, k: 'fr' }, 'fr:ice': { t: 'إطار الثلج', c: 1500, k: 'fr' },
   'bn:night': { t: 'بنر ليل الديرة', c: 500, k: 'bn' }, 'bn:sunset': { t: 'بنر الغروب', c: 600, k: 'bn' }, 'bn:sadu': { t: 'بنر السدو', c: 700, k: 'bn' }, 'bn:waves': { t: 'بنر الموج', c: 800, k: 'bn' }, 'bn:oasis': { t: 'بنر الواحة', c: 900, k: 'bn' }, 'bn:galaxy': { t: 'بنر المجرة', c: 1500, k: 'bn' }, 'bn:fire': { t: 'بنر النار', c: 1800, k: 'bn' }, 'bn:gold': { t: 'بنر الذهب', c: 2000, k: 'bn' },
+  'unot:majlis': { t: 'طاولة المجلس', c: 700, k: 'unot' }, 'unot:live': { t: 'طاولة الأستوديو', c: 900, k: 'unot' }, 'unot:night': { t: 'طاولة الليل', c: 600, k: 'unot' },
   'ludo:wood': { t: 'لودو خشب', c: 600, k: 'ludo' }, 'ludo:marble': { t: 'لودو رخام', c: 600, k: 'ludo' }, 'ludo:neon': { t: 'لودو نيون', c: 900, k: 'ludo' }
 };
 // ===== تيم ترتيب: أغراض ما تنشرى، علي وبشرى يعطونها (u.team = {role, at}) =====
@@ -190,7 +191,7 @@ module.exports = ({ send }) => {
     },
     equip(k, id, kind) {
       const u = D[k]; if (!u) return { err: 'العب جولة وحدة أول' };
-      if (!['fr', 'nc', 'ludo', 'tt', 'av', 'tb', 'cb', 'bn'].includes(kind)) return { err: 'غلط' };
+      if (!['fr', 'nc', 'ludo', 'tt', 'av', 'tb', 'cb', 'bn', 'unot'].includes(kind)) return { err: 'غلط' };
       if (id && (!ownsAny(u, id) || id.split(':')[0] !== kind || (kind === 'ludo' && SHOP[id].k !== 'ludo'))) return { err: 'ما تملكه' };
       u.eq = u.eq || {}; if (id) u.eq[kind] = id; else delete u.eq[kind]; save(k); return { ok: true, me: pub(k, true) };
     },
