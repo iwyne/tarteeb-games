@@ -2,19 +2,19 @@
 .top .hb>.btn:not(#install){display:none}
 body.hasdock.onhome{padding-bottom:104px}
 body.hasdock.onhome .fabs{bottom:104px}
-body:not(.onhome) .dock,body:not(.onhome) .dk-sheet,body:not(.onhome) .dk-scrim{display:none!important}
-body.ingame .dock,body.ingame2 .dock,body.activity .dock,body.ingame .dk-sheet,body.ingame2 .dk-sheet,body.activity .dk-sheet,body.ingame .dk-scrim{display:none!important}
+body:not(.onhome) #dock,body:not(.onhome) .dk-sheet,body:not(.onhome) .dk-scrim{display:none!important}
+body.ingame #dock,body.ingame2 #dock,body.activity #dock,body.ingame .dk-sheet,body.ingame2 .dk-sheet,body.activity .dk-sheet,body.ingame .dk-scrim{display:none!important}
 body.hasdock.ingame,body.hasdock.ingame2,body.hasdock.activity{padding-bottom:0}
 body.hasdock.ingame .fabs{bottom:214px}
 
-.dock{position:fixed;left:50%;bottom:16px;z-index:17;transform:translate(-50%,160%);transition:transform .75s cubic-bezier(.34,1.56,.64,1);padding:10px 14px 8px;border-radius:30px;background:color-mix(in srgb,var(--surf) 86%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:2.5px solid var(--ink);box-shadow:var(--sh),0 18px 40px rgba(0,0,0,.28)}
-.dock.in{transform:translate(-50%,0)}
+#dock{position:fixed;left:50%;bottom:16px;z-index:17;transform:translate(-50%,160%);transition:transform .75s cubic-bezier(.34,1.56,.64,1);padding:10px 14px 8px;border-radius:30px;background:color-mix(in srgb,var(--surf) 86%,transparent);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);border:2.5px solid var(--ink);box-shadow:var(--sh),0 18px 40px rgba(0,0,0,.28)}
+#dock.in{transform:translate(-50%,0)}
 .dk-row{position:relative;display:flex;align-items:flex-end;gap:6px}
 .dk-blob{position:absolute;left:0;top:8px;bottom:6px;width:0;border-radius:22px;background:color-mix(in srgb,var(--acc) 22%,transparent);opacity:0;transition:transform .42s cubic-bezier(.34,1.56,.64,1),width .42s cubic-bezier(.34,1.56,.64,1),opacity .2s;pointer-events:none}
 .dk-blob.on{opacity:1}
 
 .dk-it{--m:0;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:68px;padding:4px 6px;background:none;border:0;color:var(--ink);font:800 .78rem Tajawal,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:0}
-.dock.in .dk-it{animation:dkIn .6s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(.25s + var(--i) * .07s)}
+#dock.in .dk-it{animation:dkIn .6s cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(.25s + var(--i) * .07s)}
 @keyframes dkIn{from{opacity:0;transform:translateY(26px) scale(.4)}to{opacity:1;transform:none}}
 .dk-bub{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;transform:translateY(calc(var(--m) * -14px)) scale(calc(1 + var(--m) * .42));transform-origin:50% 100%;transition:transform .14s ease-out,background .2s}
 .dk-ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
@@ -33,10 +33,10 @@ body.hasdock.ingame .fabs{bottom:214px}
 .dk-more .dk-ic circle{transition:transform .35s cubic-bezier(.34,1.56,.64,1);transform-box:fill-box;transform-origin:center}
 .dk-more:hover .d1{transform:translateY(-3px)}.dk-more:hover .d3{transform:translateY(3px)}
 .dk-more .x{opacity:0;transform:rotate(-90deg) scale(.4);transform-box:fill-box;transform-origin:center;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .2s}
-.dock.sheet-on .dk-more .dk-bub{background:var(--ink);color:var(--paper);border-radius:50%}
-.dock.sheet-on .dk-more circle{transform:scale(0)}
-.dock.sheet-on .dk-more .x{opacity:1;transform:none}
-.dock.sheet-on .dk-blob{opacity:0}
+#dock.sheet-on .dk-more .dk-bub{background:var(--ink);color:var(--paper);border-radius:50%}
+#dock.sheet-on .dk-more circle{transform:scale(0)}
+#dock.sheet-on .dk-more .x{opacity:1;transform:none}
+#dock.sheet-on .dk-blob{opacity:0}
 
 /* الكرة: عالم ترتيب */
 .dk-orbit{min-width:86px;margin-top:-30px;gap:9px}
@@ -86,8 +86,8 @@ body.hasdock.ingame .fabs{bottom:214px}
 @media (max-width:600px){
   body.hasdock.onhome{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   body.hasdock.onhome .fabs{bottom:calc(96px + env(safe-area-inset-bottom))}
-  .dock{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateY(160%);padding:8px 6px 6px;border-radius:26px}
-  .dock.in{transform:none}
+  #dock{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateY(160%);padding:8px 6px 6px;border-radius:26px}
+  #dock.in{transform:none}
   .dk-row{justify-content:space-between;gap:0}
   .dk-it{min-width:0;flex:1;font-size:.72rem;padding:4px 0}
   .dk-orbit{flex:1.2;margin-top:-28px}
@@ -104,8 +104,8 @@ body.hasdock.ingame .fabs{bottom:214px}
 /* التوفير وتقليل الحركة */
 .lowfx .dk-orb,.lowfx .dk-orb::before,.lowfx .dk-orb::after,.lowfx .dk-sp,.lowfx .dk-new,.lowfx .dk-orb .ring{animation:none}
 .lowfx .dk-sp{display:none}
-.lowfx .dock,.lowfx .dk-scrim,.lowfx .dk-sheet{backdrop-filter:none;-webkit-backdrop-filter:none}
-@media (prefers-reduced-motion:reduce){.dock,.dk-it,.dk-tile,.dk-sheet{transition:none!important;animation:none!important;opacity:1!important}.dk-orb,.dk-orb::before,.dk-orb::after,.dk-sp,.dk-new,.dk-orb .ring{animation:none!important}}
+.lowfx #dock,.lowfx .dk-scrim,.lowfx .dk-sheet{backdrop-filter:none;-webkit-backdrop-filter:none}
+@media (prefers-reduced-motion:reduce){#dock,.dk-it,.dk-tile,.dk-sheet{transition:none!important;animation:none!important;opacity:1!important}.dk-orb,.dk-orb::before,.dk-orb::after,.dk-sp,.dk-new,.dk-orb .ring{animation:none!important}}
 
 /* أيقونة الكرة حسب الثيم */
 .dk-oi{display:grid;place-items:center;transition:transform .22s cubic-bezier(.5,0,.75,0),opacity .22s}
