@@ -87,7 +87,8 @@
     const sun = root.querySelector('.to-sun small'); if (sun) sun.textContent = roleOf(TEAM[0]);
     if (!L.length || root.querySelector('.tt-live')) return;
     const box = document.createElement('div'); box.className = 'tt-live';
-    box.innerHTML = `<small>بالموقع الحين بشارة التيم</small><div>${L.map(x => { const f = x.eq && x.eq.fr; return `<button type="button" data-pid="${x.pid}">${x.eq && x.eq.tb && window.tmBadge ? tmBadge(x.role) : ''}${f ? `<span class="nf nf-${f.slice(3)}">${esc(x.n)}</span>` : `<b>${esc(x.n)}</b>`}<small>${esc(d.roles[x.role] || '')}</small></button>`; }).join('')}</div>`;
+    const RC = { founder: '#f5b83d', dev: '#7b5cff', mod: '#2fbf6a', creator: '#ff5c8a', design: '#22d3ee', art: '#ff8a3d' };
+    box.innerHTML = `<h4>بالموقع الحين <span>${L.length}</span></h4><div class="ttl-grid">${L.map(x => { const c = RC[x.role] || '#9aa0b4'; return `<button type="button" data-pid="${x.pid}" style="--rc:${c}">${x.a ? `<img src="${esc(x.a)}" alt="">` : `<i>${esc([...String(x.n).trim()][0] || '؟')}</i>`}<span><b>${esc(x.n)}</b><small>${esc(d.roles[x.role] || '')}</small></span></button>`; }).join('')}</div>`;
     root.appendChild(box);
     box.addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (b && typeof openProfile === 'function') openProfile(b.dataset.pid); });
   }
