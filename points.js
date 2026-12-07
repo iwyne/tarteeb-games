@@ -10,8 +10,10 @@ let MULT = () => 1; // حدث النقاط المضاعفة (site.js)
 let FEED = () => {}; // آخر الفايزين (site.js)
 const pidOf = k => crypto.createHash('sha256').update('tarteeb|' + k).digest('base64url').slice(0, 10);
 const PID = {}; // pid ← key
+const UN = {}; // يوزر (حروف صغيرة) ← key
+const UN_BAD = new Set(['admin', 'administrator', 'mod', 'mods', 'staff', 'team', 'tarteeb', 'tarteeb_team', 'support', 'system', 'discord', 'owner', 'root', 'bot', 'null', 'undefined', 'everyone', 'here']);
 const ready = ST.load('u:').then(o => { for (const k in o) { const key = k.slice(2); D[key] = Object.assign(o[k], D[key] || {}); }
-  if (!Object.keys(o).length) { try { const old = JSON.parse(require('fs').readFileSync(process.env.POINTS_DATA || require('path').join(__dirname, 'data', 'points.json'), 'utf8')); for (const k in old) { D[k] = Object.assign({ bal: old[k].pts || 0 }, old[k]); ST.put('u:' + k, D[k]); } console.log('points: نقلنا', Object.keys(old).length, 'من points.json'); } catch {} } loaded = true; for (const k in D) PID[pidOf(k)] = k; console.log('points loaded', Object.keys(D).length, ST.on ? '(supabase)' : '(files)'); }).catch(e => { loaded = true; console.error('points load', e.message); });
+  if (!Object.keys(o).length) { try { const old = JSON.parse(require('fs').readFileSync(process.env.POINTS_DATA || require('path').join(__dirname, 'data', 'points.json'), 'utf8')); for (const k in old) { D[k] = Object.assign({ bal: old[k].pts || 0 }, old[k]); ST.put('u:' + k, D[k]); } console.log('points: نقلنا', Object.keys(old).length, 'من points.json'); } catch {} } loaded = true; for (const k in D) { PID[pidOf(k)] = k; if (D[k].un) UN[String(D[k].un).toLowerCase()] = k; } console.log('points loaded', Object.keys(D).length, ST.on ? '(supabase)' : '(files)'); }).catch(e => { loaded = true; console.error('points load', e.message); });
 const save = k => ST.put('u:' + k, D[k]);
 
 // الأسبوع يبدأ السبت بتوقيت الرياض، والشهر ميلادي بتوقيت الرياض
@@ -88,7 +90,7 @@ const equipped = u => (u && u.eq) || {};
 
 function pub(k, full) { // الملف اللي يشوفه الكل
   const u = D[k]; if (!u) return null; const L = lvl(u.pts || 0);
-  const o = { pid: pidOf(k), n: u.n, a: u.a || '', dc: k.startsWith('d:'), pts: u.pts || 0, ...L, wins: u.wins || 0, games: u.games || 0, since: u.since || 0, run: u.days ? u.days.run : 0, best: u.days ? u.days.best : 0,
+  const o = { pid: pidOf(k), n: u.n, un: u.un || '', a: u.a || '', dc: k.startsWith('d:'), pts: u.pts || 0, ...L, wins: u.wins || 0, games: u.games || 0, since: u.since || 0, run: u.days ? u.days.run : 0, best: u.days ? u.days.best : 0,
     rank: { week: rankOf(k, 'week'), month: rankOf(k, 'month'), all: rankOf(k, 'all') }, eq: equipped(u),
     g: Object.fromEntries(Object.entries(u.g || {}).map(([g, x]) => [g, { w: x.w || 0, p: x.p || 0, pts: x.pts || 0 }])),
     b: Object.entries(u.b || {}).filter(([id]) => BMAP[id]).map(([id, t]) => ({ id, t })), cb: Object.entries(u.b || {}).filter(([id]) => CB[id]).map(([id, t]) => ({ id, t, ...CB[id] })), ctt: u.ctt || '', team: u.team ? { role: u.team.role, at: u.team.at } : null };
@@ -132,6 +134,25 @@ module.exports = ({ send }) => {
     count: () => Object.keys(D).length,
     saveUser: k => D[k] && save(k),
     byPid: pid => PID[pid] || null,
+    byUn: un => UN[String(un || '').trim().replace(/^@/, '').toLowerCase()] || null,
+    unOf: k => (D[k] && D[k].un) || '',
+    // اليوزر: حرف إنجليزي أول، بعدين حروف وأرقام و _ و . من ٣ إلى ١٥، وما يتكرر (الكبير والصغير نفس الشي)
+    unCheck(un, k) {
+      un = String(un || '').trim().replace(/^@/, '');
+      if (!/^[A-Za-z][A-Za-z0-9_.]{2,14}$/.test(un)) return { err: 'اليوزر من 3 إلى 15، يبدأ بحرف إنجليزي، وفيه حروف وأرقام و _ و . بس' };
+      if (/[._]{2}|[._]$/.test(un)) return { err: 'لا تحط _ أو . ورا بعض أو بالآخر' };
+      const lo = un.toLowerCase(); if (UN_BAD.has(lo)) return { err: 'هذا اليوزر محجوز' };
+      if (UN[lo] && UN[lo] !== k) return { err: 'اليوزر مأخوذ' };
+      return { ok: true, un };
+    },
+    unSet(k, un) {
+      const u = D[k]; if (!u) return { err: 'العب جولة وحدة عشان يصير لك ملف' };
+      const c = this.unCheck(un, k); if (c.err) return c;
+      if (u.un === c.un) return { ok: true, un: u.un };
+      const now = Date.now(); if (u.un && u.unAt && now - u.unAt < 7 * 864e5) { const d = Math.ceil((u.unAt + 7 * 864e5 - now) / 864e5); return { err: `تقدر تغيّر يوزرك بعد ${d} ${d === 1 ? 'يوم' : 'أيام'}` }; }
+      if (u.un && UN[u.un.toLowerCase()] === k) delete UN[u.un.toLowerCase()];
+      u.un = c.un; u.unAt = now; UN[c.un.toLowerCase()] = k; save(k); return { ok: true, un: u.un };
+    },
     lb(per, g) {
       const per2 = ['week', 'month', 'all'].includes(per) ? per : 'week';
       return board(per2, g || 'all', 50).map((x, i) => { const u = D[x.k], prev = per2 === 'week' && (!g || g === 'all') ? SNAP.r[x.k] : 0; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl, d: prev ? prev - (i + 1) : null }; });

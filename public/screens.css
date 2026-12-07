@@ -285,3 +285,26 @@ body.spec2 .room,body.spec2 #game,body.spec2 #game2{box-shadow:inset 0 0 0 3px #
   .fr3-hd{padding-inline-end:0}
 }
 @media (prefers-reduced-motion:reduce){.fr3-card.sw{animation:none}}
+
+/* ===== اليوزر ===== */
+.meun{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:.95rem;opacity:.85}
+.meun bdi{font-weight:800}
+.meunb{font:800 .75rem Tajawal,sans-serif;border:2px solid currentColor;border-radius:99px;background:transparent;color:inherit;padding:1px 10px;cursor:pointer;opacity:.8}
+.meunb.new{background:var(--yellow);color:#16130f;border-color:#16130f;opacity:1;padding:4px 12px;font-size:.8rem}
+.unmodal{z-index:96}
+.unbox{width:min(360px,100%);background:var(--surf2);color:var(--ink);border:3px solid var(--ink);border-radius:20px;box-shadow:var(--sh);padding:18px;display:grid;gap:10px}
+.unbox h3{margin:0;font:400 1.6rem Lalezar,Tajawal,sans-serif}
+.unbox p{margin:0;font-size:.88rem;opacity:.75;line-height:1.6}
+.unin{display:flex;align-items:center;direction:ltr;border:3px solid var(--ink);border-radius:12px;background:#fff;color:#16130f;overflow:hidden}
+.unin span{padding:0 4px 0 12px;font:800 1.2rem Tajawal,sans-serif;opacity:.55}
+.unin input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:800 1.15rem Tajawal,sans-serif;padding:9px 10px 9px 0;color:#16130f}
+.unin:focus-within{box-shadow:0 0 0 3px var(--blue)}
+.unmsg{font-size:.78rem;opacity:.7;line-height:1.5}
+.unmsg.bad{color:#c62a22;opacity:1}.unmsg.ok{color:#1fa35c;opacity:1}
+.unact{display:flex;gap:8px}.unact .btn{flex:1}
+.fr3-un{display:block;font-size:.85rem;opacity:.7;text-align:right}
+.fr3-addf{display:flex;gap:8px;margin-bottom:12px}
+.fr3-addf .unin{flex:1}
+.fr3-me{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border:2px dashed currentColor;border-radius:12px;font-size:.85rem;margin-bottom:12px}
+.fr3-me bdi{font-weight:800}
+.fr3-or{font-size:.8rem;opacity:.6;margin:0 0 8px!important}

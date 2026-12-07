@@ -82,7 +82,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/daily') return json(200, PTS.PROG.daily()); // تحدي اليوم (نفسه للكل)
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/team') return json(200, { list: PTS.teamList(), roles: PTS.TEAM_ROLES, items: PTS.TEAM_ITEMS, cb: PTS.CB(), cbcol: PTS.CBCOL });
-  if (req.method !== 'POST' || !['/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/zb'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -106,6 +106,7 @@ function apiRoute(req, res) {
     if (!k) return json(400, { err: 'ما نعرفك' });
     if (u.pathname === '/api/zb') { if (!ZARM) return json(503, { err: 'لحظة' }); ZARM.api(k, m, (m.teamTok && STAFF && STAFF.check(m.teamTok)) || '').then(o => { if (o && o._notify) { for (const x of o._notify) sockOf(x.k).forEach(ws => send(ws, { t: 'zchal', n: x.n, w: x.w })); delete o._notify; } json(o.err ? 400 : 200, o); }).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/login-day') return json(200, SITE.loginDay(k)); // مكافأة الدخول اليومي
+    if (u.pathname === '/api/uname') { const o = m.op === 'check' ? PTS.unCheck(m.un, k) : PTS.unSet(k, m.un); if (o.ok && m.op !== 'check') refreshLooks(k); return json(o.err ? 400 : 200, o); }
     if (u.pathname === '/api/friends') { friendsApi(k, m).then(o => json(o.err ? 400 : 200, o)).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/favs') { // الألعاب المحفوظة (المفضلة) تنحفظ على حسابك عشان تلقاها بأي جهاز
       if (Array.isArray(m.favs)) { const f = [...new Set(m.favs.map(String).filter(g => GAMES[g]))].slice(0, 60); STORE.put('favs:' + k, f); return json(200, { favs: f }); }
@@ -150,7 +151,7 @@ async function frOnline(k) {
 }
 async function friendsApi(k, m) {
   const L = await frGet(k), op = String(m.op || 'list'), pid = String(m.pid || '').slice(0, 20), save = () => STORE.put('fr:' + k, [...L]);
-  if (op === 'add') { const fk = PTS.byPid(pid); if (!fk) return { err: 'ما لقينا اللاعب' }; if (fk === k) return { err: 'هذا أنت' }; if (L.size >= 100) return { err: 'وصلت ١٠٠ صديق' }; L.add(pid); save(); const me = PTS.pub(k); if (me) sockOf(fk).forEach(ws => send(ws, { t: 'fradd', n: me.n, pid: me.pid })); return { ok: true }; }
+  if (op === 'add') { const fk = m.un ? PTS.byUn(m.un) : PTS.byPid(pid); if (m.un && !fk) return { err: 'ما فيه أحد بهاليوزر' }; const apid = fk ? PTS.pidOf(fk) : pid; if (!fk) return { err: 'ما لقينا اللاعب' }; if (fk === k) return { err: 'هذا أنت' }; if (L.has(apid)) return { err: 'هو من ربعك أصلاً', pid: apid }; if (L.size >= 100) return { err: 'وصلت 100 صديق' }; L.add(apid); save(); const me = PTS.pub(k); if (me) sockOf(fk).forEach(ws => send(ws, { t: 'fradd', n: me.n, pid: me.pid })); return { ok: true, pid: apid }; }
   if (op === 'del') { L.delete(pid); save(); return { ok: true }; }
   if (op === 'invite') {
     const fk = PTS.byPid(pid); if (!L.has(pid) || !fk || !(await frGet(fk)).has(PTS.pidOf(k))) return { err: 'لازم يكون ضايفك بعد' }; const w = whereIs(k);
@@ -160,9 +161,9 @@ async function friendsApi(k, m) {
     const me = PTS.pub(k); fw.forEach(ws => send(ws, { t: 'finv', n: (me && me.n) || 'واحد من ربعك', code: w.code, game: w.game })); return { ok: true };
   }
   const myPid = PTS.pidOf(k), list = [];
-  for (const p of L) { const fk = PTS.byPid(p), u = fk && PTS.pub(fk); if (!u) continue; const mut = (await frGet(fk)).has(myPid), w = mut ? whereIs(fk) : null; list.push({ pid: p, n: u.n, a: u.a || '', mut, on: !!w, w }); } // وين هو: بس لو هو بعد ضايفك
+  for (const p of L) { const fk = PTS.byPid(p), u = fk && PTS.pub(fk); if (!u) continue; const mut = (await frGet(fk)).has(myPid), w = mut ? whereIs(fk) : null; list.push({ pid: p, n: u.n, un: u.un || '', a: u.a || '', mut, on: !!w, w }); } // وين هو: بس لو هو بعد ضايفك
   list.sort((a, b) => b.on - a.on || a.n.localeCompare(b.n, 'ar'));
-  const mine = whereIs(k); return { list, inRoom: !!(mine && mine.code) };
+  const mine = whereIs(k); return { list, inRoom: !!(mine && mine.code), myUn: PTS.unOf(k) };
 }
 // بالعالم: نحدّث شارته ولقبه بدون ما يطلع ويدخل
 function worldRelook(k) { const u = PTS.user(k); wss.clients.forEach(c => { const w = c.w; if (!w || w.k !== k) return; const lk = PTS.look({ uid: k.startsWith('d:') ? k.slice(2) : null, dev: k.startsWith('v:') ? k.slice(2) : null }) || {}; w.tt = lk.tt || null; w.tb = lk.tb || null; w.ctt = lk.ctt || null; if (WORLD.relook) WORLD.relook(c, u); }); }

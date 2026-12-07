@@ -47,7 +47,7 @@
     const tmSince = tm ? new Date(tm.at).toLocaleDateString('ar-SA-u-nu-arab', { month: 'long', year: 'numeric', calendar: 'gregory' }) : '';
     ov(`<div class="mepf pc2${cb ? ' tmcard ' + cb.replace(':', '-') : ''}">
       <div class="pc2-bn${u.eq && u.eq.bn ? ' bn-' + esc(String(u.eq.bn).slice(3)) : ''}"></div>
-      <div class="mehd">${av(u, ' big')}<div><div class="menm">${nm(u)}${u.best && typeof tierSvg === 'function' ? `<span class="mebest" title="${esc(u.best.tier)} بـ${esc(gname(u.best.g))}">${tierSvg(u.best.tid, (/\s(I{1,3})$/.exec(u.best.tier) || ['', ''])[1].length, 30)}</span>` : ''}</div>${u.tt ? `<div class="mett${u.tt.startsWith('tt:tm-') ? ' tmt' : u.tt === 'tt:custom' ? ' ctt' : ''}"><span>${esc(u.tt === 'tt:custom' ? u.ctt || '' : TTN[u.tt] || '')}</span></div>` : ''}${tm ? `<div><span class="metmst">${tmBadge(tm.role)}عضو رسمي بتيم ترتيب · من ${esc(tmSince)}</span></div>` : ''}<div class="memut">${since ? `عضو من ${since} · ` : ''}مستوى ${N(u.lvl)}${u.rank.week ? ` · المركز ${N(u.rank.week)} بالأسبوع` : ''}</div>
+      <div class="mehd">${av(u, ' big')}<div><div class="menm">${nm(u)}${u.best && typeof tierSvg === 'function' ? `<span class="mebest" title="${esc(u.best.tier)} بـ${esc(gname(u.best.g))}">${tierSvg(u.best.tid, (/\s(I{1,3})$/.exec(u.best.tier) || ['', ''])[1].length, 30)}</span>` : ''}</div>${unLine(u, mine)}${u.tt ? `<div class="mett${u.tt.startsWith('tt:tm-') ? ' tmt' : u.tt === 'tt:custom' ? ' ctt' : ''}"><span>${esc(u.tt === 'tt:custom' ? u.ctt || '' : TTN[u.tt] || '')}</span></div>` : ''}${tm ? `<div><span class="metmst">${tmBadge(tm.role)}عضو رسمي بتيم ترتيب · من ${esc(tmSince)}</span></div>` : ''}<div class="memut">${since ? `عضو من ${since} · ` : ''}مستوى ${N(u.lvl)}${u.rank.week ? ` · المركز ${N(u.rank.week)} بالأسبوع` : ''}</div>
         <div class="melvbar"><i style="width:${Math.round(u.into / u.need * 100)}%"></i></div><small class="memut">باقي ${N(u.need - u.into)} للمستوى ${N(u.lvl + 1)}</small></div></div>
       <div class="mestats"><div><b>${NN(u.pts)}</b>نقطة</div><div><b>${NN(u.games)}</b>جولة</div><div><b>${NN(u.wins)}</b>فوز</div><div><b>${N(winp)}٪</b>نسبة الفوز</div></div>
       ${u.season ? `<div class="meprog"><div><small>الموسم ${N(u.season)}</small><b>باس ${N(u.pass || 0)}</b></div><div><small>أعلى رانك</small><b>${u.best ? esc(u.best.tier) : 'ما تحدد'}</b></div><div><small>الإنجازات</small><b>${N(u.acn || 0)}</b></div></div>` : ''}
@@ -61,6 +61,7 @@
       ${isBoss() ? '<div class="metmadm" id="tmAdm"></div>' : ''}
     </div>`, 'mepro');
     if (!mine && !IN_DISCORD) frBtn(u);
+    { const ue = document.getElementById('unEd'); if (ue) ue.onclick = () => unEdit(u.un || '', v => { u.un = v; const l = document.querySelector('#meOv .meun'); if (l) { l.outerHTML = unLine(u, true); const n2 = document.getElementById('unEd'); if (n2) n2.onclick = ue.onclick; } }); }
     if (mine && !IN_DISCORD) { const mb = document.querySelector('#meOv .mebtns'); if (mb) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'ربعي'; b.onclick = () => friends(); mb.prepend(b); } }
     if (isBoss()) await admPanel(u, admTab || 'team');
     const s = document.getElementById('meShop'); if (s) s.onclick = () => shop();
@@ -209,6 +210,21 @@
       <div class="mebtns"><button class="btn yellow" id="tmgMe">شوف ملفي</button><button class="btn" id="tmgShop">غيّر أغراضي</button></div></div>`, 'tmgift');
     document.getElementById('tmgMe').onclick = () => profile('me'); document.getElementById('tmgShop').onclick = () => shop();
   };
+  // ===== اليوزر: @اسم ثابت ربعك يضيفونك فيه =====
+  const unLine = (u, mine) => u.un ? `<div class="meun"><bdi dir="ltr">@${esc(u.un)}</bdi>${mine ? '<button type="button" id="unEd" class="meunb">تعديل</button>' : `<button type="button" class="meunb" data-uncp="${esc(u.un)}" onclick="navigator.clipboard&&navigator.clipboard.writeText('@'+this.dataset.uncp).then(()=>toast('انتسخ اليوزر'))">نسخ</button>`}</div>` : mine && !IN_DISCORD ? '<div class="meun"><button type="button" id="unEd" class="meunb new">اختر يوزر عشان ربعك يضيفونك</button></div>' : '';
+  function unEdit(cur, done) {
+    const m = document.createElement('div'); m.className = 'overlay unmodal';
+    m.innerHTML = `<form class="unbox"><h3>${cur ? 'غيّر يوزرك' : 'اختر يوزرك'}</h3><p>اسمك يقدر يتكرر، بس اليوزر لك بروحك. ربعك يكتبونه ويضيفونك.</p>
+      <label class="unin"><span dir="ltr">@</span><input dir="ltr" maxlength="15" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ali" value="${esc(cur)}"></label>
+      <small class="unmsg">من 3 إلى 15، يبدأ بحرف إنجليزي، وفيه حروف وأرقام و _ و .${cur ? '<br>تقدر تغيّره مرة كل 7 أيام' : ''}</small>
+      <div class="unact"><button type="submit" class="btn yellow">احفظ</button><button type="button" class="btn" data-x>إلغاء</button></div></form>`;
+    const inp = m.querySelector('input'), msg = m.querySelector('.unmsg'), f = m.querySelector('form'), x = () => { m.remove(); };
+    m.querySelector('[data-x]').onclick = x; m.onclick = e => { if (e.target === m) x(); };
+    let t; inp.oninput = () => { inp.value = inp.value.replace(/[^A-Za-z0-9_.]/g, ''); clearTimeout(t); const v = inp.value; if (v.length < 3) { msg.className = 'unmsg'; return; } t = setTimeout(async () => { const r = await post('/api/uname', { op: 'check', un: v }).catch(e => ({ err: 'ما ضبط' })); if (inp.value !== v) return; msg.textContent = r.err || (v.toLowerCase() === cur.toLowerCase() ? 'هذا يوزرك الحالي' : 'متاح'); msg.className = 'unmsg ' + (r.err ? 'bad' : 'ok'); }, 350); };
+    f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('[type=submit]'); b.disabled = true; const r = await post('/api/uname', { op: 'set', un: inp.value }).catch(() => ({ err: 'ما ضبط' })); b.disabled = false; if (r.err) { msg.textContent = r.err; msg.className = 'unmsg bad'; return; } toast('صار يوزرك @' + r.un); x(); done && done(r.un); };
+    document.body.appendChild(m); setTimeout(() => inp.focus(), 50);
+  }
+  window.meUnEdit = unEdit;
   // ===== الأصدقاء (ربعي) =====
   const FAPI = o => post('/api/friends', o);
   async function frBtn(u) {
@@ -228,7 +244,7 @@
     if (d.err) return ov(`<div class="meempty"><b>${esc(d.err)}</b><p>العب جولة وحدة عشان يصير لك ملف.</p></div>`);
     const L = [...(d.list || [])].sort((a, b) => (b.on && b.mut) - (a.on && a.mut) || (b.mut - a.mut) || a.n.localeCompare(b.n, 'ar'));
     const onN = L.filter(x => x.on && x.mut).length;
-    if (!L.length) return ov(`<div class="mefr"><h2 class="metitle">ربعي</h2><div class="meempty"><b>ما عندك ربع للحين</b><p>افتح ملف أي لاعب (من الترتيب أو من الغرفة) واضغط «ضيفه لربعك». لما يضيفك هو بعد، تشوفون بعض أونلاين وتقدرون تدعون بعض.</p><button class="btn yellow" id="fr3Lb">افتح الترتيب</button></div></div>`, 'mepro').querySelector('#fr3Lb').onclick = () => board();
+
     const live = x => x.on && x.mut;
     const rail = L.map((x, i) => `${i > 0 && live(L[i - 1]) && !live(x) ? '<hr>' : ''}<button type="button" class="fr3-p${live(x) ? ' on' : ''}${x.mut ? '' : ' wait'}" data-i="${i}" title="${esc(x.n)}" aria-label="${esc(x.n)}">${av(x)}<i></i></button>`).join('');
     const o = ov(`<div class="fr3"><div class="fr3-rail" role="tablist">${rail}<button type="button" class="fr3-add" data-i="add" aria-label="أضف صديق">+</button></div>
@@ -243,12 +259,27 @@
       return { ic: '', t: 'أونلاين', s: 'بالرئيسية', on: 1 };
     };
     const play = '<svg viewBox="0 0 20 20" width="20" height="20"><path d="M6 4l10 6-10 6z" fill="currentColor"/></svg>';
+    function addPane() {
+      card.innerHTML = `<div class="fr3-tip"><b>${L.length ? 'ضيف واحد من ربعك' : 'ما عندك ربع للحين'}</b><p>اكتب يوزره، ولما يضيفك هو بعد تشوفون بعض أونلاين وتقدرون تدعون بعض.</p>
+        <form class="fr3-addf"><label class="unin"><span dir="ltr">@</span><input dir="ltr" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ali"></label><button class="btn yellow" type="submit">أضف</button></form>
+        <div class="fr3-me">${d.myUn ? `<span>يوزرك: <bdi dir="ltr">@${esc(d.myUn)}</bdi></span><button type="button" class="btn sm" id="fr3Cp">انسخه</button>` : `<span>ما عندك يوزر للحين، ربعك ما يقدرون يضيفونك فيه</span><button type="button" class="btn sm yellow" id="fr3Un">اختر يوزر</button>`}</div>
+        <p class="fr3-or">أو افتح ملف أي لاعب واضغط «ضيفه لربعك».</p><button type="button" class="btn" id="fr3Lb">افتح الترتيب</button></div>`;
+      card.classList.remove('sw'); void card.offsetWidth; card.classList.add('sw');
+      card.querySelector('#fr3Lb').onclick = () => board();
+      const cp = card.querySelector('#fr3Cp'); if (cp) cp.onclick = () => navigator.clipboard.writeText('@' + d.myUn).then(() => toast('انتسخ يوزرك، ارسله لربعك'), () => toast('@' + d.myUn));
+      const ue = card.querySelector('#fr3Un'); if (ue) ue.onclick = () => unEdit('', v => { d.myUn = v; addPane(); });
+      const f = card.querySelector('.fr3-addf'), inp = f.querySelector('input'); inp.oninput = () => { inp.value = inp.value.replace(/[^A-Za-z0-9_.@]/g, ''); };
+      f.onsubmit = async e => { e.preventDefault(); const v = inp.value.replace(/^@/, '').trim(); if (!v) return inp.focus(); const b = f.querySelector('button'); b.disabled = true;
+        const r = await FAPI({ op: 'add', un: v }).catch(() => ({ err: 'ما ضبط' })); b.disabled = false; if (r.err) return toast(r.err);
+        toast('انضاف لربعك، لو ضافك بعد تشوفون بعض أونلاين'); friends(); };
+      if (!matchMedia('(pointer:coarse)').matches) inp.focus();
+    }
     async function show(i) {
       o.querySelectorAll('.fr3-rail button').forEach(b => b.classList.toggle('sel', b.dataset.i === String(i)));
-      if (i === 'add') { card.innerHTML = `<div class="fr3-tip"><b>تبي تضيف أحد؟</b><p>افتح ملف أي لاعب، من الترتيب أو من صورته بالغرفة، واضغط «ضيفه لربعك». لما يضيفك هو بعد، يطلع هنا بنقطة خضرا وتقدرون تدعون بعض.</p><button class="btn yellow" id="fr3Lb">افتح الترتيب</button></div>`; card.querySelector('#fr3Lb').onclick = () => board(); return; }
+      if (i === 'add') return addPane();
       const x = L[i], n = now(x), w = x.w || {};
       const canInv = live(x) && d.inRoom, canJoin = live(x) && w.code && !(typeof S !== 'undefined' && S && S.code === w.code);
-      card.innerHTML = `<div class="fr3-who">${av(x, ' big')}<div><b>${esc(x.n)}</b><small class="${n.on ? 'on' : ''}">${live(x) ? 'أونلاين' : x.mut ? 'أوفلاين' : 'ينتظر يضيفك'}</small></div></div>
+      card.innerHTML = `<div class="fr3-who">${av(x, ' big')}<div><b>${esc(x.n)}</b>${x.un ? `<bdi class="fr3-un" dir="ltr">@${esc(x.un)}</bdi>` : ''}<small class="${n.on ? 'on' : ''}">${live(x) ? 'أونلاين' : x.mut ? 'أوفلاين' : 'ينتظر يضيفك'}</small></div></div>
         <div class="fr3-now${n.on ? ' on' : ''}"><span class="fr3-ic">${n.ic || (n.on ? play : '')}</span><div><b>${esc(n.t)}</b>${n.s ? `<small>${esc(n.s)}</small>` : ''}</div></div>
         <div class="fr3-st" id="fr3St"><span><b>…</b>نقطة</span><span><b>…</b>فوز</span><span><b>…</b>المستوى</span></div>
         <div class="fr3-acts">${canInv ? `<button class="btn yellow" data-fi="${esc(x.pid)}">ادعه</button>` : ''}${canJoin ? `<button class="btn red" data-fj="${esc(w.code)}">ادخل معه</button>` : ''}<button class="btn" data-fp="${esc(x.pid)}">الملف</button></div>`;
@@ -262,7 +293,7 @@
       st.innerHTML = `<span><b>${en(u.pts)}</b>نقطة</span><span><b>${en(u.wins)}</b>فوز</span><span><b>${en(u.lvl)}</b>المستوى</span>`;
     }
     o.querySelectorAll('.fr3-rail button').forEach(b => b.onclick = () => show(b.dataset.i === 'add' ? 'add' : +b.dataset.i));
-    show(0);
+    show(L.length ? 0 : 'add');
   }
   window.meFriends = friends;
   window.meProfile = profile; window.meBoard = board; window.meShop = shop; window.meTut = tut;
