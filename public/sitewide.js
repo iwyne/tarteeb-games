@@ -5,7 +5,7 @@
   // ===== وضع التوفير: لازم يشتغل قبل ما أي لعبة تسوي الرسم =====
   const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   const realDPR = window.devicePixelRatio || 1;
-  const autoLow = () => { const c = navigator.connection || {}, mob = matchMedia('(pointer:coarse)').matches; return !!(c.saveData || (navigator.deviceMemory && navigator.deviceMemory <= 2) || (mob && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)); };
+  const autoLow = () => { const c = navigator.connection || {}, mob = matchMedia('(pointer:coarse)').matches; return !!(c.saveData || (mob && navigator.deviceMemory && navigator.deviceMemory <= 1)); };
   let low = LS.get('tarteeb-low') === '1' || (LS.get('tarteeb-low') === null && autoLow());
   function applyLow() {
     document.documentElement.classList.toggle('lowfx', low); window.LOWFX = low;

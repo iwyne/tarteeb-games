@@ -2964,7 +2964,7 @@ body[data-gt=zombie]{--paper:#070606;--ink:#c8bca8;--surf:#120e0e;--surf2:#0e0a0
 body[data-gt=zombie] #lobbyTitle{color:#c80c0c;text-shadow:0 0 16px #f00,3px 3px 0 #000}
 body[data-gt=hide]{--paper:#1f6b8f;--ink:#16130f;--surf:#f3ead8;--surf2:#e8dcc2;--hi:#f2c14e;--p1:#f2c14e;--p2:#c49a62;--p3:#3f8f3a;--p4:#e8362d}
 /* ===== sitewide.js: التوفير، الانقطاع، الحدث، الدخول اليومي، الغرف العامة، الداعمين، الكتم، التحميل ===== */
-html.lowfx *,html.lowfx *::before,html.lowfx *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.lowfx *,html.lowfx *::before,html.lowfx *::after{animation-iteration-count:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #lowFab.on{background:#2fbf6a;color:#fff}
 #wakeOv{position:fixed;inset:0;z-index:9000;background:var(--paper);display:grid;place-items:center}
 #wakeOv[hidden],#gLoad[hidden],#netBar[hidden],#evPill[hidden]{display:none}
