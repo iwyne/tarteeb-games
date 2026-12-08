@@ -75,6 +75,8 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/pub') { const l = pubRooms(''); return json(200, { rooms: l.length, players: l.reduce((a, x) => a + x.n, 0) }); } // كم غرفة عامة مفتوحة (لزر العب الحين)
   if (req.method === 'GET' && u.pathname === '/api/site') return json(200, { ev: SITE.evPub(), sup: SITE.supPub(), feed: SITE.feed() }); // حدث النقاط والداعمين
   if (req.method === 'GET' && u.pathname === '/api/rooms') return json(200, { list: pubRooms('').slice(0, 24).map(({ r, n }) => { const h = r.players.find(q => q.id === r.host); return { code: r.code, game: r.game, n, max: maxOf(r), host: h ? h.name : '' }; }) }); // الغرف العامة المفتوحة
+  if (req.method === 'GET' && u.pathname === '/api/glim') return json(200, Object.fromEntries(Object.keys(GAMES).filter(g => GAMES[g].min).map(g => [g, [GAMES[g].min, GAMES[g].max]]))); // أقل وأكثر عدد لكل لعبة (لتجهيز السهرة)
+  if (req.method === 'GET' && u.pathname.startsWith('/api/inv/')) { const k = PTS.byUn(decodeURIComponent(u.pathname.slice(9))), o = k && PTS.pub(k); return o ? json(200, { n: o.n, a: o.a, un: o.un }) : json(404, { err: 'الرابط غلط' }); } // صاحب رابط الدعوة
   if (req.method === 'GET' && u.pathname.startsWith('/api/u/')) { const k = PTS.byPid(u.pathname.slice(7)); const o = k && PTS.pub(k); return o ? json(200, o) : json(404, { err: 'ما لقينا اللاعب' }); }
   // التقدّم: بيانات ثابتة (الرانكات، جوائز الباس، الإنجازات)، ترتيب رانك لعبة، السوق
   if (req.method === 'GET' && u.pathname === '/api/prog/meta') return json(200, { ...PTS.PROG.meta, gn: PTS.GN });
@@ -84,7 +86,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/daily') return json(200, PTS.PROG.daily()); // تحدي اليوم (نفسه للكل)
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/team') return json(200, { list: PTS.teamList(), roles: PTS.TEAM_ROLES, items: PTS.TEAM_ITEMS, cb: PTS.CB(), cbcol: PTS.CBCOL });
-  if (req.method !== 'POST' || !['/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -97,6 +99,7 @@ function apiRoute(req, res) {
     if (u.pathname.startsWith('/api/team/')) { // تيم ترتيب: علي وبشرى بس يعطون ويسحبون
       const who = STAFF && STAFF.check(m.teamTok); if (who !== 'علي') return json(403, { err: 'ما تقدر تسوي هذا' });
       const pid = String(m.pid || '').slice(0, 20);
+      if (u.pathname === '/api/team/edit' && m.op === 'gift') { const o = PTS.adminGift(pid, m, who); if (o.err) return json(400, o); STAFF.log(who, o.log); refreshLooks(o.k); sockOf(o.k).forEach(ws => send(ws, { t: 'gift', e: o.e })); return json(200, { ok: true, me: PTS.pub(o.k, true) }); } // هدية علي المجانية
       if (u.pathname === '/api/team/edit') { const o = PTS.teamEdit(pid, m); if (o.err) return json(400, o); if (o.log) STAFF.log(who, o.log); if (o.k && o.log) { refreshLooks(o.k); worldRelook(o.k); } return json(200, { ok: true, me: o.k ? PTS.pub(o.k, true) : null, cb: PTS.CB() }); }
       const o = u.pathname === '/api/team/grant' ? PTS.teamGrant(pid, String(m.role || ''), who) : PTS.teamRevoke(pid);
       if (o.err) return json(400, o);
@@ -109,6 +112,8 @@ function apiRoute(req, res) {
     if (u.pathname === '/api/zb') { if (!ZARM) return json(503, { err: 'لحظة' }); ZARM.api(k, m, (m.teamTok && STAFF && STAFF.check(m.teamTok)) || '').then(o => { if (o && o._notify) { for (const x of o._notify) sockOf(x.k).forEach(ws => send(ws, { t: 'zchal', n: x.n, w: x.w })); delete o._notify; } json(o.err ? 400 : 200, o); }).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/login-day') return json(200, SITE.loginDay(k)); // مكافأة الدخول اليومي
     if (u.pathname === '/api/uname') { const o = m.op === 'check' ? PTS.unCheck(m.un, k) : PTS.unSet(k, m.un); if (o.ok && m.op !== 'check') refreshLooks(k); return json(o.err ? 400 : 200, o); }
+    PTS.seenIp(k, ipHash(ip));
+    if (u.pathname === '/api/gift') { giftApi(k, m).then(o => json(o.err ? 400 : 200, o)).catch(e => { console.error('gift', e); json(500, { err: 'صار خطأ' }); }); return; }
     if (u.pathname === '/api/friends') { friendsApi(k, m).then(o => json(o.err ? 400 : 200, o)).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/favs') { // الألعاب المحفوظة (المفضلة) تنحفظ على حسابك عشان تلقاها بأي جهاز
       if (Array.isArray(m.favs)) { const f = [...new Set(m.favs.map(String).filter(g => GAMES[g]))].slice(0, 60); STORE.put('favs:' + k, f); return json(200, { favs: f }); }
@@ -167,6 +172,33 @@ async function friendsApi(k, m) {
   list.sort((a, b) => b.on - a.on || a.n.localeCompare(b.n, 'ar'));
   const mine = whereIs(k); return { list, inRoom: !!(mine && mine.code), myUn: PTS.unOf(k) };
 }
+// ===== الإهداء بين الربع: لازم تكونون ضايفين بعض، والحدود بـ points.js =====
+const ipHash = ip => crypto.createHash('sha256').update('ip|' + (ip || '')).digest('base64url').slice(0, 12);
+async function giftApi(k, m) {
+  const op = String(m.op || 'info');
+  if (op === 'info') { const o = PTS.giftInfo(k); return { ...o, inv: PTS.invInfo(k), un: PTS.unOf(k) }; }
+  if (op === 'inbox') return { list: PTS.giftInbox(k) };
+  if (op === 'seen') { PTS.giftSeen(k, String(m.id || '')); return { ok: true }; }
+  if (op === 'thx') { // «قول له شكرا»
+    const fk = PTS.giftFrom(k, String(m.id || '')); if (!fk) return { err: 'ما لقينا الهدية' };
+    const t = Date.now(), M = FR.thx || (FR.thx = new Map()); if (t - (M.get(k + fk) || 0) < 60e3) return { ok: true }; M.set(k + fk, t);
+    const me = PTS.pub(k); sockOf(fk).forEach(ws => send(ws, { t: 'giftthx', n: (me && me.n) || 'واحد من ربعك' })); return { ok: true };
+  }
+  if (op !== 'send') return { err: 'غلط' };
+  const pid = String(m.pid || '').slice(0, 20), tk = PTS.byPid(pid); if (!tk) return { err: 'ما لقينا اللاعب' };
+  if (!(await frGet(k)).has(pid) || !(await frGet(tk)).has(PTS.pidOf(k))) return { err: 'الإهداء بس للربع اللي ضايفين بعض' };
+  const o = PTS.gift(k, tk, { kind: m.kind === 'item' ? 'item' : 'bal', amt: m.amt, id: m.id, msg: m.msg });
+  if (o.err) return o;
+  sockOf(tk).forEach(ws => send(ws, { t: 'gift', e: o.e })); refreshLooks(tk);
+  return { ok: true, bal: o.bal, left: o.left };
+}
+// واحد جا من رابط دعوة وخلّص أول جولة: نخليهم ربع ونعلم اللي دعاه
+function refDone(ik, k, st, n) {
+  if (st !== 'ok') { sockOf(ik).forEach(ws => send(ws, { t: 'refok', n, st })); return; }
+  Promise.all([frGet(ik), frGet(k)]).then(([A, B]) => { A.add(PTS.pidOf(k)); B.add(PTS.pidOf(ik)); STORE.put('fr:' + ik, [...A]); STORE.put('fr:' + k, [...B]); }).catch(() => {});
+  sockOf(ik).forEach(ws => send(ws, { t: 'refok', n, st }));
+  sockOf(k).forEach(ws => send(ws, { t: 'refok', me: true, n: (PTS.pub(ik) || {}).n || '' }));
+}
 // بالعالم: نحدّث شارته ولقبه بدون ما يطلع ويدخل
 function worldRelook(k) { const u = PTS.user(k); wss.clients.forEach(c => { const w = c.w; if (!w || w.k !== k) return; const lk = PTS.look({ uid: k.startsWith('d:') ? k.slice(2) : null, dev: k.startsWith('v:') ? k.slice(2) : null }) || {}; w.tt = lk.tt || null; w.tb = lk.tb || null; w.ctt = lk.ctt || null; if (WORLD.relook) WORLD.relook(c, u); }); }
 // بعد ما يغيّر تجميله: نحدّث الغرف اللي هو فيها
@@ -220,6 +252,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': out.type, 'Content-Length': out.body.length, 'Cache-Control': what === 'last' ? 'no-store' : 'private, max-age=600' }); return res.end(out.body);
   }
   if (req.url.startsWith('/auth/discord')) { const u = new URL(req.url, 'http://x'); if (u.pathname === '/auth/discord' || u.pathname === '/auth/discord/cb') return discordAuth(req, res, u); }
+  { const im = /^\/i\/([A-Za-z0-9_.]{3,15})\/?$/.exec(req.url.split('?')[0]); if (im) { res.writeHead(302, { Location: '/?i=' + im[1], 'Cache-Control': 'no-store' }); return res.end(); } } // رابط دعوة: /i/<يوزر>
   if (req.url === '/robots.txt' || req.url === '/sitemap.xml') { // للبحث: الصفحات العامة بس
     const o = (req.headers['x-forwarded-proto'] || 'http').split(',')[0] + '://' + req.headers.host;
     if (req.url === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }); return res.end(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /fz\nDisallow: /api/\nDisallow: /rec.html\nDisallow: /studio.html\nSitemap: ${o}/sitemap.xml\n`); }
@@ -318,7 +351,7 @@ let PTS = null, WORLD = null, ZARM = null, ZCLIP = null; // نقاط السير�
 const OPS = require('./ops')({ STORE }); // أخطاء اللاعبين + النسخ الاحتياطية (ops.js)
 const SITE = require('./site')({ STORE, pts: () => PTS, send: (w, o) => send(w, o), wss: { get clients() { return wss.clients; } }, log: (w, t) => STAFF && STAFF.log(w, t) }); // فلتر وبلاغات وحدث النقاط والداعمين (site.js)
 let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS, SITE })); // لوحة الإدارة (admin.js)
-let STAFF = null, RX = null, FZ = null, STREAM = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
+let STAFF = null, RX = null, FZ = null, STREAM = null, NIGHT = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
 const COLORS = ['red', 'yellow', 'green', 'blue'];
 const AR = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق' };
 const MAXSPEC = 30;
@@ -564,7 +597,7 @@ function view(r, p) {
       players: r.players.map((q, i) => ({ id: q.id, name: q.name, n: q.hand ? q.hand.length : 0, on: q.online, h: q.id === r.host, tm: r.phase === 'lobby' ? i % 2 : q.team, w: q.wins || 0, av: q.av || '', pic: q.dcA || '', bot: !!q.bot, st: !!q.st, lk: q.look || null, wv: q.wav || null, cs: PTS.look(q) })),
       opts: optsView(r, p), teams: !!META[r.game].teams, score: r.score, winTeam: r.winTeam, hand: [], top: null, color: null, dir: 1, turn: null, deck: 0,
       left: r.phase === 'play' && r.deadline ? Math.max(0, r.deadline - Date.now()) : 0, ok: [], pending: null, catch: null,
-      log: r.log.slice(-4), winner: r.winner, g: r.phase === 'lobby' ? null : GAMES[r.game].view(r, p), tour: tourView(r), tourOk: tourOk(r.game)
+      log: r.log.slice(-4), winner: r.winner, g: r.phase === 'lobby' ? null : GAMES[r.game].view(r, p), tour: tourView(r), tourOk: tourOk(r.game), night: NIGHT ? NIGHT.view(r) : null
     };
   }
   const c = r.phase === 'lobby' ? null : cur(r);
@@ -579,7 +612,7 @@ function view(r, p) {
     jin: !mine && r.phase === 'play' && r.opts.jumpin && !p.spec ? p.hand.filter(x => jumpOk(r, p, x)).map(x => x.id) : [],
     pending: mine ? r.pending : null,
     mates: (r.teams && r.phase === 'play' && !p.spec) ? Object.fromEntries(r.players.filter((q, i) => q !== p && i % 2 === r.players.indexOf(p) % 2).map(q => [q.id, q.hand])) : null,
-    catch: r.catchable, log: r.log.slice(-4), winner: r.winner, owed: r.owed, opts: optsView(r, p)
+    catch: r.catchable, log: r.log.slice(-4), winner: r.winner, owed: r.owed, opts: optsView(r, p), night: NIGHT ? NIGHT.view(r) : null
   };
 }
 function send(ws, o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
@@ -703,6 +736,7 @@ function tourView(r) { const T = r.tour; if (!T) return null; const nm = id => i
 function startGame(r) {
   if (r.opts.tour && tourOk(r.game) && r.phase === 'lobby') { if (!r.tour || r.tour.champ || r.tour.g !== r.game) tourMake(r); if (!r.tour.cur) return after(r); tourStart(r); }
   statStart(r); PTS.start(r); r.votes = new Map(); r.svSid = null;
+  if (NIGHT) NIGHT.onStart(r);
   if (r.game === 'uno') return start(r);
   fixTeams(r); r.log = []; r.recorded = false; GAMES[r.game].start(r);
 }
@@ -912,6 +946,7 @@ function afterInner(r) {
   if (r.live && STREAM) STREAM.changed(); // عدد اللاعبين ببنر البث
   if (r.phase === 'lobby') { fill(r); fixTeams(r); }
   if (r.phase === 'over' && r.pts && !r.pts.done) { try { if (STAFF) STAFF.onDone(r); } catch {} try { PTS.end(r); } catch (e) { console.error('points', e); } try { SITE.afterRound(r); } catch {} }
+  if (NIGHT && r.night) { if (r.phase === 'play') NIGHT.tick(r); else if (r.phase === 'over') NIGHT.onOver(r); }
   if (r.phase === 'over' && r.tourAll && !r.tourT) r.tourT = setTimeout(() => { if (rooms.get(r.code) === r && r.tourAll && r.phase === 'over') { tourBack(r); after(r); } }, 7000);
   if (r.game === 'uno' && r.phase === 'play' && r.armed !== r.turnSeq) { r.armed = r.turnSeq; armTurn(r); }
   else if (r.phase !== 'play') clearTimeout(r.timer);
@@ -1218,7 +1253,10 @@ STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
 FZ = require('./fz')({ STORE, STAFF, send, rate }); // فوازير ترتيب (fz.js)
 STREAM = require('./stream')({ STORE, STAFF, PTS, rooms, wss, send, maxOf, broadcast: r => after(r) }); // وضع البث (stream.js)
-PTS.setRoom({ mult: r => STREAM.roomMult(r), live: r => STREAM.liveRoom(r), stm: s => typeof s === 'string' && STREAM.isS(s) });
+PTS.setRoom({ mult: r => STREAM.roomMult(r), live: r => STREAM.liveRoom(r), stm: s => typeof s === 'string' && STREAM.isS(s), night: r => !!(NIGHT && NIGHT.isOn(r)) });
+NIGHT = require('./night')({ GAMES, META, PTS, STREAM, rooms, send, cast, setGame, startGame, after, maxOf }); // سهرة ترتيب (night.js)
+STREAM.setNight(r => NIGHT.pub(r));
+PTS.setRefHook(refDone);
 
 const ipSocks = new Map(); // كم اتصال مفتوح من نفس IP (ضد اللي يفتح آلاف الاتصالات)
 wss.on('connection', (ws, req) => {
@@ -1260,7 +1298,7 @@ wss.on('connection', (ws, req) => {
       return STREAM.msg(ws, m, () => onMsg(ws, JSON.stringify({ t: 'create', name: m.name, av: m.av, dev: m.dev, game: m.game, teamTok: m.teamTok, dtok: m.dtok, live: 1 })));
     }
     if (m.t === 'quick') return quick(ws, m);
-    if (m.t === 'hi') { const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40); ws.hk = d ? 'd:' + d.id : dev ? 'v:' + dev : null; if (ws.hk) frOnline(ws.hk).catch(() => {}); return; } // عشان ربعك يشوفونك أونلاين وأنت بالرئيسية
+    if (m.t === 'hi') { const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40); ws.hk = d ? 'd:' + d.id : dev ? 'v:' + dev : null; if (m.ref && /^[A-Za-z0-9_.]{3,15}$/.test(String(m.ref))) ws.ref = String(m.ref); if (ws.hk) PTS.seenIp(ws.hk, ipHash(ws.ip)); if (ws.hk) frOnline(ws.hk).catch(() => {}); return; } // عشان ربعك يشوفونك أونلاين وأنت بالرئيسية
     if (m.t === 'activity') return activity(ws, m);
     const c = ws.ctx; if (!c) return;
     const { r, p } = c;
@@ -1277,6 +1315,8 @@ wss.on('connection', (ws, req) => {
     else if (p.spec && !['chat', 'emoji', 'leave', 'report'].includes(m.t) && !(r.game === 'deal' && ['dst', 'dsv'].includes(m.t)) && !(r.game === 'art' && ['avote', 'awatch', 'acheer', 'aneed'].includes(m.t))) return; // المتفرّج يشوف ويسولف بس
     if (['gsave', 'gsaves', 'gload', 'gdel'].includes(m.t)) return saveMsg(r, p, ws, m);
     if (m.t === 'mod') return modMsg(r, p, ws, m);
+    if (m.t === 'night') { if (!NIGHT || !rate(p, 'nt', 400)) return; return NIGHT.msg(r, p, m); } // سهرة ترتيب
+    if (['setgame', 'gwheel', 'gvote'].includes(m.t) && NIGHT && NIGHT.locked(r)) return send(ws, { t: 'err', msg: 'السهرة شغالة، ألغها أول عشان تغيّر اللعبة' });
     if (m.t === 'poke') { if (r.phase !== 'lobby' || !rate(p, 'pk', 1200)) return; const to = r.players.find(q => q.id === m.id); if (to) everyone(r).forEach(q => q.online && send(q.ws, { t: 'poke', f: p.id, fn: p.name, to: to.id })); return; } // نغزة باللوبي
     if (m.t === 'agv') { // «أنا معكم» بشاشة جولة ثانية
       if (r.phase !== 'over' || p.spec || !rate(p, 'ag', 800)) return; r.agv = r.agv || new Set(); r.agv.add(p.id);
@@ -1286,9 +1326,10 @@ wss.on('connection', (ws, req) => {
       return;
     }
     if (m.t === 'report') { if (!rate(p, 'rp', 3000)) return; const to = r.players.concat(r.specs).find(q => q.id === m.id); const o = SITE.report(r, p, to, m.why); send(ws, o.err ? { t: 'err', msg: o.err } : { t: 'reported', n: o.name, muted: o.muted }); if (o.muted && to.ws) send(to.ws, { t: 'err', msg: 'انكتمت بالشات 10 دقايق بسبب بلاغات اللاعبين' }); return; }
-    if (r.game !== 'uno' && !['start', 'teams', 'shuffle', 'again', 'leave', 'kick', 'chat', 'emoji', 'setgame', 'gwheel', 'gvote', 'gv', 'opt', 'addbot', 'tolobby', 'wav', 'look'].includes(m.t)) { if (GAMES[r.game].act(r, p, m) === 'quiet') return; return after(r); }
+    if (r.game !== 'uno' && !['start', 'teams', 'shuffle', 'again', 'leave', 'kick', 'chat', 'emoji', 'setgame', 'gwheel', 'gvote', 'gv', 'opt', 'addbot', 'tolobby', 'wav', 'look', 'night'].includes(m.t)) { if (GAMES[r.game].act(r, p, m) === 'quiet') return; return after(r); }
     switch (m.t) {
-      case 'start': if (r.host === p.id && r.phase === 'lobby' && !r.gpick && r.players.length >= GAMES[r.game].min) {
+      case 'start': if (r.host === p.id && r.phase === 'lobby' && !r.gpick && r.night && r.night.st === 'ready') return NIGHT.msg(r, p, { op: 'begin' });
+        if (r.host === p.id && r.phase === 'lobby' && !r.gpick && r.players.length >= GAMES[r.game].min) {
         r.agv = null;
         // زومبي الديرة: لو تلعب لحالك يجيك رفيق (بوت) يقاتل معك ويقوّمك
         if (r.game === 'zombie' && r.opts.zcomp !== false && r.opts.zmode !== 'pvz' && !r.players.some(q => q.bot) && r.players.length === 1 && r.players.length < maxOf(r)) { const bp = addPlayer(r, 'رفيقك', '🤖'); bp.bot = true; bp.look = randLook(); }
@@ -1348,7 +1389,7 @@ wss.on('connection', (ws, req) => {
         if (r.host !== p.id || r.phase !== 'lobby') break;
         const k = m.k, v = m.v;
         if (k === 'blvl' && ['easy', 'mid', 'hard'].includes(v)) r.opts.blvl = v;
-        else if (k === 'tour') { r.opts.tour = !!v && tourOk(r.game); if (!r.opts.tour || (r.tour && r.tour.champ)) r.tour = null; }
+        else if (k === 'tour') { if (r.night) break; r.opts.tour = !!v && tourOk(r.game); if (!r.opts.tour || (r.tour && r.tour.champ)) r.tour = null; }
         else if (k === 'tournew') r.tour = null;
         else if (k === 'lock') r.opts.lock = !!v;
         else if (k === 'pub') r.opts.pub = !!v && !r.teamOnly; // غرفة عامة: تطلع لزر «العب الحين»
@@ -1453,6 +1494,8 @@ wss.on('connection', (ws, req) => {
       case 'uno': uno(r, p); break;
       case 'catch': catchUno(r, p); break;
       case 'again':
+        if (r.host === p.id && r.phase === 'over' && r.night && r.night.st === 'board') return NIGHT.msg(r, p, { op: 'now' });
+        if (r.host === p.id && r.phase === 'over' && r.night && r.night.st === 'done') r.night = null;
         if (r.host === p.id && r.phase === 'over' && r.tourAll) { tourBack(r); break; }
         if (r.host === p.id && r.phase === 'over') {
           r.players = r.players.filter(q => q.online);

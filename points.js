@@ -8,7 +8,7 @@ const LVL = 200, MIN_MS = +process.env.POINTS_MIN_MS || 30000; // كل مستو�
 const D = {}; let loaded = false;
 let MULT = () => 1; // حدث النقاط المضاعفة (site.js)
 let FEED = () => {}; // آخر الفايزين (site.js)
-let ROOM = { mult: () => 1, live: () => null, stm: () => false }; // وضع البث (stream.js): نقاط ×2 بغرفة البث، ومين الستريمر
+let ROOM = { mult: () => 1, live: () => null, stm: () => false, night: () => false }; // وضع البث (stream.js): نقاط ×2 بغرفة البث، ومين الستريمر
 const pidOf = k => crypto.createHash('sha256').update('tarteeb|' + k).digest('base64url').slice(0, 10);
 const PID = {}; // pid ← key
 const UN = {}; // يوزر (حروف صغيرة) ← key
@@ -75,7 +75,9 @@ const BADGES = [
   ['tour', 'بطل البطولة', 'تفوز ببطولة', null],
   ['lvw', 'بطل البث', 'الأول بنقاط البث بالأسبوع', null],
   ['lvww', 'ملك الفوزات', 'أكثر واحد فاز وقت البث بالأسبوع', null],
-  ['sup', 'داعم ترتيب', 'دعم الموقع', null]
+  ['sup', 'داعم ترتيب', 'دعم الموقع', null],
+  ['nite', 'بطل السهرة', 'تفوز بسهرة ترتيب', null],
+  ['inv5', 'الداعي', 'تجيب 5 من ربعك يلعبون', null]
 ];
 const BMAP = Object.fromEntries(BADGES.map(b => [b[0], b]));
 // شارات خاصة يسويها علي وبشرى بأيديهم (ما تنطلع باللعب): id → {t, d, c}
@@ -87,7 +89,7 @@ function grant(u, id) { u.b = u.b || {}; if (u.b[id]) return false; u.b[id] = Da
 const SHOP = {
   'fr:gold': { t: 'إطار ذهبي', c: 500, k: 'fr' }, 'fr:rainbow': { t: 'إطار قوس قزح', c: 800, k: 'fr' }, 'fr:neon': { t: 'إطار نيون', c: 1200, k: 'fr' }, 'fr:royal': { t: 'إطار ملكي', c: 2000, k: 'fr' }, 'fr:champ': { t: 'إطار البطل', c: 0, k: 'fr', only: 'tour' },
   'nc:red': { t: 'اسم أحمر بالشات', c: 300, k: 'nc' }, 'nc:blue': { t: 'اسم أزرق بالشات', c: 300, k: 'nc' }, 'nc:green': { t: 'اسم أخضر بالشات', c: 300, k: 'nc' }, 'nc:gold': { t: 'اسم ذهبي بالشات', c: 600, k: 'nc' }, 'nc:pink': { t: 'اسم وردي بالشات', c: 400, k: 'nc' },
-  'fr:fire': { t: 'إطار النار', c: 1500, k: 'fr' }, 'fr:ice': { t: 'إطار الثلج', c: 1500, k: 'fr' },
+  'fr:inviter': { t: 'إطار الداعي', c: 0, k: 'fr', only: 'inv5' }, 'fr:fire': { t: 'إطار النار', c: 1500, k: 'fr' }, 'fr:ice': { t: 'إطار الثلج', c: 1500, k: 'fr' },
   'bn:night': { t: 'بنر ليل الديرة', c: 500, k: 'bn' }, 'bn:sunset': { t: 'بنر الغروب', c: 600, k: 'bn' }, 'bn:sadu': { t: 'بنر السدو', c: 700, k: 'bn' }, 'bn:waves': { t: 'بنر الموج', c: 800, k: 'bn' }, 'bn:oasis': { t: 'بنر الواحة', c: 900, k: 'bn' }, 'bn:galaxy': { t: 'بنر المجرة', c: 1500, k: 'bn' }, 'bn:fire': { t: 'بنر النار', c: 1800, k: 'bn' }, 'bn:gold': { t: 'بنر الذهب', c: 2000, k: 'bn' },
   'bsk:gold': { t: 'قنبلة ذهبية', c: 900, k: 'bsk' }, 'bsk:dalla': { t: 'قنبلة دلّة', c: 800, k: 'bsk' }, 'bsk:fire': { t: 'كرة نار', c: 1000, k: 'bsk' }, 'bsk:toon': { t: 'قنبلة كرتون', c: 600, k: 'bsk' },
   'bfx:confetti': { t: 'انفجار كونفيتي', c: 500, k: 'bfx' }, 'bfx:smoke': { t: 'دخان ملون', c: 500, k: 'bfx' }, 'bfx:fireworks': { t: 'ألعاب نارية', c: 800, k: 'bfx' },
@@ -107,12 +109,13 @@ const isTeamId = id => !!TEAM_ITEMS[id] || /^tt:tm-/.test(String(id));
 const owns = (u, id) => !!(u && ((u.own || []).includes(id) || (SHOP[id] && SHOP[id].only && u.b && u.b[SHOP[id].only])));
 const equipped = u => (u && u.eq) || {};
 
+const ntOn = u => !!(u && u.ntAt && Date.now() - u.ntAt < 7 * 864e5); // بطل سهرة خلال آخر 7 أيام
 function pub(k, full) { // الملف اللي يشوفه الكل
   const u = D[k]; if (!u) return null; const L = lvl(u.pts || 0);
   const o = { pid: pidOf(k), n: u.n, un: u.un || '', a: u.a || '', dc: k.startsWith('d:'), pts: u.pts || 0, ...L, wins: u.wins || 0, games: u.games || 0, since: u.since || 0, run: u.days ? u.days.run : 0, best: u.days ? u.days.best : 0,
     rank: { week: rankOf(k, 'week'), month: rankOf(k, 'month'), all: rankOf(k, 'all') }, eq: equipped(u),
     g: Object.fromEntries(Object.entries(u.g || {}).map(([g, x]) => [g, { w: x.w || 0, p: x.p || 0, pts: x.pts || 0 }])),
-    b: Object.entries(u.b || {}).filter(([id]) => BMAP[id]).map(([id, t]) => ({ id, t })), cb: Object.entries(u.b || {}).filter(([id]) => CB[id]).map(([id, t]) => ({ id, t, ...CB[id] })), ctt: u.ctt || '', team: u.team ? { role: u.team.role, at: u.team.at } : null, stm: ROOM.stm(u.stm), lv: u.lv ? { p: u.lv.p || 0, w: u.lv.w || 0 } : null };
+    b: Object.entries(u.b || {}).filter(([id]) => BMAP[id]).map(([id, t]) => ({ id, t })), cb: Object.entries(u.b || {}).filter(([id]) => CB[id]).map(([id, t]) => ({ id, t, ...CB[id] })), ctt: u.ctt || '', team: u.team ? { role: u.team.role, at: u.team.at } : null, stm: ROOM.stm(u.stm), lv: u.lv ? { p: u.lv.p || 0, w: u.lv.w || 0 } : null, nt: ntOn(u) };
   if (full) { o.bal = u.bal || 0; o.own = u.own || []; }
   return o;
 }
@@ -153,6 +156,24 @@ module.exports = ({ send }) => {
     const lines = top.map((x, i) => `**${medal[i] || (i + 1)}.** ${D[x.k].n}، ${x.v} نقطة`);
     try { await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'ترتيب', embeds: [{ title, description: lines.join('\n') + `\n\nمبروك **${D[top[0].k].n}** بطل ${title.includes('أسبوع') ? 'الأسبوع' : 'الشهر'}!`, color: 0xffc928 }] }) }); } catch (e) { console.error('webhook', e.message); }
   }
+  // ===== الإهداء: حدود عشان ما ينغش =====
+  const G_AMT = [100, 250, 500, 1000], G_MAX = 3, G_SENT = 1000, G_RECV = 2000, G_MSG = ['مبروك الفوز', 'على الجولة الحلوة', 'هدية من القلب', ''];
+  const gday = (u, f = 'gd') => { const d = dayN(), o = u[f]; if (!o || o.d !== d) u[f] = { d, n: 0, s: 0, v: 0 }; return u[f]; };
+  const giftWhy = u => (Date.now() - (u.since || Date.now())) < 3 * 864e5 ? 'الإهداء يفتح بعد ما يصير عمر حسابك 3 أيام' : (u.games || 0) < 10 ? 'الإهداء يفتح بعد ما تلعب 10 جولات' : '';
+  const giftOk = u => !giftWhy(u);
+  function inbox(t, e) { t.gin = [e, ...(t.gin || [])].slice(0, 10); t.ginOld = [e, ...(t.ginOld || [])].slice(0, 10); }
+  // ===== الدعوة: اللي يجي من رابطك ويخلّص أول جولة: لك 300 وله 150، وتصيرون ربع =====
+  const REF_A = 300, REF_B = 150, REF_WK = 10; let REFHOOK = () => {};
+  const invWeek = u => { const w = week(); if (!u.invw || u.invw.w !== w) u.invw = { w, n: 0 }; return u.invw; };
+  function refPay(k, u, p) {
+    const ik = UN[String(p.ws.ref || '').toLowerCase()], iu = ik && D[ik]; if (!iu || ik === k || u.refBy) return;
+    u.refBy = ik; const L = iu.inv = iu.inv || [], h = crypto.createHash('sha256').update('ip|' + (p.ws.ip || '')).digest('base64url').slice(0, 12);
+    const same = Array.isArray(iu.ih) && iu.ih.includes(h), W = invWeek(iu), full = W.n >= REF_WK;
+    const st = same ? 'same' : full ? 'full' : 'ok';
+    L.unshift({ n: u.n, pid: pidOf(k), t: Date.now(), st }); iu.inv = L.slice(0, 40);
+    if (st === 'ok') { W.n++; iu.bal = (iu.bal || 0) + REF_A; u.bal = (u.bal || 0) + REF_B; if (L.filter(x => x.st === 'ok').length >= 5) grant(iu, 'inv5'); }
+    save(ik); try { REFHOOK(ik, k, st, u.n); } catch (e) { console.error('refhook', e); }
+  }
   ready.then(() => { rollover(); PROG.seasonRoll().catch(e => console.error('season', e.message)); setInterval(() => { rollover(); PROG.seasonRoll().catch(() => {}); }, 10 * 60e3); });
 
   return {
@@ -192,7 +213,7 @@ module.exports = ({ send }) => {
       return board(per2, g || 'all', 50).map((x, i) => { const u = D[x.k], prev = per2 === 'week' && (!g || g === 'all') ? SNAP.r[x.k] : 0; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl, d: prev ? prev - (i + 1) : null }; });
     },
     // تجميل اللاعب داخل الغرفة (إطار الاسم ولونه)
-    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { stm: !!(D[k] && ROOM.stm(D[k].stm)), pid: pidOf(k), a: (D[k] && D[k].a) || '', tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]), bn: e.bn ? e.bn.slice(3) : null, bsk: e.bsk ? e.bsk.slice(4) : null, bfx: e.bfx ? e.bfx.slice(4) : null, tm: tm ? tm.role : null, lvl: D[k] ? lvl(D[k].pts || 0).lvl : 0 }; },
+    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { nt: ntOn(D[k]), stm: !!(D[k] && ROOM.stm(D[k].stm)), pid: pidOf(k), a: (D[k] && D[k].a) || '', tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]), bn: e.bn ? e.bn.slice(3) : null, bsk: e.bsk ? e.bsk.slice(4) : null, bfx: e.bfx ? e.bfx.slice(4) : null, tm: tm ? tm.role : null, lvl: D[k] ? lvl(D[k].pts || 0).lvl : 0 }; },
     // تيم ترتيب: إعطاء وسحب (التحقق إن اللي يعطي علي أو بشرى بـ server.js)
     TEAM_ROLES, TEAM_ITEMS,
     teamGrant(pid, role, by) {
@@ -288,8 +309,9 @@ module.exports = ({ send }) => {
         if (s.wk !== wk) { s.wk = wk; s.wp = 0; } if (s.mo !== mo) { s.mo = mo; s.mp = 0; }
         s.p++; if (won) s.w++; s.pts += add; s.wp += add; s.mp += add;
         const nb = BADGES.filter(b => b[3] && b[3](u) && grant(u, b[0])).map(b => ({ id: b[0], t: b[1] }));
-        const lw = liveWho && p.st !== liveWho ? add : 0; if (lw) lvBump(u, lw, won ? 1 : 0); // نقاط البث
+        const lw = liveWho && p.st !== liveWho ? add * (ROOM.night(r) ? 2 : 1) : 0; if (lw) lvBump(u, lw, won ? 1 : 0); // نقاط البث
         rows.push({ p, k, u, won, add, items, l0, before, nb, lw });
+        if (fresh && p.ws && p.ws.ref) try { refPay(k, u, p); } catch (e) { console.error('ref', e); }
       }
       try { FEED(G, rows.filter(x => x.won && !x.p.bot).map(x => x.p.name), humans); } catch {} // شريط «مباشر» بالرئيسية
       // الرانك والباس والمهام والإنجازات
@@ -302,6 +324,47 @@ module.exports = ({ send }) => {
         if (p.online && p.ws) send(p.ws, { t: 'pts', pod, won: x.won, add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), lp: x.lw || 0, lpt: x.lw ? lvVal(u, 'week', 'p') : 0, ...(ex.get(k) || {}) });
       }
     },
+    // ===== سهرة ترتيب: البطل ياخذ 100 نقطة (رصيد وترتيب) وشارة تطلع جنب اسمه 7 أيام =====
+    nightChamp(k, n) { const u = D[k]; if (!u) return; u.bal = (u.bal || 0) + 100; u.pts = (u.pts || 0) + 100; u.ntAt = Date.now(); grant(u, 'nite'); save(k); },
+    setRefHook(f) { REFHOOK = f; },
+    // ===== الإهداء =====
+    seenIp(k, h) { const u = D[k]; if (!u || !h) return; const L = u.ih = Array.isArray(u.ih) ? u.ih : []; if (L[0] === h) return; u.ih = [h, ...L.filter(x => x !== h)].slice(0, 4); save(k); },
+    giftInfo(k) { const u = D[k]; if (!u) return { err: 'العب جولة أول' }; const g = gday(u); return { ok: giftOk(u), why: giftWhy(u), left: Math.max(0, G_MAX - g.n), sent: g.s, sentMax: G_SENT, bal: u.bal || 0, amts: G_AMT, msgs: G_MSG }; },
+    gift(fk, tk, o) {
+      const f = D[fk], t = D[tk]; if (!f || !t) return { err: 'ما لقينا اللاعب' }; if (fk === tk) return { err: 'ما تقدر تهدي نفسك' };
+      const why = giftWhy(f); if (why) return { err: why };
+      if (Array.isArray(f.ih) && Array.isArray(t.ih) && f.ih.some(h => t.ih.includes(h))) return { err: 'ما ينفع تهدي حساب من نفس جهازك أو شبكتك' };
+      const gd = gday(f), gr = gday(t, 'gr'); if (gd.n >= G_MAX) return { err: `وصلت حد الهدايا اليوم (${G_MAX})` };
+      const mi = Math.max(0, Math.min(G_MSG.length - 1, +o.msg || 0)), e = { id: crypto.randomBytes(4).toString('hex'), by: f.n, bpid: pidOf(fk), t: Date.now(), msg: G_MSG[mi] };
+      if (o.kind === 'bal') {
+        const a = +o.amt; if (!G_AMT.includes(a)) return { err: 'اختر المبلغ' };
+        if (gd.s + a > G_SENT) return { err: `باقي لك اليوم ${G_SENT - gd.s} بس` };
+        if (gr.v + a > G_RECV) return { err: 'وصل حده من الهدايا اليوم، جرّب بكرة' };
+        if ((f.bal || 0) < a) return { err: 'رصيدك ما يكفي' };
+        f.bal -= a; t.bal = (t.bal || 0) + a; gd.s += a; gr.v += a; Object.assign(e, { kind: 'bal', amt: a });
+      } else {
+        const id = String(o.id || ''), it = SHOP[id]; if (!it || it.only || isTeamId(id)) return { err: 'هالغرض ما ينهدى' };
+        if (owns(t, id)) return { err: 'عنده هالغرض من قبل' };
+        if ((f.bal || 0) < it.c) return { err: 'رصيدك ما يكفي' };
+        f.bal -= it.c; (t.own = t.own || []).push(id); Object.assign(e, { kind: 'item', item: id, it: it.t, amt: it.c });
+      }
+      gd.n++; (f.gout = f.gout || []).unshift({ to: t.n, tpid: pidOf(tk), kind: e.kind, amt: e.amt, it: e.it || '', t: e.t }); f.gout = f.gout.slice(0, 20);
+      inbox(t, e); save(fk); save(tk); return { ok: true, e, bal: f.bal, left: G_MAX - gd.n };
+    },
+    // علي من لوحة التيم: هدية مجانية لأي أحد، بدون حدود ولا خصم
+    adminGift(pid, o, by) {
+      const k = PID[pid], t = k && D[k]; if (!t) return { err: 'ما لقينا اللاعب' };
+      const mi = Math.max(0, Math.min(G_MSG.length - 1, +o.msg || 0)), e = { id: crypto.randomBytes(4).toString('hex'), by: String(by || 'تيم ترتيب'), bpid: '', t: Date.now(), msg: o.msg === -1 ? '' : G_MSG[mi], adm: true };
+      let log;
+      if (o.kind === 'bal') { const a = Math.round(+o.amt || 0); if (a < 1 || a > 100000) return { err: 'المبلغ من 1 إلى 100000' }; t.bal = (t.bal || 0) + a; Object.assign(e, { kind: 'bal', amt: a }); log = `أهدى ${t.n} ${a} رصيد`; }
+      else { const id = String(o.id || ''), it = SHOP[id]; if (!it || it.only) return { err: 'غرض غلط' }; if (owns(t, id)) return { err: 'عنده هالغرض من قبل' }; (t.own = t.own || []).push(id); Object.assign(e, { kind: 'item', item: id, it: it.t, amt: it.c }); log = `أهدى ${t.n} «${it.t}»`; }
+      inbox(t, e); save(k); return { ok: true, k, e, log };
+    },
+    giftInbox(k) { const u = D[k]; return u ? (u.gin || []) : []; },
+    giftSeen(k, id) { const u = D[k]; if (!u || !u.gin) return; u.gin = id ? u.gin.filter(x => x.id !== id) : []; save(k); },
+    giftFrom(k, id) { const u = D[k], e = u && (u.ginOld || []).concat(u.gin || []).find(x => x.id === id); return e && e.bpid ? PID[e.bpid] || null : null; },
+    // ===== الدعوة =====
+    invInfo(k) { const u = D[k]; if (!u) return { list: [], n: 0 }; const L = u.inv || []; return { list: L.slice(0, 20), n: L.filter(x => x.st === 'ok').length, earned: L.filter(x => x.st === 'ok').length * REF_A, wk: invWeek(u).n, wkMax: REF_WK, frame: !!(u.b && u.b.inv5) }; },
     // بطل البطولة
     champion(p) { const k = keyOf(p); if (!k || !D[k]) return; if (grant(D[k], 'tour')) save(k); }
   };

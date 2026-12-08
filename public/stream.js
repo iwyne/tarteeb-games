@@ -35,8 +35,8 @@
     if (!L.length) { if (ban) ban.remove(); } else {
       if (!ban) { ban = document.createElement('div'); ban.id = 'stBan'; ban.className = 'st-ban'; home.insertBefore(ban, home.firstChild); }
       ban.classList.toggle('two', L.length > 1);
-      ban.innerHTML = L.map(x => `<div class="st-bn">${av(x, 'ring')}<div class="st-bt"><div class="st-chips"><span class="st-live"><i></i>مباشر</span>${x.x2 ? '<span class="st-x2">نقاط مضاعفة</span>' : ''}</div><b>${E(x.n)} يبث الحين</b><small>${x.code ? `يلعبون ${E(GN(x.game))}، ${x.np} من ${x.max} لاعبين بالغرفة` : 'الغرفة تتجهز'}</small></div>
-        <div class="st-bb"><button type="button" class="btn yellow" data-j="${E(x.code || '')}">${x.code && x.nn >= x.max ? 'ادخل تفرّج' : 'العب معه'}</button><button type="button" class="btn" data-w="${E(x.who)}">شوف البث</button></div></div>`).join('');
+      ban.innerHTML = L.map(x => `<div class="st-bn">${av(x, 'ring')}<div class="st-bt"><div class="st-chips"><span class="st-live"><i></i>مباشر</span>${x.x2 ? '<span class="st-x2">نقاط مضاعفة</span>' : ''}${x.night ? '<span class="st-nt">سهرة ترتيب · x2</span>' : ''}</div><b>${x.night ? `سهرة ${E(x.n)} · اللعبة ${x.night.i + 1} من ${x.night.n}` : `${E(x.n)} يبث الحين`}</b><small>${x.night && x.night.next ? `الجاية: ${E(GN(x.night.next))}.${x.max > x.nn ? ` فيه ${x.max - x.nn} مقاعد فاضية، ادخل بين الألعاب` : ''}` : x.code ? `يلعبون ${E(GN(x.game))}، ${x.np} من ${x.max} لاعبين بالغرفة` : 'الغرفة تتجهز'}</small></div>
+        <div class="st-bb"><button type="button" class="btn yellow" data-j="${E(x.code || '')}">${x.code && x.nn >= x.max ? 'ادخل تفرّج' : x.night ? 'ادخل السهرة' : 'العب معه'}</button><button type="button" class="btn" data-w="${E(x.who)}">شوف البث</button></div></div>`).join('');
     }
     // غرفة الستريمر: أول شي فوق الألعاب
     const top = L[0]; let sl = $('#stSlide');
@@ -46,7 +46,7 @@
         if (!sl) { sl = document.createElement('section'); sl.id = 'stSlide'; sl.className = 'st-slide'; }
         if (sl.nextElementSibling !== ref) ref.before(sl);
         const full = top.code && top.nn >= top.max, left = Math.max(0, top.max - top.nn);
-        sl.innerHTML = `<div class="st-sl-tx"><div class="st-chips"><span class="st-live"><i></i>مباشر الحين</span>${top.x2 ? '<span class="st-x2">نقاط مضاعفة</span>' : ''}${top.tour ? '<span class="st-x2">بطولة إقصائية</span>' : ''}</div>
+        sl.innerHTML = `<div class="st-sl-tx"><div class="st-chips"><span class="st-live"><i></i>مباشر الحين</span>${top.x2 ? '<span class="st-x2">نقاط مضاعفة</span>' : ''}${top.tour ? '<span class="st-x2">بطولة إقصائية</span>' : ''}${top.night ? `<span class="st-nt">سهرة ترتيب · اللعبة ${top.night.i + 1} من ${top.night.n}</span>` : ''}</div>
           <h2>غرفة ${E(top.n)}</h2><p>${top.code ? `يلعبون ${E(GN(top.game))}، ${full ? 'الغرفة مليانة' : `باقي ${left} ${left === 1 ? 'مكان' : 'أماكن'}`}` : 'الغرفة تتجهز'}</p>
           <div class="st-sl-b"><button type="button" class="btn yellow big" data-j="${E(top.code || '')}">${full ? 'ادخل تفرّج' : 'العب مع ' + E(top.n)}</button><button type="button" class="btn" data-w="${E(top.who)}">شوف البث</button></div></div>
           <div class="st-sl-av">${av(top, 'ring big')}${stTag(true)}</div>`;
@@ -114,10 +114,11 @@
     let bar = $('#stBar'); const lb = $('#lbanner');
     if (!L || !lb) { if (bar) bar.remove(); return; }
     if (!bar) { bar = document.createElement('div'); bar.id = 'stBar'; bar.className = 'st-bar'; lb.after(bar); }
-    const key = JSON.stringify([L.me, L.hide, L.big, L.x2, L.n, LV.peek]); if (bar.dataset.k === key) return; bar.dataset.k = key;
+    const key = JSON.stringify([L.me, L.hide, L.big, L.x2, L.n, LV.peek, s.phase, !!s.night]); if (bar.dataset.k === key) return; bar.dataset.k = key;
     if (L.me) {
       const sw = (k, t) => `<label class="st-mini"><span>${t}</span><input type="checkbox" data-k="${k}"${L[k] ? ' checked' : ''}><i aria-hidden="true"></i></label>`;
-      bar.innerHTML = `<b class="st-bh">${IC}تحكم البث</b><span class="st-sp"></span>${L.hide ? `<button type="button" class="st-eye" id="stPeek" aria-label="اظهر الكود لي 5 ثواني">${EYE}<span>${LV.peek ? 'ظاهر لك' : 'اظهر الكود'}</span></button>` : ''}${sw('hide', 'اخفي الكود')}${sw('x2', 'نقاط مضاعفة')}${sw('big', 'خط كبير')}`;
+      bar.innerHTML = `<b class="st-bh">${IC}تحكم البث</b><span class="st-sp"></span>${L.hide ? `<button type="button" class="st-eye" id="stPeek" aria-label="اظهر الكود لي 5 ثواني">${EYE}<span>${LV.peek ? 'ظاهر لك' : 'اظهر الكود'}</span></button>` : ''}${sw('hide', 'اخفي الكود')}${sw('x2', 'نقاط مضاعفة')}${sw('big', 'خط كبير')}${s && s.phase === 'lobby' && !s.night && window.nightSetup ? '<button type="button" class="btn sm yellow" id="stNight">سهرة بث</button>' : ''}`;
+      const sn = bar.querySelector('#stNight'); if (sn) sn.onclick = () => nightSetup();
       bar.querySelectorAll('[data-k]').forEach(i => i.onchange = () => snd({ t: 'live', op: 'set', k: i.dataset.k, v: i.checked, teamTok: teamTok() }));
       const pk = bar.querySelector('#stPeek'); if (pk) pk.onclick = () => { LV.peek = true; clearTimeout(peekT); window.streamState(S); peekT = setTimeout(() => { LV.peek = false; if (typeof S !== 'undefined' && S) window.streamState(S); }, 5000); };
     } else {
@@ -134,7 +135,7 @@
       if (m.list) LV.list = m.list; if (m.me) LV.me = m.me;
       if (m.started) tst('بدأ البث، البنر طلع للكل');
       drawHome(); addTile(); panelDraw(); const t = $('#stTile span'); if (t) t.textContent = myLive() ? 'لوحة البث' : 'ابدأ البث';
-    } else if (m.t === 'livechamp') { tst(`${m.n} بطل بطولة البث مع ${m.by}!`); try { sfx('win'); } catch {} }
+    } else if (m.t === 'livechamp') { tst(m.kind === 'night' ? `${m.n} بطل سهرة البث مع ${m.by}!` : `${m.n} بطل بطولة البث مع ${m.by}!`); try { sfx('win'); } catch {} }
   };
   function load() { fetch('/api/live').then(r => r.json()).then(d => { LV.list = d.list || []; LV.champs = d.champs || []; if (Array.isArray(d.ss) && d.ss.length) LV.ss = d.ss; drawHome(); addTile(); }).catch(() => {}); }
   const ready = fn => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', fn) : fn();

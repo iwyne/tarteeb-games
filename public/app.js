@@ -32,6 +32,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 const IN_DISCORD = new URLSearchParams(location.search).has('frame_id'); // ديسكورد يضيف frame_id لما تفتح اللعبة داخله
+// جا من رابط دعوة (/i/<يوزر>): نحفظ اليوزر، وأول جولة كاملة يلعبها تجيب له ولصاحب الرابط نقاط
+const INV_FROM = (() => { const i = new URLSearchParams(location.search).get('i'); if (!i || !/^[A-Za-z0-9_.]{3,15}$/.test(i)) return null; if (!store.get('tarteeb-ref')) store.set('tarteeb-ref', i); try { history.replaceState(null, '', location.pathname); } catch {} return i; })();
 let session = IN_DISCORD ? {} : (store.get('tarteeb-session') || {});
 let activityHello = null;
 let lastJoin = null, S = null, prevS = null, ws, queue = [], wildId = null;
@@ -54,7 +56,7 @@ function connect() {
   ws.onopen = () => {
     if (activityHello) ws.send(JSON.stringify(activityHello));
     else if (session.code && session.token) ws.send(JSON.stringify({ t: 'join', ...session, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }));
-    if (!IN_DISCORD) ws.send(JSON.stringify({ t: 'hi', dev: DEV, dtok: DC && DC.tok })); // ربعك يشوفونك أونلاين
+    if (!IN_DISCORD) ws.send(JSON.stringify({ t: 'hi', dev: DEV, dtok: DC && DC.tok, ref: store.get('tarteeb-ref') || undefined })); // ربعك يشوفونك أونلاين
     while (queue.length) ws.send(JSON.stringify(queue.shift()));
   };
   ws.onmessage = e => { lastRx = Date.now(); const m = JSON.parse(e.data); if (m.t === 'hb') return; msgQ = msgQ.then(() => m.t === 'state' ? Promise.race([loadGame(m.game), new Promise(r => setTimeout(r, 15000))]) : null).then(() => on(m), err => { console.error(err); on(m); }); };
@@ -98,6 +100,8 @@ function on(m) {
   } else if (m.t === 'siteev' || m.t === 'fron' || m.t === 'reported') { if (window.siteNet) siteNet(m);
   } else if (m.t === 'live' || m.t === 'livechamp') { if (window.liveNet) liveNet(m); // وضع البث (stream.js)
   } else if (m.t === 'finv' || m.t === 'fradd') { frPop(m);
+  } else if (m.t === 'nightchamp') { if (window.nightNet) nightNet(m);
+  } else if (m.t === 'gift' || m.t === 'giftthx' || m.t === 'refok') { loadGame('_me').then(() => window.giftNet && giftNet(m)); // الإهداء والدعوة (me.js)
   } else if (m.t === 'teamgift') { if (window.teamGift) teamGift(m); else loadGame('_me').then(() => window.teamGift && teamGift(m));
   } else if (m.t === 'announce') {
     if (window.onAnnounce) onAnnounce(m);
@@ -557,6 +561,7 @@ function render() {
   if (ph === 'game') renderGame();
   if (ph === 'game2') renderOther();
   saveBtns(); modBtn();
+  if (window.nightState) try { nightState(S); } catch (e) { console.error(e); } // سهرة ترتيب (night.js)
 }
 
 // ---------- شات وتفاعل بالايموجي ----------
@@ -585,7 +590,7 @@ const TTNAME = { 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب ق�
 const tmBadge = role => role ? `<i class="tmb" title="تيم ترتيب${TMROLE[role] && role !== 'team' ? ' · ' + TMROLE[role] : ''}"></i>` : '';
 const ncAttr = nc => nc && nc.startsWith('nc:tm-') ? `class="nct nct-${nc.slice(6)}"` : nc && NCOL[nc] ? `style="color:${NCOL[nc]}"` : '';
 window.TMROLE = TMROLE; window.TTNAME = TTNAME; window.tmBadge = tmBadge; window.ncAttr = ncAttr;
-function nmTag(p) { const f = p.cs && p.cs.fr, rk = p.cs && p.cs.rk ? `<i class="rkdot rk-${p.cs.rk}" title="رانكه"></i>` : ''; return tmBadge(p.cs && p.cs.tb) + rk + (f ? `<span class="nf nf-${f.slice(3)}">${esc(p.name)}</span>` : esc(p.name)) + (window.stTag ? stTag(p.st || (p.cs && p.cs.stm)) : ''); }
+function nmTag(p) { const f = p.cs && p.cs.fr, rk = (p.cs && p.cs.rk ? `<i class="rkdot rk-${p.cs.rk}" title="رانكه"></i>` : '') + (p.cs && p.cs.nt ? '<i class="ntb" title="بطل السهرة"></i>' : ''); return tmBadge(p.cs && p.cs.tb) + rk + (f ? `<span class="nf nf-${f.slice(3)}">${esc(p.name)}</span>` : esc(p.name)) + (window.stTag ? stTag(p.st || (p.cs && p.cs.stm)) : ''); }
 function meApi() { return loadGame('_me'); }
 function openFriends() { meApi().then(() => window.meFriends()); }
 // دعوة من صديق أو أحد ضافك: كرت صغير تحت فيه «ادخل»
@@ -883,3 +888,5 @@ installBtn.onclick = async () => {
   document.addEventListener('pointerdown', e => { if (box.classList.contains('open') && !box.contains(e.target)) { box.classList.remove('open'); fm.textContent = '⋯'; fm.setAttribute('aria-expanded', false); } }, true);
 })();
 if (urlRoom && !IN_DISCORD && !session.code && nameEl.value.trim() && codeEl.value.length === 4) setTimeout(() => $('#join').click(), 300);
+// بعد ما الصفحة تجهز: ترحيب الدعوة (مرة وحدة) وهدايا وصلتك وأنت مو موجود
+setTimeout(() => { if (IN_DISCORD) return; if (INV_FROM && !store.get('tarteeb-refshown')) loadGame('_me').then(() => window.invWelcome && invWelcome(INV_FROM)); fetch('/api/gift', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev: DEV, dtok: DC && DC.tok, op: 'inbox' }) }).then(r => r.json()).then(o => { if (o && o.list && o.list.length) loadGame('_me').then(() => window.giftNet && giftNet({ t: 'gift', e: o.list[0], more: o.list.length - 1 })); }).catch(() => {}); }, 1500);

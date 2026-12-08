@@ -10,6 +10,7 @@ module.exports = ({ STORE, STAFF, PTS, rooms, wss, send, maxOf, broadcast }) => 
   let L = {}; // البث الشغال: who → {who, n, a, k, url, code, since, hide, big, x2, alert}
   let C = {}; // إعدادات كل ستريمر تنحفظ للبث الجاي: who → {url, hide, big, x2, alert}
   let CH = []; // آخر أبطال البطولة الإقصائية بالبث
+  let NPUB = () => null; // سهرة ترتيب بغرفة البث (night.js)
   STORE.get('site:live').then(v => { if (v && typeof v === 'object') { L = v.L || {}; C = v.C || {}; CH = Array.isArray(v.CH) ? v.CH : []; for (const w of Object.keys(L)) if (!WHO.includes(w)) delete L[w]; } }).catch(() => {}); // اللي انشال من الستريمرز ينقفل بثه
   const save = () => STORE.put('site:live', { L, C, CH });
   const castAll = o => wss.clients.forEach(w => { try { send(w, o); } catch {} });
@@ -22,7 +23,7 @@ module.exports = ({ STORE, STAFF, PTS, rooms, wss, send, maxOf, broadcast }) => 
   function pub() {
     return Object.values(L).map(x => {
       const r = roomOf(x), hum = r ? r.players.filter(q => !q.bot).length : 0;
-      return { who: x.who, n: x.n, a: x.a || '', url: x.url || '', since: x.since, x2: !!x.x2, alert: x.alert !== false, code: r ? r.code : null, game: r ? r.game : null, np: hum, nn: r ? r.players.length : 0, max: r ? maxOf(r) : 0, phase: r ? r.phase : null, tour: !!(r && r.tour) };
+      return { who: x.who, n: x.n, a: x.a || '', url: x.url || '', since: x.since, x2: !!x.x2, alert: x.alert !== false, code: r ? r.code : null, game: r ? r.game : null, np: hum, nn: r ? r.players.length : 0, max: r ? maxOf(r) : 0, phase: r ? r.phase : null, tour: !!(r && r.tour), night: r ? NPUB(r) : null };
     }).sort((a, b) => a.since - b.since);
   }
   let castT = null; const changed = () => { clearTimeout(castT); castT = setTimeout(() => castAll({ t: 'live', list: pub() }), 150); };
@@ -89,13 +90,13 @@ module.exports = ({ STORE, STAFF, PTS, rooms, wss, send, maxOf, broadcast }) => 
   const roomMult = r => { const x = liveOf(r); return x && x.x2 ? 2 : 1; };
   // نقاط البث: الغرفة لازم تكون غرفة بث شغال، والستريمر نفسه ما ياخذ
   const liveRoom = r => { const x = liveOf(r); return x ? x.who : null; };
-  // بطل البطولة الإقصائية بغرفة البث
-  function champ(r, p) {
+  // بطل البطولة الإقصائية (أو سهرة ترتيب) بغرفة البث
+  function champ(r, p, kind) {
     const x = liveOf(r); if (!x || !p || p.bot) return;
     const k = PTS.keyOf(p); if (k && p.st !== x.who) PTS.liveAdd(k, 50, 0, p.name);
-    CH.unshift({ n: p.name, a: p.dcA || '', pid: k ? PTS.pidOf(k) : '', by: x.n, at: now(), g: r.game }); CH = CH.slice(0, 10); save();
-    castAll({ t: 'livechamp', n: p.name, by: x.n, g: r.game });
+    CH.unshift({ n: p.name, a: p.dcA || '', pid: k ? PTS.pidOf(k) : '', by: x.n, at: now(), g: r.game, kind: kind || 'tour' }); CH = CH.slice(0, 10); save();
+    castAll({ t: 'livechamp', n: p.name, by: x.n, g: r.game, kind: kind || 'tour' });
   }
   function marked(p, who) { if (isS(who)) p.st = who; }
-  return { WHO, msg, pub, roomView, roomMult, liveRoom, champ, marked, tie, isS, whoOf, champs: () => CH, changed };
+  return { setNight(f) { NPUB = f; }, WHO, msg, pub, roomView, roomMult, liveRoom, champ, marked, tie, isS, whoOf, champs: () => CH, changed };
 };
