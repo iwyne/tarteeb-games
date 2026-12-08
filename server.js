@@ -69,6 +69,8 @@ function apiRoute(req, res) {
   const json = (c, o) => { res.writeHead(c, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   const u = new URL(req.url, 'http://x'), ip = clientIp(req);
   if (!apiRate(ip)) return json(429, { err: 'شوي شوي' });
+  if (req.method === 'GET' && u.pathname === '/api/live') return json(200, { list: STREAM ? STREAM.pub() : [], champs: STREAM ? STREAM.champs() : [], ss: STREAM ? STREAM.WHO : [] }); // البث الشغال الحين
+  if (req.method === 'GET' && u.pathname === '/api/lb' && u.searchParams.get('kind') === 'live') return json(200, { ...PTS.liveLb(u.searchParams.get('per'), u.searchParams.get('by')), champs: STREAM ? STREAM.champs() : [] }); // بطولة البث
   if (req.method === 'GET' && u.pathname === '/api/lb') return json(200, { list: PTS.lb(u.searchParams.get('per'), u.searchParams.get('g')), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/pub') { const l = pubRooms(''); return json(200, { rooms: l.length, players: l.reduce((a, x) => a + x.n, 0) }); } // كم غرفة عامة مفتوحة (لزر العب الحين)
   if (req.method === 'GET' && u.pathname === '/api/site') return json(200, { ev: SITE.evPub(), sup: SITE.supPub(), feed: SITE.feed() }); // حدث النقاط والداعمين
@@ -316,7 +318,7 @@ let PTS = null, WORLD = null, ZARM = null, ZCLIP = null; // نقاط السير�
 const OPS = require('./ops')({ STORE }); // أخطاء اللاعبين + النسخ الاحتياطية (ops.js)
 const SITE = require('./site')({ STORE, pts: () => PTS, send: (w, o) => send(w, o), wss: { get clients() { return wss.clients; } }, log: (w, t) => STAFF && STAFF.log(w, t) }); // فلتر وبلاغات وحدث النقاط والداعمين (site.js)
 let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS, SITE })); // لوحة الإدارة (admin.js)
-let STAFF = null, RX = null, FZ = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
+let STAFF = null, RX = null, FZ = null, STREAM = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
 const COLORS = ['red', 'yellow', 'green', 'blue'];
 const AR = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق' };
 const MAXSPEC = 30;
@@ -558,8 +560,8 @@ function votesView(r, p) {
 function view(r, p) {
   if (r.game !== 'uno') {
     return {
-      t: 'state', game: r.game, min: GAMES[r.game].min, max: maxOf(r), code: r.code, phase: r.phase, me: p.id, spec: !!p.spec, specs: r.specs.map(s => ({ id: s.id, name: s.name })), vt: votesView(r, p), boss: !!p.boss, ab: !!p.artBot,
-      players: r.players.map((q, i) => ({ id: q.id, name: q.name, n: q.hand ? q.hand.length : 0, on: q.online, h: q.id === r.host, tm: r.phase === 'lobby' ? i % 2 : q.team, w: q.wins || 0, av: q.av || '', pic: q.dcA || '', bot: !!q.bot, lk: q.look || null, wv: q.wav || null, cs: PTS.look(q) })),
+      t: 'state', game: r.game, min: GAMES[r.game].min, max: maxOf(r), code: r.code, phase: r.phase, me: p.id, spec: !!p.spec, specs: r.specs.map(s => ({ id: s.id, name: s.name })), vt: votesView(r, p), boss: !!p.boss, ab: !!p.artBot, live: STREAM ? STREAM.roomView(r, p) : null,
+      players: r.players.map((q, i) => ({ id: q.id, name: q.name, n: q.hand ? q.hand.length : 0, on: q.online, h: q.id === r.host, tm: r.phase === 'lobby' ? i % 2 : q.team, w: q.wins || 0, av: q.av || '', pic: q.dcA || '', bot: !!q.bot, st: !!q.st, lk: q.look || null, wv: q.wav || null, cs: PTS.look(q) })),
       opts: optsView(r, p), teams: !!META[r.game].teams, score: r.score, winTeam: r.winTeam, hand: [], top: null, color: null, dir: 1, turn: null, deck: 0,
       left: r.phase === 'play' && r.deadline ? Math.max(0, r.deadline - Date.now()) : 0, ok: [], pending: null, catch: null,
       log: r.log.slice(-4), winner: r.winner, g: r.phase === 'lobby' ? null : GAMES[r.game].view(r, p), tour: tourView(r), tourOk: tourOk(r.game)
@@ -568,8 +570,8 @@ function view(r, p) {
   const c = r.phase === 'lobby' ? null : cur(r);
   const mine = !!c && c.id === p.id && r.phase === 'play';
   return {
-    t: 'state', game: 'uno', min: GAMES.uno.min, max: GAMES.uno.max, code: r.code, phase: r.phase, me: p.id, spec: !!p.spec, boss: !!p.boss, specs: r.specs.map(s => ({ id: s.id, name: s.name })), vt: votesView(r, p),
-    players: r.players.map((q, i) => ({ id: q.id, name: q.name, n: q.hand.length, on: q.online, h: q.id === r.host, tm: r.teams ? i % 2 : null, w: q.wins || 0, av: q.av || '', pic: q.dcA || '', bot: !!q.bot, u: !!q.uno, cs: PTS.look(q) })),
+    t: 'state', game: 'uno', min: GAMES.uno.min, max: GAMES.uno.max, code: r.code, phase: r.phase, me: p.id, spec: !!p.spec, boss: !!p.boss, live: STREAM ? STREAM.roomView(r, p) : null, specs: r.specs.map(s => ({ id: s.id, name: s.name })), vt: votesView(r, p),
+    players: r.players.map((q, i) => ({ id: q.id, name: q.name, n: q.hand.length, on: q.online, h: q.id === r.host, tm: r.teams ? i % 2 : null, w: q.wins || 0, av: q.av || '', pic: q.dcA || '', bot: !!q.bot, st: !!q.st, u: !!q.uno, cs: PTS.look(q) })),
     teams: r.teams, score: r.score, winTeam: r.winTeam, tour: tourView(r), tourOk: tourOk('uno'),
     hand: p.hand, top: r.discard[r.discard.length - 1] || null, color: r.color, dir: r.dir,
     turn: c ? c.id : null, deck: r.deck.length, left: r.phase === 'play' ? Math.max(0, r.deadline - Date.now()) : 0,
@@ -676,7 +678,7 @@ function tourAdvance(r) { // يحل الفراغات والغايبين، ويج
     const open = R.findIndex(x => !x.w);
     if (open >= 0) { T.cur = [T.rounds.length - 1, open]; return; }
     const ws = R.map(x => x.w).filter(w => w && w !== 'none');
-    if (ws.length <= 1) { T.cur = null; T.champ = ws[0] || null; const c = r.players.find(q => q.id === T.champ); if (c) { PTS.champion(c); r.log.push(`🏆 ${c.name} بطل البطولة!`); cast(r, { t: 'tourchamp', name: c.name }); } return; }
+    if (ws.length <= 1) { T.cur = null; T.champ = ws[0] || null; const c = r.players.find(q => q.id === T.champ); if (c) { PTS.champion(c); try { if (STREAM) STREAM.champ(r, c); } catch (e) { console.error('live champ', e); } r.log.push(`🏆 ${c.name} بطل البطولة!`); cast(r, { t: 'tourchamp', name: c.name }); } return; }
     const nx = []; for (let i = 0; i < ws.length; i += 2) nx.push({ a: ws[i], b: ws[i + 1] || null, w: null }); T.rounds.push(nx);
   }
 }
@@ -907,6 +909,7 @@ function after(r) {
   try { afterInner(r); } catch (e) { console.error('after() error', r.game, e); }
 }
 function afterInner(r) {
+  if (r.live && STREAM) STREAM.changed(); // عدد اللاعبين ببنر البث
   if (r.phase === 'lobby') { fill(r); fixTeams(r); }
   if (r.phase === 'over' && r.pts && !r.pts.done) { try { if (STAFF) STAFF.onDone(r); } catch {} try { PTS.end(r); } catch (e) { console.error('points', e); } try { SITE.afterRound(r); } catch {} }
   if (r.phase === 'over' && r.tourAll && !r.tourT) r.tourT = setTimeout(() => { if (rooms.get(r.code) === r && r.tourAll && r.phase === 'over') { tourBack(r); after(r); } }, 7000);
@@ -1125,6 +1128,7 @@ function admit(ws, r, name, extra = {}) {
 const markBoss = (p, m) => {
   const who = m.teamTok && STAFF ? STAFF.check(m.teamTok) : null;
   if (who === 'علي' || who === 'بشرى') { p.boss = true; p.artBot = true; }
+  if (STREAM) STREAM.marked(p, who);
   if (who) p.staff = true; if (who === 'علي') p.ali = true; // من فريق ترتيب (أسلحة وشخصيات الفريق بزومبي الديرة) // منيو المود + الرسام الآلي // الرسام الآلي بالمرسم
   const d = dCheck(m.dtok); if (d && !p.uid) { p.uid = d.id; p.name = d.n; p.dc = true; p.dcA = d.a || ''; } // داخل بحساب ديسكورد: اسمه من ديسكورد ونقاطه على حسابه
 };
@@ -1213,6 +1217,8 @@ WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName,
 STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer, STORE });
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
 FZ = require('./fz')({ STORE, STAFF, send, rate }); // فوازير ترتيب (fz.js)
+STREAM = require('./stream')({ STORE, STAFF, PTS, rooms, wss, send, maxOf, broadcast: r => after(r) }); // وضع البث (stream.js)
+PTS.setRoom({ mult: r => STREAM.roomMult(r), live: r => STREAM.liveRoom(r) });
 
 const ipSocks = new Map(); // كم اتصال مفتوح من نفس IP (ضد اللي يفتح آلاف الاتصالات)
 wss.on('connection', (ws, req) => {
@@ -1241,6 +1247,7 @@ wss.on('connection', (ws, req) => {
       if (m.teamOnly && STAFF && STAFF.check(m.teamTok)) r.teamOnly = true;
       rooms.set(r.code, r);
       const p = addPlayer(r, cleanName(m.name), cleanAv(m.av)); p.ws = ws; ws.ctx = { r, p }; if (m.dev) p.dev = String(m.dev).slice(0, 40); markBoss(p, m);
+      if (m.live && STREAM && p.st && !r.teamOnly) STREAM.tie(r, p, p.st); // «ادخل غرفتي» من لوحة البث
       send(ws, { t: 'joined', code: r.code, token: p.token, name: p.name });
       return after(r);
     }
@@ -1248,6 +1255,10 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'fz') return FZ && FZ.handle(ws, m);
     if (WORLD && /^w(join|mv|say|look|home|like|leave|gm|port)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
     if (m.t === 'join') return join(ws, m);
+    if (m.t === 'live') { // وضع البث: حميد وعلي (لازم توكن مكان التيم)
+      if (!STREAM || !rate(ws, 'lv', 120)) return;
+      return STREAM.msg(ws, m, () => onMsg(ws, JSON.stringify({ t: 'create', name: m.name, av: m.av, dev: m.dev, game: m.game, teamTok: m.teamTok, dtok: m.dtok, live: 1 })));
+    }
     if (m.t === 'quick') return quick(ws, m);
     if (m.t === 'hi') { const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40); ws.hk = d ? 'd:' + d.id : dev ? 'v:' + dev : null; if (ws.hk) frOnline(ws.hk).catch(() => {}); return; } // عشان ربعك يشوفونك أونلاين وأنت بالرئيسية
     if (m.t === 'activity') return activity(ws, m);

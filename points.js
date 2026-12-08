@@ -8,6 +8,7 @@ const LVL = 200, MIN_MS = +process.env.POINTS_MIN_MS || 30000; // كل مستو�
 const D = {}; let loaded = false;
 let MULT = () => 1; // حدث النقاط المضاعفة (site.js)
 let FEED = () => {}; // آخر الفايزين (site.js)
+let ROOM = { mult: () => 1, live: () => null }; // وضع البث (stream.js): نقاط ×2 بغرفة البث، ومين الستريمر
 const pidOf = k => crypto.createHash('sha256').update('tarteeb|' + k).digest('base64url').slice(0, 10);
 const PID = {}; // pid ← key
 const UN = {}; // يوزر (حروف صغيرة) ← key
@@ -36,6 +37,22 @@ function board(per = 'week', g = 'all', n = 50) {
 }
 function rankOf(k, per = 'week', g = 'all') { const me = val(D[k] || {}, per, g); if (!me) return 0; let n = 1; for (const x in D) if (x !== k && val(D[x], per, g) > me) n++; return n; }
 
+// ===== نقاط البث (منفصلة عن الترتيب العام والرصيد) =====
+// u.lv = {d, dp, dw, wk, wp, ww, mo, mp, mw, p, w}: نقاط وفوزات اليوم والأسبوع والشهر والكل
+function lvBump(u, pts, wins) {
+  const L = u.lv = u.lv || {}, d = dayN(), wk = week(), mo = month();
+  if (L.d !== d) { L.d = d; L.dp = 0; L.dw = 0; } if (L.wk !== wk) { L.wk = wk; L.wp = 0; L.ww = 0; } if (L.mo !== mo) { L.mo = mo; L.mp = 0; L.mw = 0; }
+  L.dp += pts; L.wp += pts; L.mp += pts; L.p = (L.p || 0) + pts;
+  L.dw += wins; L.ww += wins; L.mw += wins; L.w = (L.w || 0) + wins;
+}
+function lvVal(u, per, by) {
+  const L = u.lv; if (!L) return 0; const w = by === 'w';
+  if (per === 'day') return L.d === dayN() ? (w ? L.dw : L.dp) || 0 : 0;
+  if (per === 'month') return L.mo === month() ? (w ? L.mw : L.mp) || 0 : 0;
+  return L.wk === week() ? (w ? L.ww : L.wp) || 0 : 0;
+}
+function lvBoard(per, by, n = 50) { return Object.keys(D).map(k => ({ k, v: lvVal(D[k], per, by) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, n); }
+
 // ===== الشارات =====
 const gw = (u, g) => (u.g && u.g[g] && u.g[g].w) || 0;
 const BADGES = [
@@ -56,6 +73,8 @@ const BADGES = [
   ['wk1', 'بطل الأسبوع', 'الأول بترتيب الأسبوع', null],
   ['mo1', 'بطل الشهر', 'الأول بترتيب الشهر', null],
   ['tour', 'بطل البطولة', 'تفوز ببطولة', null],
+  ['lvw', 'بطل البث', 'الأول بنقاط البث بالأسبوع', null],
+  ['lvww', 'ملك الفوزات', 'أكثر واحد فاز وقت البث بالأسبوع', null],
   ['sup', 'داعم ترتيب', 'دعم الموقع', null]
 ];
 const BMAP = Object.fromEntries(BADGES.map(b => [b[0], b]));
@@ -93,7 +112,7 @@ function pub(k, full) { // الملف اللي يشوفه الكل
   const o = { pid: pidOf(k), n: u.n, un: u.un || '', a: u.a || '', dc: k.startsWith('d:'), pts: u.pts || 0, ...L, wins: u.wins || 0, games: u.games || 0, since: u.since || 0, run: u.days ? u.days.run : 0, best: u.days ? u.days.best : 0,
     rank: { week: rankOf(k, 'week'), month: rankOf(k, 'month'), all: rankOf(k, 'all') }, eq: equipped(u),
     g: Object.fromEntries(Object.entries(u.g || {}).map(([g, x]) => [g, { w: x.w || 0, p: x.p || 0, pts: x.pts || 0 }])),
-    b: Object.entries(u.b || {}).filter(([id]) => BMAP[id]).map(([id, t]) => ({ id, t })), cb: Object.entries(u.b || {}).filter(([id]) => CB[id]).map(([id, t]) => ({ id, t, ...CB[id] })), ctt: u.ctt || '', team: u.team ? { role: u.team.role, at: u.team.at } : null };
+    b: Object.entries(u.b || {}).filter(([id]) => BMAP[id]).map(([id, t]) => ({ id, t })), cb: Object.entries(u.b || {}).filter(([id]) => CB[id]).map(([id, t]) => ({ id, t, ...CB[id] })), ctt: u.ctt || '', team: u.team ? { role: u.team.role, at: u.team.at } : null, stm: !!u.stm, lv: u.lv ? { p: u.lv.p || 0, w: u.lv.w || 0 } : null };
   if (full) { o.bal = u.bal || 0; o.own = u.own || []; }
   return o;
 }
@@ -109,6 +128,11 @@ module.exports = ({ send }) => {
     if (!loaded) return;
     const meta = (await ST.get('meta:roll').catch(() => null)) || {};
     const wk = week(), mo = month(); let ch = false;
+    if (meta.wk && meta.wk !== wk) { // بطل البث وملك الفوزات للأسبوع اللي خلص
+      const lw = by => Object.keys(D).map(k => { const L = D[k].lv; return { k, v: L && L.wk === meta.wk ? (by === 'w' ? L.ww : L.wp) || 0 : 0 }; }).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 10);
+      const tp = lw('p'), tw = lw('w'), pick = (t, b) => { if (!t[0]) return null; const u = D[t[0].k]; grant(u, b); save(t[0].k); return { n: u.n, a: u.a || '', pid: pidOf(t[0].k), v: t[0].v }; };
+      const W = { wk: meta.wk, p: pick(tp, 'lvw'), w: pick(tw, 'lvww') }; if (W.p || W.w) { ST.put('meta:livewin', W); LIVEWIN = W; announceLive(W, tp, tw); }
+    }
     if (meta.wk && meta.wk !== wk) { const top = Object.keys(D).map(k => ({ k, v: D[k].wk === meta.wk ? D[k].wp || 0 : 0 })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 10); if (top[0]) { grant(D[top[0].k], 'wk1'); save(top[0].k); } announce('نتايج أسبوع ترتيب', top); ch = true; }
     if (meta.mo && meta.mo !== mo) { const top = Object.keys(D).map(k => ({ k, v: D[k].mo === meta.mo ? D[k].mp || 0 : 0 })).filter(x => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 10); if (top[0]) { grant(D[top[0].k], 'mo1'); save(top[0].k); } announce('نتايج شهر ترتيب', top); ch = true; }
     if (ch || meta.wk !== wk || meta.mo !== mo) ST.put('meta:roll', { wk, mo });
@@ -116,6 +140,13 @@ module.exports = ({ send }) => {
     const dn = dayN(); if (SNAP.d !== dn) { SNAP.d = dn; SNAP.r = Object.fromEntries(board('week', 'all', 200).map((x, i) => [x.k, i + 1])); }
   }
   const SNAP = { d: 0, r: {} };
+  let LIVEWIN = null; ST.get('meta:livewin').then(v => { if (v && v.wk) LIVEWIN = v; }).catch(() => {});
+  async function announceLive(W, tp, tw) {
+    const url = process.env.DISCORD_WEBHOOK; if (!url) return;
+    const lines = (t, u) => t.slice(0, 5).map((x, i) => `**${i + 1}.** ${D[x.k].n}، ${x.v} ${u}`).join('\n') || 'محد';
+    const desc = `**نقاط البث**\n${lines(tp, 'نقطة')}\n\n**الفوزات وقت البث**\n${lines(tw, 'فوز')}\n\n${W.p ? `بطل البث: **${W.p.n}**` : ''}${W.w ? `\nملك الفوزات: **${W.w.n}**` : ''}`;
+    try { await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'ترتيب', embeds: [{ title: 'بطولة البث: نتايج الأسبوع', description: desc, color: 0x6b2fe0 }] }) }); } catch (e) { console.error('webhook', e.message); }
+  }
   async function announce(title, top) {
     const url = process.env.DISCORD_WEBHOOK; if (!url || !top.length) return;
     const medal = ['١', '٢', '٣'];
@@ -125,7 +156,10 @@ module.exports = ({ send }) => {
   ready.then(() => { rollover(); PROG.seasonRoll().catch(e => console.error('season', e.message)); setInterval(() => { rollover(); PROG.seasonRoll().catch(() => {}); }, 10 * 60e3); });
 
   return {
-    setMult(f) { MULT = f; }, setFeed(f) { FEED = f; }, lvl, grantB(k, id) { const u = D[k]; if (!u) return false; const g = grant(u, id); if (g) save(k); return g; }, dropB(k, id) { const u = D[k]; if (u && u.b && u.b[id]) { delete u.b[id]; save(k); } },
+    setMult(f) { MULT = f; }, setRoom(o) { ROOM = o; },
+    // نقاط البث: ترتيب اليوم/الأسبوع/الشهر بالنقاط (by=p) أو الفوزات (by=w)، وأبطال الأسبوع اللي فات
+    liveLb(per, by) { per = ['day', 'week', 'month'].includes(per) ? per : 'week'; by = by === 'w' ? 'w' : 'p'; return { list: lvBoard(per, by, 50).map(x => { const u = D[x.k]; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl }; }), win: LIVEWIN }; },
+    liveAdd(k, pts, wins, n) { const u = D[k]; if (!u) return; lvBump(u, pts, wins); save(k); }, setFeed(f) { FEED = f; }, lvl, grantB(k, id) { const u = D[k]; if (!u) return false; const g = grant(u, id); if (g) save(k); return g; }, dropB(k, id) { const u = D[k]; if (u && u.b && u.b[id]) { delete u.b[id]; save(k); } },
     keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN,
     pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? [...Object.keys(TEAM_ITEMS), 'tt:tm-' + u.team.role, ...(u.team.role !== 'team' ? ['tt:tm-team'] : [])] : []), ...(u.ctt ? ['tt:custom'] : [])]; return o; },
     user: k => D[k] || null,
@@ -158,7 +192,7 @@ module.exports = ({ send }) => {
       return board(per2, g || 'all', 50).map((x, i) => { const u = D[x.k], prev = per2 === 'week' && (!g || g === 'all') ? SNAP.r[x.k] : 0; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl, d: prev ? prev - (i + 1) : null }; });
     },
     // تجميل اللاعب داخل الغرفة (إطار الاسم ولونه)
-    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { pid: pidOf(k), a: (D[k] && D[k].a) || '', tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]), bn: e.bn ? e.bn.slice(3) : null, bsk: e.bsk ? e.bsk.slice(4) : null, bfx: e.bfx ? e.bfx.slice(4) : null, tm: tm ? tm.role : null, lvl: D[k] ? lvl(D[k].pts || 0).lvl : 0 }; },
+    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { stm: !!(D[k] && D[k].stm), pid: pidOf(k), a: (D[k] && D[k].a) || '', tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]), bn: e.bn ? e.bn.slice(3) : null, bsk: e.bsk ? e.bsk.slice(4) : null, bfx: e.bfx ? e.bfx.slice(4) : null, tm: tm ? tm.role : null, lvl: D[k] ? lvl(D[k].pts || 0).lvl : 0 }; },
     // تيم ترتيب: إعطاء وسحب (التحقق إن اللي يعطي علي أو بشرى بـ server.js)
     TEAM_ROLES, TEAM_ITEMS,
     teamGrant(pid, role, by) {
@@ -225,6 +259,7 @@ module.exports = ({ send }) => {
       const P = r.pts; if (!P || P.done || r.phase !== 'over') return;
       P.done = true;
       if (Date.now() - P.at < MIN_MS) return;
+      const liveWho = ROOM.live(r);
       const humans = r.players.filter(p => !p.bot).length, solo = humans < 2, wk = week(), mo = month(), dn = dayN(), G = r.game, rows = [];
       for (const p of r.players) {
         if (!P.base.has(p)) continue; // دخل بنص الجولة
@@ -245,7 +280,7 @@ module.exports = ({ send }) => {
         // أيام ورا بعض
         const dd = u.days = u.days || { last: 0, run: 0, best: 0 };
         if (dd.last !== dn) { dd.run = dd.last === dn - 1 ? dd.run + 1 : 1; dd.last = dn; dd.best = Math.max(dd.best, dd.run); if (dd.run > 1 && !solo) items.push([`${dd.run} أيام ورا بعض`, Math.min(5 * dd.run, 25)]); }
-        { const mu = MULT(); if (mu > 1) { const s0 = items.reduce((a, x) => a + x[1], 0); items.push([`حدث النقاط ×${mu}`, Math.round(s0 * (mu - 1))]); } }
+        { const m0 = MULT(), mr = ROOM.mult(r), mu = Math.max(m0, mr); if (mu > 1) { const s0 = items.reduce((a, x) => a + x[1], 0); items.push([mr >= m0 ? `حدث البث ×${mu}` : `حدث النقاط ×${mu}`, Math.round(s0 * (mu - 1))]); } }
         const add = items.reduce((a, x) => a + x[1], 0);
         const l0 = lvl(u.pts).lvl;
         u.pts += add; u.bal += add; u.wp += add; u.mp += add; u.games++; if (won) u.wins++; u.n = p.name; if (p.dcA) u.a = p.dcA;
@@ -253,7 +288,8 @@ module.exports = ({ send }) => {
         if (s.wk !== wk) { s.wk = wk; s.wp = 0; } if (s.mo !== mo) { s.mo = mo; s.mp = 0; }
         s.p++; if (won) s.w++; s.pts += add; s.wp += add; s.mp += add;
         const nb = BADGES.filter(b => b[3] && b[3](u) && grant(u, b[0])).map(b => ({ id: b[0], t: b[1] }));
-        rows.push({ p, k, u, won, add, items, l0, before, nb });
+        const lw = liveWho && p.st !== liveWho ? add : 0; if (lw) lvBump(u, lw, won ? 1 : 0); // نقاط البث
+        rows.push({ p, k, u, won, add, items, l0, before, nb, lw });
       }
       try { FEED(G, rows.filter(x => x.won && !x.p.bot).map(x => x.p.name), humans); } catch {} // شريط «مباشر» بالرئيسية
       // الرانك والباس والمهام والإنجازات
@@ -263,7 +299,7 @@ module.exports = ({ send }) => {
       for (const x of rows) {
         const { p, k, u } = x; save(k);
         const after = rankOf(k, 'week'), L = lvl(u.pts);
-        if (p.online && p.ws) send(p.ws, { t: 'pts', pod, won: x.won, add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), ...(ex.get(k) || {}) });
+        if (p.online && p.ws) send(p.ws, { t: 'pts', pod, won: x.won, add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), lp: x.lw || 0, lpt: x.lw ? lvVal(u, 'week', 'p') : 0, ...(ex.get(k) || {}) });
       }
     },
     // بطل البطولة

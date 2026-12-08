@@ -47,7 +47,7 @@
     const tmSince = tm ? new Date(tm.at).toLocaleDateString('ar-SA-u-nu-arab', { month: 'long', year: 'numeric', calendar: 'gregory' }) : '';
     ov(`<div class="mepf pc2${cb ? ' tmcard ' + cb.replace(':', '-') : ''}">
       <div class="pc2-bn${u.eq && u.eq.bn ? ' bn-' + esc(String(u.eq.bn).slice(3)) : ''}"></div>
-      <div class="mehd">${av(u, ' big')}<div><div class="menm">${nm(u)}${u.best && typeof tierSvg === 'function' ? `<span class="mebest" title="${esc(u.best.tier)} بـ${esc(gname(u.best.g))}">${tierSvg(u.best.tid, (/\s(I{1,3})$/.exec(u.best.tier) || ['', ''])[1].length, 30)}</span>` : ''}</div>${unLine(u, mine)}${u.tt ? `<div class="mett${u.tt.startsWith('tt:tm-') ? ' tmt' : u.tt === 'tt:custom' ? ' ctt' : ''}"><span>${esc(u.tt === 'tt:custom' ? u.ctt || '' : TTN[u.tt] || '')}</span></div>` : ''}${tm ? `<div><span class="metmst">${tmBadge(tm.role)}عضو رسمي بتيم ترتيب · من ${esc(tmSince)}</span></div>` : ''}<div class="memut">${since ? `عضو من ${since} · ` : ''}مستوى ${N(u.lvl)}${u.rank.week ? ` · المركز ${N(u.rank.week)} بالأسبوع` : ''}</div>
+      <div class="mehd">${av(u, ' big')}<div><div class="menm">${nm(u)}${u.stm && window.stTag ? stTag(true) : ''}${u.best && typeof tierSvg === 'function' ? `<span class="mebest" title="${esc(u.best.tier)} بـ${esc(gname(u.best.g))}">${tierSvg(u.best.tid, (/\s(I{1,3})$/.exec(u.best.tier) || ['', ''])[1].length, 30)}</span>` : ''}</div>${unLine(u, mine)}${u.tt ? `<div class="mett${u.tt.startsWith('tt:tm-') ? ' tmt' : u.tt === 'tt:custom' ? ' ctt' : ''}"><span>${esc(u.tt === 'tt:custom' ? u.ctt || '' : TTN[u.tt] || '')}</span></div>` : ''}${tm ? `<div><span class="metmst">${tmBadge(tm.role)}عضو رسمي بتيم ترتيب · من ${esc(tmSince)}</span></div>` : ''}<div class="memut">${since ? `عضو من ${since} · ` : ''}مستوى ${N(u.lvl)}${u.rank.week ? ` · المركز ${N(u.rank.week)} بالأسبوع` : ''}</div>
         <div class="melvbar"><i style="width:${Math.round(u.into / u.need * 100)}%"></i></div><small class="memut">باقي ${N(u.need - u.into)} للمستوى ${N(u.lvl + 1)}</small></div></div>
       <div class="mestats"><div><b>${NN(u.pts)}</b>نقطة</div><div><b>${NN(u.games)}</b>جولة</div><div><b>${NN(u.wins)}</b>فوز</div><div><b>${N(winp)}٪</b>نسبة الفوز</div></div>
       ${u.season ? `<div class="meprog"><div><small>الموسم ${N(u.season)}</small><b>باس ${N(u.pass || 0)}</b></div><div><small>أعلى رانك</small><b>${u.best ? esc(u.best.tier) : 'ما تحدد'}</b></div><div><small>الإنجازات</small><b>${N(u.acn || 0)}</b></div></div>` : ''}
@@ -74,22 +74,45 @@
   }
 
   // ===== الترتيب =====
-  const LB = { per: 'week', g: 'all' };
+  const LB = { per: 'week', g: 'all', kind: 'all', lper: 'week', by: 'p' };
+  const KTAB = () => `<div class="st-lbk"><button data-kind="all" class="${LB.kind === 'all' ? 'on' : ''}">العام</button><button data-kind="live" class="stk ${LB.kind === 'live' ? 'on' : ''}">بطولة البث</button></div>`;
+  const kindWire = () => document.querySelectorAll('#meOv [data-kind]').forEach(b => b.onclick = () => { LB.kind = b.dataset.kind; board(); });
   async function board(g0) {
-    if (typeof g0 === "string") LB.g = g0;
+    if (typeof g0 === "string") { LB.g = g0; LB.kind = 'all'; }
+    if (LB.kind === 'live') return liveBoard();
     loading();
     let d; try { d = await fetch(`/api/lb?per=${LB.per}&g=${LB.g}`).then(r => r.json()); } catch { return ov('<div class="meload">ما قدرنا نجيب الترتيب</div>'); }
     const L = d.list, top3 = L.slice(0, 3), rest = L.slice(3);
     const games = typeof GNAME !== 'undefined' ? Object.keys(GNAME) : [];
     const pd = (x, k) => x ? `<div class="mepd p${k}" data-pid="${x.pid}">${av(x, k === 1 ? ' big' : '')}<b>${nm(x)}</b><small>${NN(x.v)}</small><div class="meblk">${N(k)}</div></div>` : `<div class="mepd p${k} empty"><div class="meblk">${N(k)}</div></div>`;
-    ov(`<div class="melb"><h2>الترتيب</h2>
+    ov(`<div class="melb"><h2>الترتيب</h2>${KTAB()}
       <div class="metabs">${[['week', 'الأسبوع'], ['month', 'الشهر'], ['all', 'الكل']].map(([k, t]) => `<button data-per="${k}" class="${LB.per === k ? 'on' : ''}">${t}</button>`).join('')}
         <select id="meG"><option value="all">كل الألعاب</option>${games.map(g => `<option value="${g}"${LB.g === g ? ' selected' : ''}>${esc(gname(g))}</option>`).join('')}</select></div>
       ${L.length ? `<div class="mepod">${pd(top3[1], 2)}${pd(top3[0], 1)}${pd(top3[2], 3)}</div>
       <div class="melist">${rest.map((x, i) => `<button class="melr" data-pid="${x.pid}"><span class="mern">${N(i + 4)}</span>${av(x)}<b>${nm(x)}</b>${x.d ? `<span class="${x.d > 0 ? 'meup' : 'medn'}">${x.d > 0 ? '▲' : '▼'} ${N(Math.abs(x.d))}</span>` : ''}<small>مستوى ${N(x.lvl)}</small><span class="mesc">${NN(x.v)}</span></button>`).join('')}</div>` : '<div class="meempty"><p>محد لعب بهالفترة للحين، العب وكن الأول</p></div>'}
       <small class="memut">${LB.per === 'week' ? 'الأسبوع يبدأ السبت وينقفل الجمعة ١٢ بالليل، والنتيجة تنزل بروم الديسكورد' : LB.per === 'month' ? 'الشهر ينقفل آخر يوم ١٢ بالليل' : 'كل النقاط من أول ما بدأ الموقع'}</small></div>`, 'mewide');
+    kindWire();
     document.querySelectorAll('#meOv [data-per]').forEach(b => b.onclick = () => { LB.per = b.dataset.per; board(); });
     document.getElementById('meG').onchange = e => { LB.g = e.target.value; board(); };
+    document.querySelectorAll('#meOv [data-pid]').forEach(b => b.onclick = () => profile(b.dataset.pid));
+  }
+
+  // ===== بطولة البث: نقاط البث والفوزات وقت البث (يومي، أسبوعي، شهري) =====
+  async function liveBoard() {
+    loading();
+    let d; try { d = await fetch(`/api/lb?kind=live&per=${LB.lper}&by=${LB.by}`).then(r => r.json()); } catch { return ov('<div class="meload">ما قدرنا نجيب الترتيب</div>'); }
+    const L = d.list || [], W = d.win, C = d.champs || [], unit = LB.by === 'w' ? 'فوز' : 'نقطة';
+    const wc = (x, t) => x ? `<div class="st-win">${av(x, ' big')}<div><small>${t}</small><b>${esc(x.n)}</b><small>${x.v} ${t.includes('الفوزات') ? 'فوز' : 'نقطة بث'}</small></div></div>` : '';
+    ov(`<div class="melb"><h2>الترتيب</h2>${KTAB()}
+      ${W && (W.p || W.w) ? `<div class="st-wins">${wc(W.p, 'بطل البث، الأسبوع اللي فات') + wc(W.w, 'ملك الفوزات، الأسبوع اللي فات')}</div>` : ''}
+      <div class="st-lbk">${[['p', 'النقاط'], ['w', 'الفوزات']].map(([k, t]) => `<button data-by="${k}" class="${LB.by === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="metabs">${[['day', 'اليوم'], ['week', 'الأسبوع'], ['month', 'الشهر']].map(([k, t]) => `<button data-lper="${k}" class="${LB.lper === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${L.length ? `<div class="melist">${L.map((x, i) => `<button class="melr" data-pid="${x.pid}"><span class="mern">${i + 1}</span>${av(x)}<b>${nm(x)}</b><small>مستوى ${x.lvl}</small><span class="mesc">${x.v} ${unit}</span></button>`).join('')}</div>` : '<div class="meempty"><p>محد لعب مع الستريمر بهالفترة للحين. أول ما يبدأ البث ادخل غرفته من البنر.</p></div>'}
+      ${C.length ? `<div class="mesec">أبطال البطولة الإقصائية بالبث</div><div class="st-chl">${C.slice(0, 6).map(c => `<span><b>${esc(c.n)}</b><small>مع ${esc(c.by)}، ${esc(gname(c.g))}</small></span>`).join('')}</div>` : ''}
+      <small class="memut">نقاط البث تنحسب للي يلعبون بغرفة الستريمر وقت البث بس، وما تدخل بالترتيب العام ولا الرصيد. الأسبوع يبدأ السبت وينقفل الجمعة 12 بالليل، والأول بالنقاط ياخذ شارة «بطل البث» والأول بالفوزات ياخذ «ملك الفوزات»، والنتيجة تنزل بالديسكورد.</small></div>`, 'mewide');
+    kindWire();
+    document.querySelectorAll('#meOv [data-by]').forEach(b => b.onclick = () => { LB.by = b.dataset.by; liveBoard(); });
+    document.querySelectorAll('#meOv [data-lper]').forEach(b => b.onclick = () => { LB.lper = b.dataset.lper; liveBoard(); });
     document.querySelectorAll('#meOv [data-pid]').forEach(b => b.onclick = () => profile(b.dataset.pid));
   }
 

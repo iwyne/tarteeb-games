@@ -96,6 +96,7 @@ function on(m) {
   } else if (m.t === 'agv') { if (window.agvNet) agvNet(m);
   } else if (m.t === 'poke') { if (window.lvlyPoke) lvlyPoke(m);
   } else if (m.t === 'siteev' || m.t === 'fron' || m.t === 'reported') { if (window.siteNet) siteNet(m);
+  } else if (m.t === 'live' || m.t === 'livechamp') { if (window.liveNet) liveNet(m); // وضع البث (stream.js)
   } else if (m.t === 'finv' || m.t === 'fradd') { frPop(m);
   } else if (m.t === 'teamgift') { if (window.teamGift) teamGift(m); else loadGame('_me').then(() => window.teamGift && teamGift(m));
   } else if (m.t === 'announce') {
@@ -132,7 +133,7 @@ function on(m) {
     showPts(m);
   } else if (m.t === 'state') {
     if (window.rpHook && rpHook(m)) return; // وقت إعادة آخر لحظة
-    m.t0 = Date.now(); flipAdapt(m); prevS = S; S = m; renderSoon(); notifyTurn(); lvUpdate();
+    m.t0 = Date.now(); flipAdapt(m); prevS = S; S = m; renderSoon(); notifyTurn(); lvUpdate(); if (window.streamState) streamState(m);
     { const mi = m.players.find(q => q.id === m.me); if (mi && !mi.wv && !m.spec && !window._wvSent) { window._wvSent = 1; try { const v = JSON.parse(localStorage.getItem('tarteeb-wav') || 'null'); if (v && typeof v === 'object') send({ t: 'wav', v }); } catch {} } } // شكلك بعالم ترتيب للألعاب الثري دي
     const mine = m.players.find(q => q.id === m.me); if (mine && mine.cs) { try { localStorage.setItem('tludo-skin', mine.cs.ld || 'sadu'); } catch {} } // شكل اللودو اللي شراه
     if (m.phase !== 'lobby') { const t = document.querySelector('#meOv.metutov:not([hidden])'); if (t) { t.hidden = true; document.body.classList.remove('meopen'); } }
@@ -153,7 +154,7 @@ function renderSoon() {
   }
   RPEND = false; render();
 }
-function reset() { session = {}; store.set('tarteeb-session', {}); S = null; prevS = null; render(); lvUpdate(); }
+function reset() { if (window.streamState) streamState(null); session = {}; store.set('tarteeb-session', {}); S = null; prevS = null; render(); lvUpdate(); }
 
 // ---------- الرئيسية ----------
 const nameEl = $('#name'), codeEl = $('#code');
@@ -584,7 +585,7 @@ const TTNAME = { 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب ق�
 const tmBadge = role => role ? `<i class="tmb" title="تيم ترتيب${TMROLE[role] && role !== 'team' ? ' · ' + TMROLE[role] : ''}"></i>` : '';
 const ncAttr = nc => nc && nc.startsWith('nc:tm-') ? `class="nct nct-${nc.slice(6)}"` : nc && NCOL[nc] ? `style="color:${NCOL[nc]}"` : '';
 window.TMROLE = TMROLE; window.TTNAME = TTNAME; window.tmBadge = tmBadge; window.ncAttr = ncAttr;
-function nmTag(p) { const f = p.cs && p.cs.fr, rk = p.cs && p.cs.rk ? `<i class="rkdot rk-${p.cs.rk}" title="رانكه"></i>` : ''; return tmBadge(p.cs && p.cs.tb) + rk + (f ? `<span class="nf nf-${f.slice(3)}">${esc(p.name)}</span>` : esc(p.name)); }
+function nmTag(p) { const f = p.cs && p.cs.fr, rk = p.cs && p.cs.rk ? `<i class="rkdot rk-${p.cs.rk}" title="رانكه"></i>` : ''; return tmBadge(p.cs && p.cs.tb) + rk + (f ? `<span class="nf nf-${f.slice(3)}">${esc(p.name)}</span>` : esc(p.name)) + (window.stTag ? stTag(p.st || (p.cs && p.cs.stm)) : ''); }
 function meApi() { return loadGame('_me'); }
 function openFriends() { meApi().then(() => window.meFriends()); }
 // دعوة من صديق أو أحد ضافك: كرت صغير تحت فيه «ادخل»
@@ -627,7 +628,7 @@ function drawMsgs() {
   const box = $('#msgs');
   const ids = S ? S.players.map(p => p.id) : [], CC = ['#c62828', '#7b3fc7', '#1c5fd0', '#1f8f52', '#e07a1f', '#c2185b', '#00838f', '#6b5634'];
   box.innerHTML = chatLog.map(m => { const me = S && m.from === S.me, c = CC[Math.max(0, ids.indexOf(m.from)) % CC.length];
-    return `<div class="msg${me ? ' me' : ''}"><span class="mav" style="background:${me ? '#2fbf6a' : c}">${esc([...String(m.name).trim()][0] || '؟')}</span><div class="mtx">${(() => { const q = S && S.players.find(x => x.id === m.from), nc = q && q.cs && q.cs.nc; return `<b ${nc ? ncAttr(nc) : `style="color:${me ? '#ffc928' : c}"`}>${tmBadge(q && q.cs && q.cs.tb)}${esc(m.name)}</b>`; })()}<span class="nt">${esc(m.text)}</span></div></div>`; }).join('');
+    return `<div class="msg${me ? ' me' : ''}"><span class="mav" style="background:${me ? '#2fbf6a' : c}">${esc([...String(m.name).trim()][0] || '؟')}</span><div class="mtx">${(() => { const q = S && S.players.find(x => x.id === m.from), nc = q && q.cs && q.cs.nc; return `<b ${nc ? ncAttr(nc) : `style="color:${me ? '#ffc928' : c}"`}>${tmBadge(q && q.cs && q.cs.tb)}${esc(m.name)}${window.stTag && q ? stTag(q.st || (q.cs && q.cs.stm)) : ''}</b>`; })()}<span class="nt">${esc(m.text)}</span></div></div>`; }).join('');
   const cc = $('#chatCount'); if (cc) cc.textContent = S ? `${(S.players || []).length + (S.specs || []).length} بالغرفة` : '';
   box.scrollTop = box.scrollHeight;
 }
