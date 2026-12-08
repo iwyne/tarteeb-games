@@ -1,16 +1,16 @@
-// وضع البث (حميد وعلي): يبدأ البث من «المزيد ← ابدأ البث» بعد ما يدخل مكان التيم.
+// وضع البث (حميد): يبدأ البث من «المزيد ← ابدأ البث» بعد ما يدخل مكان التيم.
 // - بنر «مباشر» بالرئيسية + غرفة الستريمر فوق الألعاب (GET /api/live)
 // - بالغرفة: إخفاء الكود والباركود، خط كبير، نقاط ×2 (كل وحدة يشغلها ويطفيها لحاله)
 // - نقاط البث: للي يلعبون بغرفة الستريمر وقت البث بس، ما تدخل بالترتيب العام ولا الرصيد (points.js)
 // - البطولة الإقصائية بغرفة البث: البطل ياخذ ٥٠ نقطة بث وينعلن للموقع كله
-// الستريمرز من متغير البيئة STREAMERS (أسماء التيم مفصولة بفاصلة)، وإذا ما انحط: حميد وعلي.
+// الستريمرز من متغير البيئة STREAMERS (أسماء التيم مفصولة بفاصلة)، وإذا ما انحط: حميد بس.
 module.exports = ({ STORE, STAFF, PTS, rooms, wss, send, maxOf, broadcast }) => {
-  const WHO = String(process.env.STREAMERS || 'حميد,علي').split(',').map(s => s.trim()).filter(Boolean);
+  const WHO = String(process.env.STREAMERS || 'حميد').split(',').map(s => s.trim()).filter(Boolean);
   const now = () => Date.now();
   let L = {}; // البث الشغال: who → {who, n, a, k, url, code, since, hide, big, x2, alert}
   let C = {}; // إعدادات كل ستريمر تنحفظ للبث الجاي: who → {url, hide, big, x2, alert}
   let CH = []; // آخر أبطال البطولة الإقصائية بالبث
-  STORE.get('site:live').then(v => { if (v && typeof v === 'object') { L = v.L || {}; C = v.C || {}; CH = Array.isArray(v.CH) ? v.CH : []; } }).catch(() => {});
+  STORE.get('site:live').then(v => { if (v && typeof v === 'object') { L = v.L || {}; C = v.C || {}; CH = Array.isArray(v.CH) ? v.CH : []; for (const w of Object.keys(L)) if (!WHO.includes(w)) delete L[w]; } }).catch(() => {}); // اللي انشال من الستريمرز ينقفل بثه
   const save = () => STORE.put('site:live', { L, C, CH });
   const castAll = o => wss.clients.forEach(w => { try { send(w, o); } catch {} });
   const isS = who => !!who && WHO.includes(who);
@@ -45,13 +45,13 @@ module.exports = ({ STORE, STAFF, PTS, rooms, wss, send, maxOf, broadcast }) => 
     const x = L[who]; if (!x) return;
     for (const q of rooms.values()) if (q !== r && q.live === who) q.live = null; // غرفة وحدة لكل ستريمر
     r.live = who; r.opts.pub = true; x.code = r.code; x.n = p.name || x.n; if (p.dcA) x.a = p.dcA;
-    const k = PTS.keyOf(p); if (k) { x.k = k; const u = PTS.user(k); if (u && !u.stm) { u.stm = 1; PTS.saveUser(k); } }
+    const k = PTS.keyOf(p); if (k) { x.k = k; const u = PTS.user(k); if (u && u.stm !== who) { u.stm = who; PTS.saveUser(k); } }
     save(); changed();
   }
 
   // رسائل الستريمر {t:'live', op}
   function msg(ws, m, create) {
-    const who = whoOf(m); if (!isS(who)) return send(ws, { t: 'err', msg: 'البث لحميد وعلي بس' });
+    const who = whoOf(m); if (!isS(who)) return send(ws, { t: 'err', msg: 'البث للستريمر بس' });
     const op = String(m.op || ''), c = ws.ctx, cfg = C[who] = C[who] || { url: '', hide: true, big: false, x2: false, alert: true };
     if (op === 'cfg') return send(ws, { t: 'live', me: { ...cfg, on: !!L[who], code: L[who] ? (roomOf(L[who]) || {}).code || null : null }, list: pub() });
     if (op === 'start') {

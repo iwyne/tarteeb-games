@@ -1218,7 +1218,7 @@ STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
 FZ = require('./fz')({ STORE, STAFF, send, rate }); // فوازير ترتيب (fz.js)
 STREAM = require('./stream')({ STORE, STAFF, PTS, rooms, wss, send, maxOf, broadcast: r => after(r) }); // وضع البث (stream.js)
-PTS.setRoom({ mult: r => STREAM.roomMult(r), live: r => STREAM.liveRoom(r) });
+PTS.setRoom({ mult: r => STREAM.roomMult(r), live: r => STREAM.liveRoom(r), stm: s => typeof s === 'string' && STREAM.isS(s) });
 
 const ipSocks = new Map(); // كم اتصال مفتوح من نفس IP (ضد اللي يفتح آلاف الاتصالات)
 wss.on('connection', (ws, req) => {

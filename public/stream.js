@@ -1,4 +1,4 @@
-// وضع البث (حميد وعلي): بنر «مباشر» بالرئيسية، غرفة الستريمر فوق الألعاب، شريط تحكم باللوبي، لوحة البث، وشارة «ستريمر».
+// وضع البث (حميد): بنر «مباشر» بالرئيسية، غرفة الستريمر فوق الألعاب، شريط تحكم باللوبي، لوحة البث، وشارة «ستريمر».
 // الستريمر لازم يكون داخل مكان التيم (عشان التوكن). السيرفر: stream.js
 (() => {
   const $ = s => document.querySelector(s);
@@ -6,7 +6,7 @@
   const GN = g => (typeof GNAME !== 'undefined' && GNAME[g]) || g || '';
   const IC = '<svg class="st-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg>';
   const EYE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  const LV = { list: [], champs: [], ss: ['حميد', 'علي'], me: null, peek: false };
+  const LV = { list: [], champs: [], ss: ['حميد'], me: null, peek: false };
   const tst = t => { try { toast(t); } catch {} };
   const snd = o => { try { send(o); } catch {} };
 
