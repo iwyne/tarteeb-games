@@ -76,6 +76,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/site') return json(200, { ev: SITE.evPub(), sup: SITE.supPub(), feed: SITE.feed() }); // حدث النقاط والداعمين
   if (req.method === 'GET' && u.pathname === '/api/rooms') return json(200, { list: pubRooms('').slice(0, 24).map(({ r, n }) => { const h = r.players.find(q => q.id === r.host); return { code: r.code, game: r.game, n, max: maxOf(r), host: h ? h.name : '' }; }) }); // الغرف العامة المفتوحة
   if (req.method === 'GET' && u.pathname === '/api/glim') return json(200, Object.fromEntries(Object.keys(GAMES).filter(g => GAMES[g].min).map(g => [g, [GAMES[g].min, GAMES[g].max]]))); // أقل وأكثر عدد لكل لعبة (لتجهيز السهرة)
+  if (req.method === 'GET' && u.pathname.startsWith('/api/nh/')) { const k = PTS.byPid(decodeURIComponent(u.pathname.slice(8)).slice(0, 20)), o = k && PTS.nightHist(k); return o ? json(200, o) : json(404, { err: 'ما لقيناه' }); } // سجل السهرات
   if (req.method === 'GET' && u.pathname.startsWith('/api/inv/')) { const k = PTS.byUn(decodeURIComponent(u.pathname.slice(9))), o = k && PTS.pub(k); return o ? json(200, { n: o.n, a: o.a, un: o.un }) : json(404, { err: 'الرابط غلط' }); } // صاحب رابط الدعوة
   if (req.method === 'GET' && u.pathname.startsWith('/api/u/')) { const k = PTS.byPid(u.pathname.slice(7)); const o = k && PTS.pub(k); return o ? json(200, o) : json(404, { err: 'ما لقينا اللاعب' }); }
   // التقدّم: بيانات ثابتة (الرانكات، جوائز الباس، الإنجازات)، ترتيب رانك لعبة، السوق
@@ -86,7 +87,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/daily') return json(200, PTS.PROG.daily()); // تحدي اليوم (نفسه للكل)
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/team') return json(200, { list: PTS.teamList(), roles: PTS.TEAM_ROLES, items: PTS.TEAM_ITEMS, cb: PTS.CB(), cbcol: PTS.CBCOL });
-  if (req.method !== 'POST' || !['/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift', '/api/chal', '/api/sched', '/api/night'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -99,6 +100,17 @@ function apiRoute(req, res) {
     if (u.pathname.startsWith('/api/team/')) { // تيم ترتيب: علي وبشرى بس يعطون ويسحبون
       const who = STAFF && STAFF.check(m.teamTok); if (who !== 'علي') return json(403, { err: 'ما تقدر تسوي هذا' });
       const pid = String(m.pid || '').slice(0, 20);
+      if (u.pathname === '/api/team/edit' && m.op === 'giftmany') { // إهداء جماعي: اللي بغرفة، أو أول بالترتيب، أو يوزرات
+        let pids = [];
+        if (m.to === 'room') { const r = rooms.get(String(m.code || '').trim().toUpperCase()); if (!r) return json(400, { err: 'ما لقينا الغرفة' }); pids = r.players.concat(r.specs).filter(q => !q.bot).map(q => PTS.keyOf(q)).filter(Boolean).map(k => PTS.pidOf(k)); }
+        else if (m.to === 'top') pids = PTS.lb(['week', 'month', 'all'].includes(m.per) ? m.per : 'week', 'all').slice(0, Math.min(50, Math.max(1, Math.round(+m.n || 10)))).map(x => x.pid);
+        else { const L = (Array.isArray(m.uns) ? m.uns : []).map(x => String(x).replace(/^@/, '').trim()).filter(Boolean).slice(0, 50), bad = L.filter(x => !PTS.byUn(x)); if (bad.length) return json(400, { err: 'ما لقينا: @' + bad.slice(0, 5).join(' @') }); pids = L.map(x => PTS.pidOf(PTS.byUn(x))); }
+        pids = [...new Set(pids)].slice(0, 50); if (!pids.length) return json(400, { err: 'ما فيه أحد' });
+        let n = 0, skip = 0;
+        for (const p of pids) { const o = PTS.adminGift(p, m, who); if (o.err) { skip++; continue; } n++; refreshLooks(o.k); sockOf(o.k).forEach(ws => send(ws, { t: 'gift', e: o.e })); }
+        STAFF.log(who, `إهداء جماعي لـ${n} ${m.to === 'room' ? 'بغرفة ' + String(m.code).toUpperCase() : m.to === 'top' ? 'من أول الترتيب' : 'باليوزرات'}`);
+        return json(200, { ok: true, n, skip });
+      }
       if (u.pathname === '/api/team/edit' && m.op === 'gift') { const o = PTS.adminGift(pid, m, who); if (o.err) return json(400, o); STAFF.log(who, o.log); refreshLooks(o.k); sockOf(o.k).forEach(ws => send(ws, { t: 'gift', e: o.e })); return json(200, { ok: true, me: PTS.pub(o.k, true) }); } // هدية علي المجانية
       if (u.pathname === '/api/team/edit') { const o = PTS.teamEdit(pid, m); if (o.err) return json(400, o); if (o.log) STAFF.log(who, o.log); if (o.k && o.log) { refreshLooks(o.k); worldRelook(o.k); } return json(200, { ok: true, me: o.k ? PTS.pub(o.k, true) : null, cb: PTS.CB() }); }
       const o = u.pathname === '/api/team/grant' ? PTS.teamGrant(pid, String(m.role || ''), who) : PTS.teamRevoke(pid);
@@ -114,6 +126,13 @@ function apiRoute(req, res) {
     if (u.pathname === '/api/uname') { const o = m.op === 'check' ? PTS.unCheck(m.un, k) : PTS.unSet(k, m.un); if (o.ok && m.op !== 'check') refreshLooks(k); return json(o.err ? 400 : 200, o); }
     PTS.seenIp(k, ipHash(ip));
     if (u.pathname === '/api/gift') { giftApi(k, m).then(o => json(o.err ? 400 : 200, o)).catch(e => { console.error('gift', e); json(500, { err: 'صار خطأ' }); }); return; }
+    if (u.pathname === '/api/chal' || u.pathname === '/api/sched') { const A = u.pathname === '/api/chal' ? CHAL : SCHED; if (!A) return json(503, { err: 'لحظة' }); A.api(k, m).then(o => json(o.err ? 400 : 200, o)).catch(e => { console.error(u.pathname, e); json(500, { err: 'صار خطأ' }); }); return; }
+    if (u.pathname === '/api/night') { // قوالب السهرة
+      const op = String(m.op || 'list');
+      if (op === 'save') { const n = String(m.n || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24), list = Array.isArray(m.list) ? [...new Set(m.list.map(String))].filter(g => NIGHT.ok(g)) : []; if (!n) return json(400, { err: 'اكتب اسم القالب' }); if (list.length < 3 || list.length > 5) return json(400, { err: 'القالب من 3 إلى 5 ألعاب' }); const o = PTS.tplSave(k, { n, list, x2: m.x2 !== false }); return json(o.err ? 400 : 200, o); }
+      if (op === 'del') return json(200, PTS.tplDel(k, String(m.n || '')));
+      return json(200, { list: PTS.tplGet(k) });
+    }
     if (u.pathname === '/api/friends') { friendsApi(k, m).then(o => json(o.err ? 400 : 200, o)).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/favs') { // الألعاب المحفوظة (المفضلة) تنحفظ على حسابك عشان تلقاها بأي جهاز
       if (Array.isArray(m.favs)) { const f = [...new Set(m.favs.map(String).filter(g => GAMES[g]))].slice(0, 60); STORE.put('favs:' + k, f); return json(200, { favs: f }); }
@@ -351,7 +370,7 @@ let PTS = null, WORLD = null, ZARM = null, ZCLIP = null; // نقاط السير�
 const OPS = require('./ops')({ STORE }); // أخطاء اللاعبين + النسخ الاحتياطية (ops.js)
 const SITE = require('./site')({ STORE, pts: () => PTS, send: (w, o) => send(w, o), wss: { get clients() { return wss.clients; } }, log: (w, t) => STAFF && STAFF.log(w, t) }); // فلتر وبلاغات وحدث النقاط والداعمين (site.js)
 let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS, SITE })); // لوحة الإدارة (admin.js)
-let STAFF = null, RX = null, FZ = null, STREAM = null, NIGHT = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
+let STAFF = null, RX = null, FZ = null, STREAM = null, NIGHT = null, CHAL = null, SCHED = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
 const COLORS = ['red', 'yellow', 'green', 'blue'];
 const AR = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق' };
 const MAXSPEC = 30;
@@ -737,6 +756,7 @@ function startGame(r) {
   if (r.opts.tour && tourOk(r.game) && r.phase === 'lobby') { if (!r.tour || r.tour.champ || r.tour.g !== r.game) tourMake(r); if (!r.tour.cur) return after(r); tourStart(r); }
   statStart(r); PTS.start(r); r.votes = new Map(); r.svSid = null;
   if (NIGHT) NIGHT.onStart(r);
+  if (CHAL && r.chal) CHAL.onStart(r);
   if (r.game === 'uno') return start(r);
   fixTeams(r); r.log = []; r.recorded = false; GAMES[r.game].start(r);
 }
@@ -947,6 +967,7 @@ function afterInner(r) {
   if (r.phase === 'lobby') { fill(r); fixTeams(r); }
   if (r.phase === 'over' && r.pts && !r.pts.done) { try { if (STAFF) STAFF.onDone(r); } catch {} try { PTS.end(r); } catch (e) { console.error('points', e); } try { SITE.afterRound(r); } catch {} }
   if (NIGHT && r.night) { if (r.phase === 'play') NIGHT.tick(r); else if (r.phase === 'over') NIGHT.onOver(r); }
+  if (CHAL && r.chal) CHAL.after(r);
   if (r.phase === 'over' && r.tourAll && !r.tourT) r.tourT = setTimeout(() => { if (rooms.get(r.code) === r && r.tourAll && r.phase === 'over') { tourBack(r); after(r); } }, 7000);
   if (r.game === 'uno' && r.phase === 'play' && r.armed !== r.turnSeq) { r.armed = r.turnSeq; armTurn(r); }
   else if (r.phase !== 'play') clearTimeout(r.timer);
@@ -1256,6 +1277,10 @@ STREAM = require('./stream')({ STORE, STAFF, PTS, rooms, wss, send, maxOf, broad
 PTS.setRoom({ mult: r => STREAM.roomMult(r), live: r => STREAM.liveRoom(r), stm: s => typeof s === 'string' && STREAM.isS(s), night: r => !!(NIGHT && NIGHT.isOn(r)) });
 NIGHT = require('./night')({ GAMES, META, PTS, STREAM, rooms, send, cast, setGame, startGame, after, maxOf }); // سهرة ترتيب (night.js)
 STREAM.setNight(r => NIGHT.pub(r));
+// غرفة فاضية للتحدي، وأول واحد يدخل يصير الأونر
+const mkPend = game => { if (!GAMES[game]) return null; const r = newRoom(newCode(), game); r.pend = true; rooms.set(r.code, r); setTimeout(() => { if (rooms.get(r.code) === r && !r.players.length) rooms.delete(r.code); }, 10 * 60e3); return r.code; };
+CHAL = require('./chal')({ PTS, STORE, GAMES, rooms, send, sockOf, frGet, mkRoom: mkPend }); // تحدي صديق على رصيد (chal.js)
+SCHED = require('./sched')({ PTS, STORE, STREAM, send, sockOf, frGet, whereIs, okGame: g => NIGHT.ok(g) }); // موعد السهرة (sched.js)
 PTS.setRefHook(refDone);
 
 const ipSocks = new Map(); // كم اتصال مفتوح من نفس IP (ضد اللي يفتح آلاف الاتصالات)

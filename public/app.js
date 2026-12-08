@@ -100,7 +100,8 @@ function on(m) {
   } else if (m.t === 'siteev' || m.t === 'fron' || m.t === 'reported') { if (window.siteNet) siteNet(m);
   } else if (m.t === 'live' || m.t === 'livechamp') { if (window.liveNet) liveNet(m); // وضع البث (stream.js)
   } else if (m.t === 'finv' || m.t === 'fradd') { frPop(m);
-  } else if (m.t === 'nightchamp') { if (window.nightNet) nightNet(m);
+  } else if (['nightchamp', 'nsched', 'nschedy', 'nschedx', 'nremind'].includes(m.t)) { if (window.nightNet) nightNet(m); // السهرة ومواعيدها (night.js)
+  } else if (['chal', 'chalno', 'chalgo', 'chalres'].includes(m.t)) { loadGame('_me').then(() => window.chalNet && chalNet(m)); // تحدي صديق (me.js)
   } else if (m.t === 'gift' || m.t === 'giftthx' || m.t === 'refok') { loadGame('_me').then(() => window.giftNet && giftNet(m)); // الإهداء والدعوة (me.js)
   } else if (m.t === 'teamgift') { if (window.teamGift) teamGift(m); else loadGame('_me').then(() => window.teamGift && teamGift(m));
   } else if (m.t === 'announce') {
@@ -187,6 +188,18 @@ function dcUI() {
   else box.innerHTML = `<a class="dcbtn" href="/auth/discord">ادخل بحساب ديسكورد</a><small class="dcwhy">عشان نقاطك تنحفظ وما أحد ياخذ اسمك</small>`;
 }
 dcUI();
+// فتح غرفة بكود، أو غرفة جديدة بلعبة (للسهرة والتحدي)
+window.goRoom = code => {
+  if (S && S.code === code) return;
+  const name = myName() || (store.get('tarteeb-name') || ''); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); }
+  if (S && S.code) send({ t: 'leave' });
+  session = {}; lastJoin = { t: 'join', name, code, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }; send(lastJoin);
+};
+window.newRoomGame = game => {
+  const name = myName() || (store.get('tarteeb-name') || ''); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); }
+  if (S && S.code) send({ t: 'leave' });
+  session = {}; lastJoin = null; send({ t: 'create', name, game, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok });
+};
 $('#create').onclick = () => {
   const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); }
   session = {}; lastJoin = null; send({ t: 'create', name, game: SEL, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok });
@@ -889,4 +902,5 @@ installBtn.onclick = async () => {
 })();
 if (urlRoom && !IN_DISCORD && !session.code && nameEl.value.trim() && codeEl.value.length === 4) setTimeout(() => $('#join').click(), 300);
 // بعد ما الصفحة تجهز: ترحيب الدعوة (مرة وحدة) وهدايا وصلتك وأنت مو موجود
+setTimeout(() => { if (IN_DISCORD) return; fetch('/api/chal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev: DEV, dtok: DC && DC.tok, op: 'list' }) }).then(r => r.json()).then(o => { const c = (o.list || []).find(x => !x.mine && x.st === 'wait'); if (c) loadGame('_me').then(() => window.chalNet && chalNet({ t: 'chal', c })); }).catch(() => {}); }, 2200);
 setTimeout(() => { if (IN_DISCORD) return; if (INV_FROM && !store.get('tarteeb-refshown')) loadGame('_me').then(() => window.invWelcome && invWelcome(INV_FROM)); fetch('/api/gift', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dev: DEV, dtok: DC && DC.tok, op: 'inbox' }) }).then(r => r.json()).then(o => { if (o && o.list && o.list.length) loadGame('_me').then(() => window.giftNet && giftNet({ t: 'gift', e: o.list[0], more: o.list.length - 1 })); }).catch(() => {}); }, 1500);

@@ -85,7 +85,7 @@ module.exports = ({ GAMES, META, PTS, STREAM, rooms, send, cast, setGame, startG
     L.forEach((x, j) => { if (j > 0 && x.v < L[j - 1].v) place = j; const pts = (PL[place] || 0) * mul; add[x.q.id] = pts; N.sc[x.q.id] = (N.sc[x.q.id] || 0) + pts; N.nm[x.q.id] = x.q.name; });
     const won = L.filter(x => (x.q.wins || 0) > (N.base[x.q.id] || 0)).map(x => x.q);
     won.forEach(q => { N.gw[q.id] = (N.gw[q.id] || 0) + 1; });
-    N.res.push({ g: r.game, w: won.map(q => q.name), add, x2: mul > 1 });
+    N.res.push({ g: r.game, w: won.map(q => q.name), wid: won.map(q => q.id), add, x2: mul > 1 });
     if (last) return finish(r);
     N.st = 'board'; N.nextAt = Date.now() + GAP_MS; arm(r);
   }
@@ -101,11 +101,23 @@ module.exports = ({ GAMES, META, PTS, STREAM, rooms, send, cast, setGame, startG
     const N = r.night; N.st = 'done'; clearTimeout(N.t);
     const R = rank(N), top = R[0], c = top && r.players.concat(r.specs).find(q => q.id === top.id);
     N.champ = top ? { id: top.id, n: top.n, pts: top.pts, mins: Math.max(1, Math.round((Date.now() - N.at) / 60000)) } : null;
+    try { logAll(r, R); } catch (e) { console.error('night log', e); }
     if (!c || c.bot) return;
     const hum = humans(r).length;
     if (hum >= 2 && !(r.noPts && r.noPts.has(c.id))) { const k = PTS.keyOf(c); if (k) { PTS.nightChamp(k, c.name); N.champ.prize = true; } }
     try { if (STREAM && r.live) STREAM.champ(r, c, 'night'); } catch (e) { console.error('night live', e); }
     cast(r, { t: 'nightchamp', n: c.name });
+  }
+
+  // سجل السهرة لكل لاعب (سهراتي بالملف)
+  function logAll(r, R) {
+    const N = r.night, all = r.players.concat(r.specs), t = Date.now(), mins = N.champ ? N.champ.mins : 1;
+    let place = 0; const pl = {}; R.forEach((x, j) => { if (j > 0 && (x.pts < R[j - 1].pts || x.gw < R[j - 1].gw)) place = j; pl[x.id] = place + 1; });
+    const rows = R.slice(0, 8).map(x => ({ n: x.n, pts: x.pts, gw: x.gw })), res = N.res.map(x => ({ g: x.g, w: x.w, x2: x.x2 }));
+    R.forEach(x => {
+      const q = all.find(z => z.id === x.id); if (!q || q.bot) return; const k = PTS.keyOf(q); if (!k) return;
+      PTS.nightLog(k, { t, g: N.list, x2: N.x2, pl: pl[x.id], pts: x.pts, np: R.length, mins, champ: N.champ ? { n: N.champ.n, pts: N.champ.pts } : null, rows, res, won: N.res.filter(z => (z.wid || []).includes(x.id)).map(z => z.g), live: !!r.live });
+    });
   }
 
   function view(r) {
@@ -117,5 +129,5 @@ module.exports = ({ GAMES, META, PTS, STREAM, rooms, send, cast, setGame, startG
   // ممنوع تغيّر اللعبة يدوياً وقت السهرة
   const locked = r => !!(r.night && !['ready', 'done'].includes(r.night.st));
   const isOn = r => !!(r.night && r.night.on);
-  return { msg, onStart, onOver, tick, view, pub, locked, isOn, PL };
+  return { msg, onStart, onOver, tick, view, pub, locked, isOn, PL, ok };
 };

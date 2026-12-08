@@ -63,6 +63,7 @@
     if (!mine && !IN_DISCORD) frBtn(u);
     { const ue = document.getElementById('unEd'); if (ue) ue.onclick = () => unEdit(u.un || '', v => { u.un = v; const l = document.querySelector('#meOv .meun'); if (l) { l.outerHTML = unLine(u, true); const n2 = document.getElementById('unEd'); if (n2) n2.onclick = ue.onclick; } }); }
     if (mine && !IN_DISCORD) { const mb = document.querySelector('#meOv .mebtns'); if (mb) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'ربعي'; b.onclick = () => friends(); mb.prepend(b); } }
+    { const mb = document.querySelector('#meOv .mebtns'); if (mb) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = mine ? 'سهراتي' : 'سهراته'; b.onclick = () => nights(u, mine); mb.appendChild(b); } }
     if (isBoss()) await admPanel(u, admTab || 'team');
     const s = document.getElementById('meShop'); if (s) s.onclick = () => shop();
     const $i = id => document.getElementById(id);
@@ -222,8 +223,12 @@
         : GK === 'item' ? `<select id="gaIt"><option value="">اختر غرض</option><optgroup label="المتجر">${allIt.map(x => opt(x.id, x.t + (x.only ? ' (خاص)' : ''), own.has(x.id))).join('')}</optgroup><optgroup label="الباس والمواسم">${Object.entries(PI).map(([id, t]) => opt(id, t, own.has(id))).join('')}</optgroup></select>`
         : GK === 'badge' ? `<select id="gaIt"><option value="">اختر شارة</option><optgroup label="الشارات">${(M.badges || []).map(x => opt(x.id, x.t, haveB.has(x.id))).join('')}</optgroup>${cb.length ? `<optgroup label="شاراتك الخاصة">${cb.map(([id, x]) => opt(id, x.t, haveB.has(id))).join('')}</optgroup>` : ''}</select>`
         : `<input id="gaTt" maxlength="24" placeholder="اللقب، مثلاً: صاحب أسرع إيد">`;
-      body = `<small class="memut">هدية منك له، مجانية وما لها حد. توصله نافذة «وصلتك هدية» فيها رسالتك، وتنكتب بسجل التيم. رصيده الحين ${en(me.bal || 0)}</small>
-        <div class="tmform"><div class="gf-seg">${seg}</div>${pick}
+      const GM = window.GAMODE || 'one', GT = window.GATO || 'room', curCode = typeof S !== 'undefined' && S && S.code ? S.code : '';
+      const many = GM === 'many' ? `<div class="gf-seg">${[['room', 'اللي بغرفة'], ['top', 'أول بالترتيب'], ['uns', 'يوزرات']].map(([k, t]) => `<button type="button" data-gt="${k}" class="${GT === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+        ${GT === 'room' ? `<label>كود الغرفة <input id="gmCode" maxlength="4" dir="ltr" value="${esc(curCode)}" placeholder="XXXX"></label>` : GT === 'top' ? `<div class="tmform" style="grid-template-columns:1fr 1fr;display:grid"><select id="gmPer" aria-label="الفترة"><option value="week">الأسبوع</option><option value="month">الشهر</option><option value="all">الكل</option></select><input id="gmN" type="number" min="1" max="50" value="10" aria-label="كم واحد"></div>` : '<label>اليوزرات <textarea id="gmUns" rows="2" dir="ltr" placeholder="@bushra @hamid"></textarea></label>'}
+        <small class="memut">لين 50 واحد بالمرة. اللي عنده الغرض من قبل ينتخطى.</small>` : '';
+      body = `<small class="memut">${GM === 'many' ? 'هدية وحدة لمجموعة مرة وحدة، بنفس رسالتك. مجانية وما لها حد، وتنكتب بسجل التيم.' : `هدية منك له، مجانية وما لها حد. توصله نافذة «وصلتك هدية» فيها رسالتك، وتنكتب بسجل التيم. رصيده الحين ${en(me.bal || 0)}`}</small>
+        <div class="tmform"><div class="gf-seg">${[['one', 'له بس'], ['many', 'مجموعة']].map(([k, t]) => `<button type="button" data-gmd="${k}" class="${GM === k ? 'on' : ''}">${t}</button>`).join('')}</div>${many}<div class="gf-seg">${seg}</div>${pick}
         <label for="gaTxt">رسالتك له <small class="memut">تطلع له بنافذة الهدية</small></label><textarea id="gaTxt" maxlength="200" rows="3" placeholder="اكتب له اللي تبيه…"></textarea>
         <div class="gf-msgs">${['مبروك الفوز', 'على الجولة الحلوة', 'هدية من القلب', 'شكراً إنك معنا'].map(t => `<button type="button" data-gm="${t}">${t}</button>`).join('')}</div>
         <button class="btn yellow" id="gaGo">أهدِه</button></div>`;
@@ -251,7 +256,10 @@
     };
     if (tab === 'gift') {
       const GK = window.GAKIND || 'bal';
-      Q('[data-gk]').forEach(b => b.onclick = () => { const t = $('gaTxt').value; window.GAKIND = b.dataset.gk; admPanel(u, 'gift').then(() => { const x = document.getElementById('gaTxt'); if (x) x.value = t; }); });
+      const redraw = () => { const t = $('gaTxt').value; admPanel(u, 'gift').then(() => { const x = document.getElementById('gaTxt'); if (x) x.value = t; }); };
+      Q('[data-gk]').forEach(b => b.onclick = () => { window.GAKIND = b.dataset.gk; redraw(); });
+      Q('[data-gmd]').forEach(b => b.onclick = () => { window.GAMODE = b.dataset.gmd; redraw(); });
+      Q('[data-gt]').forEach(b => b.onclick = () => { window.GATO = b.dataset.gt; redraw(); });
       Q('[data-ga]').forEach(b => b.onclick = () => { $('gaN').value = b.dataset.ga; });
       Q('[data-gm]').forEach(b => b.onclick = () => { $('gaTxt').value = b.dataset.gm; });
       $('gaGo').onclick = async () => {
@@ -259,6 +267,16 @@
         if (GK === 'bal') { o.amt = Math.round(+$('gaN').value || 0); if (!o.amt) return toast('اختر المبلغ'); what = `${en(o.amt)} رصيد`; }
         else if (GK === 'title') { o.t = $('gaTt').value.trim(); if (!o.t) return toast('اكتب اللقب'); what = `لقب «${o.t}»`; }
         else { o.id = $('gaIt').value; if (!o.id) return toast(GK === 'badge' ? 'اختر الشارة' : 'اختر الغرض'); what = `«${$('gaIt').selectedOptions[0].textContent}»`; }
+        if ((window.GAMODE || 'one') === 'many') {
+          const to = window.GATO || 'room', g = { ...o, op: 'giftmany', to };
+          if (to === 'room') { g.code = ($('gmCode').value || '').trim(); if (g.code.length !== 4) return toast('اكتب كود الغرفة'); }
+          else if (to === 'top') { g.per = $('gmPer').value; g.n = +$('gmN').value || 10; }
+          else { g.uns = ($('gmUns').value || '').split(/[\s,،]+/).filter(Boolean); if (!g.uns.length) return toast('اكتب اليوزرات'); }
+          const who = to === 'room' ? `كل اللي بغرفة ${g.code.toUpperCase()}` : to === 'top' ? `أول ${g.n} بترتيب ${({ week: 'الأسبوع', month: 'الشهر', all: 'الكل' })[g.per]}` : `${g.uns.length} يوزر`;
+          if (!confirm(`تهدي ${who} ${what} مجاناً؟`)) return;
+          const r = await tpost('/api/team/edit', g); if (r.err) return toast(r.err);
+          try { sfx('coin'); } catch {} return toast(`وصلت الهدية لـ${r.n}${r.skip ? `، وانتخطى ${r.skip} عندهم من قبل` : ''}`);
+        }
         if (!confirm(`تهدي ${u.n} ${what} مجاناً؟`)) return;
         done(await tpost('/api/team/edit', o), 'وصلته الهدية');
       };
@@ -350,10 +368,11 @@
       card.innerHTML = `<div class="fr3-who">${av(x, ' big')}<div><b>${esc(x.n)}</b>${x.un ? `<bdi class="fr3-un" dir="ltr">@${esc(x.un)}</bdi>` : ''}<small class="${n.on ? 'on' : ''}">${live(x) ? 'أونلاين' : x.mut ? 'أوفلاين' : 'ينتظر يضيفك'}</small></div></div>
         <div class="fr3-now${n.on ? ' on' : ''}"><span class="fr3-ic">${n.ic || (n.on ? play : '')}</span><div><b>${esc(n.t)}</b>${n.s ? `<small>${esc(n.s)}</small>` : ''}</div></div>
         <div class="fr3-st" id="fr3St"><span><b>…</b>نقطة</span><span><b>…</b>فوز</span><span><b>…</b>المستوى</span></div>
-        <div class="fr3-acts">${canInv ? `<button class="btn yellow" data-fi="${esc(x.pid)}">ادعه</button>` : ''}${canJoin ? `<button class="btn red" data-fj="${esc(w.code)}">ادخل معه</button>` : ''}${x.mut ? `<button class="btn gfbtn" data-fg="${esc(x.pid)}">أهدِه</button>` : ''}<button class="btn" data-fp="${esc(x.pid)}">الملف</button></div>`;
+        <div class="fr3-acts">${canInv ? `<button class="btn yellow" data-fi="${esc(x.pid)}">ادعه</button>` : ''}${canJoin ? `<button class="btn red" data-fj="${esc(w.code)}">ادخل معه</button>` : ''}${x.mut ? `<button class="btn gfbtn" data-fg="${esc(x.pid)}">أهدِه</button><button class="btn chbtn" data-fc="${esc(x.pid)}">تحداه</button>` : ''}<button class="btn" data-fp="${esc(x.pid)}">الملف</button></div>`;
       card.classList.remove('sw'); void card.offsetWidth; card.classList.add('sw');
       card.querySelector('[data-fp]').onclick = () => profile(x.pid);
       const fg = card.querySelector('[data-fg]'); if (fg) fg.onclick = () => giftDlg({ to: x });
+      const fc = card.querySelector('[data-fc]'); if (fc) fc.onclick = () => chalDlg(x);
       const fi = card.querySelector('[data-fi]'); if (fi) fi.onclick = async () => { fi.disabled = true; const r = await FAPI({ op: 'invite', pid: x.pid }).catch(() => ({ err: 'ما ضبط' })); toast(r.err || 'انرسلت الدعوة'); if (!r.err) { fi.textContent = 'انرسلت'; fi.classList.add('sent'); } else fi.disabled = false; };
       const fj = card.querySelector('[data-fj]'); if (fj) fj.onclick = () => { close(); const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); } if (S && S.code) send({ t: 'leave' }); session = {}; lastJoin = { t: 'join', name, code: fj.dataset.fj, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }; send(lastJoin); };
       let u = FRU[x.pid]; if (!u) { try { u = FRU[x.pid] = await fetch('/api/u/' + encodeURIComponent(x.pid)).then(r => r.ok ? r.json() : null); } catch {} }
@@ -365,6 +384,94 @@
     show(L.length ? 0 : 'add');
   }
   window.meFriends = friends;
+
+  // ===== سجل السهرات =====
+  const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const nTitle = x => x.live ? 'سهرة بث' : 'سهرة ' + WD[new Date(x.t).getDay()];
+  const nDate = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  async function nights(u, mine) {
+    loading();
+    let d = null; try { d = await fetch('/api/nh/' + encodeURIComponent(u.pid)).then(r => r.ok ? r.json() : null); } catch {}
+    if (!d) return ov('<div class="meload">ما قدرنا نجيب السهرات</div>');
+    ov(`<div class="melb nh"><div class="nh-top"><h2>${mine ? 'سهراتي' : 'سهرات ' + esc(u.n)}</h2><button type="button" class="btn sm" id="nhBack">رجوع للملف</button></div>
+      <div class="nh-st"><div class="k"><b>${d.n}</b><small>سهرة ${mine ? 'لعبتها' : 'لعبها'}</small></div><div class="y"><b>${d.champ}</b><small>بطل السهرة</small></div><div><b class="sm">${d.best ? esc(gname(d.best)) : '-'}</b><small>${mine ? 'أقوى لعبة لك' : 'أقوى لعبة له'}</small></div></div>
+      ${d.list.length ? `<div class="nh-list">${d.list.map((x, i) => `<button type="button" class="nh-row${x.pl === 1 ? ' w' : ''}" data-ni="${i}"><b class="nh-pl" dir="ltr">${x.pl}</b><span class="nh-tx"><b>${nTitle(x)}</b><small dir="ltr">${nDate(x.t)} · ${x.g.length} games · ${x.mins} min</small></span>${x.pl === 1 ? '<i class="nh-tag y">بطل</i>' : x.live ? '<i class="nh-tag v">بث</i>' : ''}<b class="nh-pts" dir="ltr">${x.pts}</b></button>`).join('')}</div><small class="memut">الرقم على اليمين ${mine ? 'مركزك' : 'مركزه'}، وعلى اليسار النقاط بالسهرة. ينحفظ آخر 30 سهرة.</small>`
+        : `<div class="meempty"><b>ما فيه سهرات للحين</b><p>${mine ? 'جهّز سهرة من لوبي أي غرفة، وتنحفظ هنا أول ما تخلص.' : 'أول ما يلعب سهرة تطلع هنا.'}</p></div>`}</div>`, 'mepro');
+    document.getElementById('nhBack').onclick = () => profile(mine ? 'me' : u.pid);
+    document.querySelectorAll('#meOv [data-ni]').forEach(b => b.onclick = () => nightOne(u, mine, d.list[+b.dataset.ni]));
+  }
+  function nightOne(u, mine, x) {
+    const c = x.champ || { n: '؟', pts: 0 }, cw = x.rows[0] || { gw: 0 }, me = mine ? 'أنت' : esc(u.n);
+    ov(`<div class="nh-one"><small>${nTitle(x)} · <span dir="ltr">${nDate(x.t)} · ${x.mins} min</span></small>
+      <div class="nh-ch"><span class="meav big" style="background:${avCol(c.n)}">${esc([...String(c.n)][0] || '؟')}</span><div><b>${esc(c.n)} ${x.pl === 1 ? '(' + me + ')' : ''}</b><small>بطل السهرة · <span dir="ltr">${c.pts}</span> نقطة · فاز بـ<span dir="ltr">${cw.gw}</span> ${cw.gw === 1 ? 'لعبة' : 'ألعاب'}</small></div></div>
+      <div class="nh-box">${x.rows.map((r, i) => `<div class="${r.n === u.n ? 'me' : ''}"><span><span dir="ltr">${i + 1}.</span> ${esc(r.n)}${r.n === u.n ? ' (' + me + ')' : ''}</span><b dir="ltr">${r.pts}</b></div>`).join('')}</div>
+      <div class="nh-box"><small>مين فاز بكل لعبة</small>${x.res.map(r => `<div><span>${esc(gname(r.g))}${r.x2 ? ' x2' : ''}</span><span>${esc((r.w || []).join('، ') || 'محد')}</span></div>`).join('')}</div>
+      <div class="mebtns"><button type="button" class="btn green" id="nhAgain">سوّها مرة ثانية</button><button type="button" class="btn" id="nhBk">ارجع</button></div>
+      <small class="memut">«سوّها مرة ثانية» تفتح غرفة جديدة فيها نفس الألعاب بنفس الترتيب.</small></div>`, 'mepro');
+    document.getElementById('nhBk').onclick = () => nights(u, mine);
+    document.getElementById('nhAgain').onclick = () => { close(); if (window.nightAgain) nightAgain(x.g, x.x2 !== false); };
+  }
+
+  // ===== تحدي صديق على رصيد =====
+  let CI = null; // آخر معلومات التحدي
+  const chalInfo = async () => (CI = await post('/api/chal', { op: 'list' }).catch(() => ({ err: 'ما ضبط' })));
+  async function chalDlg(x) {
+    const I = await chalInfo(); if (I.err) return toast(I.err);
+    const pref = ['bomb', 'chess', 'flags', 'typing', 'ludo', 'baloot', 'uno', 'hive', 'boxing'], G = [...pref.filter(g => I.games.includes(g)), ...I.games.filter(g => !pref.includes(g))];
+    let g = G[0], amt = 250, all = false; const h = (I.list.find(c => c.n === x.n) || {}).h2h;
+    const m = document.createElement('div'); m.className = 'overlay gf-ov';
+    const draw = () => {
+      const show = all ? G : G.slice(0, 6);
+      m.innerHTML = `<div class="gf-box ch-box"><button type="button" class="gf-x" data-x aria-label="إغلاق">✕</button>
+        <div class="gf-to">${av(x)}<div><small>تتحدى</small><b>${esc(x.n)}</b></div><span class="ch-h2h" id="chH">${h ? `بينكم: <span dir="ltr">${h.w}</span> لك · <span dir="ltr">${h.l}</span> له` : ''}</span></div>
+        <div class="gf-lbl">باي لعبة؟</div><div class="ch-gs">${show.map(k => `<button type="button" data-g="${k}" class="${k === g ? 'on' : ''}">${esc(gname(k))}</button>`).join('')}${all ? '' : '<button type="button" data-all class="ch-more">ألعاب ثانية</button>'}</div>
+        <div class="gf-lbl">على كم؟ <small>كل واحد يحط نفس المبلغ</small></div><div class="gf-amts">${I.amts.map(a => `<button type="button" data-a="${a}" class="${a === amt ? 'on' : ''}">${a}</button>`).join('')}</div>
+        <div class="ch-pot"><span>اللي يفوز ياخذ</span><b dir="ltr">${amt * 2}</b></div>
+        <button type="button" class="btn green gf-send" id="chGo"${!I.left ? ' disabled' : ''}>${I.left ? 'أرسل التحدي' : 'خلصت تحديات اليوم'}</button>
+        <small class="memut">المبلغ ينحجز من رصيدك لين يرد. إذا رفض أو ما رد خلال 10 دقايق يرجع لك. باقي لك اليوم <span dir="ltr">${I.left}</span> من 3. رصيد بس، الترتيب ما يتأثر.</small></div>`;
+      m.querySelector('[data-x]').onclick = () => m.remove();
+      m.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { g = b.dataset.g; draw(); });
+      const ma = m.querySelector('[data-all]'); if (ma) ma.onclick = () => { all = true; draw(); };
+      m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { amt = +b.dataset.a; draw(); });
+      m.querySelector('#chGo').onclick = async e => {
+        e.target.disabled = true; const r = await post('/api/chal', { op: 'send', pid: x.pid, amt, g }).catch(() => ({ err: 'ما ضبط' }));
+        if (r.err) { e.target.disabled = false; return toast(r.err); }
+        try { sfx('coin'); } catch {} toast(`وصل التحدي لـ${x.n}، ننتظر رده`); m.remove();
+      };
+    };
+    m.onclick = e => { if (e.target === m) m.remove(); };
+    draw(); document.body.appendChild(m);
+  }
+  window.chalDlg = chalDlg;
+  function chalPop(c) {
+    const h = c.h2h || { w: 0, l: 0 };
+    ov(`<div class="tmg ch-got"><small class="memut">وصلك تحدي</small><h2>${esc(c.n)} يتحداك بـ${esc(gname(c.g))}</h2><div class="ch-pot"><span>كل واحد يحط</span><b dir="ltr">${c.amt}</b></div>
+      <small class="memut">اللي يفوز ياخذ <span dir="ltr">${c.amt * 2}</span>. بينكم: <span dir="ltr">${h.w}</span> لك · <span dir="ltr">${h.l}</span> له</small>
+      <div class="mebtns"><button class="btn green" id="chYes">قبلت، يلا</button><button class="btn" id="chNo">مو الحين</button></div></div>`, 'tmgift');
+    try { sfx('ding'); } catch {}
+    document.getElementById('chNo').onclick = async () => { await post('/api/chal', { op: 'no', id: c.id }).catch(() => {}); close(); };
+    document.getElementById('chYes').onclick = async e => {
+      e.target.disabled = true; const r = await post('/api/chal', { op: 'yes', id: c.id }).catch(() => ({ err: 'ما ضبط' }));
+      if (r.err) { e.target.disabled = false; return toast(r.err); }
+      close(); if (window.goRoom) goRoom(r.code); toast('دخلت غرفة التحدي، ننتظر ربعك');
+    };
+  }
+  function chalRes(m) {
+    const h = m.h2h;
+    ov(`<div class="tmg ch-got"><small class="memut">بعد التحدي</small><h2>${m.draw ? 'رجع المبلغ' : m.win ? 'فزت التحدي' : 'خسرت التحدي'}</h2>
+      <p>${m.draw ? `${esc(m.why || 'ما انحسم')}، رجع لك <b dir="ltr">${m.amt}</b>` : m.win ? `أخذت <b dir="ltr">${m.amt}</b> رصيد من تحديك مع ${esc(m.n)}` : `راح <b dir="ltr">${m.amt}</b> لـ${esc(m.n)}`}</p>
+      ${h ? `<span class="ch-h2h">بينكم: <span dir="ltr">${h.w}</span> لك · <span dir="ltr">${h.l}</span> له</span>` : ''}
+      <div class="mebtns"><button class="btn yellow" id="chAgain">${m.win || m.draw ? 'تحدى مرة ثانية' : 'ثأر؟ تحدى مرة ثانية'}</button><button class="btn" id="chOk">تمام</button></div></div>`, 'tmgift');
+    try { sfx(m.win ? 'win' : 'pop'); } catch {}
+    document.getElementById('chOk').onclick = () => close();
+    document.getElementById('chAgain').onclick = async () => { const F = await FAPI({ op: 'list' }).catch(() => ({ list: [] })); const x = (F.list || []).find(f => f.n === m.n && f.mut); close(); if (x) chalDlg(x); else toast('افتح ربعي وتحداه من هناك'); };
+  }
+  window.chalNet = m => {
+    if (m.t === 'chal') return chalPop(m.c);
+    if (m.t === 'chalno') return toast(m.late ? `${m.n} ما رد على التحدي، رجع لك ${m.back}` : m.back ? `${m.n} رفض التحدي، رجع لك ${m.back}` : `${m.n} سحب التحدي`);
+    if (m.t === 'chalgo') { toast(`${m.n} قبل التحدي، ندخلك الغرفة`); if (window.goRoom) setTimeout(() => goRoom(m.code), 600); return; }
+    if (m.t === 'chalres') return chalRes(m);
+  };
 
   // ===== الإهداء =====
   let GI = null; // آخر معلومات الإهداء (الحدود والرصيد)

@@ -327,6 +327,18 @@ module.exports = ({ send }) => {
     // ===== سهرة ترتيب: البطل ياخذ 100 نقطة (رصيد وترتيب) وشارة تطلع جنب اسمه 7 أيام =====
     nightChamp(k, n) { const u = D[k]; if (!u) return; u.bal = (u.bal || 0) + 100; u.pts = (u.pts || 0) + 100; u.ntAt = Date.now(); grant(u, 'nite'); save(k); },
     setRefHook(f) { REFHOOK = f; },
+    // ===== سجل السهرات (آخر 30) وقوالب السهرة (لين 5) =====
+    nightLog(k, rec) { const u = D[k]; if (!u) return; u.nh = [rec, ...(Array.isArray(u.nh) ? u.nh : [])].slice(0, 30); save(k); },
+    nightHist(k) { const u = D[k]; if (!u) return null; const L = Array.isArray(u.nh) ? u.nh : [], gw = {}; L.forEach(x => (x.won || []).forEach(g => { gw[g] = (gw[g] || 0) + 1; })); const b = Object.entries(gw).sort((a, c) => c[1] - a[1])[0]; return { list: L, n: L.length, champ: L.filter(x => x.pl === 1).length, best: b ? b[0] : null }; },
+    tplGet(k) { const u = D[k]; return u && Array.isArray(u.ntpl) ? u.ntpl : []; },
+    tplSave(k, t) { const u = D[k]; if (!u) return { err: 'العب جولة أول' }; const L = Array.isArray(u.ntpl) ? u.ntpl : [], i = L.findIndex(x => x.n === t.n); if (i > -1) L[i] = t; else { if (L.length >= 5) return { err: 'عندك 5 قوالب، احذف واحد أول' }; L.push(t); } u.ntpl = L; save(k); return { ok: true, list: L }; },
+    tplDel(k, n) { const u = D[k]; if (!u) return { list: [] }; u.ntpl = (u.ntpl || []).filter(x => x.n !== n); save(k); return { ok: true, list: u.ntpl }; },
+    // ===== التحدي على رصيد =====
+    balTake(k, a) { const u = D[k]; if (!u || (u.bal || 0) < a) return false; u.bal -= a; save(k); return true; },
+    balGive(k, a) { const u = D[k]; if (!u) return; u.bal = (u.bal || 0) + a; save(k); },
+    h2h(k, ok, win) { const u = D[k]; if (!u) return; const h = u.h2h = u.h2h || {}, x = h[ok] = h[ok] || { w: 0, l: 0 }; if (win) x.w++; else x.l++; save(k); },
+    h2hOf(k, ok) { const u = D[k]; return (u && u.h2h && u.h2h[ok]) || { w: 0, l: 0 }; },
+    sameNet(a, b) { const x = D[a], y = D[b]; return !!(x && y && Array.isArray(x.ih) && Array.isArray(y.ih) && x.ih.some(h => y.ih.includes(h))); },
     // ===== الإهداء =====
     seenIp(k, h) { const u = D[k]; if (!u || !h) return; const L = u.ih = Array.isArray(u.ih) ? u.ih : []; if (L[0] === h) return; u.ih = [h, ...L.filter(x => x !== h)].slice(0, 4); save(k); },
     giftInfo(k) { const u = D[k]; if (!u) return { err: 'العب جولة أول' }; const g = gday(u); return { ok: giftOk(u), why: giftWhy(u), left: Math.max(0, G_MAX - g.n), sent: g.s, sentMax: G_SENT, bal: u.bal || 0, amts: G_AMT, msgs: G_MSG }; },
