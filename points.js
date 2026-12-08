@@ -354,10 +354,15 @@ module.exports = ({ send }) => {
     // علي من لوحة التيم: هدية مجانية لأي أحد، بدون حدود ولا خصم
     adminGift(pid, o, by) {
       const k = PID[pid], t = k && D[k]; if (!t) return { err: 'ما لقينا اللاعب' };
-      const mi = Math.max(0, Math.min(G_MSG.length - 1, +o.msg || 0)), e = { id: crypto.randomBytes(4).toString('hex'), by: String(by || 'تيم ترتيب'), bpid: '', t: Date.now(), msg: o.msg === -1 ? '' : G_MSG[mi], adm: true };
+      const mi = Math.max(0, Math.min(G_MSG.length - 1, +o.msg || 0)), txt = String(o.txt || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f<>]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 200);
+      const e = { id: crypto.randomBytes(4).toString('hex'), by: String(by || 'تيم ترتيب'), bpid: '', t: Date.now(), msg: txt || (o.msg === -1 ? '' : G_MSG[mi]), adm: true };
       let log;
       if (o.kind === 'bal') { const a = Math.round(+o.amt || 0); if (a < 1 || a > 100000) return { err: 'المبلغ من 1 إلى 100000' }; t.bal = (t.bal || 0) + a; Object.assign(e, { kind: 'bal', amt: a }); log = `أهدى ${t.n} ${a} رصيد`; }
-      else { const id = String(o.id || ''), it = SHOP[id]; if (!it || it.only) return { err: 'غرض غلط' }; if (owns(t, id)) return { err: 'عنده هالغرض من قبل' }; (t.own = t.own || []).push(id); Object.assign(e, { kind: 'item', item: id, it: it.t, amt: it.c }); log = `أهدى ${t.n} «${it.t}»`; }
+      else if (o.kind === 'badge') { const id = String(o.id || ''), b = BMAP[id] ? BMAP[id][1] : CB[id] ? CB[id].t : null; if (!b) return { err: 'شارة غلط' }; if (t.b && t.b[id]) return { err: 'عنده هالشارة من قبل' }; grant(t, id); Object.assign(e, { kind: 'badge', item: id, it: b }); log = `أهدى ${t.n} شارة «${b}»`; }
+      else if (o.kind === 'title') { const tt = String(o.t || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (!tt) return { err: 'اكتب اللقب' }; t.ctt = tt; (t.eq = t.eq || {}).tt = 'tt:custom'; Object.assign(e, { kind: 'title', it: tt }); log = `أهدى ${t.n} لقب «${tt}»`; }
+      else { const id = String(o.id || ''), sh = SHOP[id], pt = !sh && PROG.PASS_ITEMS[id], nm = sh ? sh.t : pt; if (!nm) return { err: 'غرض غلط' };
+        const L = sh ? (t.own = t.own || []) : (t.rw = t.rw || []); if (L.includes(id)) return { err: 'عنده هالغرض من قبل' }; L.push(id); Object.assign(e, { kind: 'item', item: id, it: nm, amt: sh ? sh.c : 0 }); log = `أهدى ${t.n} «${nm}»`; }
+      if (txt) log += ` · رسالة: ${txt.slice(0, 80)}`;
       inbox(t, e); save(k); return { ok: true, k, e, log };
     },
     giftInbox(k) { const u = D[k]; return u ? (u.gin || []) : []; },

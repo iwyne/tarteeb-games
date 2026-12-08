@@ -215,12 +215,17 @@
         <div class="mesec" style="font-size:1rem">أغراض المتجر (مجاناً)</div><div class="tmchips txt">${shopIt.map(x => chip(x.id, x.t)).join('')}</div>`;
     }
     if (tab === 'gift') {
-      const shopIt = (M.items || []).filter(x => !x.only && x.c > 0);
-      body = `<small class="memut">هدية منك له، مجانية: ما تنخصم من أحد وما لها حد. توصله نافذة «وصلتك هدية» وتنكتب بسجل التيم. رصيده الحين ${en(me.bal || 0)}</small>
-        <div class="tmform"><div class="mesec" style="font-size:1rem">رصيد</div><div class="gf-amts">${[100, 250, 500, 1000, 5000].map(a => `<button type="button" data-ga="${a}">${en(a)}</button>`).join('')}</div>
-        <label>أو اكتب المبلغ <input id="gaN" type="number" inputmode="numeric" min="1" max="100000" placeholder="مثلاً 750"></label>
-        <div class="mesec" style="font-size:1rem">أو غرض من المتجر</div><select id="gaIt"><option value="">اختر غرض</option>${shopIt.map(x => `<option value="${x.id}"${own.has(x.id) ? ' disabled' : ''}>${esc(x.t)}${own.has(x.id) ? ' (عنده)' : ''}</option>`).join('')}</select>
-        <label>كلمة معها <select id="gaMsg"><option value="0">مبروك الفوز</option><option value="1">على الجولة الحلوة</option><option value="2">هدية من القلب</option><option value="-1">بدون كلمة</option></select></label>
+      const GK = window.GAKIND || 'bal', allIt = (M.items || []).filter(x => x.k !== 'ludo'), PI = PM.passItems || {}, cb = Object.entries(TD.cb || {});
+      const seg = [['bal', 'رصيد'], ['item', 'غرض'], ['badge', 'شارة'], ['title', 'لقب']].map(([k, t]) => `<button type="button" data-gk="${k}" class="${GK === k ? 'on' : ''}">${t}</button>`).join('');
+      const opt = (id, t, has) => `<option value="${esc(id)}"${has ? ' disabled' : ''}>${esc(t)}${has ? ' (عنده)' : ''}</option>`;
+      const pick = GK === 'bal' ? `<div class="gf-amts">${[100, 250, 500, 1000, 5000].map(a => `<button type="button" data-ga="${a}">${en(a)}</button>`).join('')}</div><label>أو اكتب المبلغ <input id="gaN" type="number" inputmode="numeric" min="1" max="100000" placeholder="مثلاً 750"></label>`
+        : GK === 'item' ? `<select id="gaIt"><option value="">اختر غرض</option><optgroup label="المتجر">${allIt.map(x => opt(x.id, x.t + (x.only ? ' (خاص)' : ''), own.has(x.id))).join('')}</optgroup><optgroup label="الباس والمواسم">${Object.entries(PI).map(([id, t]) => opt(id, t, own.has(id))).join('')}</optgroup></select>`
+        : GK === 'badge' ? `<select id="gaIt"><option value="">اختر شارة</option><optgroup label="الشارات">${(M.badges || []).map(x => opt(x.id, x.t, haveB.has(x.id))).join('')}</optgroup>${cb.length ? `<optgroup label="شاراتك الخاصة">${cb.map(([id, x]) => opt(id, x.t, haveB.has(id))).join('')}</optgroup>` : ''}</select>`
+        : `<input id="gaTt" maxlength="24" placeholder="اللقب، مثلاً: صاحب أسرع إيد">`;
+      body = `<small class="memut">هدية منك له، مجانية وما لها حد. توصله نافذة «وصلتك هدية» فيها رسالتك، وتنكتب بسجل التيم. رصيده الحين ${en(me.bal || 0)}</small>
+        <div class="tmform"><div class="gf-seg">${seg}</div>${pick}
+        <label for="gaTxt">رسالتك له <small class="memut">تطلع له بنافذة الهدية</small></label><textarea id="gaTxt" maxlength="200" rows="3" placeholder="اكتب له اللي تبيه…"></textarea>
+        <div class="gf-msgs">${['مبروك الفوز', 'على الجولة الحلوة', 'هدية من القلب', 'شكراً إنك معنا'].map(t => `<button type="button" data-gm="${t}">${t}</button>`).join('')}</div>
         <button class="btn yellow" id="gaGo">أهدِه</button></div>`;
     }
     if (tab === 'title') body = `<small class="memut">لقب له بس، يطلع تحت اسمه بالملف وبالعالم ويتلبس على طول</small><div class="tmform"><input id="ttT" maxlength="24" value="${esc(me.ctt || '')}" placeholder="مثلاً: صاحب أسرع إيد"><div class="acts"><button class="btn yellow" id="ttGo">حطه</button>${me.ctt ? '<button class="btn" id="ttDel">شيله</button>' : ''}</div></div>`;
@@ -245,14 +250,17 @@
       done(await tpost('/api/team/edit', { op: 'stat', g: $('stG').value, w, pts: p, lb: $('stLb').checked, why: $('stWhy').value }), 'تعدّل');
     };
     if (tab === 'gift') {
-      Q('[data-ga]').forEach(b => b.onclick = () => { $('gaN').value = b.dataset.ga; $('gaIt').value = ''; });
-      $('gaIt').onchange = () => { if ($('gaIt').value) $('gaN').value = ''; };
+      const GK = window.GAKIND || 'bal';
+      Q('[data-gk]').forEach(b => b.onclick = () => { const t = $('gaTxt').value; window.GAKIND = b.dataset.gk; admPanel(u, 'gift').then(() => { const x = document.getElementById('gaTxt'); if (x) x.value = t; }); });
+      Q('[data-ga]').forEach(b => b.onclick = () => { $('gaN').value = b.dataset.ga; });
+      Q('[data-gm]').forEach(b => b.onclick = () => { $('gaTxt').value = b.dataset.gm; });
       $('gaGo').onclick = async () => {
-        const id = $('gaIt').value, a = Math.round(+$('gaN').value || 0), msg = +$('gaMsg').value;
-        if (!id && !a) return toast('اختر مبلغ أو غرض');
-        const what = id ? `«${(M.items.find(x => x.id === id) || {}).t || id}»` : `${en(a)} رصيد`;
+        const txt = $('gaTxt').value.trim(), o = { op: 'gift', kind: GK, txt, msg: -1 }; let what;
+        if (GK === 'bal') { o.amt = Math.round(+$('gaN').value || 0); if (!o.amt) return toast('اختر المبلغ'); what = `${en(o.amt)} رصيد`; }
+        else if (GK === 'title') { o.t = $('gaTt').value.trim(); if (!o.t) return toast('اكتب اللقب'); what = `لقب «${o.t}»`; }
+        else { o.id = $('gaIt').value; if (!o.id) return toast(GK === 'badge' ? 'اختر الشارة' : 'اختر الغرض'); what = `«${$('gaIt').selectedOptions[0].textContent}»`; }
         if (!confirm(`تهدي ${u.n} ${what} مجاناً؟`)) return;
-        done(await tpost('/api/team/edit', { op: 'gift', kind: id ? 'item' : 'bal', id, amt: a, msg }), 'وصلته الهدية');
+        done(await tpost('/api/team/edit', o), 'وصلته الهدية');
       };
     }
     if (tab === 'item') Q('[data-it]').forEach(b => b.onclick = async () => done(await tpost('/api/team/edit', { op: 'item', id: b.dataset.it, on: !b.classList.contains('on') })));
@@ -400,11 +408,11 @@
   const GIC = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/></svg>';
   function giftPop(e, more) {
     try { sfx('win'); } catch {}
-    const what = e.kind === 'bal' ? `<b class="gf-big">${en(e.amt)} نقطة رصيد</b>` : `<b class="gf-big">${esc(e.it || 'غرض')}</b>`;
-    ov(`<div class="tmg gf-got"><span class="gf-ic">${GIC}</span><h2>وصلتك هدية من ${esc(e.by)}</h2>${what}${e.msg ? `<p class="gf-q">«${esc(e.msg)}»</p>` : ''}${more ? `<small class="memut">و${en(more)} ${more === 1 ? 'هدية ثانية' : 'هدايا ثانية'} تنتظرك</small>` : ''}
-      <div class="mebtns"><button class="btn yellow" id="gfShop">${e.kind === 'item' ? 'البسه' : 'افتح المتجر'}</button>${e.bpid ? '<button class="btn" id="gfThx">قول له شكرا</button>' : ''}</div></div>`, 'tmgift');
+    const what = e.kind === 'bal' ? `<b class="gf-big">${en(e.amt)} نقطة رصيد</b>` : `<b class="gf-big">${e.kind === 'badge' ? 'شارة ' : e.kind === 'title' ? 'لقب ' : ''}${esc(e.it || 'غرض')}</b>`;
+    ov(`<div class="tmg gf-got"><span class="gf-ic">${GIC}</span><h2>وصلتك هدية من ${esc(e.by)}</h2>${what}${e.msg ? `<p class="gf-q">«${esc(e.msg)}»</p>` : ''}${e.adm && e.msg ? `<small class="memut">— ${esc(e.by)}</small>` : ''}${more ? `<small class="memut">و${en(more)} ${more === 1 ? 'هدية ثانية' : 'هدايا ثانية'} تنتظرك</small>` : ''}
+      <div class="mebtns"><button class="btn yellow" id="gfShop">${e.kind === 'item' ? 'البسه' : e.kind === 'badge' || e.kind === 'title' ? 'شوف ملفك' : 'افتح المتجر'}</button>${e.bpid ? '<button class="btn" id="gfThx">قول له شكرا</button>' : ''}</div></div>`, 'tmgift');
     post('/api/gift', { op: 'seen', id: e.id }).catch(() => {});
-    document.getElementById('gfShop').onclick = () => shop('me');
+    document.getElementById('gfShop').onclick = () => e.kind === 'badge' || e.kind === 'title' ? profile('me') : shop('me');
     const t = document.getElementById('gfThx'); if (t) t.onclick = async () => { t.disabled = true; await post('/api/gift', { op: 'thx', id: e.id }).catch(() => {}); t.textContent = 'انرسلت'; toast('وصله شكرك'); };
   }
   window.giftNet = m => {

@@ -142,7 +142,8 @@
 .gf-got{text-align:center}
 .gf-ic{display:inline-grid;place-items:center;width:76px;height:76px;border-radius:20px;background:#ffc928;color:#16130f;border:3px solid #16130f;margin-bottom:6px}
 .gf-big{display:block;font:400 2rem Lalezar,Tajawal;margin:4px 0}
-.gf-q{font-weight:800;font-size:1.1rem}
+.gf-q{font-weight:800;font-size:1.1rem;white-space:pre-line;overflow-wrap:anywhere;max-width:34ch;margin-inline:auto}
+.tmform textarea{width:100%;box-sizing:border-box;border:2.5px solid var(--ink);border-radius:10px;padding:8px 10px;font:600 .95rem Tajawal,sans-serif;background:var(--surf);color:var(--ink);resize:vertical}
 /* ===== الدعوة ===== */
 .inv-card{margin-top:12px;background:#fff;border:3px solid #16130f;border-radius:16px;box-shadow:4px 4px 0 #16130f;padding:14px;display:flex;flex-direction:column;gap:10px;color:#16130f}
 .inv-card p{margin:0;font-weight:700;color:#5c5346}
