@@ -95,7 +95,7 @@ function apiRoute(req, res) {
       return json(200, { code: r.code, game, url: reqOrigin(req) + '/?room=' + r.code });
     }
     if (u.pathname.startsWith('/api/team/')) { // تيم ترتيب: علي وبشرى بس يعطون ويسحبون
-      const who = STAFF && STAFF.check(m.teamTok); if (who !== 'علي' && who !== 'بشرى') return json(403, { err: 'هذي لعلي وبشرى بس' });
+      const who = STAFF && STAFF.check(m.teamTok); if (who !== 'علي') return json(403, { err: 'ما تقدر تسوي هذا' });
       const pid = String(m.pid || '').slice(0, 20);
       if (u.pathname === '/api/team/edit') { const o = PTS.teamEdit(pid, m); if (o.err) return json(400, o); if (o.log) STAFF.log(who, o.log); if (o.k && o.log) { refreshLooks(o.k); worldRelook(o.k); } return json(200, { ok: true, me: o.k ? PTS.pub(o.k, true) : null, cb: PTS.CB() }); }
       const o = u.pathname === '/api/team/grant' ? PTS.teamGrant(pid, String(m.role || ''), who) : PTS.teamRevoke(pid);

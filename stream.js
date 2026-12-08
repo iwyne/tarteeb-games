@@ -27,6 +27,18 @@ module.exports = ({ STORE, STAFF, PTS, rooms, wss, send, maxOf, broadcast }) => 
   }
   let castT = null; const changed = () => { clearTimeout(castT); castT = setTimeout(() => castAll({ t: 'live', list: pub() }), 150); };
   setInterval(changed, 20000).unref(); // عدد اللاعبين بالغرفة يتغير
+  // البث يقفل لحاله: لو الستريمر مو موجود بغرفته (طلع أو انقطع أو الغرفة انقفلت) دقيقتين ورا بعض
+  const AWAY_MS = 2 * 60e3;
+  setInterval(() => {
+    let ch = false;
+    for (const who of Object.keys(L)) {
+      const x = L[who], r = roomOf(x), here = !!r && r.players.concat(r.specs).some(q => q.st === who && q.online);
+      if (here) { if (x.away) { x.away = 0; ch = true; } continue; }
+      if (!x.away) { x.away = now(); ch = true; continue; }
+      if (now() - x.away >= AWAY_MS) { delete L[who]; if (r) { r.live = null; broadcast(r); } ch = true; }
+    }
+    if (ch) { save(); changed(); }
+  }, 20000).unref();
 
   // ربط الغرفة بالبث
   function tie(r, p, who) {

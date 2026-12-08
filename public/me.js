@@ -21,9 +21,9 @@
   const loading = t => ov(`<div class="meload">${t || 'نحمّل…'}</div>`);
   window.meOv = ov; window.meLoading = loading;
   const TTN = window.TTNAME || {};
-  // علي وبشرى (من مكان التيم): نقرا اسمه من التوكن، والسيرفر يتأكد
+  // علي بس (من مكان التيم): نقرا اسمه من التوكن، والسيرفر يتأكد
   const staffWho = () => { try { const t = window.teamTok && teamTok(); return t ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))).who : null; } catch { return null; } };
-  const isBoss = () => ['علي', 'بشرى'].includes(staffWho());
+  const isBoss = () => staffWho() === 'علي';
   const TMI = { 'tb:team': 'شارة تيم ترتيب', 'bn:tm-team': 'بنر تيم ترتيب', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما', 'nc:tm-aurora': 'اسم الشفق', 'nc:tm-sunset': 'اسم الغروب', 'nc:tm-holo': 'اسم الهولو', 'cb:tm-aurora': 'بطاقة الشفق', 'cb:tm-night': 'بطاقة الليل' };
 
   // ===== الملف =====
@@ -56,7 +56,7 @@
       ${(u.cb || []).length ? `<div class="mesec">شارات خاصة <small>من تيم ترتيب</small></div><div class="meribs">${u.cb.map(b => `<div><span class="rib rib-c" style="--rc:${esc(b.c)}">${esc(b.t)}</span><small>${esc(b.d || '')}</small></div>`).join('')}</div>` : ''}
       <div class="mesec">الشارات <small>${N(have.size)} من ${N(M.badges.length)}</small></div>
       <div class="meribs">${M.badges.slice().sort((a, b) => have.has(b.id) - have.has(a.id)).map(b => `<div class="${have.has(b.id) ? '' : 'lock'}"><span class="rib rib-${b.id}">${esc(b.t)}</span><small>${esc(b.d)}</small></div>`).join('')}</div>
-      ${u.run > 1 ? `<div class="memut" style="margin-top:8px">يلعب ${N(u.run)} أيام ورا بعض (أكثر شي ${N(u.best)})</div>` : ''}
+      ${u.run > 1 ? `<div class="memut" style="margin-top:8px">يلعب ${N(u.run)} أيام ورا بعض (أكثر شي ${N(u.dbest || u.run)})</div>` : ''}
       <div class="mebtns">${mine && !IN_DISCORD ? `<span class="mebal">رصيدك للمتجر <b>${NN(u.bal)}</b></span><button class="btn yellow" id="meShop">المتجر</button>` : ''}${mine && !IN_DISCORD ? '<button class="btn yellow" id="meSea">الموسم والمهام</button><button class="btn" id="meMk">السوق</button>' : ''}<button class="btn" id="meAch">${mine ? 'إنجازاتي' : 'الرانك'}</button><button class="btn" id="meArt">رسوماته بالمعرض</button><button class="btn" id="meLb">الترتيب</button></div>
       ${isBoss() ? '<div class="metmadm" id="tmAdm"></div>' : ''}
     </div>`, 'mepro');
@@ -166,7 +166,7 @@
     if ($b('mtVid')) $b('mtVid').onclick = () => { close(); tutOpen(game); };
   }
 
-  // ===== لوحة علي وبشرى بملف أي لاعب: التيم، الشارات، الفوزات والنقاط، الأغراض، اللقب =====
+  // ===== لوحة علي بملف أي لاعب: التيم، الشارات، الفوزات والنقاط، الأغراض، اللقب =====
   async function admPanel(u, tab) {
     const box = document.getElementById('tmAdm'); if (!box) return;
     const tpost = (path, o) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ teamTok: teamTok(), pid: u.pid, ...o }) }).then(r => r.json()).catch(() => ({ err: 'صار خطأ' }));
@@ -199,7 +199,7 @@
         <div class="mesec" style="font-size:1rem">أغراض المتجر (مجاناً)</div><div class="tmchips txt">${shopIt.map(x => chip(x.id, x.t)).join('')}</div>`;
     }
     if (tab === 'title') body = `<small class="memut">لقب له بس، يطلع تحت اسمه بالملف وبالعالم ويتلبس على طول</small><div class="tmform"><input id="ttT" maxlength="24" value="${esc(me.ctt || '')}" placeholder="مثلاً: صاحب أسرع إيد"><div class="acts"><button class="btn yellow" id="ttGo">حطه</button>${me.ctt ? '<button class="btn" id="ttDel">شيله</button>' : ''}</div></div>`;
-    box.innerHTML = `<b>لوحة التيم</b> <small class="memut">لك ولبشرى بس · كل شي ينكتب بسجل التيم</small>${head}<div class="tmbody">${body}</div>`;
+    box.innerHTML = `<b>لوحة التيم</b>${head}<div class="tmbody">${body}</div>`;
     const $ = id => document.getElementById(id), Q = sel => box.querySelectorAll(sel);
     Q('[data-tab]').forEach(b => b.onclick = () => admPanel(u, b.dataset.tab));
     if (tab === 'team') {
