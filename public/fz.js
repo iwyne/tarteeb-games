@@ -68,7 +68,7 @@
 
   // ===== الأصوات: موسيقى الافتتاح ملف، والباقي نغمات بسيطة لين نركّب المؤثرات =====
   let AC = null, lastCue = 0; const intro = new Audio('/fz/intro.mp3'); intro.preload = 'auto';
-  const unlock = () => { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {} if (AC && AC.state === 'suspended') AC.resume(); };
+  const unlock = () => { if (!AC) try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {} if (AC && AC.state === 'suspended') { const r = AC.resume(); if (r && r.catch) r.catch(() => {}); } };
   addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock);
   function tone(f, d = .15, type = 'square', v = .08, at = 0) { if (!AC) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
   const SFX = {

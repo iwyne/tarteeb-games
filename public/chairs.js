@@ -6,7 +6,7 @@ const CHSPD = 26; // درجة بالثانية
 // إيقاع طقاقة بسيط (دُم تك تك دُم تك) بالـ WebAudio
 function chDrum(type) {
   try {
-    const ac = CR.ac || (CR.ac = new (window.AudioContext || window.webkitAudioContext)()); if (ac.state === 'suspended') ac.resume();
+    const ac = CR.ac || (CR.ac = new (window.AudioContext || window.webkitAudioContext)()); if (ac.state === 'suspended') { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); }
     const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
     if (type === 'dum') { o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + .18); g.gain.setValueAtTime(.55, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); }
     else { o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(260, t + .05); g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .09); }

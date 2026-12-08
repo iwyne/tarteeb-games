@@ -116,7 +116,7 @@ function renderMimic(body) {
     body.innerHTML = `<div class="mmw"><div class="mmtop" id="mmTop"></div><div class="mmstage" id="mmStage"></div><div class="mmppl" id="mmPpl"></div></div>`;
     body.querySelector('.mmw').addEventListener('click', e => {
       const b = e.target.closest('[data-mm]'); if (!b) return;
-      if (b.dataset.mm === 'again' && S.g.snd) mmRef(S.g.snd).then(r => mmPlayBuf(r.buf));
+      if (b.dataset.mm === 'again' && S.g.snd) mmRef(S.g.snd).then(r => mmPlayBuf(r.buf)).catch(() => {});
       if (b.dataset.mm === 'nomic') { send({ t: 'mtake', a: '', s: 0 }); MM.recFor = S.g.round + ':' + S.g.snd.id; }
     });
   }

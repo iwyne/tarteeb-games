@@ -5,7 +5,7 @@
 const ZD = { ents: {}, zs: {}, dying: [], drops: {}, keys: {}, aim: 0, me: { x: 30, z: 35 }, mv: null, st: null, fire: false, last: 0, sent: 0, raf: 0, gid: '', snd: {}, nades: [] };
 const zdg = () => S && S.game === 'zombie' && S.g;
 const ZM = () => window.ZMAP.get(ZD.mapId || 'hara');
-const ZW = { axe: ['فاس', '🪓'], bat: ['مضرب مسامير', '🏏'], spear: ['رمح', '🔱'], pistol: ['مسدس', '🔫'], shotgun: ['شوزن', '💥'], ak: ['رشاش', '🔥'], sniper: ['قناصة', '🎯'], fire: ['قاذف طراطيع', '🎆'], mg: ['رشاش ثقيل', '⚙️'], gold: ['مسدس ذهبي', '🌟'], saw: ['منشار', '🪚'], rail: ['ريلغن', '⚡'], dragon: ['نفّاث النار', '🐉'], laser: ['ليزر ترتيب', '✴️'], sword: ['سيف ترتيب', '🗡️'] };
+const ZW = { axe: ['فاس', '🪓'], bat: ['مضرب مسامير', '🏏'], spear: ['رمح', '🔱'], pistol: ['مسدس', '🔫'], shotgun: ['شوزن', '💥'], ak: ['رشاش', '🔥'], sniper: ['قناصة', '🎯'], fire: ['قاذف طراطيع', '🎆'], mg: ['رشاش ثقيل', '⚙️'], gold: ['مسدس ذهبي', '🌟'], saw: ['منشار', '🪚'], rail: ['ريلغن', '⚡'], dragon: ['نفّاث النار', '🐉'], laser: ['ليزر ترتيب', '✴️'], sword: ['سيف ترتيب', '🗡️'], claw: ['مخالب', '🧟'] };
 const ZSHOP = [['shotgun', 500, 'شوزن', 'قوي من قريب'], ['ak', 900, 'رشاش', 'سريع وذخيرته كثيرة'], ['sniper', 1200, 'قناصة', 'تخترق 5 زومبي'], ['fire', 1600, 'قاذف طراطيع', 'ينفجر ألعاب نارية'], ['nade', 250, '3 قنابل', 'G ترميها'], ['ammo', 250, 'ذخيرة', 'تعبّي كل أسلحتك'], ['heal', 150, 'علاج', 'صحتك كاملة'], ['armor', 700, 'درع', 'يشيل 60% من العض'], ['wire', 300, 'سلك شائك', 'يبطّئهم ويجرحهم · T تحطه'], ['barrel', 250, 'برميل متفجر', 'ينفجر لو قربوا · T تحطه'], ['wall', 200, 'حاجز خشب', 'يسد الطريق لين يكسرونه · T تحطه'], ['air', 2500, 'غارة جوية', 'طيارة تقصف قدامك · R'], ['dog', 1500, 'كلب', 'يلحقك ويعض الزومبي حولك'], ['bat', 400, 'مضرب مسامير', 'ضرب قريب، يصيب أكثر من واحد'], ['axe', 650, 'فاس', 'ضربة قوية تشق اللي قدامك'], ['spear', 700, 'رمح', 'يطعن بخط طويل ويخترقهم']];
 const ZW_RANGE = { axe: 2.6, bat: 2.4, spear: 3.6, pistol: 14, gold: 15, shotgun: 8, ak: 16, mg: 16, sniper: 30, fire: 18, rail: 30, dragon: 7, laser: 22, sword: 3, saw: 3 };
 const ZUGP = [450, 750, 1100], ZNM = { d: 'كلب زومبي', a: 'المدرّع', c: 'الزاحف', m: 'أم الزومبي', k: 'العمدة', g: 'حارس المقبرة', s: 'الشيبة' };
@@ -14,7 +14,7 @@ const zdName = id => { const p = S.players.find(q => q.id === id); return p ? p.
 const zdRnd = (a, b) => a + Math.random() * (b - a);
 
 // ================= الصوت =================
-function zdAC() { try { const a = ZD.ac || (ZD.ac = new (window.AudioContext || window.webkitAudioContext)()); if (a.state === 'suspended') a.resume(); return a; } catch { return null; } }
+function zdAC() { try { const a = ZD.ac || (ZD.ac = new (window.AudioContext || window.webkitAudioContext)()); if (a.state === 'suspended') { const r = a.resume(); if (r && r.catch) r.catch(() => {}); } return a; } catch { return null; } }
 function zdOut(ac) { if (ZD.out && ZD.out.context === ac) return ZD.out; ZD.out = ac.createGain(); ZD.out.connect(ac.destination); try { ZD.recDest = ac.createMediaStreamDestination(); ZD.out.connect(ZD.recDest); } catch { ZD.recDest = null; } return ZD.out; }
 function zdMuted() { try { return localStorage.getItem('tarteeb-mute') === '1'; } catch { return false; } }
 const ZSND = ['growl_0', 'growl_1', 'growl_2', 'growl_3', 'growl_4', 'growl_5', 'growl_6', 'moan_0', 'moan_1', 'moan_2', 'moan_3', 'moan_4', 'scream_0', 'scream_1', 'scream_2', 'scream_3', 'scream_4', 'heart_loop', 'wind', 'amb_main', 'amb_crows', 'hit_0', 'hit_1', 'hit_2', 'hit_3', 'hit_4', 'js_0', 'js_1', 'js_2', 'rise_0', 'drip', 'laugh_1'];
@@ -588,7 +588,7 @@ function zdNote(n, by) {
 }
 function zdAliDraw() {
   const p = document.getElementById('zdAli'), g = zdg(); if (!p || !g || !g.me) return; ZD.aliTo = ZD.aliTo && (g.sc || []).some(x => x[0] === ZD.aliTo) ? ZD.aliTo : S.me;
-  const W = Object.keys(ZW).filter(w => w !== 'pistol'), adm = (a, o) => send(Object.assign({ t: 'adm', a, to: ZD.aliTo }, o || {}));
+  const W = Object.keys(ZW).filter(w => w !== 'pistol' && w !== 'claw'), adm = (a, o) => send(Object.assign({ t: 'adm', a, to: ZD.aliTo }, o || {}));
   p.innerHTML = `<div class="zdalih"><b>لوحة علي</b><button type="button" data-x>✕</button></div>
     <label>اللاعب <select id="zdAliTo">${(g.sc || []).map(x => `<option value="${esc(x[0])}"${x[0] === ZD.aliTo ? ' selected' : ''}>${esc(x[0] === S.me ? 'انت' : zdName(x[0]))}${x[6] ? ' (زومبي)' : ''}</option>`).join('')}</select></label>
     <div class="zdalig"><button data-a="money" data-n="1000">+1000 ريال</button><button data-a="money" data-n="-1000">-1000 ريال</button><button data-a="nades" data-n="5">+5 قنابل</button><button data-a="nades" data-n="-99">شيل القنابل</button>
@@ -859,7 +859,7 @@ function zdHud(g, me, t) {
     { const tn = (me.tinv || []).length; $i('zdTrap').hidden = !tn; $i('zdTrapN').textContent = tn; }
     const dn = $i('zdDown'); dn.hidden = !me.down; if (me.down) { $i('zdDownT').textContent = zdT(Math.max(0, me.downIn - (Date.now() - ZD.stAt))); $i('zdRev').style.width = me.rev + '%'; }
     const sig = me.w.join(',') + me.cur + me.ammo.join(',');
-    if (ZD.gsig !== sig) { ZD.gsig = sig; $i('zdGuns').innerHTML = me.w.map((k, i) => `<button type="button" class="zdg ${i === me.cur ? 'on' : ''}" data-i="${i}"><span>${ZW[k][1]}</span><b>${ZW[k][0]}</b><small>${me.ammo[i] < 0 ? '∞' : me.ammo[i]}</small><kbd>${i + 1}</kbd></button>`).join(''); $i('zdGuns').querySelectorAll('[data-i]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ t: 'sw', i: +b.dataset.i }); zdSyn('click'); }); }
+    if (ZD.gsig !== sig) { ZD.gsig = sig; $i('zdGuns').innerHTML = me.w.map((k, i) => `<button type="button" class="zdg ${i === me.cur ? 'on' : ''}" data-i="${i}"><span>${(ZW[k] || ['', '❔'])[1]}</span><b>${(ZW[k] || [k])[0]}</b><small>${me.ammo[i] < 0 ? '∞' : me.ammo[i]}</small><kbd>${i + 1}</kbd></button>`).join(''); $i('zdGuns').querySelectorAll('[data-i]').forEach(b => b.onclick = e => { e.stopPropagation(); send({ t: 'sw', i: +b.dataset.i }); zdSyn('click'); }); }
     $i('zdShopB').hidden = !me.shop || me.down || me.dead;
     if (!me.shop && !$i('zdShop').hidden) $i('zdShop').hidden = true;
   }

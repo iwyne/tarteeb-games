@@ -22,7 +22,7 @@ const hsOn = () => !sfx.muted && (typeof sfx.on !== 'function' || sfx.on());
 function hsLoad(n) {
   if (HSND.buf[n]) return Promise.resolve(HSND.buf[n]);
   if (HSND.loading[n] || !HU.T) return HSND.loading[n] || Promise.resolve(null);
-  return HSND.loading[n] = new Promise(ok => new HU.T.AudioLoader().load('haunt/snd/' + n + '.mp3?v=1', b => { HSND.buf[n] = b; ok(b); }, undefined, () => ok(null)));
+  return HSND.loading[n] = new Promise(ok => fetch('haunt/snd/' + n + '.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(ab => new Promise((y, no) => { const p = HU.T.AudioContext.getContext().decodeAudioData(ab, y, no); if (p && p.catch) p.catch(() => {}); })).then(b => { HSND.buf[n] = b; ok(b); }).catch(() => ok(null)));
 }
 // صوت عادي، أو ثلاثي الأبعاد لو عطيته مكان
 function snd(n, vol = 1, pos, ref = 4) {
@@ -556,7 +556,7 @@ function hauntBuildUI(body) {
   const w = $('#hW');
   w.addEventListener('pointerdown', e => {
     if (e.target.closest('button,.smapbox,.hset,.hvolp') || !hg()) return;
-    if (e.pointerType === 'mouse') { if (!document.pointerLockElement && HU.r) { try { HU.r.domElement.requestPointerLock(); } catch {} } else if (hg().me && hg().me.ghost) hCatch(); return; }
+    if (e.pointerType === 'mouse') { if (!document.pointerLockElement && HU.r) { try { const pl = HU.r.domElement.requestPointerLock(); if (pl && pl.catch) pl.catch(() => {}); } catch {} } else if (hg().me && hg().me.ghost) hCatch(); return; }
     const rc = w.getBoundingClientRect();
     if (e.clientX - rc.left < rc.width * .45 && !HU.joy) { HU.joy = { id: e.pointerId, ox: e.clientX, oy: e.clientY, dx: 0, dy: 0 }; hJoyDraw(); }
     else if (!HU.look) HU.look = { id: e.pointerId, x: e.clientX, y: e.clientY };

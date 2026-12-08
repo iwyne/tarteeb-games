@@ -156,7 +156,7 @@ function mfOverlays(g, me) {
     o.innerHTML = `<div class="mfpaper"><div class="mfmast">جريدة المدينة<small>العدد ${g.night} · طبعة الصباح</small></div><h2>${head}</h2>${d.map(x => `<div class="mfobit">${micon(rl(x.id) ? g.P.find(q => q.id === x.id).role : 'unk')}<p><b>${nm(x.id)}</b>${rl(x.id) ? 'كان ' + rl(x.id) : 'دوره مجهول'}</p></div>`).join('')}<p class="mfcol">${d.length ? 'الشرطة تحقق… والمافيا ما زالت بيننا. الأهالي يجتمعون اليوم بالساحة.' : 'الأهالي يجتمعون بالساحة. هل المافيا قاعدة تخطط لشي أكبر؟'}</p></div>`;
     o.hidden = false; o.onclick = () => { o.hidden = true; };
     sfx(d.some(x => x.how === 'sniper') ? 'bang' : d.length ? 'scream' : 'bell');
-    setTimeout(() => { if (S.g && S.g.sub !== 'dawn') o.hidden = true; }, 7500);
+    setTimeout(() => { if (!S || !S.g || S.g.sub !== 'dawn') o.hidden = true; }, 7500);
     return;
   }
   if (g.sub === 'verdict' && MF.seenVerd !== key + 'd' + g.day) {
@@ -164,7 +164,7 @@ function mfOverlays(g, me) {
     const ex = g.exec, p = ex && g.P.find(q => q.id === ex);
     o.innerHTML = `<div class="mfverd">${p ? `${micon(p.role || 'unk')}<h2>المدينة طردت ${esc(p.name)}</h2><p>كان: <b>${p.role ? MROLE[p.role].n : '؟'}</b></p><i class="mfstamp">مطرود</i>` : `<h2>ما انطرد أحد</h2><p>${g.tally && Object.keys(g.tally).length > 1 ? 'الأصوات تعادلت' : 'المدينة ما اتفقت'}</p>`}</div>`;
     o.hidden = false; o.onclick = () => { o.hidden = true; }; sfx(p ? 'slam' : 'nope');
-    setTimeout(() => { if (S.g && S.g.sub !== 'verdict') o.hidden = true; }, 7000);
+    setTimeout(() => { if (!S || !S.g || S.g.sub !== 'verdict') o.hidden = true; }, 7000);
     return;
   }
   if (!['intro', 'dawn', 'verdict'].includes(g.sub) && !o.hidden && !o.dataset.keep) o.hidden = true;

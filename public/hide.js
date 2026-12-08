@@ -8,7 +8,7 @@ const hdN = n => String(n); // أرقام إنجليزية (الصفر العر�
 const hdTime = ms => { const s = Math.ceil(ms / 1000); return hdN(Math.floor(s / 60)) + ':' + hdN(String(s % 60).padStart(2, '0')); };
 
 // ---------- الأصوات (صفّارات وضربات) ----------
-function hdAC() { try { const a = HD.ac || (HD.ac = new (window.AudioContext || window.webkitAudioContext)()); if (a.state === 'suspended') a.resume(); return a; } catch { return null; } }
+function hdAC() { try { const a = HD.ac || (HD.ac = new (window.AudioContext || window.webkitAudioContext)()); if (a.state === 'suspended') { const r = a.resume(); if (r && r.catch) r.catch(() => {}); } return a; } catch { return null; } }
 function hdMuted() { try { return localStorage.getItem('tarteeb-mute') === '1'; } catch { return false; } }
 function hdWhistle(kind, x, z) { // صوت التصفير، أعلى كل ما كان أقرب، ويمين/يسار حسب مكانه
   const ac = hdAC(); if (!ac || hdMuted()) return;
@@ -246,7 +246,7 @@ function hdUI(body) {
   // كيبورد
   if (!HD.kb) { HD.kb = 1; addEventListener('keydown', hdKey); addEventListener('keyup', hdKey); addEventListener('mousemove', e => { const w2 = document.getElementById('hdW'); if (w2 && document.pointerLockElement === w2) { HD.yaw -= e.movementX * .0026; HD.pitch = Math.max(-1.2, Math.min(.9, HD.pitch - e.movementY * .0022)); } }); }
   // ماوس: اضغط عشان تقفل المؤشر
-  w.addEventListener('mousedown', e => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (e.target.closest('button')) return; if (isMob()) return; if (document.pointerLockElement !== w) { w.requestPointerLock && w.requestPointerLock(); return; } if (e.button === 0) hdAction('throw'); });
+  w.addEventListener('mousedown', e => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (e.target.closest('button')) return; if (isMob()) return; if (document.pointerLockElement !== w) { w.requestPointerLock && (p => p && p.catch && p.catch(() => {}))(w.requestPointerLock()); return; } if (e.button === 0) hdAction('throw'); });
   // لمس: يسار = جويستك، يمين = لف الكاميرا
   const touches = {};
   w.addEventListener('touchstart', e => { if ([...e.changedTouches].every(t => t.target.closest && t.target.closest('button,input,a'))) return; for (const t of e.changedTouches) { if (t.target.closest('button')) continue; const r = w.getBoundingClientRect(), left = t.clientX - r.left < r.width * .45; touches[t.identifier] = { left, x: t.clientX, y: t.clientY, ox: t.clientX, oy: t.clientY }; if (left) HD.joy = { x: 0, y: 0, ox: t.clientX - r.left, oy: t.clientY - r.top }; } e.preventDefault(); }, { passive: false });

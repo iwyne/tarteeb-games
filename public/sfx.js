@@ -6,7 +6,7 @@ const sfx = (() => {
   const out = c => { if (!master) { master = c.createGain(); master.gain.value = vol; master.connect(c.destination); } return master; };
   const ac = () => {
     if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') { const r = ctx.resume(); if (r && r.catch) r.catch(() => {}); }
     return ctx;
   };
   function tone(f, t0, d, type = 'sine', vol = .18, f2) {
@@ -93,7 +93,7 @@ const sfx = (() => {
     chime: [['chime'], .45], beep: [['beep'], .45], win: [['../win'], .8], marble: [['click'], .8, .62]
   };
   const BUF = {}, ASK = new Set(); let loading = false;
-  const loadOne = f => { const c = ac(); if (!c || ASK.has(f)) return; ASK.add(f); fetch('sounds/sfx/' + f + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(buf => { BUF[f] = buf; }).catch(() => {}); };
+  const loadOne = f => { const c = ac(); if (!c || ASK.has(f)) return; ASK.add(f); fetch('sounds/sfx/' + f + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => { const p = c.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(() => {}); })).then(buf => { BUF[f] = buf; }).catch(() => {}); };
   // نحمّل بس الأصوات الصغيرة الأساسية، والباقي أول ما ينطلب (أول مرة يطلع الصوت المركّب)
   function loadAll() { if (loading || !ac()) return; loading = true; ['card1', 'pop', 'click', 'tick', 'beep'].forEach(loadOne); }
   function sample(name, o = {}) {
