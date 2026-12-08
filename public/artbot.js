@@ -6,7 +6,7 @@
   'use strict';
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const hex = (r, g, b) => '#' + [r, g, b].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
-  const RES = { base: [260, 320, 380], copy: [360, 520, 720], pixel: [40, 64, 96] };
+  const RES = { base: [260, 320, 380], copy: [480, 640, 860], pixel: [40, 64, 96] };
 
   // أي مقاسات يحتاجها كل أسلوب (الصفحة ترسم الصورة بهالمقاسات وترسلها)
   function needs(cfg) {
@@ -124,12 +124,12 @@
   }
 
   // ===== رسم تقريبي بالـ JS (عشان نعرف وين باقي فرق بدون canvas) =====
-  function rasterStroke(buf, w, h, pts, r, col) {
+  function rasterStroke(buf, w, h, pts, r, col, al) { if (al == null) al = 1;
     const r2 = r * r; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     const X0 = Math.max(0, Math.floor(x0 - r)), Y0 = Math.max(0, Math.floor(y0 - r)), X1 = Math.min(w - 1, Math.ceil(x1 + r)), Y1 = Math.min(h - 1, Math.ceil(y1 + r));
     for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { let ok = false;
       for (let k = 0; k < pts.length && !ok; k++) { const a = pts[k], b = pts[Math.min(k + 1, pts.length - 1)], dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; let t = L2 ? ((x - a[0]) * dx + (y - a[1]) * dy) / L2 : 0; t = clamp(t, 0, 1); const ex = x - a[0] - dx * t, ey = y - a[1] - dy * t; if (ex * ex + ey * ey <= r2) ok = true; }
-      if (ok) { const i = (y * w + x) * 3; buf[i] = col[0]; buf[i + 1] = col[1]; buf[i + 2] = col[2]; } }
+      if (ok) { const i = (y * w + x) * 3; buf[i] += (col[0] - buf[i]) * al; buf[i + 1] += (col[1] - buf[i + 1]) * al; buf[i + 2] += (col[2] - buf[i + 2]) * al; } }
   }
 
   // ===== ضربات «نسخ» (Hertzmann): فرشاة كبيرة لصغيرة، والصغيرة بس وين فيه تفاصيل أو فرق =====
@@ -177,6 +177,81 @@
     });
     return { acts, cur };
   }
+  // مكان الوجوه: كتل البشرة المرتبة (مليانة ونسبتها قريبة من المربع)، ونرجع مربع حول كل وجه
+  function faceBoxes(A) {
+    const { w, h, n } = A, lab = new Int32Array(n).fill(-1), comps = [];
+    for (let s0 = 0; s0 < n; s0++) { if (!A.skin[s0] || lab[s0] >= 0) continue; const q = [s0], id = comps.length; lab[s0] = id; let c = 0, x0 = w, y0 = h, x1 = 0, y1 = 0, sal = 0;
+      while (q.length) { const i = q.pop(), x = i % w, y = (i / w) | 0; c++; sal += A.sal[i]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && A.skin[j] && lab[j] < 0) { lab[j] = id; q.push(j); } }
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1, fill = c / (bw * bh), asp = bw / bh;
+      comps.push({ b: [x0, y0, x1 + 1, y1 + 1], c, sc: c * fill * fill * (sal / c), ok: c > n * .004 && fill > .45 && asp > .45 && asp < 1.8 && c < n * .6 }); }
+    const ok = comps.filter(o => o.ok).sort((a, b) => b.sc - a.sc); if (!ok.length) return [];
+    return ok.filter(o => o.sc > ok[0].sc * .35).slice(0, 4).map(o => { const [x0, y0, x1, y1] = o.b, mx = (x1 - x0) * .15, my = (y1 - y0) * .12; return [Math.max(0, x0 - mx), Math.max(0, y0 - my), Math.min(w, x1 + mx), Math.min(h, y1 + my)]; });
+  }
+  // ===== الرسم حسب الفرق (أدق من hertzmann القديم): فرش من كبير لصغير بخطوات متقاربة، وكل طبقة تحط ضرباتها وين الفرق أكبر
+  // الوجه والأماكن المهمة تاخذ ضربات أصغر وأكثر، والخلفية ما تاخذ تفاصيل إلا لو فيها غلط واضح
+  // opt: {T, budget, bg, cur, r0, rMin, brush(pi, reg, last, fine), layerOf(f, o), maxLen(pi, reg, fine), sizeK, impMin}
+  function paintErr(img, A, opt) {
+    const w = img.w, h = img.h, n = w * h, rgb = rgbOf(img), bgc = opt.bg || [255, 255, 255];
+    const cur = opt.cur || (() => { const c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = bgc[0]; c[i * 3 + 1] = bgc[1]; c[i * 3 + 2] = bgc[2]; } return c; })();
+    const map = (arr, x, y) => arr[clamp(Math.floor(y * A.h / h), 0, A.h - 1) * A.w + clamp(Math.floor(x * A.w / w), 0, A.w - 1)];
+    const M = Math.max(w, h), R0 = opt.r0 || M / 18, rMin = opt.rMin || 1, radii = []; for (let r = R0; r >= rMin * .98; r *= .64) radii.push(r);
+    const N = radii.length, shares = radii.map((_, i) => 1 + i * .45); let left = opt.budget; const acts = [], T0 = opt.T || 14;
+    const sharp = boxBlur(rgb, w, h, .5, 3);
+    const box = opt.box || null; // [x0,y0,x1,y1] بالمقاس هذا: نشتغل داخله بس (الوجه)
+    if (opt.face && !opt.cur) { // نحجز جزء من الميزانية للوجه: أكبر كتلة بشرة مرتبة (مو خطوط طويلة مثل حواف الملابس)
+      const fb = faceBoxes(A);
+      if (fb.length) { const k = w / A.w; opt.faceBox = fb.map(b => [b[0] * k, b[1] * k, b[2] * k, b[3] * k]); left = opt.budget * (1 - opt.face); }
+    }
+    radii.forEach((r, pi) => {
+      const f = N > 1 ? pi / (N - 1) : 1, last = pi === N - 1, fine = r < R0 * .3, al = pi === 0 && !opt.cur ? 1 : (opt.alpha || 0.8);
+      const bk = opt.blurK || .35, ref = r * bk < .6 ? sharp : boxBlur(rgb, w, h, r * bk, 3), Lg = lumOf(boxBlur(rgb, w, h, Math.max(1, r * .5), 3), n);
+      const at = (x, y) => clamp(Math.round(y), 0, h - 1) * w + clamp(Math.round(x), 0, w - 1);
+      const dist = (a, i, b, j) => Math.hypot(a[i * 3] - b[j * 3], a[i * 3 + 1] - b[j * 3 + 1], a[i * 3 + 2] - b[j * 3 + 2]);
+      const grad = (x, y) => { const i = at(x, y), xi = i % w, yi = (i / w) | 0; if (xi < 1 || yi < 1 || xi >= w - 1 || yi >= h - 1) return [0, 0]; const L = Lg; return [(L[i - w + 1] + 2 * L[i + 1] + L[i + w + 1]) - (L[i - w - 1] + 2 * L[i - 1] + L[i + w - 1]), (L[i + w - 1] + 2 * L[i + w] + L[i + w + 1]) - (L[i - w - 1] + 2 * L[i - w] + L[i - w + 1])]; };
+      const thr = pi === 0 && !opt.cur ? 3 : T0 * (1.25 - .6 * f), step = Math.max(1, r * .85), cand = [], ox = Math.random() * step, oy = Math.random() * step;
+      for (let y = oy - step; y < h; y += step) for (let x = ox - step; x < w; x += step) {
+        const x0 = Math.max(0, x | 0), y0 = Math.max(0, y | 0), x1 = Math.min(w, Math.ceil(x + step)), y1 = Math.min(h, Math.ceil(y + step)); if (x1 <= x0 || y1 <= y0) continue;
+        if (box && (x1 < box[0] || x0 > box[2] || y1 < box[1] || y0 > box[3])) continue;
+        let sum = 0, c = 0, bi = -1, bd = -1; for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) { const i = yy * w + xx, d = dist(ref, i, cur, i); sum += d; c++; if (d > bd) { bd = d; bi = i; } }
+        const m = sum / c, imp = map(A.sal, (x0 + x1) / 2, (y0 + y1) / 2), sk = map(A.skin, (x0 + x1) / 2, (y0 + y1) / 2) ? .25 : 0, I = Math.min(1, imp + sk);
+        if (m < thr * (1.15 - .5 * I)) continue;
+        if (fine && I < (opt.impMin || .3) * (1 + f) && m < thr * 2.4) continue; // تفاصيل الخلفية بس لو الغلط واضح
+        cand.push({ i: bi, e: m * (.35 + I), I }); }
+      let sh = 0; for (let k = pi; k < N; k++) sh += shares[k]; const allow = pi === 0 && !opt.cur ? 1e9 : Math.max(20, Math.floor(left * shares[pi] / sh));
+      cand.sort((a, b) => b.e - a.e); const pick = cand.slice(0, allow); left = Math.max(0, left - pick.length);
+      const strokes = [];
+      for (const c of pick) { let x = c.i % w, y = (c.i / w) | 0; const i0 = c.i; let cr = 0, cg = 0, cb = 0, cc = 0;
+        for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) { const j = at(x + xx * r * .3, y + yy * r * .3); cr += ref[j * 3]; cg += ref[j * 3 + 1]; cb += ref[j * 3 + 2]; cc++; }
+        let ur = 0, ug = 0, ub = 0; for (let yy = -1; yy <= 1; yy++) for (let xx = -1; xx <= 1; xx++) { const j = at(x + xx * r * .3, y + yy * r * .3); ur += cur[j * 3]; ug += cur[j * 3 + 1]; ub += cur[j * 3 + 2]; }
+        const tgt = [cr / cc, cg / cc, cb / cc], col = tgt, reg = map(A.sky, x, y) ? 'sky' : map(A.hair, x, y) ? 'hair' : map(A.skin, x, y) ? 'skin' : '';
+        const maxLen = opt.maxLen ? opt.maxLen(pi, reg, fine) : reg === 'hair' ? 14 : reg === 'sky' ? 12 : fine ? (reg === 'skin' ? (opt.skinLen || 7) : 7) : 12;
+        const pts = [[x, y]]; let ldx = 0, ldy = 0; const lim = Math.max(26, T0 * 2.2);
+        for (let k = 1; k < maxLen; k++) { const [gx, gy] = grad(x, y), gm = Math.hypot(gx, gy); let dx, dy;
+          if (gm >= .02 && reg !== 'sky') { dx = -gy / gm; dy = gx / gm; } else if (k === 1) { const a = reg === 'sky' ? (Math.random() - .5) * .3 : map(A.ang, x, y); dx = Math.cos(a); dy = Math.sin(a); } else { dx = ldx; dy = ldy; }
+          if (ldx * dx + ldy * dy < 0) { dx = -dx; dy = -dy; } if (k > 1) { dx = .6 * dx + .4 * ldx; dy = .6 * dy + .4 * ldy; } const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+          const sl = r * (fine ? .8 : 1), nx = x + dx * sl, ny = y + dy * sl; if (nx < 0 || ny < 0 || nx >= w || ny >= h) break; const j = at(nx, ny);
+          const dRef = Math.hypot(ref[j * 3] - (cur[j * 3] + (col[0] - cur[j * 3]) * al), ref[j * 3 + 1] - (cur[j * 3 + 1] + (col[1] - cur[j * 3 + 1]) * al), ref[j * 3 + 2] - (cur[j * 3 + 2] + (col[2] - cur[j * 3 + 2]) * al)), dCur = dist(ref, j, cur, j);
+          if (dRef > lim || (k > 1 && dRef > dCur)) break; x = nx; y = ny; ldx = dx; ldy = dy; pts.push([x, y]); }
+        if (pts.length === 1) { const [gx, gy] = grad(pts[0][0], pts[0][1]), a = Math.atan2(gy, gx) + Math.PI / 2; pts.push([pts[0][0] + Math.cos(a) * r * .5, pts[0][1] + Math.sin(a) * r * .5]); }
+        strokes.push({ pts, col, reg, I: c.I, sal: c.I, q: (col[0] >> 5) * 64 + (col[1] >> 5) * 8 + (col[2] >> 5) }); void i0; }
+      const groups = new Map(); strokes.forEach(o => { if (!groups.has(o.q)) groups.set(o.q, []); groups.get(o.q).push(o); });
+      for (const g of [...groups.values()].sort((a, b) => b.length - a.length)) { let lastP = null; const lf = g.slice();
+        while (lf.length) { let bi = 0; if (lastP) { let bd = 1e18; for (let k = 0; k < lf.length; k++) { const p = lf[k].pts[0], d = (p[0] - lastP[0]) ** 2 + (p[1] - lastP[1]) ** 2; if (d < bd) { bd = d; bi = k; } } }
+          const o = lf.splice(bi, 1)[0]; lastP = o.pts[o.pts.length - 1];
+          rasterStroke(cur, w, h, o.pts, r, o.col, al);
+          const b = opt.brush(pi, o.reg, last, fine), szK = o.reg === 'sky' ? 1.25 : 1;
+          acts.push({ pts: o.pts.map(([x, y]) => [x + (Math.random() - .5) * .2, y + (Math.random() - .5) * .2]), b, r: r * 2.05 * szK * (opt.sizeK || 1), col: hex(...o.col.map(v => v + (Math.random() - .5) * 3)), L: opt.layerOf(f, o, last), ph: 'p' + pi, op: al, flat: 1, thin: fine && o.I < .45, slow: pi === 0 ? .7 : 1, w, h }); } }
+      if (!last && pick.length) acts.push({ pause: 500 + Math.random() * 700 });
+    });
+    if (opt.faceBox && !box) { const tot = opt.faceBox.reduce((s, b) => s + (b[2] - b[0]) * (b[3] - b[1]), 0), extra = opt.budget * opt.face + left; for (const fb of opt.faceBox) { // دورة ثانية على الوجه بفرش أصغر وحد أقل
+      const fs = Math.max(fb[2] - fb[0], fb[3] - fb[1]);
+      const r2 = paintErr(img, A, Object.assign({}, opt, { face: 0, faceBox: null, box: fb, cur, budget: extra * (fb[2] - fb[0]) * (fb[3] - fb[1]) / tot, T: T0 * .6, r0: Math.max(1.2, fs / 22), rMin: Math.max(.7, Math.min(1, fs / 140)), impMin: 0, layerOf: (f, o, l) => opt.layerOf(1, o, l) }));
+      r2.acts.forEach(a => { if (a.ph) a.ph = 'f' + a.ph; });
+      acts.push({ pause: 900 }, ...r2.acts); }
+    }
+    return { acts, cur };
+  }
   // نحوّل ضربات من مقاس تحليل للوحة
   const toDoc = (cfg, acts) => { const [bx, by, bw, bh] = cfg.box; return acts.map(a => { if (a.pause) return a; const kx = bw / a.w, ky = bh / a.h; const o = Object.assign({}, a, { pts: a.pts.map(([x, y]) => [bx + (x + .5) * kx, by + (y + .5) * ky]), sz: Math.max(1.5, a.r * kx) }); delete o.w; delete o.h; delete o.r; return o; }); };
 
@@ -213,10 +288,9 @@
   const STYLES = {};
   // نسخ الصورة (واقعي)
   STYLES.copy = (cfg, imgs) => {
-    const A = analyse(imgs.a), C = imgs.c, T = mkTools(cfg, A.w, A.h), budget = Math.round(cfg.mins * 60000 / 72);
+    const A = analyse(imgs.a), C = imgs.c, T = mkTools(cfg, A.w, A.h), budget = Math.round(Math.min(30000, cfg.mins * 60000 / 24));
     const layers = ['الخلفية', 'الشكل', 'التفاصيل', 'لمسات أخيرة'];
-    const hz = hertzmann(C, A, 26, { budget: budget * .9, bg: cfg.bgc, minSal: .12, brush: (pi, reg) => reg === 'hair' && pi >= 2 ? 'fur' : 'round',
-      layerOf: pi => pi === 0 ? 0 : pi <= 2 ? 1 : 2 }); // الطبقة حسب المرحلة بس (الأصغر دايم فوق الأكبر)
+    const hz = paintErr(C, A, { T: 12, alpha: .7, face: .4, blurK: .5, skinLen: 11, budget: budget * .95, bg: cfg.bgc, brush: () => 'round', layerOf: f => f < .15 ? 0 : f < .6 ? 1 : 2 }); // الطبقة حسب المرحلة بس (الأصغر دايم فوق الأكبر)
     let acts = toDoc(cfg, hz.acts);
     // دمج البشرة بالتلطيخ (قبل التفاصيل الصغيرة) عشان تطلع ناعمة
     const blend = [], Tc = mkTools(cfg, A.w, A.h);
@@ -228,14 +302,15 @@
   };
   // لوحة زيت / باستيل: تخطيط خفيف + نفس فكرة النسخ بفرش زيت أو باستيل (ضربات أوضح)
   const painterly = (kind) => (cfg, imgs) => {
-    const A = analyse(imgs.a), T = mkTools(cfg, A.w, A.h), base = Math.max(cfg.box[2], cfg.box[3]), budget = Math.round(cfg.mins * 60000 / (kind === 'paint' ? 85 : 125));
+    const A = analyse(imgs.a), T = mkTools(cfg, A.w, A.h), base = Math.max(cfg.box[2], cfg.box[3]), budget = Math.round(Math.min(26000, cfg.mins * 60000 / (kind === 'paint' ? 28 : 34)));
     const acts = [], layers = ['تخطيط', 'الخلفية', 'الألوان', 'التفاصيل', 'لمسات أخيرة'];
     sketchLines(A, T, .09, 220).forEach(o => acts.push({ pts: T.D(o.pts, 1), b: 'hb', sz: Math.max(3, base / 460), col: '#8a8580', L: 0, ph: 'sk', op: .8 }));
     acts.push({ pause: 1600 });
     const oil = kind === 'paint';
-    const hz = hertzmann(imgs.c, A, oil ? 32 : 30, { budget: budget * .85, bg: cfg.bgc, minSal: .15, maxLen: oil ? [5, 9, 9, 7, 6] : [8, 12, 12, 10, 8], sizeK: oil ? 1.15 : 1,
-      brush: (pi, reg) => oil ? (reg === 'hair' && pi >= 2 ? 'fur' : pi === 0 ? 'gouache' : pi === 1 ? 'oil' : 'round') : (pi <= 1 ? 'pastel' : 'colpen'),
-      layerOf: pi => pi === 0 ? 1 : pi <= 2 ? 2 : 3 });
+    const hz = paintErr(imgs.c, A, { T: oil ? 14 : 15, alpha: oil ? .75 : .7, face: .35, blurK: .5, skinLen: oil ? 9 : 11, budget: budget * .9, bg: cfg.bgc, sizeK: oil ? 1.1 : 1,
+      maxLen: (pi, reg, fine) => reg === 'hair' ? 14 : fine ? (oil ? 6 : 8) : (oil ? 10 : 14),
+      brush: (pi, reg, last, fine) => oil ? (reg === 'hair' && fine ? 'fur' : pi === 0 ? 'gouache' : !fine ? 'oil' : 'round') : (!fine ? 'pastel' : 'colpen'),
+      layerOf: f => f < .15 ? 1 : f < .6 ? 2 : 3 });
     acts.push(...toDoc(cfg, hz.acts), { pause: 1200 }, ...finalPass(A, T, 4, cfg, oil ? 1 : .7));
     return { acts, layers, clip: !cfg.cover };
   };
@@ -366,7 +441,7 @@
   // ===== زيد تفاصيل هنا: ضربات صغيرة بمنطقة وحدة (نقارن الصورة باللي مرسوم الحين) =====
   function refine(cfg, imgs) {
     const tgt = imgs.t, cur = imgs.cur, w = tgt.w, h = tgt.h, A = analyse(tgt), c = rgbOf(cur);
-    const hz = hertzmann(tgt, A, 16, { cur: c, budget: Math.round(140 * (cfg.det || 2)), radii: [Math.max(w, h) / 24, Math.max(w, h) / 48, Math.max(w, h) / 90], minSal: 0,
+    const hz = paintErr(tgt, A, { cur: c, T: 9, alpha: .75, impMin: 0, budget: Math.round(260 * (cfg.det || 2)), r0: Math.max(w, h) / 24, rMin: Math.max(.8, Math.max(w, h) / 160),
       brush: () => 'round', layerOf: () => cfg.layer || 0 });
     return { acts: toDoc(cfg, hz.acts.filter(a => !a.pause)) };
   }
