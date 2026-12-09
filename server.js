@@ -106,10 +106,17 @@ function apiRoute(req, res) {
         else if (m.to === 'top') pids = PTS.lb(['week', 'month', 'all'].includes(m.per) ? m.per : 'week', 'all').slice(0, Math.min(50, Math.max(1, Math.round(+m.n || 10)))).map(x => x.pid);
         else { const L = (Array.isArray(m.uns) ? m.uns : []).map(x => String(x).replace(/^@/, '').trim()).filter(Boolean).slice(0, 50), bad = L.filter(x => !PTS.byUn(x)); if (bad.length) return json(400, { err: 'ما لقينا: @' + bad.slice(0, 5).join(' @') }); pids = L.map(x => PTS.pidOf(PTS.byUn(x))); }
         pids = [...new Set(pids)].slice(0, 50); if (!pids.length) return json(400, { err: 'ما فيه أحد' });
-        let n = 0, skip = 0;
-        for (const p of pids) { const o = PTS.adminGift(p, m, who); if (o.err) { skip++; continue; } n++; refreshLooks(o.k); sockOf(o.k).forEach(ws => send(ws, { t: 'gift', e: o.e })); }
+        let skip = 0; const got = [];
+        for (const p of pids) { const o = PTS.adminGift(p, m, who); if (o.err) { skip++; continue; } got.push(o); }
+        const n = got.length, PER = { week: 'الأسبوع', month: 'الشهر', all: 'الكل' };
+        const lbl = m.to === 'room' ? `كل اللي بغرفة ${String(m.code).toUpperCase()}` : m.to === 'top' ? `أول ${n} بترتيب ${PER[m.per] || 'الأسبوع'}` : `${n} لاعبين مختارين`;
+        const names = got.map(o => (PTS.user(o.k) || {}).n || 'لاعب'), e0 = got[0] && got[0].e, what = !e0 ? '' : e0.kind === 'bal' ? `${e0.amt} رصيد` : `${e0.kind === 'badge' ? 'شارة ' : e0.kind === 'title' ? 'لقب ' : ''}«${e0.it}»`;
+        const grp = { n, lbl, names: names.slice(0, 12) }; PTS.giftTag(got, grp);
+        const mine = new Set(); let on = 0;
+        for (const o of got) { refreshLooks(o.k); const S = sockOf(o.k); if (S.length) on++; S.forEach(ws => { mine.add(ws); send(ws, { t: 'gift', e: o.e }); }); }
+        if (n >= 5) wss.clients.forEach(c => { if (!mine.has(c)) send(c, { t: 'giftall', by: who, n, lbl, what, names: names.slice(0, 30) }); }); // الباقين يشوفون إشعار
         STAFF.log(who, `إهداء جماعي لـ${n} ${m.to === 'room' ? 'بغرفة ' + String(m.code).toUpperCase() : m.to === 'top' ? 'من أول الترتيب' : 'باليوزرات'}`);
-        return json(200, { ok: true, n, skip });
+        return json(200, { ok: true, n, skip, on, off: n - on, lbl, what, names: names.slice(0, 12) });
       }
       if (u.pathname === '/api/team/edit' && m.op === 'gift') { const o = PTS.adminGift(pid, m, who); if (o.err) return json(400, o); STAFF.log(who, o.log); refreshLooks(o.k); sockOf(o.k).forEach(ws => send(ws, { t: 'gift', e: o.e })); return json(200, { ok: true, me: PTS.pub(o.k, true) }); } // هدية علي المجانية
       if (u.pathname === '/api/team/edit') { const o = PTS.teamEdit(pid, m); if (o.err) return json(400, o); if (o.log) STAFF.log(who, o.log); if (o.k && o.log) { refreshLooks(o.k); worldRelook(o.k); } return json(200, { ok: true, me: o.k ? PTS.pub(o.k, true) : null, cb: PTS.CB() }); }

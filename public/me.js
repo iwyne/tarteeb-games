@@ -275,7 +275,7 @@
           const who = to === 'room' ? `كل اللي بغرفة ${g.code.toUpperCase()}` : to === 'top' ? `أول ${g.n} بترتيب ${({ week: 'الأسبوع', month: 'الشهر', all: 'الكل' })[g.per]}` : `${g.uns.length} يوزر`;
           if (!confirm(`تهدي ${who} ${what} مجاناً؟`)) return;
           const r = await tpost('/api/team/edit', g); if (r.err) return toast(r.err);
-          try { sfx('coin'); } catch {} return toast(`وصلت الهدية لـ${r.n}${r.skip ? `، وانتخطى ${r.skip} عندهم من قبل` : ''}`);
+          if (window.ggSum) return ggSum(r); try { sfx('coin'); } catch {} return toast(`وصلت الهدية لـ${r.n}${r.skip ? `، وانتخطى ${r.skip} عندهم من قبل` : ''}`);
         }
         if (!confirm(`تهدي ${u.n} ${what} مجاناً؟`)) return;
         done(await tpost('/api/team/edit', o), 'وصلته الهدية');
@@ -514,6 +514,7 @@
   // وصلتك هدية (أونلاين، أو أول ما تفتح الموقع)
   const GIC = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/></svg>';
   function giftPop(e, more) {
+    if (e.grp && window.ggShow) { post('/api/gift', { op: 'seen', id: e.id }).catch(() => {}); return ggShow(e, { more, main: e.kind === 'item' ? 'البسه' : e.kind === 'badge' || e.kind === 'title' ? 'شوف ملفك' : 'افتح المتجر', onMain: () => e.kind === 'badge' || e.kind === 'title' ? profile('me') : shop('me') }); } // هدية جماعية: عرض بكامل الشاشة
     try { sfx('win'); } catch {}
     const what = e.kind === 'bal' ? `<b class="gf-big">${en(e.amt)} نقطة رصيد</b>` : `<b class="gf-big">${e.kind === 'badge' ? 'شارة ' : e.kind === 'title' ? 'لقب ' : ''}${esc(e.it || 'غرض')}</b>`;
     ov(`<div class="tmg gf-got"><span class="gf-ic">${GIC}</span><h2>وصلتك هدية من ${esc(e.by)}</h2>${what}${e.msg ? `<p class="gf-q">«${esc(e.msg)}»</p>` : ''}${e.adm && e.msg ? `<small class="memut">— ${esc(e.by)}</small>` : ''}${more ? `<small class="memut">و${en(more)} ${more === 1 ? 'هدية ثانية' : 'هدايا ثانية'} تنتظرك</small>` : ''}

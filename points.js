@@ -377,6 +377,7 @@ module.exports = ({ send }) => {
       if (txt) log += ` · رسالة: ${txt.slice(0, 80)}`;
       inbox(t, e); save(k); return { ok: true, k, e, log };
     },
+    giftTag(list, grp) { for (const o of list) { o.e.grp = grp; save(o.k); } }, // معلومات الهدية الجماعية (العدد والأسماء)
     giftInbox(k) { const u = D[k]; return u ? (u.gin || []) : []; },
     giftSeen(k, id) { const u = D[k]; if (!u || !u.gin) return; u.gin = id ? u.gin.filter(x => x.id !== id) : []; save(k); },
     giftFrom(k, id) { const u = D[k], e = u && (u.ginOld || []).concat(u.gin || []).find(x => x.id === id); return e && e.bpid ? PID[e.bpid] || null : null; },

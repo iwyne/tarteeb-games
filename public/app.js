@@ -102,6 +102,7 @@ function on(m) {
   } else if (m.t === 'finv' || m.t === 'fradd') { frPop(m);
   } else if (['nightchamp', 'nsched', 'nschedy', 'nschedx', 'nremind'].includes(m.t)) { if (window.nightNet) nightNet(m); // السهرة ومواعيدها (night.js)
   } else if (['chal', 'chalno', 'chalgo', 'chalres'].includes(m.t)) { loadGame('_me').then(() => window.chalNet && chalNet(m)); // تحدي صديق (me.js)
+  } else if (m.t === 'giftall') { window.ggAll && ggAll(m); // إهداء جماعي لغيرك (ggift.js)
   } else if (m.t === 'gift' || m.t === 'giftthx' || m.t === 'refok') { loadGame('_me').then(() => window.giftNet && giftNet(m)); // الإهداء والدعوة (me.js)
   } else if (m.t === 'teamgift') { if (window.teamGift) teamGift(m); else loadGame('_me').then(() => window.teamGift && teamGift(m));
   } else if (m.t === 'announce') {
