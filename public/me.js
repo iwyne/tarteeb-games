@@ -340,7 +340,7 @@
       if (!x.on) return { ic: '', t: 'أوفلاين', s: 'أول ما يدخل تشوفه هنا' };
       const w = x.w || {};
       if (w.world) return { ic: '', t: 'بعالم ترتيب', s: 'يتمشى بالعالم', on: 1 };
-      if (w.game) return { ic: gIcon(w.game), t: `${w.phase === 'lobby' ? 'باللوبي' : 'يلعب'} ${gname(w.game)}`, s: w.code ? `غرفة ${w.code}` : '', on: 1 };
+      if (w.game) return { ic: gIcon(w.game), t: `${w.phase === 'lobby' ? 'باللوبي' : 'يلعب'} ${gname(w.game)}`, s: [w.rc && !w.pass ? `غرفة ${w.rc}` : '', w.max ? `${w.n} / ${w.max}` : '', w.phase !== 'lobby' ? 'بنص جولة' : ''].filter(Boolean).join(' · '), on: 1 };
       return { ic: '', t: 'أونلاين', s: 'بالرئيسية', on: 1 };
     };
     const play = '<svg viewBox="0 0 20 20" width="20" height="20"><path d="M6 4l10 6-10 6z" fill="currentColor"/></svg>';
@@ -364,16 +364,16 @@
       o.querySelectorAll('.fr3-rail button').forEach(b => b.classList.toggle('sel', b.dataset.i === String(i)));
       if (i === 'add') return addPane();
       const x = L[i], n = now(x), w = x.w || {};
-      const canInv = live(x) && d.inRoom, canJoin = live(x) && w.code && !(typeof S !== 'undefined' && S && S.code === w.code);
+      const inMine = typeof S !== 'undefined' && S && w.rc && S.code === w.rc, canInv = live(x) && !inMine, canJoin = live(x) && w.rc && !w.pass && !inMine && (w.code || !w.lock), jl = w.code ? 'ادخل معه' : 'تفرّج وادخل الجولة الجاية';
       card.innerHTML = `<div class="fr3-who">${av(x, ' big')}<div><b>${esc(x.n)}</b>${x.un ? `<bdi class="fr3-un" dir="ltr">@${esc(x.un)}</bdi>` : ''}<small class="${n.on ? 'on' : ''}">${live(x) ? 'أونلاين' : x.mut ? 'أوفلاين' : 'ينتظر يضيفك'}</small></div></div>
         <div class="fr3-now${n.on ? ' on' : ''}"><span class="fr3-ic">${n.ic || (n.on ? play : '')}</span><div><b>${esc(n.t)}</b>${n.s ? `<small>${esc(n.s)}</small>` : ''}</div></div>
         <div class="fr3-st" id="fr3St"><span><b>…</b>نقطة</span><span><b>…</b>فوز</span><span><b>…</b>المستوى</span></div>
-        <div class="fr3-acts">${canInv ? `<button class="btn yellow" data-fi="${esc(x.pid)}">ادعه</button>` : ''}${canJoin ? `<button class="btn red" data-fj="${esc(w.code)}">ادخل معه</button>` : ''}${x.mut ? `<button class="btn gfbtn" data-fg="${esc(x.pid)}">أهدِه</button><button class="btn chbtn" data-fc="${esc(x.pid)}">تحداه</button>` : ''}<button class="btn" data-fp="${esc(x.pid)}">الملف</button></div>`;
+        <div class="fr3-acts">${canInv ? `<button class="btn yellow fi-shine" data-fi="${esc(x.pid)}">${d.inRoom ? 'ادعه لغرفتي' : 'سوّ غرفة وادعه'}</button>` : ''}${canJoin ? `<button class="btn red" data-fj="${esc(w.rc)}">${jl}</button>` : ''}${x.mut ? `<button class="btn gfbtn" data-fg="${esc(x.pid)}">أهدِه</button><button class="btn chbtn" data-fc="${esc(x.pid)}">تحداه</button>` : ''}<button class="btn" data-fp="${esc(x.pid)}">الملف</button></div>`;
       card.classList.remove('sw'); void card.offsetWidth; card.classList.add('sw');
       card.querySelector('[data-fp]').onclick = () => profile(x.pid);
       const fg = card.querySelector('[data-fg]'); if (fg) fg.onclick = () => giftDlg({ to: x });
       const fc = card.querySelector('[data-fc]'); if (fc) fc.onclick = () => chalDlg(x);
-      const fi = card.querySelector('[data-fi]'); if (fi) fi.onclick = async () => { fi.disabled = true; const r = await FAPI({ op: 'invite', pid: x.pid }).catch(() => ({ err: 'ما ضبط' })); toast(r.err || 'انرسلت الدعوة'); if (!r.err) { fi.textContent = 'انرسلت'; fi.classList.add('sent'); } else fi.disabled = false; };
+      const fi = card.querySelector('[data-fi]'); if (fi) fi.onclick = async () => { fi.disabled = true; const r = window.frInvite ? await frInvite(x.pid) : await FAPI({ op: 'invite', pid: x.pid }).catch(() => ({ err: 'ما ضبط' })); if (r.quiet) { fi.disabled = false; return; } toast(r.err || 'انرسلت الدعوة، ننتظر رده'); if (!r.err) { fi.textContent = 'انرسلت...'; fi.classList.add('sent'); d.inRoom = true; } else fi.disabled = false; };
       const fj = card.querySelector('[data-fj]'); if (fj) fj.onclick = () => { close(); const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); } if (S && S.code) send({ t: 'leave' }); session = {}; lastJoin = { t: 'join', name, code: fj.dataset.fj, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }; send(lastJoin); };
       let u = FRU[x.pid]; if (!u) { try { u = FRU[x.pid] = await fetch('/api/u/' + encodeURIComponent(x.pid)).then(r => r.ok ? r.json() : null); } catch {} }
       const st = card.querySelector('#fr3St'); if (!st) return;

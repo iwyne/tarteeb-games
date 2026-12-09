@@ -173,9 +173,10 @@ function sockOf(k) { const S = new Set(); for (const r of rooms.values()) for (c
 const FR = new Map();
 async function frGet(k) { if (FR.has(k)) return FR.get(k); const l = await STORE.get('fr:' + k).catch(() => null); const s = new Set(Array.isArray(l) ? l : []); FR.set(k, s); return s; }
 function whereIs(k) { // null = أوفلاين، {} = بالموقع، {code,game,...} = بغرفة
-  for (const r of rooms.values()) { const q = r.players.concat(r.specs).find(q => q.ws && q.online !== false && PTS.keyOf(q) === k); if (q) return { game: r.game, phase: r.phase, code: !r.teamOnly && r.phase === 'lobby' && r.players.length < maxOf(r) ? r.code : null, pass: !!r.opts.pass }; }
+  for (const r of rooms.values()) { const q = r.players.concat(r.specs).find(q => q.ws && q.online !== false && PTS.keyOf(q) === k); if (q) return { game: r.game, phase: r.phase, code: !r.teamOnly && r.phase === 'lobby' && r.players.length < maxOf(r) ? r.code : null, rc: r.teamOnly ? null : r.code, n: r.players.length, max: maxOf(r), lock: !!r.opts.lock, pass: !!r.opts.pass }; }
   let on = null; wss.clients.forEach(c => { if (c.readyState === 1 && (c.hk === k || (c.w && c.w.k === k))) on = c.w && c.w.k === k ? { world: true } : (on || {}); }); return on;
 }
+function roomOfKey(k) { for (const r of rooms.values()) if (r.players.concat(r.specs).some(q => q.ws && q.online !== false && PTS.keyOf(q) === k)) return r; return null; }
 // لما واحد يفتح الموقع نعلم ربعه (اللي ضايفينه وهو ضايفهم) إنه صار أونلاين، مرة كل ٣٠ دقيقة بالأكثر
 async function frOnline(k) {
   const t = Date.now(), M = FR.on || (FR.on = new Map()); if (t - (M.get(k) || 0) < 30 * 60e3) return; M.set(k, t);
@@ -186,17 +187,32 @@ async function friendsApi(k, m) {
   const L = await frGet(k), op = String(m.op || 'list'), pid = String(m.pid || '').slice(0, 20), save = () => STORE.put('fr:' + k, [...L]);
   if (op === 'add') { const fk = m.un ? PTS.byUn(m.un) : PTS.byPid(pid); if (m.un && !fk) return { err: 'ما فيه أحد بهاليوزر' }; const apid = fk ? PTS.pidOf(fk) : pid; if (!fk) return { err: 'ما لقينا اللاعب' }; if (fk === k) return { err: 'هذا أنت' }; if (L.has(apid)) return { err: 'هو من ربعك أصلاً', pid: apid }; if (L.size >= 100) return { err: 'وصلت 100 صديق' }; L.add(apid); save(); const me = PTS.pub(k); if (me) sockOf(fk).forEach(ws => send(ws, { t: 'fradd', n: me.n, pid: me.pid })); return { ok: true, pid: apid }; }
   if (op === 'del') { L.delete(pid); save(); return { ok: true }; }
-  if (op === 'invite') {
-    const fk = PTS.byPid(pid); if (!L.has(pid) || !fk || !(await frGet(fk)).has(PTS.pidOf(k))) return { err: 'لازم يكون ضايفك بعد' }; const w = whereIs(k);
-    if (!w || !w.code) return { err: 'لازم تكون بلوبي غرفة فيها مكان' };
-    const now = Date.now(), t = (FR.inv || (FR.inv = new Map())), last = t.get(k + pid) || 0; if (now - last < 15000) return { err: 'دعيته توّك، انتظر شوي' }; t.set(k + pid, now);
-    const fw = fk && sockOf(fk); if (!fw || !fw.length) return { err: 'مو أونلاين' };
-    const me = PTS.pub(k); fw.forEach(ws => send(ws, { t: 'finv', n: (me && me.n) || 'واحد من ربعك', code: w.code, game: w.game })); return { ok: true };
+  if (op === 'invite') { // ادعه: من أي مكان (لو ما عندك غرفة الكلاينت يسوي وحدة أول)، وتذكرة تدخله حتى لو الغرفة بكلمة سر أو مقفلة
+    const fk = PTS.byPid(pid); if (!L.has(pid) || !fk || !(await frGet(fk)).has(PTS.pidOf(k))) return { err: 'لازم يكون ضايفك بعد' };
+    const R = roomOfKey(k); if (!R) return { err: 'لازم تكون بغرفة', noroom: true };
+    if (R.teamOnly) return { err: 'غرفة التيم ما تقبل دعوات' };
+    if (R.players.concat(R.specs).some(q => q.online !== false && PTS.keyOf(q) === fk)) return { err: 'هو معك بالغرفة أصلاً' };
+    const fw = sockOf(fk); if (!fw.length) return { err: 'مو أونلاين' };
+    const now = Date.now(), mu = (FR.mute || (FR.mute = new Map())).get(fk + '|' + k) || 0; if (mu > now) return { err: 'مسكّت دعواتك شوي، جرّب بعدين' };
+    const t = (FR.inv || (FR.inv = new Map())), last = t.get(k + pid) || 0; if (now - last < 30e3) return { err: 'دعيته توّك، انتظر ' + Math.ceil((30e3 - (now - last)) / 1000) + ' ثانية' };
+    const rl = (FR.irate || (FR.irate = new Map())), hist = (rl.get(k) || []).filter(x => now - x < 60e3); if (hist.length >= 10) return { err: 'دعوات كثيرة، انتظر دقيقة' };
+    hist.push(now); rl.set(k, hist); t.set(k + pid, now);
+    const tk = rid() + rid(); (R.itk || (R.itk = new Map())).set(tk, now + 120e3); for (const [a, e] of R.itk) if (e < now) R.itk.delete(a);
+    (FR.pend || (FR.pend = new Map())).set(fk + '|' + k, now + 60e3);
+    const me = PTS.pub(k) || {};
+    fw.forEach(ws => send(ws, { t: 'finv', n: me.n || 'واحد من ربعك', a: me.a || '', pid: PTS.pidOf(k), code: R.code, game: R.game, tk, cnt: R.players.length, max: maxOf(R), lobby: R.phase === 'lobby' }));
+    return { ok: true, code: R.code };
+  }
+  if (op === 'invans') { // رده على الدعوة: جاي / مشغول، ويقدر يسكّت دعوات هالشخص ساعة
+    const sk = PTS.byPid(pid), P = FR.pend || (FR.pend = new Map()); if (!sk || !(P.get(k + '|' + sk) > Date.now())) return { ok: true };
+    P.delete(k + '|' + sk); if (m.mute) (FR.mute || (FR.mute = new Map())).set(k + '|' + sk, Date.now() + 3600e3);
+    const me = PTS.pub(k) || {}; sockOf(sk).forEach(ws => send(ws, { t: 'finvr', n: me.n || 'صديقك', pid: PTS.pidOf(k), ok: !!m.ok }));
+    return { ok: true };
   }
   const myPid = PTS.pidOf(k), list = [];
   for (const p of L) { const fk = PTS.byPid(p), u = fk && PTS.pub(fk); if (!u) continue; const mut = (await frGet(fk)).has(myPid), w = mut ? whereIs(fk) : null; list.push({ pid: p, n: u.n, un: u.un || '', a: u.a || '', mut, on: !!w, w }); } // وين هو: بس لو هو بعد ضايفك
   list.sort((a, b) => b.on - a.on || a.n.localeCompare(b.n, 'ar'));
-  const mine = whereIs(k); return { list, inRoom: !!(mine && mine.code), myUn: PTS.unOf(k) };
+  const mine = roomOfKey(k); return { list, inRoom: !!(mine && !mine.teamOnly), myUn: PTS.unOf(k) };
 }
 // ===== الإهداء بين الربع: لازم تكونون ضايفين بعض، والحدود بـ points.js =====
 const ipHash = ip => crypto.createHash('sha256').update('ip|' + (ip || '')).digest('base64url').slice(0, 12);
@@ -1177,11 +1193,11 @@ function removePlayer(r, p) {
 const cleanName = s => SITE.filt(String(s || '').replace(/[<>&"'`\u0000-\u001f\u200e\u200f\u202a-\u202e]/g, '').trim().slice(0, 14)).replace(/^\*+$/, '') || 'لاعب'; // بدون رموز HTML وبدون رموز قلب الاتجاه
 
 // لاعب جديد: لو اللعبة بدأت أو الغرفة ممتلئة يدخل متفرّج بدل ما ينرفض
-function admit(ws, r, name, extra = {}) {
+function admit(ws, r, name, extra = {}, inv = false) {
   if (r.phase === 'lobby' && r.players.length < maxOf(r)) {
     const p = addPlayer(r, name, extra.av); Object.assign(p, extra); p.ws = ws; return p;
   }
-  if (r.opts.lock) { send(ws, { t: 'err', msg: 'الغرفة مقفلة، ما تقبل متفرجين' }); return null; }
+  if (r.opts.lock && !inv) { send(ws, { t: 'err', msg: 'الغرفة مقفلة، ما تقبل متفرجين' }); return null; }
   if (r.specs.length >= MAXSPEC) { send(ws, { t: 'err', msg: 'المتفرجين كثير، جرّب بعدين' }); return null; }
   const s = { id: rid().slice(0, 5), token: rid() + rid(), name, av: extra.av || '', ws, hand: [], uno: false, online: true, spec: true, ...extra };
   r.specs.push(s); return s;
@@ -1223,13 +1239,14 @@ function join(ws, m) {
   const dev = String(m.dev || '').slice(0, 40);
   if (!known && dev && r.banned.has('dev:' + dev)) return send(ws, { t: 'err', msg: 'تم طردك من هذي الغرفة' });
   if (!known && r.teamOnly && !(STAFF && STAFF.check(m.teamTok))) return send(ws, { t: 'err', msg: 'هذي غرفة خاصة بتيم ترتيب 🔐', reset: true });
-  if (!known && r.opts.pass && String(m.pass || '') !== r.opts.pass) return send(ws, { t: 'err', msg: m.pass ? 'كلمة السر غلط' : 'الغرفة محمية بكلمة سر', needpass: true });
+  const itk = !known && m.itk && r.itk && r.itk.get(String(m.itk)) > Date.now() ? String(m.itk) : null; if (itk) r.itk.delete(itk); // تذكرة دعوة صديق
+  if (!known && !itk && r.opts.pass && String(m.pass || '') !== r.opts.pass) return send(ws, { t: 'err', msg: m.pass ? 'كلمة السر غلط' : 'الغرفة محمية بكلمة سر', needpass: true });
   let p = m.token && (r.players.find(q => q.token === m.token) || r.specs.find(q => q.token === m.token));
   if (p) {
     if (p.ws && p.ws !== ws) { p.ws.ctx = null; try { p.ws.close(); } catch {} }
     p.ws = ws; p.online = true;
   } else {
-    p = admit(ws, r, cleanName(m.name), { av: cleanAv(m.av) });
+    p = admit(ws, r, cleanName(m.name), { av: cleanAv(m.av) }, !!itk);
     if (!p) return;
   }
   if (dev) p.dev = dev;

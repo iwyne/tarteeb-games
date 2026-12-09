@@ -100,6 +100,7 @@ function on(m) {
   } else if (m.t === 'siteev' || m.t === 'fron' || m.t === 'reported') { if (window.siteNet) siteNet(m);
   } else if (m.t === 'live' || m.t === 'livechamp') { if (window.liveNet) liveNet(m); // وضع البث (stream.js)
   } else if (m.t === 'finv' || m.t === 'fradd') { frPop(m);
+  } else if (m.t === 'finvr') { window.finvRes && finvRes(m); // رد صديقك على دعوتك (finv.js)
   } else if (['nightchamp', 'nsched', 'nschedy', 'nschedx', 'nremind'].includes(m.t)) { if (window.nightNet) nightNet(m); // السهرة ومواعيدها (night.js)
   } else if (['chal', 'chalno', 'chalgo', 'chalres'].includes(m.t)) { loadGame('_me').then(() => window.chalNet && chalNet(m)); // تحدي صديق (me.js)
   } else if (m.t === 'giftall') { window.ggAll && ggAll(m); // إهداء جماعي لغيرك (ggift.js)
@@ -253,6 +254,7 @@ function renderLobby() {
   const host = S.players.find(p => p.h);
   const amHost = !!host && host.id === S.me;
   $('#roomcode').textContent = S.code;
+  if (window.frStrip) frStrip(); // ربعك الأونلاين (finv.js)
   $('#pcount').textContent = `(${S.players.length}/${S.max})`;
   $('#lobbyTitle').textContent = GNAME[S.game];
   $('#lbIc').textContent = (typeof GEMO !== 'undefined' && GEMO[S.game]) || '🎲';
@@ -610,6 +612,7 @@ function openFriends() { meApi().then(() => window.meFriends()); }
 // دعوة من صديق أو أحد ضافك: كرت صغير تحت فيه «ادخل»
 function frPop(m) {
   let el = document.getElementById('frPop'); if (!el) { el = document.createElement('div'); el.id = 'frPop'; el.className = 'frpop'; document.body.appendChild(el); }
+  if (m.t === 'finv' && window.finvShow) return finvShow(m); // البطاقة الجديدة (finv.js)
   const inv = m.t === 'finv', g = (typeof GNAME !== 'undefined' && GNAME[m.game]) || '';
   el.innerHTML = inv ? `<div><b>${esc(m.n)}</b> يدعوك تلعبون${g ? ' ' + esc(g) : ''}</div><button class="btn sm red" id="frGo">ادخل</button><button class="btn sm" id="frNo">لا</button>`
     : `<div><b>${esc(m.n)}</b> ضافك لربعه</div><button class="btn sm yellow" id="frGo">ضيفه</button><button class="btn sm" id="frNo">بعدين</button>`;
