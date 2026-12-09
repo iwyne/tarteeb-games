@@ -1,0 +1,42 @@
+/* ===== أغراض صناديق الحظ: الإطارات وألوان الأسماء والبنرات والألقاب (تنلبس بكل مكان) ===== */
+@property --bxa{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes bxSpin{to{--bxa:360deg}}
+@keyframes bxSlide{to{background-position:200% 50%}}
+@keyframes bxBolt{0%,46%,54%,100%{box-shadow:0 0 6px #3f78ff88}48%,52%{box-shadow:0 0 18px #bfe0ff,0 0 4px #fff}50%{box-shadow:0 0 4px #3f78ff55}}
+@keyframes bxGlowR{0%,100%{box-shadow:0 0 8px #ff2a2a88}50%{box-shadow:0 0 22px #ff2a2a,0 0 6px #ffd0d0}}
+@keyframes bxGlowG{0%,100%{box-shadow:0 0 8px #ffb30088}50%{box-shadow:0 0 18px #ffc928}}
+
+/* إطارات */
+.nf.nf-bx-wood{background:repeating-linear-gradient(90deg,#c98d55 0 10px,#b07a47 10px 13px);color:#3a2210;border-color:#5a3418}
+.nf.nf-bx-bolt{background:#14224d;color:#fff;border-color:#3f78ff;animation:bxBolt 2.6s linear infinite}
+.nf.nf-bx-wave{background:linear-gradient(90deg,#0a4d8c,#18a7c9,#0a4d8c) 0 0/200% 100%;color:#fff;border-color:#063a6a;animation:bxSlide 4s linear infinite}
+.nf.nf-bx-lava{background:linear-gradient(90deg,#3a0a00,#ff3d00,#ffb300,#ff3d00,#3a0a00) 0 0/300% 100%;color:#fff;border-color:#2a0800;text-shadow:0 1px 0 #5a1000;box-shadow:0 0 10px #ff5a1f99;animation:bxSlide 3s linear infinite}
+.nf.nf-bx-dragon{color:#ffd75a;border:3px solid transparent;background:linear-gradient(#1a1004,#1a1004) padding-box,conic-gradient(from var(--bxa),#ffc928,#fff3c4,#ff7a45,#e8362d,#ffc928) border-box;animation:bxSpin 2.4s linear infinite,bxGlowG 2s ease-in-out infinite}
+.nf.nf-bx-ember{color:#fff;border:3px solid transparent;text-shadow:0 0 6px #ff2a2a;background:linear-gradient(#2a0000,#2a0000) padding-box,conic-gradient(from var(--bxa),#ff2a2a,#16130f,#ff7a45,#ffd0d0,#b3001b,#ff2a2a) border-box;animation:bxSpin 1.4s linear infinite,bxGlowR 1.6s ease-in-out infinite}
+
+/* ألوان الأسماء (نفس طريقة .nct بـ style.css) */
+.nct-bx-orange{background-image:linear-gradient(90deg,#ff8a1f,#ff8a1f)}
+.nct-bx-mint{background-image:linear-gradient(90deg,#1fbf8a,#1fbf8a)}
+.nct-bx-ocean{background-image:linear-gradient(90deg,#0a6fd6,#18c2d9,#0a6fd6)}
+.nct-bx-rainbow{background-image:linear-gradient(90deg,#ff3d3d,#ffb300,#3fd18a,#2f8fff,#a14dff,#ff3d3d)}
+.nct-bx-liquid{background-image:linear-gradient(90deg,#a86400,#ffd75a,#fff3c4,#ffc928,#a86400);filter:drop-shadow(0 0 3px #ffb30088)}
+.nct-bx-burn{background-image:linear-gradient(90deg,#7a0000,#ff2a2a,#ffb300,#ff2a2a,#7a0000);filter:drop-shadow(0 0 4px #ff2a2aaa);animation-duration:1.4s!important}
+
+/* البنرات: باللوبي ورا اللاعب وبالملف */
+.bn-bx-sand,#lobby .plist.slots li.bn-bx-sand{background:radial-gradient(ellipse at 30% 110%,#d9a65a 0 40%,transparent 41%),radial-gradient(ellipse at 80% 120%,#c98d4a 0 45%,transparent 46%),linear-gradient(180deg,#ffe7b8,#f2c983 70%)!important}
+.bn-bx-aurora,#lobby .plist.slots li.bn-bx-aurora{background:linear-gradient(120deg,#0b1d4a,#1d5fd6,#22d3ee,#3ef0a6,#0b1d4a) 0 0/300% 300%!important;animation:bxAur 7s ease infinite}
+@keyframes bxAur{50%{background-position:100% 100%}}
+.bn-bx-stars,#lobby .plist.slots li.bn-bx-stars{background:radial-gradient(circle at 20% 30%,#fff 1.2px,transparent 2px) 0 0/38px 38px,radial-gradient(circle at 70% 60%,#ffe9a8 1.5px,transparent 2.2px) 0 0/57px 57px,radial-gradient(ellipse at 50% 120%,#7b3fc7,transparent 70%),linear-gradient(180deg,#120a2a,#2b1660)!important;animation:bxStar 9s linear infinite}
+@keyframes bxStar{to{background-position:38px 38px,-57px 57px,0 0,0 0}}
+.bn-bx-throne,#lobby .plist.slots li.bn-bx-throne{background:linear-gradient(115deg,transparent 30%,#fff8 45%,transparent 60%) -150% 0/200% 100% no-repeat,repeating-linear-gradient(90deg,#ffc92844 0 2px,transparent 2px 26px),linear-gradient(160deg,#5a0f1f,#a8183a 50%,#3a0814)!important;animation:bxShine 2.6s ease-in-out infinite;box-shadow:inset 0 0 0 3px #ffc928}
+@keyframes bxShine{0%,40%{background-position:-150% 0,0 0,0 0}100%{background-position:250% 0,0 0,0 0}}
+.bn-bx-volcano,#lobby .plist.slots li.bn-bx-volcano{background:radial-gradient(circle at 25% 100%,#ffb300 1.5px,transparent 2.5px) 0 0/30px 40px,radial-gradient(circle at 70% 100%,#ff2a2a 2px,transparent 3px) 0 0/44px 52px,radial-gradient(ellipse at 50% 115%,#ffb300 0 12%,#ff2a2a 30%,#7a0000 55%,transparent 75%),linear-gradient(0deg,#3a0000,#0f0303)!important;animation:bxEmb 3s linear infinite,bxGlowR 2s ease-in-out infinite}
+@keyframes bxEmb{to{background-position:0 -40px,0 -52px,0 0,0 0}}
+
+/* الألقاب */
+.mett.bxt-lucky{background:#fff;color:#16130f;border:2px solid #16130f}
+.mett.bxt-hunter{background:#2a5bd7;color:#fff}
+.mett.bxt-epic{background:#4c1d8f;color:#fff;box-shadow:0 0 10px #a15cff}
+.mett.bxt-legend{color:#ffd75a;border:2px solid transparent;background:linear-gradient(#1a1004,#1a1004) padding-box,conic-gradient(from var(--bxa),#ffc928,#fff3c4,#ff7a45,#ffc928) border-box;animation:bxSpin 3s linear infinite}
+.mett.bxt-myth{color:#fff;border:2px solid transparent;background:linear-gradient(#2a0000,#2a0000) padding-box,conic-gradient(from var(--bxa),#ff2a2a,#16130f,#ff7a45,#ffd0d0,#ff2a2a) border-box;animation:bxSpin 1.6s linear infinite,bxGlowR 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.nf[class*="nf-bx-"],[class*="bn-bx-"],.mett[class*="bxt-"]{animation:none!important}}

@@ -1,0 +1,128 @@
+// ===== صناديق الحظ (ينحمّل مع me.js) =====
+// الصفحة: /api/bx op:view. الفتح: op:open (السيرفر يقرر وش يطلع، وبعدين نشغّل الانميشن على حسب الندرة). البيع الفوري: op:quick.
+// أي أحد يطلع له أسطوري أو خرافي يوصل للكل رسالة bxdrop ← bxDrop() تطلع بنر فوق.
+(() => {
+  const post = (u, o) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV, dtok: DC && DC.tok }, o)) }).then(r => r.json());
+  const E = s => (window.esc ? esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]));
+  const en = n => Number(n || 0).toLocaleString('en-US');
+  const T = t => { try { toast(t); } catch {} };
+  const S = n => { try { sfx(n); } catch {} };
+  const RC = ['#8a8478', '#2a5bd7', '#8f4ae0', '#f5a300', '#e8362d']; // لون كل ندرة
+  const RN = ['عادي', 'نادر', 'ملحمي', 'أسطوري', 'خرافي'];
+  const BOXC = { hara: ['#c27c3f', '#7a4520', '#e8bf7a', '#f6e2c4'], dira: ['#2a5bd7', '#1c3f94', '#ffc928', '#d6e2ff'], gold: ['#ffc928', '#c98900', '#fff3c4', '#fff1c0'], myth: ['#3b2a63', '#1a1130', '#ffc928', '#241a3d'] };
+  let V = null, TAB = 'box';
+
+  const chest = (b, cls = '') => { const c = BOXC[b] || BOXC.hara; return `<svg class="bxch ${cls}" viewBox="0 0 140 120" aria-hidden="true"><ellipse cx="70" cy="113" rx="48" ry="6" fill="#00000030"/><rect x="18" y="52" width="104" height="56" rx="8" fill="${c[0]}" stroke="#16130f" stroke-width="4"/><g class="bxlid"><path d="M18 56 V40 Q18 16 70 16 Q122 16 122 40 V56 Z" fill="${c[0]}" stroke="#16130f" stroke-width="4"/><rect x="62" y="16" width="16" height="40" fill="${c[2]}" stroke="#16130f" stroke-width="3"/></g><rect x="62" y="56" width="16" height="52" fill="${c[2]}" stroke="#16130f" stroke-width="3"/><rect x="18" y="50" width="104" height="9" fill="${c[1]}" stroke="#16130f" stroke-width="3"/><rect x="59" y="57" width="22" height="19" rx="4" fill="${c[2]}" stroke="#16130f" stroke-width="3"/><circle cx="70" cy="66" r="3" fill="#16130f"/><path d="M28 36 Q40 25 54 23" stroke="#fff" stroke-opacity=".55" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`; };
+  // شكل الغرض: إطار/اسم/بنر/لقب
+  const pv = (id, t, nm) => { const k = id.split(':')[0], n = E(nm || (V && V.me && V.me.n) || 'اسمك');
+    return k === 'fr' ? `<span class="nf nf-${id.slice(3)}">${n}</span>` : k === 'nc' ? `<span class="menc bxnc"><span ${window.ncAttr ? ncAttr(id) : ''}>${n}</span></span>` : k === 'bn' ? `<span class="mebn bn-${id.slice(3)}"><i>${E([...String(nm || (V && V.me && V.me.n) || '؟')][0] || '؟')}</i></span>` : `<span class="mett bxt-${id.slice(6)}"><span>${E(t)}</span></span>`; };
+  const KN = { fr: 'إطار', nc: 'لون اسم', bn: 'بنر لوبي', tt: 'لقب' };
+  const item = id => (V && V.items.find(x => x.id === id)) || null;
+
+  function head() {
+    const m = V.me;
+    return `<div class="bxtabs"><button type="button" data-bt="box" class="${TAB === 'box' ? 'on' : ''}">الصناديق</button><button type="button" data-bt="inv" class="${TAB === 'inv' ? 'on' : ''}">خزنتي${m ? ` <small>${en(Object.values(m.bx).reduce((a, b) => a + b, 0))}</small>` : ''}</button><button type="button" data-bt="mkt">السوق</button></div>
+      <div class="bxhd"><div><h2>صناديق الحظ</h2><small>كل صندوق يطلع لك غرض واحد. النسب مكتوبة قدامك، وكل غرض له قيمة.</small></div>
+      ${m ? `<div class="bxstats"><div class="bxst"><span>رصيدك</span><b>${en(m.bal)}</b></div><div class="bxst"><span>فتحت اليوم</span><b>${m.day} / ${m.max}</b></div>
+      <div class="bxst dk"><span>ملحمي مضمون بعد ${m.pe}</span><i><em style="width:${Math.round((10 - m.pe) / 10 * 100)}%"></em></i><span>أسطوري مضمون بعد ${m.pl}</span><i><em class="g" style="width:${Math.round((60 - m.pl) / 60 * 100)}%"></em></i></div></div>` : ''}</div>`;
+  }
+  function boxesHtml() {
+    const m = V.me;
+    return `<div class="bxgrid">${V.boxes.map(b => { const lock = !m || m.day >= m.max || b.used >= b.cap, poor = m && m.bal < b.c;
+      return `<div class="bxcard bx-${b.id}"><div class="bxstage">${b.id === 'myth' ? '<i class="bxsp"></i><i class="bxsp"></i><i class="bxsp"></i>' : ''}<span class="bxshine"></span>${chest(b.id, b.id === 'gold' || b.id === 'myth' ? 'glow' : '')}</div>
+        <div class="bxbody"><div class="bxnm"><b>${E(b.t)}</b><span>${E(b.tag)}</span></div>
+        <div class="bxodds">${b.odds.map((p, r) => `<div class="bxod${p ? '' : ' z'}"><span style="color:${RC[r]}">${RN[r]}</span><i><em style="width:${Math.min(100, p)}%;background:${RC[r]}"></em></i><span>${p}%</span></div>`).join('')}</div>
+        <small class="bxev">متوسط قيمة اللي يطلع: ${en(b.ev)} · حدك اليوم ${b.used}/${b.cap}</small>
+        <button type="button" class="bxgo" data-open="${b.id}" ${lock ? 'disabled' : ''}>${!m ? 'العب جولة أول' : lock ? 'خلصت حد اليوم' : poor ? `رصيدك ما يكفي (${en(b.c)})` : `افتح بـ ${en(b.c)}`}</button></div></div>`; }).join('')}</div>
+      ${V.feed.length ? `<div class="bxfeed"><div class="bxtk">${[...V.feed, ...V.feed].map(f => `<span class="r${f.r}"><b>${E(f.n)}</b> طلع له ${E(f.t)}${f.sn ? ' #' + f.sn : ''}</span>`).join('')}</div></div>` : ''}
+      <div class="bxcol">مجموعتك: <b>${en(V.sum.reduce((a, x) => a + x.got, 0))}</b> من <b>${en(V.total)}</b> غرض</div>
+      <div class="bxrar">${RN.map((n, r) => { const S = V.sum[r], its = V.items.filter(x => x.r === r), lo = S.lo, hi = S.hi;
+        return `<div class="bxr r${r}"><div><b>${n} <small>${S.n} غرض</small></b><span>${en(lo)}${hi > lo ? ' - ' + en(hi) : ''}</span></div><small>${r === 4 ? its.map(x => E(x.t)).join('، ') : 'منها: ' + S.ex.map(E).join('، ') + '...'}</small><i class="bxpg"><em style="width:${Math.round(S.got / S.n * 100)}%"></em></i><small>جمعت ${S.got} من ${S.n}</small>${r === 4 ? `<small class="bxleft">كل غرض 100 نسخة مرقّمة بالموسم. باقي ${its.reduce((q, x) => q + (x.left || 0), 0)} من ${its.length * 100}</small>` : ''}</div>`; }).join('')}</div>`;
+  }
+  function invHtml() {
+    const m = V.me; if (!m) return '<div class="meempty"><p>العب جولة أول</p></div>';
+    const ids = Object.keys(m.bx).filter(id => m.bx[id] > 0).sort((a, b) => (item(b) || {}).r - (item(a) || {}).r);
+    if (!ids.length) return '<div class="meempty"><b>خزنتك فاضية</b><p>افتح صندوق وأغراضك تنحفظ هنا.</p></div>';
+    const tot = ids.reduce((a, id) => a + (item(id) || { v: 0 }).v * m.bx[id], 0);
+    return `<div class="bxinvhd"><b>${en(ids.reduce((a, id) => a + m.bx[id], 0))} غرض</b><span>قيمتها ${en(tot)}</span></div>${m.sell ? `<small class="memut">${E(m.sell)}</small>` : ''}
+      <div class="bxinv">${ids.map(id => { const x = item(id); if (!x) return ''; const on = Object.values(m.eq).includes(id), sn = (m.bxs[id] || []);
+        return `<div class="bxit r${x.r}${on ? ' on' : ''}">${m.bx[id] > 1 ? `<em class="bxn">×${m.bx[id]}</em>` : ''}<span class="bxrc">${RN[x.r]}</span><div class="bxpv">${pv(id, x.t)}</div><b>${E(x.t)}</b><small>${KN[x.k] || ''} · القيمة ${en(x.v)}${sn.length ? ` · #${sn.join(' #')}` : ''}</small>
+          <div class="bxbt"><button type="button" data-eq="${id}" data-k="${x.k}">${on ? 'شيله' : 'البسه'}</button><button type="button" data-q="${id}">بيع فوري ${en(x.q)}</button><button type="button" data-ls="${id}">اعرضه بالسوق</button></div></div>`; }).join('')}</div>`;
+  }
+  async function page(tab) {
+    if (tab) TAB = tab;
+    if (window.meLoading) meLoading();
+    V = await post('/api/bx', { op: 'view' }).catch(() => null);
+    if (!V || !V.boxes) return window.meOv('<div class="meempty"><p>ما قدرنا نفتح الصناديق، جرّب بعد شوي</p></div>');
+    window.meOv(`<div class="bxw">${head()}${TAB === 'inv' ? invHtml() : boxesHtml()}</div>`, 'mewide bxov');
+    const R = document.getElementById('meOv');
+    R.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => b.dataset.bt === 'mkt' ? window.progOpen('mkt') : page(b.dataset.bt));
+    R.querySelectorAll('[data-open]').forEach(b => b.onclick = () => open(b.dataset.open));
+    R.querySelectorAll('[data-eq]').forEach(b => b.onclick = async () => { const on = Object.values(V.me.eq).includes(b.dataset.eq); const r = await post('/api/equip', { id: on ? null : b.dataset.eq, kind: b.dataset.k }); if (r.err) return T(r.err); T(on ? 'شلته' : 'لبسته'); page(); });
+    R.querySelectorAll('[data-q]').forEach(b => b.onclick = () => quick(b.dataset.q, () => page()));
+    R.querySelectorAll('[data-ls]').forEach(b => b.onclick = () => { window.bxSellPick = b.dataset.ls; window.progOpen('mkt'); });
+  }
+  function quick(id, done) {
+    const x = item(id); if (!x) return;
+    confirmBox(`تبيع «${x.t}» للموقع بـ ${en(x.q)}؟`, 'بيع', async () => { const r = await post('/api/bx', { op: 'quick', id }); if (r.err) return T(r.err); S('coin'); T(`بعته بـ ${en(r.got)}`); done && done(); });
+  }
+  function confirmBox(msg, yes, f) { // بدل confirm(): كرت صغير
+    let el = document.getElementById('bxCf'); if (el) el.remove();
+    el = document.createElement('div'); el.id = 'bxCf'; el.className = 'bxcf'; el.innerHTML = `<div><p>${E(msg)}</p><div><button type="button" class="y">${E(yes)}</button><button type="button" class="n">لا</button></div></div>`;
+    document.body.appendChild(el); el.querySelector('.n').onclick = () => el.remove(); el.querySelector('.y').onclick = () => { el.remove(); f(); };
+  }
+
+  // ===== الفتح والانميشن =====
+  const DUR = [900, 1300, 1700, 2200, 3000];
+  let busy = false, skipT = null;
+  async function open(bid) {
+    if (busy) return; busy = true;
+    const o = await post('/api/bx', { op: 'open', box: bid }).catch(() => ({ err: 'صار خطأ، جرّب ثاني' }));
+    if (o.err) { busy = false; return T(o.err); }
+    play(bid, o);
+  }
+  function play(bid, o) {
+    const r = o.it.r; let ov = document.getElementById('bxOv'); if (ov) ov.remove();
+    ov = document.createElement('div'); ov.id = 'bxOv'; ov.className = `bxov r${r}`; ov.style.setProperty('--rc', RC[r]);
+    ov.innerHTML = `<div class="bxbg"></div>${r === 4 ? '<div class="bxflk"></div><div class="bxhb"></div>' : ''}${r >= 2 ? '<div class="bxleak"></div>' : ''}<div class="bxshk" style="--d:${DUR[r]}ms"><div class="bxwob">${chest(bid)}</div></div>
+      <p class="bxtease">${r === 4 ? 'الشاشة تطفي... نبض أحمر...' : r === 3 ? 'شي ذهبي يلمع من داخل...' : r === 2 ? 'ضو بنفسجي...' : 'يفتح...'}</p><small class="bxskip">اضغط عشان تتخطى</small>`;
+    document.body.appendChild(ov); S('ding');
+    const go = () => { if (!ov.isConnected || ov.dataset.st) return; ov.dataset.st = 1; clearTimeout(skipT); burst(ov, bid, o); };
+    ov.onclick = go; skipT = setTimeout(go, DUR[r]);
+  }
+  function burst(ov, bid, o) {
+    const r = o.it.r; ov.onclick = null;
+    ov.innerHTML = `<div class="bxbg"></div><div class="bxbst"></div>${r >= 2 ? '<div class="bxfsh"></div>' : ''}`;
+    setTimeout(() => card(ov, bid, o), 480);
+  }
+  function card(ov, bid, o) {
+    const r = o.it.r, it = o.it, b = V && V.boxes.find(x => x.id === bid);
+    const conf = r === 3 ? Array.from({ length: 22 }, (_, i) => `<i class="bxcf3" style="left:${i * 37 % 100}%;width:${8 + i % 3 * 4}px;background:${['#ffc928', '#e8362d', '#2a5bd7', '#1fa35c', '#ef6fae', '#fff'][i % 6]};animation-duration:${2.2 + i % 5 * .35}s;animation-delay:${i % 7 * .25}s"></i>`).join('') : '';
+    const emb = r === 4 ? Array.from({ length: 26 }, (_, i) => `<i class="bxemb" style="left:${i * 41 % 100}%;width:${5 + i % 4 * 3}px;height:${5 + i % 4 * 3}px;background:${['#ff2a2a', '#ff7a45', '#ffc928', '#ffd0d0'][i % 4]};animation-duration:${2 + i % 5 * .4}s;animation-delay:${i % 8 * .2}s"></i>`).join('') : '';
+    ov.className = `bxov r${r} done${r >= 3 ? ' qk' : ''}`;
+    ov.innerHTML = `<div class="bxbg"></div>${r >= 2 ? '<div class="bxrays"></div>' : ''}${r >= 1 ? '<div class="bxring"></div><div class="bxring b"></div>' : ''}${conf}${emb}
+      <div class="bxcard2" role="dialog" aria-label="اللي طلع لك"><span class="bxchip">${RN[r]}</span><div class="bxart">${pv(it.id, it.t)}</div><b>${E(it.t)}</b>
+      ${it.sn ? `<span class="bxsn">نسخة رقم ${String(it.sn).padStart(2, '0')} من 100</span>` : ''}
+      <span class="bxval">${KN[it.k] || ''} · القيمة ${en(it.v)} · ${o.dup ? `مكرر، صار عندك ×${o.n}` : 'جديد عندك'}${o.pity ? ' · من الضمان' : ''}</span>
+      <div class="bxact"><button type="button" class="w" data-a="eq">البسه الحين</button><button type="button" data-a="q">بيع فوري ${en(it.q)}</button><button type="button" data-a="again" ${b && b.used + 1 >= b.cap ? 'disabled' : ''}>افتح ثاني</button><button type="button" data-a="x">سكّر</button></div></div>`;
+    S(r >= 3 ? 'win' : 'coin');
+    const fin = re => { ov.remove(); busy = false; if (re !== false) page('box'); };
+    ov.querySelector('[data-a="x"]').onclick = () => fin();
+    ov.querySelector('[data-a="eq"]').onclick = async () => { const x = await post('/api/equip', { id: it.id, kind: it.k }); if (x.err) return T(x.err); T('لبسته'); fin(); };
+    ov.querySelector('[data-a="q"]').onclick = async () => { const x = await post('/api/bx', { op: 'quick', id: it.id }); if (x.err) return T(x.err); S('coin'); T(`بعته بـ ${en(x.got)}`); fin(); };
+    ov.querySelector('[data-a="again"]').onclick = () => { ov.remove(); busy = false; open(bid); };
+  }
+
+  // ===== أحد طلع له أسطوري أو خرافي: بنر فوق للكل =====
+  function drop(m) {
+    const show = () => {
+      let el = document.getElementById('bxDropT'); if (el) el.remove();
+      el = document.createElement('div'); el.id = 'bxDropT'; el.className = `bxdrop r${m.r}`;
+      el.innerHTML = m.r === 4 ? `<b>خرافي!</b> ${E(m.n)} طلع له <em>${E(m.it)}${m.sn ? ' #' + m.sn : ''}</em> من ${E(m.b)}` : `<b>أسطوري!</b> ${E(m.n)} طلع له <em>${E(m.it)}</em> من ${E(m.b)}`;
+      el.onclick = () => { el.remove(); window.openProfile && openProfile(m.pid); };
+      document.body.appendChild(el); setTimeout(() => el.remove(), m.r === 4 ? 8000 : 6000);
+    };
+    document.getElementById('bxOv') ? setTimeout(show, 5000) : show();
+  }
+  window.bxPage = page; window.bxDrop = drop; window.bxPlay = play; window.bxPv = pv; window.bxRC = RC; window.bxRN = RN;
+})();

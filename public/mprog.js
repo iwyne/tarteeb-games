@@ -23,7 +23,7 @@
     const ic = k === 'av' ? '<i class="pvic av"></i>' : k === 'fr' ? '<i class="pvic fr"></i>' : k === 'nc' ? '<i class="pvic nc"></i>' : '<i class="pvic tt"></i>';
     return `${ic}<span class="pvt">${esc(itemName(M, r.id))}</span>`;
   };
-  const tabs = on => `<div class="pgtabs">${[['season', 'الموسم'], ['rank', 'الرانك'], ['ach', 'الإنجازات'], ['mkt', 'السوق']].map(([k, t]) => `<button data-pg="${k}" class="${on === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const tabs = on => `<div class="pgtabs">${[['season', 'الموسم'], ['rank', 'الرانك'], ['ach', 'الإنجازات'], ['mkt', 'السوق'], ...(IN_DISCORD ? [] : [['box', 'الصناديق']])].map(([k, t]) => `<button data-pg="${k}" class="${on === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const bindTabs = () => document.querySelectorAll('#meOv [data-pg]').forEach(b => b.onclick = () => window.progOpen(b.dataset.pg));
   const need = async () => {
     if (IN_DISCORD) return null;
@@ -101,25 +101,39 @@
   }
 
   // ===== السوق =====
+  let MKF = -1; // فلتر الندرة بالسوق (-1 الكل، -2 أغراض المتجر)
   async function market() {
     window.meLoading();
     const [L, me] = await Promise.all([fetch('/api/mkt').then(r => r.json()).then(x => x.list).catch(() => []), IN_DISCORD ? null : post('/api/me', {}).catch(() => null)]);
     const mine = new Set(me && !me.none ? (await post('/api/prog', {}).catch(() => ({ mk: [] }))).mk || [] : []);
-    const shopM = await fetch('/api/shop').then(r => r.json()).catch(() => ({ items: [] }));
-    const sellable = me && !me.none ? me.own.filter(id => { const it = shopM.items.find(x => x.id === id); return it && !it.only && it.c > 0; }) : [];
-    const prev = (id, n) => { const k = id.split(':')[0], v = id.slice(k.length + 1); return k === 'fr' ? `<span class="nf nf-${v}">${esc(n || 'اسمك')}</span>` : k === 'nc' ? `<span class="menc" style="color:${(typeof NCOL !== 'undefined' && NCOL[id]) || '#16130f'}">${esc(n || 'اسمك')}</span>` : `<span class="meludo ml-${v}"></span>`; };
-    window.meOv(`${tabs('mkt')}<div class="mkw"><div class="rkhd"><h2>السوق</h2><small class="memut">بيع واشترِ أغراض المتجر من بعض بالنقاط. الغرض ينحجز وقت ما هو معروض، وتقدر تشيله. على كل بيعة ٥٪ رسوم. جوائز الباس والبطولة ما تنباع.</small></div>
-      ${me && !me.none ? `<div class="mebal big">رصيدك <b>${NN(me.bal)}</b></div>` : ''}
-      <div class="mesec">المعروض <small>${N(L.length)}</small></div>
-      ${L.length ? `<div class="meshop">${L.map(x => `<div class="meit mkit">${prev(x.it, me && me.n)}<b>${esc(x.t)}</b><small class="memut">من ${esc(x.by)}</small>${mine.has(x.id) ? `<button class="btn sm" data-cancel="${x.id}">شيله</button>` : `<button class="btn sm yellow" data-mbuy="${x.id}" data-c="${x.c}" data-t="${esc(x.t)}">${NN(x.c)} نقطة</button>`}</div>`).join('')}</div>` : '<div class="meempty"><p>السوق فاضي، كن أول واحد يعرض</p></div>'}
-      ${me && !me.none ? `<div class="mesec">اعرض غرض</div>${sellable.length ? `<div class="mksell"><select id="mkIt">${sellable.map(id => `<option value="${id}">${esc((shopM.items.find(x => x.id === id) || {}).t || id)}</option>`).join('')}</select><input id="mkC" type="number" min="50" max="100000" step="10" placeholder="السعر"><button class="btn yellow" id="mkGo">اعرض</button></div>` : '<small class="memut">ما عندك أغراض تنباع. اشترِ من المتجر وتقدر تبيعها هنا.</small>'}` : ''}
+    const [shopM, BV] = await Promise.all([fetch('/api/shop').then(r => r.json()).catch(() => ({ items: [] })), IN_DISCORD ? null : post('/api/bx', { op: 'view' }).catch(() => null)]);
+    const BI = Object.fromEntries(((BV && BV.items) || []).map(x => [x.id, x])), RN = ['عادي', 'نادر', 'ملحمي', 'أسطوري', 'خرافي'];
+    const en = n => Number(n || 0).toLocaleString('en-US');
+    const sellShop = me && !me.none ? me.own.filter(id => { const it = shopM.items.find(x => x.id === id); return it && !it.only && it.c > 0; }) : [];
+    const sellBx = me && !me.none ? Object.keys(me.bx || {}).filter(id => me.bx[id] > 0 && BI[id]).sort((a, b) => BI[b].r - BI[a].r) : [];
+    const prev = (id, n, t) => { if (/^(fr|nc|bn|tt):bx-/.test(id) && window.bxPv) return bxPv(id, t, n); const k = id.split(':')[0], v = id.slice(k.length + 1); return k === 'fr' ? `<span class="nf nf-${v}">${esc(n || 'اسمك')}</span>` : k === 'nc' ? `<span class="menc"><span ${window.ncAttr ? ncAttr(id) : ''}>${esc(n || 'اسمك')}</span></span>` : k === 'bn' ? `<span class="mebn bn-${v}"><i>${esc([...String(n || '؟')][0])}</i></span>` : `<span class="meludo ml-${v}"></span>`; };
+    const shown = L.filter(x => MKF === -1 || (MKF === -2 ? x.r == null : x.r === MKF));
+    const card = x => { const bx = x.r != null, d = bx && x.v ? Math.round((x.c - x.v) / x.v * 100) : 0;
+      return `<div class="meit mkit${bx ? ` mkbx r${x.r}` : ''}">${bx ? `<span class="mkrc">${RN[x.r]}</span>` : ''}${prev(x.it, me && me.n, x.t)}<b>${esc(x.t)}${x.sn ? ` #${x.sn}` : ''}</b>${bx ? `<small class="mkv">القيمة ${en(x.v)} · <em class="${d < 0 ? 'lo' : d > 0 ? 'hi' : ''}">${d < 0 ? `أرخص ${-d}%` : d > 0 ? `أغلى ${d}%` : 'بقيمته'}</em></small>` : ''}<small class="memut">من ${esc(x.by)}</small>${mine.has(x.id) ? `<button class="btn sm" data-cancel="${x.id}">شيله</button>` : `<button class="btn sm yellow" data-mbuy="${x.id}" data-c="${x.c}" data-t="${esc(x.t)}">${en(x.c)}</button>`}</div>`; };
+    const opt = id => { if (BI[id]) { const x = BI[id]; return `<option value="${id}" data-lo="${Math.ceil(x.v * .4)}" data-hi="${x.v * 5}" data-v="${x.v}">${esc(x.t)} (${RN[x.r]})${me.bx[id] > 1 ? ' ×' + me.bx[id] : ''}</option>`; } return `<option value="${id}" data-lo="50" data-hi="100000">${esc((shopM.items.find(x => x.id === id) || {}).t || id)}</option>`; };
+    const chips = [[-1, 'الكل'], [-2, 'المتجر'], ...RN.map((t, i) => [i, t])].map(([v, t]) => `<button type="button" class="mkf${MKF === v ? ' on' : ''}${v >= 0 ? ' r' + v : ''}" data-mkf="${v}">${t}</button>`).join('');
+    window.meOv(`${tabs('mkt')}<div class="mkw"><div class="rkhd"><h2>السوق</h2><small class="memut">بيع واشترِ أغراض المتجر وأغراض الصناديق من بعض. الغرض ينحجز وقت ما هو معروض، وتقدر تشيله. على كل بيعة 5% رسوم. أغراض الصناديق سعرها بين 40% وخمس أضعاف قيمتها.</small></div>
+      ${me && !me.none ? `<div class="mebal big">رصيدك <b>${en(me.bal)}</b></div>` : ''}
+      <div class="mkfs">${chips}</div>
+      <div class="mesec">المعروض <small>${en(shown.length)}</small></div>
+      ${shown.length ? `<div class="meshop">${shown.map(card).join('')}</div>` : '<div class="meempty"><p>ما فيه شي هنا، كن أول واحد يعرض</p></div>'}
+      ${me && !me.none ? `<div class="mesec">اعرض غرض</div>${sellShop.length || sellBx.length ? `<div class="mksell"><select id="mkIt">${sellBx.length ? `<optgroup label="من الصناديق">${sellBx.map(opt).join('')}</optgroup>` : ''}${sellShop.length ? `<optgroup label="من المتجر">${sellShop.map(opt).join('')}</optgroup>` : ''}</select><input id="mkC" type="number" min="50" max="100000" step="10" placeholder="السعر"><button class="btn yellow" id="mkGo">اعرض</button></div><small class="memut" id="mkHint"></small>` : '<small class="memut">ما عندك أغراض تنباع. اشترِ من المتجر أو افتح صندوق.</small>'}` : ''}
     </div>`, 'mewide');
     bindTabs();
-    document.querySelectorAll('#meOv [data-mbuy]').forEach(b => b.onclick = async () => { if (!confirm(`تشتري «${b.dataset.t}» بـ ${b.dataset.c} نقطة؟`)) return; const r = await post('/api/mkt/buy', { id: b.dataset.mbuy }); if (r.err) return toast(r.err); try { sfx('coin'); } catch {} toast('صار لك! البسه من المتجر'); market(); });
+    document.querySelectorAll('#meOv [data-mkf]').forEach(b => b.onclick = () => { MKF = +b.dataset.mkf; market(); });
+    document.querySelectorAll('#meOv [data-mbuy]').forEach(b => b.onclick = async () => { if (!confirm(`تشتري «${b.dataset.t}» بـ ${b.dataset.c}؟`)) return; const r = await post('/api/mkt/buy', { id: b.dataset.mbuy }); if (r.err) return toast(r.err); try { sfx('coin'); } catch {} toast('صار لك! البسه من المتجر أو خزنتك'); market(); });
     document.querySelectorAll('#meOv [data-cancel]').forEach(b => b.onclick = async () => { const r = await post('/api/mkt/cancel', { id: b.dataset.cancel }); if (r.err) return toast(r.err); market(); });
-    const g = document.getElementById('mkGo'); if (g) g.onclick = async () => { const c = +document.getElementById('mkC').value; const r = await post('/api/mkt/sell', { it: document.getElementById('mkIt').value, c }); if (r.err) return toast(r.err); toast('انعرض بالسوق'); market(); };
+    const sel = document.getElementById('mkIt'), inp = document.getElementById('mkC'), hint = document.getElementById('mkHint');
+    const upd = () => { const o = sel.selectedOptions[0]; if (!o) return; const lo = +o.dataset.lo, hi = +o.dataset.hi, c = +inp.value; inp.min = lo; inp.max = hi; hint.textContent = `السعر بين ${en(lo)} و ${en(hi)}${o.dataset.v ? ` · القيمة ${en(o.dataset.v)}` : ''}${c >= lo ? ` · توصلك ${en(Math.floor(c * .95))} بعد الرسوم` : ''}`; };
+    if (sel) { if (window.bxSellPick && [...sel.options].some(o => o.value === window.bxSellPick)) { sel.value = window.bxSellPick; const o = sel.selectedOptions[0]; if (o.dataset.v) inp.value = o.dataset.v; } window.bxSellPick = null; sel.onchange = upd; inp.oninput = upd; upd(); }
+    const g = document.getElementById('mkGo'); if (g) g.onclick = async () => { const c = +inp.value; const r = await post('/api/mkt/sell', { it: sel.value, c }); if (r.err) return toast(r.err); toast('انعرض بالسوق'); market(); };
   }
 
-  window.progOpen = t => ({ season, rank, ach, mkt: market })[t]();
+  window.progOpen = t => t === 'box' ? window.bxPage('box') : ({ season, rank, ach, mkt: market })[t]();
   window.progMeta = meta;
 })();

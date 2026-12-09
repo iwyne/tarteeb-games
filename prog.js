@@ -79,7 +79,7 @@ function achList(games, GN) {
   return L;
 }
 
-module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, grant, owns, SHOP, send }) => {
+module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, grant, owns, SHOP, send, BX }) => {
   const ACH = achList(games, GN), AMAP = Object.fromEntries(ACH.map(a => [a.id, a]));
   const season = () => seasonOf(month());
 
@@ -200,31 +200,38 @@ module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, gra
   const MK = { list: [], ready: false };
   ST.get('mkt').then(v => { MK.list = (v && v.list) || []; MK.ready = true; }).catch(() => { MK.ready = true; });
   const mkSave = () => ST.put('mkt', { list: MK.list });
-  const tradable = id => SHOP[id] && !SHOP[id].only && SHOP[id].c > 0;
+  // أغراض صناديق الحظ (BX) تنباع بعد ونحتفظ فيها نسخ: لها ندرة وقيمة، والسعر بين ٤٠٪ وخمس أضعاف القيمة
+  const tradable = id => (SHOP[id] && !SHOP[id].only && SHOP[id].c > 0) || BX.isBx(id);
+  const nameOf = id => SHOP[id] ? SHOP[id].t : BX.isBx(id) ? BX.ITEMS[id][0] : id;
   const mk = {
-    list: () => MK.list.map(x => ({ id: x.id, it: x.it, t: SHOP[x.it] ? SHOP[x.it].t : x.it, k: SHOP[x.it] && SHOP[x.it].k, c: x.c, by: x.n, mine: false, sp: x.sp, at: x.at })),
+    list: () => MK.list.map(x => { const b = BX.info(x.it); return { id: x.id, it: x.it, t: nameOf(x.it), k: b ? b.k : SHOP[x.it] && SHOP[x.it].k, c: x.c, by: x.n, mine: false, sp: x.sp, at: x.at, r: b ? b.r : null, v: b ? b.v : null, sn: x.sn || 0 }; }),
     sell(k, it, c) {
       const u = D[k]; c = Math.round(+c);
       if (!u) return { err: 'العب جولة أول' }; if (!MK.ready) return { err: 'السوق يحمّل، جرّب بعد شوي' };
       if (!tradable(it)) return { err: 'هذا الغرض ما ينباع' };
-      if (!(u.own || []).includes(it)) return { err: 'ما تملكه' };
-      if (!(c >= 50 && c <= 100000)) return { err: 'السعر بين ٥٠ و ١٠٠٬٠٠٠' };
+      const bx = BX.isBx(it);
+      if (bx) { const w = BX.canSell(u); if (w) return { err: w }; const [lo, hi] = BX.priceRange(it); if (!(c >= lo && c <= hi)) return { err: `السعر بين ${lo.toLocaleString('en')} و ${hi.toLocaleString('en')}` }; if (!(u.bx && u.bx[it] > 0)) return { err: 'ما تملكه' }; }
+      else { if (!(u.own || []).includes(it)) return { err: 'ما تملكه' }; if (!(c >= 50 && c <= 100000)) return { err: 'السعر بين ٥٠ و ١٠٠٬٠٠٠' }; }
       if (MK.list.filter(x => x.k === k).length >= 10) return { err: 'عندك ١٠ معروضة، الحد' };
-      u.own.splice(u.own.indexOf(it), 1); if (u.eq) for (const q in u.eq) if (u.eq[q] === it) delete u.eq[q];
-      MK.list.push({ id: crypto.randomBytes(5).toString('hex'), it, c, k, n: u.n, sp: pidOf(k), at: Date.now() }); save(k); mkSave(); return { ok: true };
+      let sn = 0;
+      if (bx) { const t = BX.take(u, it); if (!t) return { err: 'ما تملكه' }; sn = t === true ? 0 : t; }
+      else { u.own.splice(u.own.indexOf(it), 1); if (u.eq) for (const q in u.eq) if (u.eq[q] === it) delete u.eq[q]; }
+      MK.list.push({ id: crypto.randomBytes(5).toString('hex'), it, c, k, n: u.n, sp: pidOf(k), at: Date.now(), sn }); save(k); mkSave(); return { ok: true };
     },
     buy(k, id) {
       const u = D[k], i = MK.list.findIndex(x => x.id === id), x = MK.list[i];
       if (!u || !x) return { err: 'انباع أو انشال' }; if (x.k === k) return { err: 'هذا غرضك' };
-      if ((u.own || []).includes(x.it)) return { err: 'عندك هذا من قبل' };
+      const bx = BX.isBx(x.it);
+      if (!bx && (u.own || []).includes(x.it)) return { err: 'عندك هذا من قبل' };
       if ((u.bal || 0) < x.c) return { err: 'رصيدك ما يكفي' };
-      const s = D[x.k]; u.bal -= x.c; (u.own = u.own || []).push(x.it); u.trades = (u.trades || 0) + 1;
+      const s = D[x.k]; u.bal -= x.c; if (bx) BX.add(u, x.it, x.sn || 0); else (u.own = u.own || []).push(x.it); u.trades = (u.trades || 0) + 1;
       if (s) { s.bal = (s.bal || 0) + Math.floor(x.c * 0.95); s.trades = (s.trades || 0) + 1; save(x.k); }
       MK.list.splice(i, 1); save(k); mkSave(); return { ok: true };
     },
     cancel(k, id) {
       const i = MK.list.findIndex(x => x.id === id && x.k === k); if (i < 0) return { err: 'ما لقيناه' };
-      const x = MK.list[i], u = D[k]; if (u && !(u.own || []).includes(x.it)) (u.own = u.own || []).push(x.it);
+      const x = MK.list[i], u = D[k];
+      if (u) { if (BX.isBx(x.it)) BX.add(u, x.it, x.sn || 0); else if (!(u.own || []).includes(x.it)) (u.own = u.own || []).push(x.it); }
       MK.list.splice(i, 1); save(k); mkSave(); return { ok: true };
     },
     mine: k => MK.list.filter(x => x.k === k).map(x => x.id)

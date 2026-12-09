@@ -124,8 +124,9 @@ function pub(k, full) { // الملف اللي يشوفه الكل
 const GN = (() => { try { const t = require('fs').readFileSync(require('path').join(__dirname, 'public', 'games.js'), 'utf8'); const m = /const GNAME = (\{[^\n]*?\});/.exec(t); return Function('return ' + m[1])(); } catch (e) { console.error('GN', e.message); return {}; } })();
 
 module.exports = ({ send }) => {
-  const PROG = require('./prog')({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games: Object.keys(GN), grant, owns: (u, id) => owns(u, id), SHOP, send });
-  const ownsAny = (u, id) => owns(u, id) || PROG.ownsExtra(u, id) || ownsTeam(u, id) || (id === 'tt:custom' && !!(u && u.ctt));
+  const BX = require('./boxes').create({ D, save, pidOf, dayN, month, ST }); // صناديق الحظ
+  const PROG = require('./prog')({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games: Object.keys(GN), grant, owns: (u, id) => owns(u, id), SHOP, send, BX });
+  const ownsAny = (u, id) => owns(u, id) || PROG.ownsExtra(u, id) || ownsTeam(u, id) || BX.owns(u, id) || (id === 'tt:custom' && !!(u && u.ctt));
   // تبديل الأسبوع/الشهر: نعلن الفايز بالديسكورد ونعطيه شارة (نتأكد كل ١٠ دقايق)
   async function rollover() {
     if (!loaded) return;
@@ -181,8 +182,8 @@ module.exports = ({ send }) => {
     // نقاط البث: ترتيب اليوم/الأسبوع/الشهر بالنقاط (by=p) أو الفوزات (by=w)، وأبطال الأسبوع اللي فات
     liveLb(per, by) { per = ['day', 'week', 'month'].includes(per) ? per : 'week'; by = by === 'w' ? 'w' : 'p'; return { list: lvBoard(per, by, 50).map(x => { const u = D[x.k]; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl }; }), win: LIVEWIN }; },
     liveAdd(k, pts, wins, n) { const u = D[k]; if (!u) return; lvBump(u, pts, wins); save(k); }, setFeed(f) { FEED = f; }, lvl, grantB(k, id) { const u = D[k]; if (!u) return false; const g = grant(u, id); if (g) save(k); return g; }, dropB(k, id) { const u = D[k]; if (u && u.b && u.b[id]) { delete u.b[id]; save(k); } },
-    keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN,
-    pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.dbest = o.best; o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? [...Object.keys(TEAM_ITEMS), 'tt:tm-' + u.team.role, ...(u.team.role !== 'team' ? ['tt:tm-team'] : [])] : []), ...(u.ctt ? ['tt:custom'] : [])]; return o; },
+    keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN, BX,
+    pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.dbest = o.best; o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? [...Object.keys(TEAM_ITEMS), 'tt:tm-' + u.team.role, ...(u.team.role !== 'team' ? ['tt:tm-team'] : [])] : []), ...(u.ctt ? ['tt:custom'] : []), ...Object.keys(u.bx || {})]; if (full) { o.bx = u.bx || {}; o.bxn = Object.fromEntries(Object.keys(u.bx || {}).map(id => [id, (BX.ITEMS[id] || [id])[0]])); } return o; },
     user: k => D[k] || null,
     // لوحة الإدارة: بحث بالاسم (بدون مفاتيح الأجهزة)
     search(q, n = 40) { q = String(q || '').trim().toLowerCase(); const L = []; for (const k in D) { const u = D[k]; if (q && !String(u.n || '').toLowerCase().includes(q) && pidOf(k) !== q) continue; L.push({ pid: pidOf(k), n: u.n || '؟', bal: u.bal || 0, pts: u.pts || 0, lvl: lvl(u.pts || 0).lvl, dc: k.startsWith('d:'), at: u.at || 0 }); } return L.sort((a, b) => b.pts - a.pts).slice(0, n); },
