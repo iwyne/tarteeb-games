@@ -101,6 +101,8 @@ function on(m) {
   } else if (m.t === 'live' || m.t === 'livechamp') { if (window.liveNet) liveNet(m); // وضع البث (stream.js)
   } else if (m.t === 'finv' || m.t === 'fradd') { frPop(m);
   } else if (m.t === 'finvr') { window.finvRes && finvRes(m); // رد صديقك على دعوتك (finv.js)
+  } else if (m.t === 'fask') { window.faskShow && faskShow(m); // صديقك يطلب يدخل غرفتك (finv.js)
+  } else if (m.t === 'faskr') { window.faskRes && faskRes(m);
   } else if (['nightchamp', 'nsched', 'nschedy', 'nschedx', 'nremind'].includes(m.t)) { if (window.nightNet) nightNet(m); // السهرة ومواعيدها (night.js)
   } else if (['chal', 'chalno', 'chalgo', 'chalres'].includes(m.t)) { loadGame('_me').then(() => window.chalNet && chalNet(m)); // تحدي صديق (me.js)
   } else if (m.t === 'giftall') { window.ggAll && ggAll(m); // إهداء جماعي لغيرك (ggift.js)

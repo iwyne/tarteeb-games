@@ -198,10 +198,28 @@ async function friendsApi(k, m) {
     const rl = (FR.irate || (FR.irate = new Map())), hist = (rl.get(k) || []).filter(x => now - x < 60e3); if (hist.length >= 10) return { err: 'دعوات كثيرة، انتظر دقيقة' };
     hist.push(now); rl.set(k, hist); t.set(k + pid, now);
     const tk = rid() + rid(); (R.itk || (R.itk = new Map())).set(tk, now + 120e3); for (const [a, e] of R.itk) if (e < now) R.itk.delete(a);
-    (FR.pend || (FR.pend = new Map())).set(fk + '|' + k, now + 60e3);
+    (FR.pend || (FR.pend = new Map())).set(fk + '|' + k, now + 60e3); if (FR.askp) FR.askp.delete(k + '|' + fk);
     const me = PTS.pub(k) || {};
     fw.forEach(ws => send(ws, { t: 'finv', n: me.n || 'واحد من ربعك', a: me.a || '', pid: PTS.pidOf(k), code: R.code, game: R.game, tk, cnt: R.players.length, max: maxOf(R), lobby: R.phase === 'lobby' }));
     return { ok: true, code: R.code };
+  }
+  if (op === 'ask') { // اطلب يدخلني: صديقك بغرفة عليها كلمة سر أو مقفلة، نرسل له طلب ويدخّلك بضغطة
+    const fk = PTS.byPid(pid); if (!L.has(pid) || !fk || !(await frGet(fk)).has(PTS.pidOf(k))) return { err: 'لازم يكون ضايفك بعد' };
+    const R = roomOfKey(fk); if (!R || R.teamOnly) return { err: 'مو بغرفة تقدر تدخلها' };
+    if (R.players.concat(R.specs).some(q => q.online !== false && PTS.keyOf(q) === k)) return { err: 'أنت معه بالغرفة أصلاً' };
+    const fw = sockOf(fk); if (!fw.length) return { err: 'مو أونلاين' };
+    const now = Date.now(); if (((FR.mute || (FR.mute = new Map())).get(fk + '|' + k) || 0) > now) return { err: 'مسكّت طلباتك شوي، جرّب بعدين' };
+    const t = (FR.ask || (FR.ask = new Map())), last = t.get(k + pid) || 0; if (now - last < 30e3) return { err: 'طلبت توّك، انتظر ' + Math.ceil((30e3 - (now - last)) / 1000) + ' ثانية' };
+    const rl = (FR.irate || (FR.irate = new Map())), hist = (rl.get(k) || []).filter(x => now - x < 60e3); if (hist.length >= 10) return { err: 'طلبات كثيرة، انتظر دقيقة' };
+    hist.push(now); rl.set(k, hist); t.set(k + pid, now); (FR.askp || (FR.askp = new Map())).set(fk + '|' + k, now + 60e3);
+    const me = PTS.pub(k) || {}; fw.forEach(ws => send(ws, { t: 'fask', n: me.n || 'واحد من ربعك', a: me.a || '', pid: PTS.pidOf(k), game: R.game }));
+    return { ok: true };
+  }
+  if (op === 'askno') { // رفض الطلب (ولو mute يسكّت طلباته ساعة)
+    const sk = PTS.byPid(pid), P = FR.askp || (FR.askp = new Map()); if (!sk || !(P.get(k + '|' + sk) > Date.now())) return { ok: true };
+    P.delete(k + '|' + sk); if (m.mute) (FR.mute || (FR.mute = new Map())).set(k + '|' + sk, Date.now() + 3600e3);
+    const me = PTS.pub(k) || {}; sockOf(sk).forEach(ws => send(ws, { t: 'faskr', n: me.n || 'صديقك', pid: PTS.pidOf(k), ok: false }));
+    return { ok: true };
   }
   if (op === 'invans') { // رده على الدعوة: جاي / مشغول، ويقدر يسكّت دعوات هالشخص ساعة
     const sk = PTS.byPid(pid), P = FR.pend || (FR.pend = new Map()); if (!sk || !(P.get(k + '|' + sk) > Date.now())) return { ok: true };

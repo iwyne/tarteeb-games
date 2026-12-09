@@ -31,7 +31,7 @@
 .fs-sent{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:.85rem;opacity:.8;padding-inline-start:20px}.fs-sent i{position:absolute;right:0;display:inline-flex;animation:fsFly 1.2s ease-in infinite}
 .fs-chip{border:2px solid var(--ink);border-radius:99px;padding:3px 12px;font-size:.85rem;animation:fiChip .5s cubic-bezier(.2,.9,.3,1.4) both}.fs-chip.yes{background:var(--green);color:#fff}.fs-chip.no{background:#d8d0bf;color:#16130f}
 .fs-all{display:block;margin:10px auto 0}
-[data-fi].yes{background:var(--green)!important;color:#fff!important}[data-fi].no{background:#d8d0bf!important}
+[data-fi].yes{background:var(--green)!important;color:#fff!important}[data-fi].no,[data-fa].no{background:#d8d0bf!important;color:#16130f!important}
 @keyframes fsUp{from{transform:translateY(12px);opacity:0}}
 @keyframes fsShine{0%{background-position:-200% 0}100%{background-position:200% 0}}
 @keyframes fsFly{0%{transform:translate(0,0);opacity:1}100%{transform:translate(-40px,-24px) rotate(-20deg);opacity:0}}

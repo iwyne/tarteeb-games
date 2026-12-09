@@ -33,9 +33,39 @@
     paint(); if (m.ok) setTimeout(() => window.frStrip && frStrip(true), 4000);
   };
 
+  // اطلب يدخلني: لما يقبل توصلني دعوة بتذكرة وأدخل على طول
+  const ASK = {};
+  window.frAsk = async pid => { const r = await api({ op: 'ask', pid }).catch(() => ({ err: 'ما ضبط' })); if (!r.err) ASK[pid] = Date.now(); return r; };
+  window.faskRes = m => { delete ASK[m.pid]; toast(`${m.n} مشغول الحين`); const b = document.querySelector(`[data-fa="${CSS.escape(m.pid)}"]`); if (b) { b.textContent = 'مشغول الحين'; b.classList.add('no'); } };
+  function card(html, onClose) {
+    let el = document.getElementById('finvCard'); if (el) el.remove();
+    el = document.createElement('div'); el.id = 'finvCard'; el.className = 'finv'; el.setAttribute('role', 'dialog'); el.innerHTML = html + '<div class="finv-bar"><i></i></div>';
+    document.body.appendChild(el); try { sfx('ding'); } catch {}
+    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 260); clearTimeout(t); };
+    const t = setTimeout(() => { close(); onClose && onClose(); }, 30000);
+    return { el, close };
+  }
+  // طلب دخول من صديقك وأنت بغرفتك
+  window.faskShow = m => {
+    const g = gname(m.game), { el, close } = card(`<div class="finv-top">${av(m.n, m.a, ' ring')}<div class="finv-tx"><small>طلب دخول <i class="finv-env">${env}</i></small><b>${esc(m.n)} يبي يدخل غرفتك</b>
+      <div class="finv-chips">${g ? `<span class="y">${esc(g)}</span>` : ''}<span class="g">من ربعك</span></div></div></div>
+      <div class="finv-act"><button type="button" class="btn yellow" data-go>دخّله</button><button type="button" class="btn" data-no>مو الحين</button></div>
+      <div class="finv-ft">يدخل حتى لو عليها كلمة سر · <button type="button" data-mu>اسكت طلباته ساعة</button></div>`);
+    el.querySelector('[data-no]').onclick = () => { api({ op: 'askno', pid: m.pid }).catch(() => {}); close(); };
+    el.querySelector('[data-mu]').onclick = () => { api({ op: 'askno', pid: m.pid, mute: true }).catch(() => {}); toast(`ما بتجيك طلبات ${m.n} لمدة ساعة`); close(); };
+    el.querySelector('[data-go]').onclick = async () => { close(); const r = await invite(m.pid); toast(r.err ? r.err : `دخّلنا ${m.n}، ثواني ويوصل`); };
+  };
+
   // بطاقة الدعوة عند صديقك (تنط من فوق، وشريط وقت 30 ثانية)
   window.finvShow = m => {
     if (S && S.code === m.code) return;
+    if (ASK[m.pid] && Date.now() - ASK[m.pid] < 90e3) { // أنا اللي طلبت، ندخل على طول
+      delete ASK[m.pid]; const name = myName() || (store.get('tarteeb-name') || ''); if (name) {
+        api({ op: 'invans', pid: m.pid, ok: true }).catch(() => {}); toast(`${m.n} دخّلك`); try { sfx('chime'); } catch {}
+        if (S && S.code) send({ t: 'leave' });
+        session = {}; lastJoin = { t: 'join', name, code: m.code, itk: m.tk, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }; send(lastJoin); return;
+      }
+    }
     let el = document.getElementById('finvCard'); if (el) el.remove();
     el = document.createElement('div'); el.id = 'finvCard'; el.className = 'finv'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'دعوة');
     const g = gname(m.game), busy = !!(S && S.code);
