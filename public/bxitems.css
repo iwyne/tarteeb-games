@@ -40,3 +40,45 @@
 .mett.bxt-legend{color:#ffd75a;border:2px solid transparent;background:linear-gradient(#1a1004,#1a1004) padding-box,conic-gradient(from var(--bxa),#ffc928,#fff3c4,#ff7a45,#ffc928) border-box;animation:bxSpin 3s linear infinite}
 .mett.bxt-myth{color:#fff;border:2px solid transparent;background:linear-gradient(#2a0000,#2a0000) padding-box,conic-gradient(from var(--bxa),#ff2a2a,#16130f,#ff7a45,#ffd0d0,#ff2a2a) border-box;animation:bxSpin 1.6s linear infinite,bxGlowR 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){.nf[class*="nf-bx-"],[class*="bn-bx-"],.mett[class*="bxt-"]{animation:none!important}}
+
+/* ===== موسم الشتاء (الكريسمس) ===== */
+@keyframes xmSnow{to{background-position:0 40px,0 60px,0 0}}
+@keyframes xmSnowB{to{background-position:0 40px,0 60px,0 0,0 0}}
+@keyframes xmChase{to{background-position:0 0,24px 0,36px 0,0 0}}
+@keyframes xmBlink{0%,100%{filter:none}50%{filter:brightness(1.35) saturate(1.3)}}
+@keyframes xmTw{0%,100%{transform:translateX(-50%) scale(1) rotate(0)}50%{transform:translateX(-50%) scale(1.25) rotate(20deg)}}
+@keyframes xmFlick{0%,100%{filter:drop-shadow(0 0 3px #ffb300)}30%{filter:drop-shadow(0 0 7px #ff7a1f)}60%{filter:drop-shadow(0 0 2px #ffd75a)}}
+@keyframes xmGlow{0%,100%{box-shadow:0 0 8px #ffd75a88,0 0 0 #8fd3ff00}50%{box-shadow:0 0 18px #ffd75a,0 0 26px #8fd3ff88}}
+.nf.nf-bx-xm_cane{color:#b3122e;background:linear-gradient(#fff,#fff) padding-box,repeating-linear-gradient(45deg,#e0314b 0 6px,#fff 6px 12px) 0 0/34px 34px border-box;border:3px solid transparent;animation:bxSlide 3s linear infinite}
+.nf.nf-bx-xm_flake{background:radial-gradient(circle,#fff 1.4px,transparent 2px) 0 0/14px 14px,linear-gradient(#d9f1ff,#a8dcff);color:#13436b;border-color:#5fb8f0;animation:xmSnow 3s linear infinite}
+.nf.nf-bx-xm_bell{background:linear-gradient(180deg,#2a8a4e,#175c33);color:#fff3c4;border:3px solid #ffc928;box-shadow:inset 0 0 0 2px #175c33}
+.nf.nf-bx-xm_lights{color:#fff;border:4px solid transparent;background:linear-gradient(#0f3d24,#0f3d24) padding-box,radial-gradient(circle,#ff3d3d 2.5px,transparent 3px) 0 0/24px 8px border-box,radial-gradient(circle,#ffc928 2.5px,transparent 3px) 12px 0/24px 8px border-box,linear-gradient(#16130f,#16130f) border-box;animation:xmChase 1.2s steps(4) infinite,xmBlink 1s ease-in-out infinite}
+.nf.nf-bx-xm_gift{position:relative;color:#fff;border-color:#ffc928;background:linear-gradient(90deg,transparent 7px,#ffc928 7px 11px,transparent 11px calc(100% - 11px),#ffc928 calc(100% - 11px) calc(100% - 7px),transparent 0),linear-gradient(180deg,#e0314b,#a50f2a);text-shadow:0 1px 0 #5a0a18}
+.nf.nf-bx-xm_gift::before{content:"";position:absolute;top:-7px;left:50%;width:18px;height:9px;transform:translateX(-50%);background:radial-gradient(circle at 25% 60%,#ffc928 4px,transparent 4.5px),radial-gradient(circle at 75% 60%,#ffc928 4px,transparent 4.5px);pointer-events:none}
+.nf.nf-bx-xm_frost{background:linear-gradient(100deg,#bfe8ff,#fff,#8fd3ff,#fff,#bfe8ff) 0 0/300% 100%;color:#0e2a4d;border-color:#4fa8e0;box-shadow:0 0 10px #8fd3ffaa;animation:bxSlide 4s linear infinite}
+.nf.nf-bx-xm_tree{position:relative;color:#ffd75a;border:3px solid transparent;background:linear-gradient(#0f3d24,#0f3d24) padding-box,conic-gradient(from var(--bxa),#1f7a3a,#ffc928,#e0314b,#1f7a3a,#ffc928,#1f7a3a) border-box;animation:bxSpin 2.6s linear infinite,bxGlowG 2s ease-in-out infinite}
+.nf.nf-bx-xm_tree::before,.nf.nf-bx-xm_night::before{content:"";position:absolute;top:-9px;left:50%;width:14px;height:14px;background:#ffd75a;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);filter:drop-shadow(0 0 4px #ffc928);animation:xmTw 1.6s ease-in-out infinite;pointer-events:none}
+.nf.nf-bx-xm_globe{color:#fff;border:3px solid transparent;background:radial-gradient(circle,#fff 1.3px,transparent 2px) 0 0/16px 16px padding-box,radial-gradient(circle,#ffffffaa 1px,transparent 1.6px) 6px 4px/11px 11px padding-box,radial-gradient(ellipse at 50% 30%,#2b6cb0,#0e2a4d) padding-box,conic-gradient(from var(--bxa),#c9d3dc,#fff,#8fd3ff,#c9d3dc) border-box;text-shadow:0 1px 2px #0e2a4d;animation:xmSnowB 3s linear infinite,bxSpin 3s linear infinite}
+.nf.nf-bx-xm_sleigh{color:#ffd75a;border:3px solid transparent;background:linear-gradient(115deg,transparent 30%,#fff6 45%,transparent 60%) -150% 0/200% 100% no-repeat padding-box,linear-gradient(#6b0a1c,#3a0510) padding-box,conic-gradient(from var(--bxa),#ffc928,#e0314b,#fff3c4,#ffc928) border-box;animation:bxShine 2.6s ease-in-out infinite,bxSpin 2.2s linear infinite}
+.nf.nf-bx-xm_night{position:relative;color:#fff;border:3px solid transparent;text-shadow:0 0 6px #ffd75a;background:radial-gradient(circle,#fff 1.3px,transparent 2px) 0 0/15px 15px padding-box,radial-gradient(circle,#ffffffaa 1px,transparent 1.6px) 7px 5px/10px 10px padding-box,linear-gradient(180deg,#081a33,#123d6b) padding-box,conic-gradient(from var(--bxa),#e0314b,#ffc928,#1fa35c,#8fd3ff,#fff,#e0314b) border-box;animation:xmSnowB 2.6s linear infinite,bxSpin 1.6s linear infinite,xmGlow 2s ease-in-out infinite}
+.nct-bx-xm_snow{background-image:linear-gradient(90deg,#2b7cc4,#7fc8ff,#2b7cc4)}
+.nct-bx-xm_cane{background-image:repeating-linear-gradient(90deg,#d81b3c 0 7px,#ff8fa3 7px 12px);filter:drop-shadow(0 0 1px #5a0a18)}
+.nct-bx-xm_pine{background-image:linear-gradient(90deg,#1f7a3a,#4fc477,#1f7a3a)}
+.nct-bx-xm_lights{background-image:linear-gradient(90deg,#e0314b 0 20%,#1fa35c 20% 40%,#ffb300 40% 60%,#2a5bd7 60% 80%,#e0314b 80%);animation-duration:1.2s!important;animation-timing-function:steps(5)!important}
+.nct-bx-xm_ginger{background-image:linear-gradient(90deg,#8a4a1c,#d9894f,#f3c58f,#d9894f,#8a4a1c)}
+.nct-bx-xm_aurora{background-image:linear-gradient(90deg,#14b88a,#3f78ff,#a066ff,#14b88a);filter:drop-shadow(0 0 3px #3fd1a088)}
+.nct-bx-xm_star{background-image:linear-gradient(90deg,#a86400,#ffd75a,#fffbe0,#ffc928,#a86400);filter:drop-shadow(0 0 5px #ffc928)}
+.nct-bx-xm_blizz{background-image:linear-gradient(90deg,#0e3f7a,#4fa8e0,#1b5fa8,#7fc8ff,#0e3f7a);filter:drop-shadow(0 0 4px #8fd3ff);animation-duration:1.5s!important}
+.nct-bx-xm_candle{background-image:linear-gradient(90deg,#c2410c,#ffb300,#ffe08a,#ff7a1f,#c2410c);animation:tmslide 2.4s linear infinite,xmFlick 1.3s ease-in-out infinite!important}
+.nct-bx-xm_wstar{background-image:linear-gradient(90deg,#e0314b,#ffc928,#fffbe0,#8fd3ff,#ffc928,#e0314b);animation:tmslide 1.6s linear infinite,xmFlick 1.6s ease-in-out infinite!important}
+.bn-bx-xm_snow,#lobby .plist.slots li.bn-bx-xm_snow{background:radial-gradient(circle,#fff 1.5px,transparent 2.2px) 0 0/30px 40px,radial-gradient(circle,#ffffffaa 1px,transparent 1.8px) 12px 8px/22px 60px,linear-gradient(180deg,#0b1d3f,#21497f)!important;animation:xmSnow 4s linear infinite}
+.bn-bx-xm_village,#lobby .plist.slots li.bn-bx-xm_village{background:radial-gradient(circle,#fff 1.4px,transparent 2px) 0 0/28px 40px,radial-gradient(circle,#ffd75a 2px,transparent 2.6px) 10px 82%/34px 14px repeat-x,radial-gradient(ellipse at 20% 112%,#fff 0 38%,transparent 39%),radial-gradient(ellipse at 80% 118%,#eaf4ff 0 42%,transparent 43%),linear-gradient(180deg,#0a1630,#1d3a6b 70%)!important;animation:xmSnowV 4s linear infinite}
+@keyframes xmSnowV{to{background-position:0 40px,10px 82%,0 0,0 0,0 0}}
+.bn-bx-xm_aurora,#lobby .plist.slots li.bn-bx-xm_aurora{background:radial-gradient(circle at 20% 20%,#fff 1px,transparent 1.6px) 0 0/34px 34px,linear-gradient(160deg,transparent 20%,#3ef0a6aa 38%,transparent 50%,#a066ffaa 66%,transparent 80%) 0 0/300% 300%,linear-gradient(180deg,#050b1f,#0f2a4a)!important;animation:xmAur 6s ease-in-out infinite}
+@keyframes xmAur{50%{background-position:0 0,100% 100%,0 0}}
+.mett.bxt-xm_snowman{background:#e6f6ff;color:#13436b;border:2px solid #5fb8f0}
+.mett.bxt-xm_gifts{background:linear-gradient(90deg,#a50f2a,#e0314b);color:#fff3c4;box-shadow:0 0 0 2px #ffc928 inset}
+.mett.bxt-xm_santa{color:#fff;border:2px solid transparent;background:linear-gradient(#a50f2a,#a50f2a) padding-box,conic-gradient(from var(--bxa),#fff,#e0314b,#ffc928,#fff) border-box;animation:bxSpin 2.4s linear infinite}
+/* جائزة سجل الحظ */
+.nf.nf-bx-wklucky{color:#16130f;border:3px solid transparent;background:linear-gradient(#fff3c4,#ffe27a) padding-box,conic-gradient(from var(--bxa),#1fa35c,#ffc928,#fff,#1fa35c) border-box;animation:bxSpin 2.4s linear infinite,bxGlowG 2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.nf[class*="nf-bx-"]::before,[class*="nct-bx-xm"]{animation:none!important}}

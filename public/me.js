@@ -27,6 +27,14 @@
   const TMI = { 'tb:team': 'شارة تيم ترتيب', 'bn:tm-team': 'بنر تيم ترتيب', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما', 'nc:tm-aurora': 'اسم الشفق', 'nc:tm-sunset': 'اسم الغروب', 'nc:tm-holo': 'اسم الهولو', 'cb:tm-aurora': 'بطاقة الشفق', 'cb:tm-night': 'بطاقة الليل' };
 
   // ===== الملف =====
+  // واجهة الخزنة: أقوى ٣ أغراض من الصناديق على منصّات (الوسط أكبر)
+  function caseHtml(u, mine) {
+    const L = u.bxsc || []; if (!L.length && !mine) return '';
+    if (!L.length) return '<div class="mecase empty"><b>واجهة الخزنة</b><small>ثبّت أقوى 3 أغراض عندك وتطلع هنا للكل</small><button type="button" class="btn sm" data-case="1">اختر من خزنتي</button></div>';
+    const RC = window.bxRC || [], RN = window.bxRN || [], o = L.length === 3 ? [L[1], L[0], L[2]] : L.length === 2 ? [L[1], L[0]] : L;
+    const tot = L.reduce((a, x) => a + x.v, 0);
+    return `<div class="mecase"><div class="mecah"><b>واجهة الخزنة</b><small>قيمتها ${en(tot)}</small>${mine ? '<button type="button" data-case="1">عدّلها</button>' : ''}</div><div class="mecap">${o.map((x, i) => `<div class="meped${x === L[0] ? ' mid' : ''} r${x.r}" style="--rc:${RC[x.r]};animation-delay:${i * .15}s">${x.sn ? `<span class="mesn">#${x.sn}</span>` : ''}<div class="megl">${window.bxPv ? bxPv(x.id, x.t, u.n) : ''}</div><i class="mebase"></i><b>${esc(x.t)}</b><small>${RN[x.r] || ''} · ${en(x.v)}</small></div>`).join('')}</div></div>`;
+  }
   async function profile(pid, admTab) {
     loading();
     let u, mine = false;
@@ -49,6 +57,7 @@
       <div class="pc2-bn${u.eq && u.eq.bn ? ' bn-' + esc(String(u.eq.bn).slice(3)) : ''}"></div>
       <div class="mehd">${av(u, ' big')}<div><div class="menm">${nm(u)}${u.stm && window.stTag ? stTag(true) : ''}${u.best && typeof tierSvg === 'function' ? `<span class="mebest" title="${esc(u.best.tier)} بـ${esc(gname(u.best.g))}">${tierSvg(u.best.tid, (/\s(I{1,3})$/.exec(u.best.tier) || ['', ''])[1].length, 30)}</span>` : ''}</div>${unLine(u, mine)}${u.tt ? `<div class="mett${u.tt.startsWith('tt:tm-') ? ' tmt' : u.tt.startsWith('tt:bx-') ? ' bxt-' + u.tt.slice(6) : u.tt === 'tt:custom' ? ' ctt' : ''}"><span>${esc(u.tt === 'tt:custom' ? u.ctt || '' : TTN[u.tt] || '')}</span></div>` : ''}${tm ? `<div><span class="metmst">${tmBadge(tm.role)}عضو رسمي بتيم ترتيب · من ${esc(tmSince)}</span></div>` : ''}<div class="memut">${since ? `عضو من ${since} · ` : ''}مستوى ${N(u.lvl)}${u.rank.week ? ` · المركز ${N(u.rank.week)} بالأسبوع` : ''}</div>
         <div class="melvbar"><i style="width:${Math.round(u.into / u.need * 100)}%"></i></div><small class="memut">باقي ${N(u.need - u.into)} للمستوى ${N(u.lvl + 1)}</small></div></div>
+      ${caseHtml(u, mine)}
       <div class="mestats"><div><b>${NN(u.pts)}</b>نقطة</div><div><b>${NN(u.games)}</b>جولة</div><div><b>${NN(u.wins)}</b>فوز</div><div><b>${N(winp)}٪</b>نسبة الفوز</div></div>
       ${u.season ? `<div class="meprog"><div><small>الموسم ${N(u.season)}</small><b>باس ${N(u.pass || 0)}</b></div><div><small>أعلى رانك</small><b>${u.best ? esc(u.best.tier) : 'ما تحدد'}</b></div><div><small>الإنجازات</small><b>${N(u.acn || 0)}</b></div></div>` : ''}
       ${(u.rk || []).length ? `<div class="mesec">الرانك</div><div class="merk">${u.rk.map(x => `<span>${typeof tierSvg === 'function' ? tierSvg(x.tid, (/\s(I{1,3})$/.exec(x.tier) || ['', ''])[1].length, 26) : ''}<b>${esc(gname(x.g))}</b><small>${esc(x.tier)}</small></span>`).join('')}</div>` : ''}
@@ -63,9 +72,10 @@
     if (!mine && !IN_DISCORD) frBtn(u);
     { const ue = document.getElementById('unEd'); if (ue) ue.onclick = () => unEdit(u.un || '', v => { u.un = v; const l = document.querySelector('#meOv .meun'); if (l) { l.outerHTML = unLine(u, true); const n2 = document.getElementById('unEd'); if (n2) n2.onclick = ue.onclick; } }); }
     if (mine && !IN_DISCORD) { const mb = document.querySelector('#meOv .mebtns'); if (mb) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'ربعي'; b.onclick = () => friends(); mb.prepend(b); } }
+    { const mb = document.querySelector('#meOv .mebtns'); if (mb && window.hcOpen && u.pid) { const b = document.createElement('button'); b.className = 'btn hcbtn'; b.type = 'button'; b.textContent = mine ? 'بطاقتي' : 'بطاقته'; b.onclick = () => hcOpen(u.pid); mb.prepend(b); } } // بطاقة الهولوقرام
     { const mb = document.querySelector('#meOv .mebtns'); if (mb) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = mine ? 'سهراتي' : 'سهراته'; b.onclick = () => nights(u, mine); mb.appendChild(b); } }
     if (isBoss()) await admPanel(u, admTab || 'team');
-    const s = document.getElementById('meShop'); if (s) s.onclick = () => shop(); const bxb = document.getElementById('meBox'); if (bxb) bxb.onclick = () => window.bxPage('box');
+    const s = document.getElementById('meShop'); if (s) s.onclick = () => shop(); const bxb = document.getElementById('meBox'); if (bxb) bxb.onclick = () => window.bxPage('box'); document.querySelectorAll('#meOv [data-case]').forEach(b => b.onclick = () => window.bxPage('inv'));
     const $i = id => document.getElementById(id);
     if ($i('meSea')) $i('meSea').onclick = () => window.progOpen('season');
     if ($i('meMk')) $i('meMk').onclick = () => window.progOpen('mkt');
@@ -124,13 +134,15 @@
     loading();
     const [M, u] = await Promise.all([meta(), post('/api/me', {})]).catch(() => [null, null]);
     if (!M || !u || u.none) return ov('<div class="meempty"><b>العب جولة أول</b><p>النقاط اللي تجمعها تصير رصيد تشتري فيه.</p></div>');
-    const own = new Set([...u.own, ...(u.extra || [])]), eq = u.eq || {}, haveB = new Set(u.b.map(x => x.id));
+    { let st = null; try { st = JSON.parse(localStorage.getItem('tarteeb-staff') || 'null'); } catch {} // تضبيط علي: هالة الأسطورة جاهزة له
+      if (st && st.who === 'علي' && st.tok && u.pid && !['au:legend', 'en:dragon'].every(x => (u.own || []).includes(x))) { const r = await post('/api/team/edit', { op: 'alikit', teamTok: st.tok, pid: u.pid }); if (r.ok) { u.own = [...new Set([...(u.own || []), 'au:legend', 'en:dragon'])]; u.eq = Object.assign({}, u.eq, { au: 'au:legend', en: 'en:dragon' }); } } }
+    const own = new Set([...u.own, ...(u.extra || []), 'rd:diwan']), eq = u.eq || {}, haveB = new Set(u.b.map(x => x.id));
     const PI = (await (window.progMeta ? window.progMeta() : Promise.resolve({})).catch(() => ({}))).passItems || {};
-    for (const id of u.extra || []) { const k = id.split(':')[0]; if (['fr', 'nc', 'tt', 'tb', 'cb', 'bn'].includes(k) && !M.items.some(x => x.id === id)) M.items.push({ id, t: id === 'tt:custom' ? u.ctt || 'لقب خاص' : TMI[id] || TTN[id] || PI[id] || (u.bxn || {})[id] || id, c: 0, k, prize: 1 }); }
+    for (const id of u.extra || []) { const k = id.split(':')[0]; if (['fr', 'nc', 'tt', 'tb', 'cb', 'bn', 'au', 'en'].includes(k) && !M.items.some(x => x.id === id)) M.items.push({ id, t: id === 'tt:custom' ? u.ctt || 'لقب خاص' : TMI[id] || TTN[id] || PI[id] || (u.bxn || {})[id] || id, c: 0, k, prize: 1 }); }
     const isOwn = it => own.has(it.id) || (it.only && haveB.has(it.only));
-    const prev = it => it.k === 'fr' ? `<span class="nf nf-${it.id.slice(3)}">${esc(u.n)}</span>` : it.k === 'nc' ? `<span class="menc" ${ncAttr(it.id)}>${esc(u.n)}</span>` : it.k === 'tb' ? tmBadge('team') : it.k === 'cb' ? `<span class="mecbp ${it.id.replace(':', '-')}"></span>` : it.k === 'bn' ? `<span class="mebn bn-${it.id.slice(3)}"><i>${esc([...String(u.n)][0] || '؟')}</i></span>` : it.k === 'bsk' ? `<span class="mebsk k-${it.id.slice(4)}"></span>` : it.k === 'bfx' ? `<span class="mebfx k-${it.id.slice(4)}"></span>` : it.k === 'unot' ? `<span class="meunot ut-${it.id.slice(5)}"></span>` : `<span class="meludo ml-${it.id.slice(5)}"></span>`;
-    const sec = (k, t, hint) => { const its = M.items.filter(x => x.k === k); return `<div class="mesec">${t} <small>${hint}</small></div><div class="meshop">
-      <div class="meit${!eq[k] ? ' on' : ''}" data-eq="" data-k="${k}">${k === 'fr' ? `<span class="nf0">${esc(u.n)}</span>` : k === 'nc' ? `<span class="menc">${esc(u.n)}</span>` : k === 'tb' || k === 'cb' || k === 'bn' ? '<span class="mett">بدون</span>' : (k === 'bsk' ? '<span class="mebsk"></span>' : k === 'bfx' ? '<span class="mebsk" style="opacity:.4"></span>' : k === 'unot' ? '<span class="meunot"></span>' : '<span class="meludo ml-sadu"></span>')}<b>${k === 'bsk' || k === 'unot' ? 'الأصلي' : k === 'bfx' ? 'عادي' : k === 'ludo' ? 'سدو' : k === 'tb' || k === 'cb' || k === 'bn' ? 'بدون' : 'عادي'}</b><span class="mepr">${!eq[k] ? 'لابسه' : 'البس'}</span></div>
+    const prev = it => it.k === 'en' && window.enPv ? enPv(it.id, u.n) : it.k === 'au' && window.auPv ? auPv(it.id, u.n) : it.k === 'fr' ? `<span class="nf nf-${it.id.slice(3)}">${esc(u.n)}</span>` : it.k === 'nc' ? `<span class="menc" ${ncAttr(it.id)}>${esc(u.n)}</span>` : it.k === 'tb' ? tmBadge('team') : it.k === 'cb' ? `<span class="mecbp ${it.id.replace(':', '-')}"></span>` : it.k === 'bn' ? `<span class="mebn bn-${it.id.slice(3)}"><i>${esc([...String(u.n)][0] || '؟')}</i></span>` : it.k === 'bsk' ? `<span class="mebsk k-${it.id.slice(4)}"></span>` : it.k === 'bfx' ? `<span class="mebfx k-${it.id.slice(4)}"></span>` : it.k === 'unot' ? `<span class="meunot ut-${it.id.slice(5)}"></span>` : it.k === 'rd' ? `<span class="merd rdv v-${it.id.slice(3)}"></span>` : `<span class="meludo ml-${it.id.slice(5)}"></span>`;
+    const sec = (k, t, hint) => { const its = M.items.filter(x => x.k === k && !((x.only === 'aulg' || x.only === 'endr') && !isOwn(x))); return `<div class="mesec">${t} <small>${hint}</small></div><div class="meshop">
+      <div class="meit${!eq[k] ? ' on' : ''}" data-eq="" data-k="${k}">${k === 'fr' ? `<span class="nf0">${esc(u.n)}</span>` : k === 'nc' ? `<span class="menc">${esc(u.n)}</span>` : k === 'tb' || k === 'cb' || k === 'bn' || k === 'rd' || k === 'au' || k === 'en' ? '<span class="mett">بدون</span>' : (k === 'bsk' ? '<span class="mebsk"></span>' : k === 'bfx' ? '<span class="mebsk" style="opacity:.4"></span>' : k === 'unot' ? '<span class="meunot"></span>' : '<span class="meludo ml-sadu"></span>')}<b>${k === 'bsk' || k === 'unot' ? 'الأصلي' : k === 'bfx' ? 'عادي' : k === 'ludo' ? 'سدو' : k === 'tb' || k === 'cb' || k === 'bn' || k === 'rd' || k === 'au' || k === 'en' ? 'بدون' : 'عادي'}</b><span class="mepr">${!eq[k] ? 'لابسه' : 'البس'}</span></div>
       ${its.map(it => { const o = isOwn(it); return `<div class="meit${eq[k] === it.id ? ' on' : ''}${!o && it.only ? ' lock' : ''}" ${o ? `data-eq="${it.id}" data-k="${k}"` : it.only ? '' : `data-buy="${it.id}"`}>${prev(it)}<b>${esc(it.t.replace(/^إطار |^اسم |^لودو |^بنر /, ''))}</b><span class="mepr">${eq[k] === it.id ? 'لابسه' : o ? 'البس' : it.only ? 'بالبطولة بس' : NN(it.c) + ' نقطة'}</span></div>`; }).join('')}</div>`; };
     const ttSec = () => { const its = M.items.filter(x => x.k === 'tt'); return its.length ? `<div class="mesec">اللقب <small>يطلع تحت اسمك بالملف (من الباس والمواسم)</small></div><div class="meshop"><div class="meit${!eq.tt ? ' on' : ''}" data-eq="" data-k="tt"><span class="mett">بدون</span><b>بدون لقب</b><span class="mepr">${!eq.tt ? 'لابسه' : 'البس'}</span></div>${its.map(it => `<div class="meit${eq.tt === it.id ? ' on' : ''}" data-eq="${it.id}" data-k="tt"><span class="mett${it.id.startsWith('tt:tm-') ? ' tmt' : it.id.startsWith('tt:bx-') ? ' bxt-' + it.id.slice(6) : ''}"><span>${esc(it.t)}</span></span><b>${esc(it.t)}</b><span class="mepr">${eq.tt === it.id ? 'لابسه' : 'البس'}</span></div>`).join('')}</div>` : ''; };
     const giftable = it => !it.only && !it.prize && it.c > 0 && !TMI[it.id];
@@ -139,7 +151,7 @@
     if (SHOPM === 'gift') {
       ov(`<div class="meshp"><h2>متجر التجميل</h2>${tabs}<div class="mebal big">رصيدك <b>${en(u.bal)}</b> نقطة <small>(الإهداء ما ينقص ترتيبك)</small></div>
         <small class="memut gf-note">حتى الغرض اللي عندك تقدر تهديه، تنشري نسخة ثانية لصديقك. الإهداء بس للربع اللي ضايفين بعض.</small>
-        ${gsec('fr', 'إطار الاسم')}${gsec('nc', 'لون اسمك بالشات')}${gsec('bn', 'بنر اللوبي')}${gsec('bsk', 'شكل القنبلة')}${gsec('bfx', 'انفجار القنبلة')}${gsec('unot', 'طاولة أونو')}${gsec('ludo', 'شكل رقعة اللودو')}
+        ${gsec('fr', 'إطار الاسم')}${gsec('nc', 'لون اسمك بالشات')}${gsec('bn', 'بنر اللوبي')}${gsec('rd', 'ديكور الغرفة')}${gsec('au', 'الهالة')}${gsec('bsk', 'شكل القنبلة')}${gsec('bfx', 'انفجار القنبلة')}${gsec('unot', 'طاولة أونو')}${gsec('ludo', 'شكل رقعة اللودو')}
         <div class="mebtns"><button class="btn" id="meBack">ملفي</button></div></div>`, 'mewide');
       document.getElementById('meBack').onclick = () => profile('me');
       document.querySelectorAll('#meOv [data-sm]').forEach(b => b.onclick = () => shop(b.dataset.sm));
@@ -147,7 +159,7 @@
       return;
     }
     ov(`<div class="meshp"><h2>متجر التجميل</h2>${IN_DISCORD ? '' : tabs}<div class="mebal big">رصيدك <b>${NN(u.bal)}</b> نقطة <small>(الشراء ما ينقص ترتيبك)</small></div>
-      ${u.team ? `${sec('tb', 'شارة تيم ترتيب', 'جنب اسمك بكل مكان، وهالة تحتك بالعالم')}${sec('cb', 'بطاقة ملفك', 'خلفية راس ملفك')}` : ''}${sec('bn', 'بنر اللوبي', 'يطلع ورا مكانك باللوبي، والكل يشوفه')}${sec('unot', 'طاولة أونو', 'شكل الطاولة عندك وانت تلعب أونو')}${sec('bsk', 'شكل القنبلة', 'لمن تكون القنبلة معك، الكل يشوفها بشكلك')}${sec('bfx', 'انفجار القنبلة', 'لمن تنفجر عندك يطلع مؤثرك')}${sec('fr', 'إطار الاسم', 'يطلع باللوبي والملف والترتيب')}${sec('nc', 'لون اسمك بالشات', '')}${sec('ludo', 'شكل رقعة اللودو', 'يتغيّر عندك أنت')}${ttSec()}
+      ${u.team ? `${sec('tb', 'شارة تيم ترتيب', 'جنب اسمك بكل مكان، وهالة تحتك بالعالم')}${sec('cb', 'بطاقة ملفك', 'خلفية راس ملفك')}` : ''}${sec('en', 'الدخلة', 'تشتغل بكامل الشاشة للكل لما تدخل الغرفة. كلها خرافية من صناديق الحظ')}${sec('au', 'الهالة', 'تلف حول كرتك باللوبي وتلوّن اسمك بالشات. الأسطورية والخرافية من صناديق الحظ')}${sec('rd', 'ديكور الغرفة', 'لما تكون صاحب الغرفة، الكل يشوفه باللوبي')}${sec('bn', 'بنر اللوبي', 'يطلع ورا مكانك باللوبي، والكل يشوفه')}${sec('unot', 'طاولة أونو', 'شكل الطاولة عندك وانت تلعب أونو')}${sec('bsk', 'شكل القنبلة', 'لمن تكون القنبلة معك، الكل يشوفها بشكلك')}${sec('bfx', 'انفجار القنبلة', 'لمن تنفجر عندك يطلع مؤثرك')}${sec('fr', 'إطار الاسم', 'يطلع باللوبي والملف والترتيب')}${sec('nc', 'لون اسمك بالشات', '')}${sec('ludo', 'شكل رقعة اللودو', 'يتغيّر عندك أنت')}${ttSec()}
       <div class="mebtns"><button class="btn" id="meBack">ملفي</button><button class="btn" id="meMk2">السوق</button></div></div>`, 'mewide');
     document.getElementById('meMk2').onclick = () => window.progOpen('mkt');
     document.getElementById('meBack').onclick = () => profile('me');
@@ -217,10 +229,13 @@
     }
     if (tab === 'gift') {
       const GK = window.GAKIND || 'bal', allIt = (M.items || []).filter(x => x.k !== 'ludo'), PI = PM.passItems || {}, cb = Object.entries(TD.cb || {});
-      const seg = [['bal', 'رصيد'], ['item', 'غرض'], ['badge', 'شارة'], ['title', 'لقب']].map(([k, t]) => `<button type="button" data-gk="${k}" class="${GK === k ? 'on' : ''}">${t}</button>`).join('');
+      if ((GK === 'item' || GK === 'box') && !window.GACAT) { const c = await post('/api/bx', { op: 'cat' }).catch(() => null); if (c && c.items) window.GACAT = c; }
+      const CAT = window.GACAT || { boxes: [], items: [] }, GB = window.GABX || (window.GABX = { b: 'hara', n: 1 });
+      const seg = [['bal', 'رصيد'], ['item', 'غرض'], ['box', 'صناديق'], ['badge', 'شارة'], ['title', 'لقب']].map(([k, t]) => `<button type="button" data-gk="${k}" class="${GK === k ? 'on' : ''}">${t}</button>`).join('');
       const opt = (id, t, has) => `<option value="${esc(id)}"${has ? ' disabled' : ''}>${esc(t)}${has ? ' (عنده)' : ''}</option>`;
       const pick = GK === 'bal' ? `<div class="gf-amts">${[100, 250, 500, 1000, 5000].map(a => `<button type="button" data-ga="${a}">${en(a)}</button>`).join('')}</div><label>أو اكتب المبلغ <input id="gaN" type="number" inputmode="numeric" min="1" max="100000" placeholder="مثلاً 750"></label>`
-        : GK === 'item' ? `<select id="gaIt"><option value="">اختر غرض</option><optgroup label="المتجر">${allIt.map(x => opt(x.id, x.t + (x.only ? ' (خاص)' : ''), own.has(x.id))).join('')}</optgroup><optgroup label="الباس والمواسم">${Object.entries(PI).map(([id, t]) => opt(id, t, own.has(id))).join('')}</optgroup></select>`
+        : GK === 'item' ? `<div class="gapk"><input type="search" id="gaQ" placeholder="دوّر باسم الغرض" value="${esc(window.GAQ || '')}"><div class="gapf" id="gaF"></div><div class="gapf" id="gaR"></div><div class="gasel" id="gaSel"></div><div class="gagrid" id="gaGrid"></div></div>`
+        : GK === 'box' ? `<div class="gabox">${CAT.boxes.map(b => `<button type="button" data-gb="${b.id}" class="${GB.b === b.id ? 'on' : ''}">${window.bxChest ? bxChest(b.id) : ''}${esc(b.t.replace('صندوق ', ''))}</button>`).join('')}</div><div class="gf-amts">${[1, 3, 5, 10, 25].map(a => `<button type="button" data-gbn="${a}" class="${GB.n === a ? 'on' : ''}">${a}</button>`).join('')}</div><label>أو اكتب العدد <input id="gbN" type="number" inputmode="numeric" min="1" max="50" value="${GB.n}"></label><small class="memut">تنفتح له ببلاش وما تنحسب من حد اليوم. لين 50 بالمرة.</small>`
         : GK === 'badge' ? `<select id="gaIt"><option value="">اختر شارة</option><optgroup label="الشارات">${(M.badges || []).map(x => opt(x.id, x.t, haveB.has(x.id))).join('')}</optgroup>${cb.length ? `<optgroup label="شاراتك الخاصة">${cb.map(([id, x]) => opt(id, x.t, haveB.has(id))).join('')}</optgroup>` : ''}</select>`
         : `<input id="gaTt" maxlength="24" placeholder="اللقب، مثلاً: صاحب أسرع إيد">`;
       const GM = window.GAMODE || 'one', GT = window.GATO || 'room', curCode = typeof S !== 'undefined' && S && S.code ? S.code : '';
@@ -228,7 +243,7 @@
         ${GT === 'room' ? `<label>كود الغرفة <input id="gmCode" maxlength="4" dir="ltr" value="${esc(curCode)}" placeholder="XXXX"></label>` : GT === 'top' ? `<div class="tmform" style="grid-template-columns:1fr 1fr;display:grid"><select id="gmPer" aria-label="الفترة"><option value="week">الأسبوع</option><option value="month">الشهر</option><option value="all">الكل</option></select><input id="gmN" type="number" min="1" max="50" value="10" aria-label="كم واحد"></div>` : '<label>اليوزرات <textarea id="gmUns" rows="2" dir="ltr" placeholder="@bushra @hamid"></textarea></label>'}
         <small class="memut">لين 50 واحد بالمرة. اللي عنده الغرض من قبل ينتخطى.</small>` : '';
       body = `<small class="memut">${GM === 'many' ? 'هدية وحدة لمجموعة مرة وحدة، بنفس رسالتك. مجانية وما لها حد، وتنكتب بسجل التيم.' : `هدية منك له، مجانية وما لها حد. توصله نافذة «وصلتك هدية» فيها رسالتك، وتنكتب بسجل التيم. رصيده الحين ${en(me.bal || 0)}`}</small>
-        <div class="tmform"><div class="gf-seg">${[['one', 'له بس'], ['many', 'مجموعة']].map(([k, t]) => `<button type="button" data-gmd="${k}" class="${GM === k ? 'on' : ''}">${t}</button>`).join('')}</div>${many}<div class="gf-seg">${seg}</div>${pick}
+        <div class="tmform"><div class="gf-seg">${[['one', 'له بس'], ['many', 'مجموعة']].map(([k, t]) => `<button type="button" data-gmd="${k}" class="${GM === k ? 'on' : ''}">${t}</button>`).join('')}</div>${many}<div class="gf-seg gf-seg5">${seg}</div>${pick}
         <label for="gaTxt">رسالتك له <small class="memut">تطلع له بنافذة الهدية</small></label><textarea id="gaTxt" maxlength="200" rows="3" placeholder="اكتب له اللي تبيه…"></textarea>
         <div class="gf-msgs">${['مبروك الفوز', 'على الجولة الحلوة', 'هدية من القلب', 'شكراً إنك معنا'].map(t => `<button type="button" data-gm="${t}">${t}</button>`).join('')}</div>
         <button class="btn yellow" id="gaGo">أهدِه</button></div>`;
@@ -262,11 +277,43 @@
       Q('[data-gt]').forEach(b => b.onclick = () => { window.GATO = b.dataset.gt; redraw(); });
       Q('[data-ga]').forEach(b => b.onclick = () => { $('gaN').value = b.dataset.ga; });
       Q('[data-gm]').forEach(b => b.onclick = () => { $('gaTxt').value = b.dataset.gm; });
+      if (GK === 'box') {
+        const GB = window.GABX;
+        Q('[data-gb]').forEach(b => b.onclick = () => { GB.b = b.dataset.gb; Q('[data-gb]').forEach(x => x.classList.toggle('on', x === b)); });
+        Q('[data-gbn]').forEach(b => b.onclick = () => { GB.n = +b.dataset.gbn; $('gbN').value = GB.n; Q('[data-gbn]').forEach(x => x.classList.toggle('on', x === b)); });
+        $('gbN').oninput = () => { GB.n = Math.round(+$('gbN').value || 0); Q('[data-gbn]').forEach(x => x.classList.toggle('on', +x.dataset.gbn === GB.n)); };
+      }
+      if (GK === 'item') { // اختيار الغرض بصورته: المتجر + الباس + كل أغراض الصناديق
+        const CAT = window.GACAT || { items: [] }, RC = window.bxRC || [], RN = window.bxRN || [], nm = u.n || 'اسمك';
+        const L = (M.items || []).filter(x => x.k !== 'ludo').map(x => ({ id: x.id, t: x.t + (x.only ? ' (خاص)' : ''), k: x.k, g: 'shop', has: own.has(x.id) }))
+          .concat(Object.entries(PM.passItems || {}).map(([id, t]) => ({ id, t, k: id.split(':')[0], g: 'pass', has: own.has(id) })))
+          .concat(CAT.items.map(x => ({ id: x.id, t: x.t, k: x.k, g: 'bx', r: x.r, v: x.v, left: x.left, has: x.left === 0, mine: own.has(x.id) })));
+        const KF = [['all', 'الكل'], ['fr', 'إطارات'], ['nc', 'ألوان أسماء'], ['bn', 'بنرات'], ['tt', 'ألقاب'], ['au', 'هالات'], ['en', 'دخلات'], ['oth', 'غيرها'], ['pass', 'الباس'], ['bx', 'الصناديق']];
+        const pvOf = x => { if (x.k === 'en' && window.enPv) return enPv(x.id, nm); if (x.k === 'au' && window.auPv) return auPv(x.id, nm); if (x.g === 'bx' && window.bxPv) return bxPv(x.id, x.t, nm); const v = x.id.slice(x.k.length + 1);
+          return x.k === 'fr' ? `<span class="nf nf-${v}">${esc(nm)}</span>` : x.k === 'nc' ? `<span class="menc"><span ${ncAttr(x.id)}>${esc(nm)}</span></span>` : x.k === 'bn' ? `<span class="mebn bn-${v}"><i>${esc([...String(nm)][0] || '؟')}</i></span>` : x.k === 'bsk' ? `<span class="mebsk k-${v}"></span>` : x.k === 'bfx' ? `<span class="mebfx k-${v}"></span>` : x.k === 'unot' ? `<span class="meunot ut-${v}"></span>` : x.k === 'rd' ? `<span class="merd rdv v-${v}"></span>` : x.k === 'tb' ? tmBadge('team') : x.k === 'cb' ? `<span class="mecbp ${x.id.replace(':', '-')}"></span>` : x.k === 'tt' ? `<span class="mett">${esc(x.t)}</span>` : `<span class="meludo ml-${v}"></span>`; };
+        let lim = 60;
+        const draw = () => {
+          const F = window.GAF || 'all', R = window.GAR == null ? -1 : window.GAR, q = (window.GAQ || '').trim(), sel = window.GAIT;
+          $('gaF').innerHTML = KF.map(([k, t]) => `<button type="button" data-gf="${k}" class="${F === k ? 'on' : ''}">${t}</button>`).join('');
+          $('gaR').innerHTML = F === 'all' || F === 'bx' || ['fr', 'nc', 'bn', 'tt'].includes(F) ? [-1, 0, 1, 2, 3, 4].map(r => `<button type="button" data-gr="${r}" class="${R === r ? 'on' : ''}"${r >= 0 ? ` style="border-color:${RC[r]};${R === r ? `background:${RC[r]}` : `color:${RC[r]}`}"` : ''}>${r < 0 ? 'كل الندرات' : RN[r]}</button>`).join('') : '';
+          const A = L.filter(x => (F === 'all' || (F === 'pass' ? x.g === 'pass' : F === 'bx' ? x.g === 'bx' : F === 'oth' ? !['fr', 'nc', 'bn', 'tt', 'au', 'en'].includes(x.k) && x.g !== 'bx' : x.k === F)) && (R < 0 || x.r === R) && (!q || x.t.includes(q)));
+          $('gaGrid').innerHTML = A.slice(0, lim).map(x => `<button type="button" class="gatile${sel && sel.id === x.id ? ' on' : ''}${x.has ? ' has' : ''}" data-gi="${esc(x.id)}"${x.g === 'bx' ? ` style="--rc:${RC[x.r]}"` : ''}><span class="gapv">${pvOf(x)}</span>${esc(x.t)}<i>${x.g === 'bx' ? `${RN[x.r]} · ${en(x.v)}${x.left != null ? ` · باقي ${en(x.left)}` : ''}${x.mine ? ' · عنده' : ''}` : x.has ? 'عنده' : x.g === 'pass' ? 'الباس' : 'المتجر'}</i></button>`).join('') + (A.length > lim ? `<button type="button" class="gamore" id="gaMore">المزيد (${en(A.length - lim)})</button>` : '') || '<small class="memut">ما فيه شي بهالفلتر</small>';
+          $('gaSel').textContent = sel ? `المختار: ${sel.t}` : `${en(A.length)} غرض، اضغط على واحد`;
+          box.querySelectorAll('[data-gf]').forEach(b => b.onclick = () => { window.GAF = b.dataset.gf; if (!['all', 'bx', 'fr', 'nc', 'bn', 'tt'].includes(window.GAF)) window.GAR = -1; lim = 60; draw(); });
+          box.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => { window.GAR = +b.dataset.gr; lim = 60; draw(); });
+          box.querySelectorAll('[data-gi]').forEach(b => b.onclick = () => { const x = L.find(y => y.id === b.dataset.gi); if (!x) return; if (x.has) return toast(x.g === 'bx' ? 'خلصت نسخه بالموسم' : 'عنده هالغرض من قبل'); window.GAIT = { id: x.id, t: x.t }; draw(); });
+          const mo = $('gaMore'); if (mo) mo.onclick = () => { lim += 60; draw(); };
+        };
+        let qt; $('gaQ').oninput = () => { clearTimeout(qt); qt = setTimeout(() => { window.GAQ = $('gaQ').value; lim = 60; draw(); }, 200); };
+        draw();
+      }
       $('gaGo').onclick = async () => {
         const txt = $('gaTxt').value.trim(), o = { op: 'gift', kind: GK, txt, msg: -1 }; let what;
         if (GK === 'bal') { o.amt = Math.round(+$('gaN').value || 0); if (!o.amt) return toast('اختر المبلغ'); what = `${en(o.amt)} رصيد`; }
         else if (GK === 'title') { o.t = $('gaTt').value.trim(); if (!o.t) return toast('اكتب اللقب'); what = `لقب «${o.t}»`; }
-        else { o.id = $('gaIt').value; if (!o.id) return toast(GK === 'badge' ? 'اختر الشارة' : 'اختر الغرض'); what = `«${$('gaIt').selectedOptions[0].textContent}»`; }
+        else if (GK === 'box') { const GB = window.GABX || {}; o.box = GB.b; o.bn = Math.round(+GB.n || 0); if (!o.box) return toast('اختر الصندوق'); if (o.bn < 1 || o.bn > 50) return toast('العدد من 1 إلى 50'); const b = ((window.GACAT || {}).boxes || []).find(x => x.id === o.box); what = `${en(o.bn)} × ${b ? b.t : 'صندوق'}`; }
+        else if (GK === 'item') { const it = window.GAIT; if (!it) return toast('اختر الغرض'); o.id = it.id; what = `«${it.t}»`; }
+        else { o.id = $('gaIt').value; if (!o.id) return toast('اختر الشارة'); what = `«${$('gaIt').selectedOptions[0].textContent}»`; }
         if ((window.GAMODE || 'one') === 'many') {
           const to = window.GATO || 'room', g = { ...o, op: 'giftmany', to };
           if (to === 'room') { g.code = ($('gmCode').value || '').trim(); if (g.code.length !== 4) return toast('اكتب كود الغرفة'); }
@@ -368,11 +415,12 @@
       card.innerHTML = `<div class="fr3-who">${av(x, ' big')}<div><b>${esc(x.n)}</b>${x.un ? `<bdi class="fr3-un" dir="ltr">@${esc(x.un)}</bdi>` : ''}<small class="${n.on ? 'on' : ''}">${live(x) ? 'أونلاين' : x.mut ? 'أوفلاين' : 'ينتظر يضيفك'}</small></div></div>
         <div class="fr3-now${n.on ? ' on' : ''}"><span class="fr3-ic">${n.ic || (n.on ? play : '')}</span><div><b>${esc(n.t)}</b>${n.s ? `<small>${esc(n.s)}</small>` : ''}</div></div>
         <div class="fr3-st" id="fr3St"><span><b>…</b>نقطة</span><span><b>…</b>فوز</span><span><b>…</b>المستوى</span></div>
-        <div class="fr3-acts">${canInv ? `<button class="btn yellow fi-shine" data-fi="${esc(x.pid)}">${d.inRoom ? 'ادعه لغرفتي' : 'سوّ غرفة وادعه'}</button>` : ''}${canJoin ? `<button class="btn red" data-fj="${esc(w.rc)}">${jl}</button>` : ''}${canAsk ? `<button class="btn red" data-fa="${esc(x.pid)}">اطلب يدخلني</button>` : ''}${x.mut ? `<button class="btn gfbtn" data-fg="${esc(x.pid)}">أهدِه</button><button class="btn chbtn" data-fc="${esc(x.pid)}">تحداه</button>` : ''}<button class="btn" data-fp="${esc(x.pid)}">الملف</button></div>`;
+        <div class="fr3-acts">${canInv ? `<button class="btn yellow fi-shine" data-fi="${esc(x.pid)}">${d.inRoom ? 'ادعه لغرفتي' : 'سوّ غرفة وادعه'}</button>` : ''}${canJoin ? `<button class="btn red" data-fj="${esc(w.rc)}">${jl}</button>` : ''}${canAsk ? `<button class="btn red" data-fa="${esc(x.pid)}">اطلب يدخلني</button>` : ''}${x.mut ? `<button class="btn gfbtn" data-fg="${esc(x.pid)}">أهدِه</button><button class="btn chbtn" data-fc="${esc(x.pid)}">تحداه</button>` : ''}${x.mut && live(x) && !IN_DISCORD ? `<button class="btn trbtn" data-ft="${esc(x.pid)}">تبادل</button>` : ''}<button class="btn" data-fp="${esc(x.pid)}">الملف</button></div>`;
       card.classList.remove('sw'); void card.offsetWidth; card.classList.add('sw');
       card.querySelector('[data-fp]').onclick = () => profile(x.pid);
       const fg = card.querySelector('[data-fg]'); if (fg) fg.onclick = () => giftDlg({ to: x });
       const fc = card.querySelector('[data-fc]'); if (fc) fc.onclick = () => chalDlg(x);
+      const ft = card.querySelector('[data-ft]'); if (ft) ft.onclick = () => { close(); window.bxTrade && bxTrade(x.pid); };
       const fi = card.querySelector('[data-fi]'); if (fi) fi.onclick = async () => { fi.disabled = true; const r = window.frInvite ? await frInvite(x.pid) : await FAPI({ op: 'invite', pid: x.pid }).catch(() => ({ err: 'ما ضبط' })); if (r.quiet) { fi.disabled = false; return; } toast(r.err || 'انرسلت الدعوة، ننتظر رده'); if (!r.err) { fi.textContent = 'انرسلت...'; fi.classList.add('sent'); d.inRoom = true; } else fi.disabled = false; };
       const fa = card.querySelector('[data-fa]'); if (fa) fa.onclick = async () => { fa.disabled = true; const r = await frAsk(x.pid); toast(r.err || 'انرسل طلبك، أول ما يقبل تدخل على طول'); if (!r.err) { fa.textContent = 'انرسل الطلب...'; fa.classList.add('sent'); } else fa.disabled = false; };
       const fj = card.querySelector('[data-fj]'); if (fj) fj.onclick = () => { close(); const name = myName(); if (!name) { toast('اكتب اسمك أول'); return nameEl.focus(); } if (S && S.code) send({ t: 'leave' }); session = {}; lastJoin = { t: 'join', name, code: fj.dataset.fj, av: myAv, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }; send(lastJoin); };
@@ -514,14 +562,15 @@
   window.giftDlg = giftDlg;
   // وصلتك هدية (أونلاين، أو أول ما تفتح الموقع)
   const GIC = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/></svg>';
+  const gfBox = () => window.bxPage ? bxPage('box') : shop('me');
   function giftPop(e, more) {
-    if (e.grp && window.ggShow) { post('/api/gift', { op: 'seen', id: e.id }).catch(() => {}); return ggShow(e, { more, main: e.kind === 'item' ? 'البسه' : e.kind === 'badge' || e.kind === 'title' ? 'شوف ملفك' : 'افتح المتجر', onMain: () => e.kind === 'badge' || e.kind === 'title' ? profile('me') : shop('me') }); } // هدية جماعية: عرض بكامل الشاشة
+    if (e.grp && window.ggShow) { post('/api/gift', { op: 'seen', id: e.id }).catch(() => {}); return ggShow(e, { more, main: e.kind === 'box' ? 'افتح صناديقك' : e.kind === 'item' ? 'البسه' : e.kind === 'badge' || e.kind === 'title' ? 'شوف ملفك' : 'افتح المتجر', onMain: () => e.kind === 'box' ? gfBox() : e.kind === 'badge' || e.kind === 'title' ? profile('me') : shop('me') }); } // هدية جماعية: عرض بكامل الشاشة
     try { sfx('win'); } catch {}
     const what = e.kind === 'bal' ? `<b class="gf-big">${en(e.amt)} نقطة رصيد</b>` : `<b class="gf-big">${e.kind === 'badge' ? 'شارة ' : e.kind === 'title' ? 'لقب ' : ''}${esc(e.it || 'غرض')}</b>`;
     ov(`<div class="tmg gf-got"><span class="gf-ic">${GIC}</span><h2>وصلتك هدية من ${esc(e.by)}</h2>${what}${e.msg ? `<p class="gf-q">«${esc(e.msg)}»</p>` : ''}${e.adm && e.msg ? `<small class="memut">— ${esc(e.by)}</small>` : ''}${more ? `<small class="memut">و${en(more)} ${more === 1 ? 'هدية ثانية' : 'هدايا ثانية'} تنتظرك</small>` : ''}
-      <div class="mebtns"><button class="btn yellow" id="gfShop">${e.kind === 'item' ? 'البسه' : e.kind === 'badge' || e.kind === 'title' ? 'شوف ملفك' : 'افتح المتجر'}</button>${e.bpid ? '<button class="btn" id="gfThx">قول له شكرا</button>' : ''}</div></div>`, 'tmgift');
+      <div class="mebtns"><button class="btn yellow" id="gfShop">${e.kind === 'box' ? 'افتح صناديقك' : e.kind === 'item' ? 'البسه' : e.kind === 'badge' || e.kind === 'title' ? 'شوف ملفك' : 'افتح المتجر'}</button>${e.bpid ? '<button class="btn" id="gfThx">قول له شكرا</button>' : ''}</div></div>`, 'tmgift');
     post('/api/gift', { op: 'seen', id: e.id }).catch(() => {});
-    document.getElementById('gfShop').onclick = () => e.kind === 'badge' || e.kind === 'title' ? profile('me') : shop('me');
+    document.getElementById('gfShop').onclick = () => e.kind === 'box' ? gfBox() : e.kind === 'badge' || e.kind === 'title' ? profile('me') : shop('me');
     const t = document.getElementById('gfThx'); if (t) t.onclick = async () => { t.disabled = true; await post('/api/gift', { op: 'thx', id: e.id }).catch(() => {}); t.textContent = 'انرسلت'; toast('وصله شكرك'); };
   }
   window.giftNet = m => {

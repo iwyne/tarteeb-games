@@ -68,8 +68,10 @@ module.exports = ({ STORE, pts, send, wss, log }) => {
     const d = u.ld = u.ld || { last: 0, run: 0, best: 0 }, dn = dayN();
     if (d.last === dn) return { run: d.run, got: 0, LD };
     d.run = d.last === dn - 1 ? d.run + 1 : 1; d.last = dn; d.best = Math.max(d.best, d.run);
-    const got = LD[(d.run - 1) % 7]; u.bal = (u.bal || 0) + got; PTS().saveUser(k);
-    return { run: d.run, got, bal: u.bal, LD };
+    const got = LD[(d.run - 1) % 7]; u.bal = (u.bal || 0) + got;
+    let box = null; try { box = PTS().BX.daily(u, d.run); } catch (e) { console.error('bxdaily', e); } // صندوق اليوم
+    PTS().saveUser(k);
+    return { run: d.run, got, bal: u.bal, LD, box };
   }
 
   // ===== الداعمين =====

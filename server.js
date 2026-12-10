@@ -87,7 +87,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/daily') return json(200, PTS.PROG.daily()); // تحدي اليوم (نفسه للكل)
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/team') return json(200, { list: PTS.teamList(), roles: PTS.TEAM_ROLES, items: PTS.TEAM_ITEMS, cb: PTS.CB(), cbcol: PTS.CBCOL });
-  if (req.method !== 'POST' || !['/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift', '/api/chal', '/api/sched', '/api/night', '/api/bx'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift', '/api/chal', '/api/sched', '/api/night', '/api/bx', '/api/bxs'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -100,6 +100,7 @@ function apiRoute(req, res) {
     if (u.pathname.startsWith('/api/team/')) { // تيم ترتيب: علي وبشرى بس يعطون ويسحبون
       const who = STAFF && STAFF.check(m.teamTok); if (who !== 'علي') return json(403, { err: 'ما تقدر تسوي هذا' });
       const pid = String(m.pid || '').slice(0, 20);
+      if (u.pathname === '/api/team/edit' && m.op === 'alikit') { const o = PTS.aliKit(pid); if (o.err) return json(400, o); refreshLooks(o.k); return json(200, { ok: true }); }
       if (u.pathname === '/api/team/edit' && m.op === 'giftmany') { // إهداء جماعي: اللي بغرفة، أو أول بالترتيب، أو يوزرات
         let pids = [];
         if (m.to === 'room') { const r = rooms.get(String(m.code || '').trim().toUpperCase()); if (!r) return json(400, { err: 'ما لقينا الغرفة' }); pids = r.players.concat(r.specs).filter(q => !q.bot).map(q => PTS.keyOf(q)).filter(Boolean).map(k => PTS.pidOf(k)); }
@@ -110,7 +111,7 @@ function apiRoute(req, res) {
         for (const p of pids) { const o = PTS.adminGift(p, m, who); if (o.err) { skip++; continue; } got.push(o); }
         const n = got.length, PER = { week: 'الأسبوع', month: 'الشهر', all: 'الكل' };
         const lbl = m.to === 'room' ? `كل اللي بغرفة ${String(m.code).toUpperCase()}` : m.to === 'top' ? `أول ${n} بترتيب ${PER[m.per] || 'الأسبوع'}` : `${n} لاعبين مختارين`;
-        const names = got.map(o => (PTS.user(o.k) || {}).n || 'لاعب'), e0 = got[0] && got[0].e, what = !e0 ? '' : e0.kind === 'bal' ? `${e0.amt} رصيد` : `${e0.kind === 'badge' ? 'شارة ' : e0.kind === 'title' ? 'لقب ' : ''}«${e0.it}»`;
+        const names = got.map(o => (PTS.user(o.k) || {}).n || 'لاعب'), e0 = got[0] && got[0].e, what = !e0 ? '' : e0.kind === 'bal' ? `${e0.amt} رصيد` : e0.kind === 'box' ? e0.it : `${e0.kind === 'badge' ? 'شارة ' : e0.kind === 'title' ? 'لقب ' : ''}«${e0.it}»`;
         const grp = { n, lbl, names: names.slice(0, 12) }; PTS.giftTag(got, grp);
         const mine = new Set(); let on = 0;
         for (const o of got) { refreshLooks(o.k); const S = sockOf(o.k); if (S.length) on++; S.forEach(ws => { mine.add(ws); send(ws, { t: 'gift', e: o.e }); }); }
@@ -140,6 +141,7 @@ function apiRoute(req, res) {
       if (op === 'del') return json(200, PTS.tplDel(k, String(m.n || '')));
       return json(200, { list: PTS.tplGet(k) });
     }
+    if (u.pathname === '/api/bxs') { (m.kind === 'team' ? SOC.team(k, m) : SOC.trade(k, m)).then(o => json(o.err ? 400 : 200, o)).catch(e => { console.error('bxs', e); json(500, { err: 'صار خطأ' }); }); return; } // التبادل وصندوق الفريق (bxsoc.js)
     if (u.pathname === '/api/friends') { friendsApi(k, m).then(o => json(o.err ? 400 : 200, o)).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/favs') { // الألعاب المحفوظة (المفضلة) تنحفظ على حسابك عشان تلقاها بأي جهاز
       if (Array.isArray(m.favs)) { const f = [...new Set(m.favs.map(String).filter(g => GAMES[g]))].slice(0, 60); STORE.put('favs:' + k, f); return json(200, { favs: f }); }
@@ -157,14 +159,17 @@ function apiRoute(req, res) {
       else { const art = s.items.find(q => q.i === i); it.cm = it.cm.filter(c => !(c.id === m.id && (c.p === me || (art && art.pid === me)))); } // يحذف تعليقه، وصاحب الرسمة يحذف أي تعليق
       STORE.put('galx:' + dir, x); return json(200, { lk: it.lk.length, liked: it.lk.includes(me), cm: it.cm.map(c => ({ id: c.id, n: c.n, x: c.x, t: c.t, mine: c.p === me })) });
     }
-    if (u.pathname === '/api/me') { const o = PTS.pub(k, true); return json(200, o || { none: true, pid: PTS.pidOf(k) }); }
+    if (u.pathname === '/api/me') { if (k) try { SOC.fix(k); } catch {} const o = PTS.pub(k, true); return json(200, o || { none: true, pid: PTS.pidOf(k) }); }
     if (u.pathname.startsWith('/api/world/')) { WORLD.api(u.pathname, m, k).then(o => { if (o && o.ok) refreshLooks(k); json(o && o.err ? 400 : 200, o || {}); }); return; }
     if (u.pathname === '/api/prog') { const o = PTS.PROG.view(k); return json(200, o || { none: true }); }
     if (u.pathname.startsWith('/api/mkt/')) { const M = PTS.PROG.mk, a = u.pathname.slice(9), o = a === 'sell' ? M.sell(k, String(m.it || ''), m.c) : a === 'buy' ? M.buy(k, String(m.id || '')) : M.cancel(k, String(m.id || '')); if (o.ok) refreshLooks(k); return json(o.err ? 400 : 200, o); }
     if (u.pathname === '/api/bx') { // صناديق الحظ: view / open / quick
       const op = String(m.op || 'view'), B = PTS.BX;
-      if (op === 'view') return json(200, B.view(k));
-      const o = op === 'open' ? B.open(k, String(m.box || '')) : op === 'quick' ? B.quick(k, String(m.id || '')) : { err: 'غلط' };
+      if (op === 'view') { if (k) SOC.fix(k); return json(200, B.view(k)); }
+      if (op === 'cat') return json(200, B.cat());
+      if (op === 'case') { const o = B.setCase(k, m.ids); if (o.ok) refreshLooks(k); return json(o.err ? 400 : 200, o); }
+      if (op === 'seas') { if ((STAFF && STAFF.check(m.teamTok)) !== 'علي') return json(403, { err: 'ما تقدر تسوي هذا' }); const o = B.seas(String(m.act || '')); if (o.ok) STAFF.log('علي', `صندوق الشتاء: ${({ now: 'بدأه', stop: 'وقّفه', day: 'مدده يوم' })[m.act]}`); return json(o.err ? 400 : 200, o); }
+      const o = op === 'open' ? B.open(k, String(m.box || ''), m.free === 'day' ? 'day' : !!m.free) : op === 'quick' ? B.quick(k, String(m.id || '')) : { err: 'غلط' };
       if (o.ok && op === 'quick') refreshLooks(k);
       return json(o.err ? 400 : 200, o);
     }
@@ -1332,7 +1337,8 @@ CHAL = require('./chal')({ PTS, STORE, GAMES, rooms, send, sockOf, frGet, mkRoom
 SCHED = require('./sched')({ PTS, STORE, STREAM, send, sockOf, frGet, whereIs, okGame: g => NIGHT.ok(g) }); // موعد السهرة (sched.js)
 PTS.setRefHook(refDone);
 // صناديق الحظ: الأسطوري والخرافي يشوفه كل اللي بالموقع
-PTS.BX.setHook(e => wss.clients.forEach(c => send(c, { t: 'bxdrop', n: e.n, pid: e.pid, id: e.id, it: e.t, r: e.r, b: e.b, sn: e.sn })));
+const SOC = require('./bxsoc')({ PTS, frGet, sockOf, send, roomOfKey, refreshLooks });
+PTS.BX.setHook(e => wss.clients.forEach(c => send(c, { t: 'bxdrop', n: e.n, pid: e.pid, id: e.id, it: e.t, r: e.r, b: e.b, sn: e.sn, left: e.left })));
 
 const ipSocks = new Map(); // كم اتصال مفتوح من نفس IP (ضد اللي يفتح آلاف الاتصالات)
 wss.on('connection', (ws, req) => {

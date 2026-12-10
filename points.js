@@ -94,7 +94,13 @@ const SHOP = {
   'bsk:gold': { t: 'قنبلة ذهبية', c: 900, k: 'bsk' }, 'bsk:dalla': { t: 'قنبلة دلّة', c: 800, k: 'bsk' }, 'bsk:fire': { t: 'كرة نار', c: 1000, k: 'bsk' }, 'bsk:toon': { t: 'قنبلة كرتون', c: 600, k: 'bsk' },
   'bfx:confetti': { t: 'انفجار كونفيتي', c: 500, k: 'bfx' }, 'bfx:smoke': { t: 'دخان ملون', c: 500, k: 'bfx' }, 'bfx:fireworks': { t: 'ألعاب نارية', c: 800, k: 'bfx' },
   'unot:majlis': { t: 'طاولة المجلس', c: 700, k: 'unot' }, 'unot:live': { t: 'طاولة الأستوديو', c: 900, k: 'unot' }, 'unot:night': { t: 'طاولة الليل', c: 600, k: 'unot' },
-  'ludo:wood': { t: 'لودو خشب', c: 600, k: 'ludo' }, 'ludo:marble': { t: 'لودو رخام', c: 600, k: 'ludo' }, 'ludo:neon': { t: 'لودو نيون', c: 900, k: 'ludo' }
+  'ludo:wood': { t: 'لودو خشب', c: 600, k: 'ludo' }, 'ludo:marble': { t: 'لودو رخام', c: 600, k: 'ludo' }, 'ludo:neon': { t: 'لودو نيون', c: 900, k: 'ludo' },
+  'rd:diwan': { t: 'ديكور الديوانية', c: 0, k: 'rd' }, 'rd:barr': { t: 'ديكور ليلة البر', c: 1500, k: 'rd' }, 'rd:stad': { t: 'ديكور الملعب', c: 2000, k: 'rd' }, 'rd:space': { t: 'ديكور الفضاء', c: 4000, k: 'rd' },
+  'au:pulse': { t: 'هالة النبض', c: 800, k: 'au' }, 'au:bubble': { t: 'هالة الفقاعات', c: 800, k: 'au' }, 'au:sand': { t: 'هالة الرمل', c: 800, k: 'au' }, 'au:leaf': { t: 'هالة النعناع', c: 800, k: 'au' },
+  'au:zap': { t: 'هالة البرق', c: 1500, k: 'au' }, 'au:aurora': { t: 'هالة الشفق', c: 1500, k: 'au' }, 'au:smoke': { t: 'هالة الدخان', c: 1500, k: 'au' }, 'au:orbit': { t: 'هالة النجوم', c: 1500, k: 'au' },
+  'au:legend': { t: 'هالة الأسطورة', c: 0, k: 'au', only: 'aulg' }, // لعلي بس، ويعطيها من لوحة الهدية
+  'en:dragon': { t: 'دخلة التنين الذهبي', c: 0, k: 'en', only: 'endr' }, // لعلي بس
+  'hc:team': { t: 'بطاقة هولو التيم', c: 0, k: 'hc', only: 'hcteam' } // لتيم ترتيب، وعلي يعطيها لمن يبي
 };
 // ===== تيم ترتيب: أغراض ما تنشرى، علي وبشرى يعطونها (u.team = {role, at}) =====
 const TEAM_ROLES = { founder: 'المؤسس', dev: 'المطوّر', design: 'المصمم', mod: 'المشرف', creator: 'صانع المحتوى', art: 'الرسّام', team: 'تيم ترتيب' };
@@ -106,7 +112,7 @@ const TEAM_ITEMS = {
 const TEAM_EQ = { tb: 'tb:team', fr: 'fr:tm-aurora', nc: 'nc:tm-aurora', cb: 'cb:tm-aurora', bn: 'bn:tm-team' }; // يتلبس على طول أول ما ينعطى
 const ownsTeam = (u, id) => !!(u && u.team && (TEAM_ITEMS[id] || id === 'tt:tm-' + u.team.role || id === 'tt:tm-team'));
 const isTeamId = id => !!TEAM_ITEMS[id] || /^tt:tm-/.test(String(id));
-const owns = (u, id) => !!(u && ((u.own || []).includes(id) || (SHOP[id] && SHOP[id].only && u.b && u.b[SHOP[id].only])));
+const owns = (u, id) => !!(u && (id === 'rd:diwan' || (u.own || []).includes(id) || (SHOP[id] && SHOP[id].only && u.b && u.b[SHOP[id].only])));
 const equipped = u => (u && u.eq) || {};
 
 const ntOn = u => !!(u && u.ntAt && Date.now() - u.ntAt < 7 * 864e5); // بطل سهرة خلال آخر 7 أيام
@@ -183,7 +189,7 @@ module.exports = ({ send }) => {
     liveLb(per, by) { per = ['day', 'week', 'month'].includes(per) ? per : 'week'; by = by === 'w' ? 'w' : 'p'; return { list: lvBoard(per, by, 50).map(x => { const u = D[x.k]; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl }; }), win: LIVEWIN }; },
     liveAdd(k, pts, wins, n) { const u = D[k]; if (!u) return; lvBump(u, pts, wins); save(k); }, setFeed(f) { FEED = f; }, lvl, grantB(k, id) { const u = D[k]; if (!u) return false; const g = grant(u, id); if (g) save(k); return g; }, dropB(k, id) { const u = D[k]; if (u && u.b && u.b[id]) { delete u.b[id]; save(k); } },
     keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN, BX,
-    pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.dbest = o.best; o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? [...Object.keys(TEAM_ITEMS), 'tt:tm-' + u.team.role, ...(u.team.role !== 'team' ? ['tt:tm-team'] : [])] : []), ...(u.ctt ? ['tt:custom'] : []), ...Object.keys(u.bx || {})]; if (full) { o.bx = u.bx || {}; o.bxn = Object.fromEntries(Object.keys(u.bx || {}).map(id => [id, (BX.ITEMS[id] || [id])[0]])); } return o; },
+    pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.dbest = o.best; o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? [...Object.keys(TEAM_ITEMS), 'tt:tm-' + u.team.role, ...(u.team.role !== 'team' ? ['tt:tm-team'] : [])] : []), ...(u.ctt ? ['tt:custom'] : []), ...Object.keys(u.bx || {})]; o.bxsc = BX.caseOf(u); o.top = BX.topOf(u); o.hct = !!(u.team || (u.own || []).includes('hc:team')); if (full) { o.bx = u.bx || {}; o.bxn = Object.fromEntries(Object.keys(u.bx || {}).map(id => [id, (BX.ITEMS[id] || [id])[0]])); } return o; },
     user: k => D[k] || null,
     // لوحة الإدارة: بحث بالاسم (بدون مفاتيح الأجهزة)
     search(q, n = 40) { q = String(q || '').trim().toLowerCase(); const L = []; for (const k in D) { const u = D[k]; if (q && !String(u.n || '').toLowerCase().includes(q) && pidOf(k) !== q) continue; L.push({ pid: pidOf(k), n: u.n || '؟', bal: u.bal || 0, pts: u.pts || 0, lvl: lvl(u.pts || 0).lvl, dc: k.startsWith('d:'), at: u.at || 0 }); } return L.sort((a, b) => b.pts - a.pts).slice(0, n); },
@@ -214,7 +220,7 @@ module.exports = ({ send }) => {
       return board(per2, g || 'all', 50).map((x, i) => { const u = D[x.k], prev = per2 === 'week' && (!g || g === 'all') ? SNAP.r[x.k] : 0; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl, d: prev ? prev - (i + 1) : null }; });
     },
     // تجميل اللاعب داخل الغرفة (إطار الاسم ولونه)
-    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { nt: ntOn(D[k]), stm: !!(D[k] && ROOM.stm(D[k].stm)), pid: pidOf(k), a: (D[k] && D[k].a) || '', tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]), bn: e.bn ? e.bn.slice(3) : null, bsk: e.bsk ? e.bsk.slice(4) : null, bfx: e.bfx ? e.bfx.slice(4) : null, tm: tm ? tm.role : null, lvl: D[k] ? lvl(D[k].pts || 0).lvl : 0 }; },
+    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { nt: ntOn(D[k]), stm: !!(D[k] && ROOM.stm(D[k].stm)), pid: pidOf(k), a: (D[k] && D[k].a) || '', tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]), bn: e.bn ? e.bn.slice(3) : null, bsk: e.bsk ? e.bsk.slice(4) : null, bfx: e.bfx ? e.bfx.slice(4) : null, rd: e.rd ? e.rd.slice(3) : null, au: e.au ? e.au.replace(/^au:(bx-)?/, '') : null, en: e.en ? e.en.replace(/^en:(bx-)?/, '') : null, p: (D[k] && D[k].pts) || 0, tm: tm ? tm.role : null, lvl: D[k] ? lvl(D[k].pts || 0).lvl : 0 }; },
     // تيم ترتيب: إعطاء وسحب (التحقق إن اللي يعطي علي أو بشرى بـ server.js)
     TEAM_ROLES, TEAM_ITEMS,
     teamGrant(pid, role, by) {
@@ -270,7 +276,7 @@ module.exports = ({ send }) => {
     },
     equip(k, id, kind) {
       const u = D[k]; if (!u) return { err: 'العب جولة وحدة أول' };
-      if (!['fr', 'nc', 'ludo', 'tt', 'av', 'tb', 'cb', 'bn', 'unot', 'bsk', 'bfx'].includes(kind)) return { err: 'غلط' };
+      if (!['fr', 'nc', 'ludo', 'tt', 'av', 'tb', 'cb', 'bn', 'unot', 'bsk', 'bfx', 'rd', 'au', 'en'].includes(kind)) return { err: 'غلط' };
       if (id && (!ownsAny(u, id) || id.split(':')[0] !== kind || (kind === 'ludo' && SHOP[id].k !== 'ludo'))) return { err: 'ما تملكه' };
       u.eq = u.eq || {}; if (id) u.eq[kind] = id; else delete u.eq[kind]; save(k); return { ok: true, me: pub(k, true) };
     },
@@ -356,7 +362,7 @@ module.exports = ({ send }) => {
         if ((f.bal || 0) < a) return { err: 'رصيدك ما يكفي' };
         f.bal -= a; t.bal = (t.bal || 0) + a; gd.s += a; gr.v += a; Object.assign(e, { kind: 'bal', amt: a });
       } else {
-        const id = String(o.id || ''), it = SHOP[id]; if (!it || it.only || isTeamId(id)) return { err: 'هالغرض ما ينهدى' };
+        const id = String(o.id || ''), it = SHOP[id]; if (!it || it.only || !it.c || isTeamId(id)) return { err: 'هالغرض ما ينهدى' };
         if (owns(t, id)) return { err: 'عنده هالغرض من قبل' };
         if ((f.bal || 0) < it.c) return { err: 'رصيدك ما يكفي' };
         f.bal -= it.c; (t.own = t.own || []).push(id); Object.assign(e, { kind: 'item', item: id, it: it.t, amt: it.c });
@@ -365,6 +371,10 @@ module.exports = ({ send }) => {
       inbox(t, e); save(fk); save(tk); return { ok: true, e, bal: f.bal, left: G_MAX - gd.n };
     },
     // علي من لوحة التيم: هدية مجانية لأي أحد، بدون حدود ولا خصم
+    aliKit(pid) { // تضبيط علي: هالة الأسطورة تنحط له ويلبسها
+      const k = PID[pid], u = k && D[k]; if (!u) return { err: 'ما لقينا اللاعب' };
+      const L = (u.own = u.own || []), e = (u.eq = u.eq || {}); for (const id of ['au:legend', 'en:dragon']) if (!L.includes(id)) { L.push(id); e[id.slice(0, 2)] = id; } save(k); return { ok: true, k };
+    },
     adminGift(pid, o, by) {
       const k = PID[pid], t = k && D[k]; if (!t) return { err: 'ما لقينا اللاعب' };
       const mi = Math.max(0, Math.min(G_MSG.length - 1, +o.msg || 0)), txt = String(o.txt || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f<>]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 200);
@@ -372,6 +382,8 @@ module.exports = ({ send }) => {
       let log;
       if (o.kind === 'bal') { const a = Math.round(+o.amt || 0); if (a < 1 || a > 100000) return { err: 'المبلغ من 1 إلى 100000' }; t.bal = (t.bal || 0) + a; Object.assign(e, { kind: 'bal', amt: a }); log = `أهدى ${t.n} ${a} رصيد`; }
       else if (o.kind === 'badge') { const id = String(o.id || ''), b = BMAP[id] ? BMAP[id][1] : CB[id] ? CB[id].t : null; if (!b) return { err: 'شارة غلط' }; if (t.b && t.b[id]) return { err: 'عنده هالشارة من قبل' }; grant(t, id); Object.assign(e, { kind: 'badge', item: id, it: b }); log = `أهدى ${t.n} شارة «${b}»`; }
+      else if (o.kind === 'box') { const r = BX.giftBox(t, String(o.box || ''), o.bn); if (r.err) return r; Object.assign(e, { kind: 'box', item: String(o.box), n: r.n, it: `${r.n} × ${r.t}` }); log = `أهدى ${t.n} ${r.n} × ${r.t}`; }
+      else if (o.kind === 'item' && BX.isBx(String(o.id || ''))) { const r = BX.grant(t, String(o.id)); if (r.err) return r; Object.assign(e, { kind: 'item', item: String(o.id), it: r.t + (r.sn ? ' #' + r.sn : ''), amt: BX.ITEMS[o.id][2] }); log = `أهدى ${t.n} «${r.t}»`; }
       else if (o.kind === 'title') { const tt = String(o.t || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (!tt) return { err: 'اكتب اللقب' }; t.ctt = tt; (t.eq = t.eq || {}).tt = 'tt:custom'; Object.assign(e, { kind: 'title', it: tt }); log = `أهدى ${t.n} لقب «${tt}»`; }
       else { const id = String(o.id || ''), sh = SHOP[id], pt = !sh && PROG.PASS_ITEMS[id], nm = sh ? sh.t : pt; if (!nm) return { err: 'غرض غلط' };
         const L = sh ? (t.own = t.own || []) : (t.rw = t.rw || []); if (L.includes(id)) return { err: 'عنده هالغرض من قبل' }; L.push(id); Object.assign(e, { kind: 'item', item: id, it: nm, amt: sh ? sh.c : 0 }); log = `أهدى ${t.n} «${nm}»`; }

@@ -105,6 +105,7 @@ function on(m) {
   } else if (m.t === 'faskr') { window.faskRes && faskRes(m);
   } else if (['nightchamp', 'nsched', 'nschedy', 'nschedx', 'nremind'].includes(m.t)) { if (window.nightNet) nightNet(m); // السهرة ومواعيدها (night.js)
   } else if (['chal', 'chalno', 'chalgo', 'chalres'].includes(m.t)) { loadGame('_me').then(() => window.chalNet && chalNet(m)); // تحدي صديق (me.js)
+  } else if (m.t === 'bxtr' || m.t === 'bxtm') { window.bxSoc && bxSoc(m); // التبادل وصندوق الفريق (bxsoc.js)
   } else if (m.t === 'bxdrop') { loadGame('_me').then(() => window.bxDrop && bxDrop(m)); // أحد طلع له أسطوري أو خرافي (lbox.js)
   } else if (m.t === 'giftall') { window.ggAll && ggAll(m); // إهداء جماعي لغيرك (ggift.js)
   } else if (m.t === 'gift' || m.t === 'giftthx' || m.t === 'refok') { loadGame('_me').then(() => window.giftNet && giftNet(m)); // الإهداء والدعوة (me.js)
@@ -119,7 +120,7 @@ function on(m) {
     chatLog = m.list || []; if (!$('#chatbox').hidden) drawMsgs();
   } else if (m.t === 'chat') {
     chatLog.push(m); if (chatLog.length > 30) chatLog.shift();
-    showBubble(m.from, m.text);
+    showBubble(m.from, /^\[بطاقة:[\w-]{4,24}\]$/.test(String(m.text || '').trim()) ? 'شاركت بطاقتي' : m.text);
     if (!$('#chatbox').hidden) drawMsgs();
     else if (S && m.from !== S.me) { unread++; badge(); sfx('pop'); }
   } else if (m.t === 'stroke' || m.t === 'strokes') {
@@ -265,11 +266,13 @@ function renderLobby() {
   $('#lbanner').style.setProperty('--gc', (typeof LBCOL !== 'undefined' && LBCOL[S.game]) || '#8a5a2b');
   const plist = S.teams ? [...S.players].sort((a, b) => a.tm - b.tm) : S.players;
   const canBot = amHost && !S.spec && typeof BOTGAMES !== 'undefined' && BOTGAMES.includes(S.game) && S.players.length < S.max;
+  const thr = window.thrOf ? thrOf(S) : null; // عرش الغرفة (aura.js)
   $('#plist').innerHTML = plist.map(p =>
-    `<li data-id="${p.id}" class="${p.on ? '' : 'off'}${S.teams ? ' t' + p.tm : ''}${p.id === S.me ? ' me' : ''}"><span class="pav">${(() => { const pic = p.pic || (p.cs && p.cs.a) || ''; return /^https:\/\/cdn\.discordapp\.com\//.test(pic) ? `<img class="pavimg" src="${esc(pic)}" alt="" loading="lazy" onerror="this.remove()">` : ''; })()}${esc(p.av || (p.bot ? '🤖' : [...String(p.name).trim()][0] || '؟'))}</span>${nmTag(p)}${p.bot ? ' <span class="botx">بوت</span>' : ''}${p.w ? `<span class="wins">🏆 ${p.w}</span>` : ''}${S.teams ? `<span class="tag">فريق ${['أ', 'ب'][p.tm]}</span>` : ''}${p.id === S.me ? ' <em>(أنت)</em>' : ''}${p.h ? '<span class="crown">المضيف</span>' : ''}${amHost && !p.h && p.id !== S.me ? `<button class="kick" data-id="${p.id}" title="طرد">✕</button>` : ''}</li>`
+    `<li data-id="${p.id}" class="${p.on ? '' : 'off'}${S.teams ? ' t' + p.tm : ''}${p.id === S.me ? ' me' : ''}${window.auCls ? auCls(p) : ''}${p.id === thr ? ' thr' : ''}">${window.auIn ? auIn(p) : ''}${p.id === thr ? '<i class="thr-bg" aria-hidden="true"></i><span class="thr-tag">صاحب العرش</span>' : ''}<span class="pav">${(() => { const pic = p.pic || (p.cs && p.cs.a) || ''; return /^https:\/\/cdn\.discordapp\.com\//.test(pic) ? `<img class="pavimg" src="${esc(pic)}" alt="" loading="lazy" onerror="this.remove()">` : ''; })()}${esc(p.av || (p.bot ? '🤖' : [...String(p.name).trim()][0] || '؟'))}</span>${nmTag(p)}${p.bot ? ' <span class="botx">بوت</span>' : ''}${p.w ? `<span class="wins">🏆 ${p.w}</span>` : ''}${S.teams ? `<span class="tag">فريق ${['أ', 'ب'][p.tm]}</span>` : ''}${p.id === S.me ? ' <em>(أنت)</em>' : ''}${p.h ? '<span class="crown">المضيف</span>' : ''}${amHost && !p.h && p.id !== S.me ? `<button class="kick" data-id="${p.id}" title="طرد">✕</button>` : ''}</li>`
   ).join('') + (canBot ? '<li class="addchip"><button type="button" id="addBot2">+ أضف بوت</button></li>' : '');
   const ab = $('#addBot2'); if (ab) ab.onclick = () => send({ t: 'addbot' });
-  $$('#plist li[data-id]').forEach(li => li.onclick = e => { if (e.target.closest('button')) return; const q = S.players.find(x => x.id === li.dataset.id); if (q && q.cs && q.cs.pid) openProfile(q.cs.pid); });
+  if (window.thrAfter) thrAfter(S, thr);
+  $$('#plist li[data-id]').forEach(li => li.onclick = e => { if (e.target.closest('button')) return; const q = S.players.find(x => x.id === li.dataset.id); if (q && q.cs && q.cs.pid) (window.hcOpen ? hcOpen(q.cs.pid) : openProfile(q.cs.pid)); });
   const isHost = host && host.id === S.me, enough = S.players.length >= S.min;
   $('#specwrap').hidden = !S.specs.length;
   $('#scount').textContent = `(${S.specs.length})`;
@@ -576,6 +579,8 @@ function render() {
   if (!S) { $('#chatbox').hidden = true; $('#emojiBar').hidden = true; chatLog = []; unread = 0; badge(); }
   if (ph !== 'game') $('#colorModal').hidden = true;
   if (ph === 'lobby') renderLobby();
+  if (window.rdLobby) rdLobby(ph === 'lobby' ? S : null); // ديكور الغرفة (decor.js)
+  if (window.enLobby) enLobby(ph === 'lobby' ? S : null); // الدخلات (entr.js)
   if (typeof hauntLobby === 'function') hauntLobby(ph);
   if (ph === 'game') renderGame();
   if (ph === 'game2') renderOther();
@@ -606,7 +611,7 @@ const NCOL = { 'nc:red': '#ff5a52', 'nc:blue': '#5b9bff', 'nc:green': '#3fd18a',
 // تيم ترتيب: الأدوار والشارة (مشتركة مع me.js وworld.js)
 const TMROLE = { founder: 'المؤسس', dev: 'المطوّر', design: 'المصمم', mod: 'المشرف', creator: 'صانع المحتوى', art: 'الرسّام', team: 'تيم ترتيب' };
 const BXTT = Object.fromEntries([["ابن الحارة", "ولد الديرة", "صاحب الطاولة", "المشجّع", "الضحّاك", "أبو النكت", "الهادي", "المتحمّس", "السريع", "المتأخر دايم", "ملك الضحك", "صاحب الحظ", "الفزعة", "النشمي", "أبو الفزعات", "الطيّب", "الحبّوب", "المرح", "الشقي", "الجديد ع الساحة"], ["الصقر", "الذيب", "الشبح", "القناص", "الداهية", "المخطط", "الثعلب", "الفهد", "النمر", "الصاعقة", "العاصفة", "المحارب", "الفارس", "الحارس", "الخبير", "الحكيم", "المعلّم", "البطل الخفي"], ["كابوس الخصوم", "سيد الطاولة", "ملك الحارة", "أمير الديرة", "الإعصار", "البركان", "العقرب", "التنين الصغير", "صانع الأساطير", "كاسر الأرقام", "الجوكر", "قاهر البوتات"], ["سلطان ترتيب", "ملك الملوك", "الأسطورة الحية", "شيخ اللعّيبة", "إمبراطور الحظ", "حاكم الديرة", "الفارس الذهبي", "صاحب العرش", "النجم الأوحد", "رمز ترتيب"]].flatMap((L, r) => L.map((t, i) => ['tt:bx-' + r + '_t' + i, t]))); // ألقاب الصناديق المولّدة (نفس boxes.js TTL)
-const TTNAME = { ...BXTT, 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'tt:slegend': 'أسطوري موسم', 'tt:wkchamp': 'بطل الأسبوع', 'tt:bx-lucky': 'محظوظ', 'tt:bx-hunter': 'صياد الكنوز', 'tt:bx-epic': 'ملحمي', 'tt:bx-legend': 'أسطورة الصناديق', 'tt:bx-myth': 'خرافي', ...Object.fromEntries(Object.entries(TMROLE).map(([k, v]) => ['tt:tm-' + k, v])) };
+const TTNAME = { ...BXTT, 'tt:bx-xm_snowman': 'رجل الثلج', 'tt:bx-xm_gifts': 'صاحب الهدايا', 'tt:bx-xm_santa': 'بابا نويل ترتيب', 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'tt:slegend': 'أسطوري موسم', 'tt:wkchamp': 'بطل الأسبوع', 'tt:bx-lucky': 'محظوظ', 'tt:bx-hunter': 'صياد الكنوز', 'tt:bx-epic': 'ملحمي', 'tt:bx-legend': 'أسطورة الصناديق', 'tt:bx-myth': 'خرافي', ...Object.fromEntries(Object.entries(TMROLE).map(([k, v]) => ['tt:tm-' + k, v])) };
 const tmBadge = role => role ? `<i class="tmb" title="تيم ترتيب${TMROLE[role] && role !== 'team' ? ' · ' + TMROLE[role] : ''}"></i>` : '';
 const ncAttr = nc => nc && nc.startsWith('nc:tm-') ? `class="nct nct-${nc.slice(6)}"` : nc && nc.startsWith('nc:bx-') ? `class="nct nct-${nc.slice(3)}"` : nc && NCOL[nc] ? `style="color:${NCOL[nc]}"` : '';
 window.TMROLE = TMROLE; window.TTNAME = TTNAME; window.tmBadge = tmBadge; window.ncAttr = ncAttr;
@@ -654,7 +659,7 @@ function drawMsgs() {
   const box = $('#msgs');
   const ids = S ? S.players.map(p => p.id) : [], CC = ['#c62828', '#7b3fc7', '#1c5fd0', '#1f8f52', '#e07a1f', '#c2185b', '#00838f', '#6b5634'];
   box.innerHTML = chatLog.map(m => { const me = S && m.from === S.me, c = CC[Math.max(0, ids.indexOf(m.from)) % CC.length];
-    return `<div class="msg${me ? ' me' : ''}"><span class="mav" style="background:${me ? '#2fbf6a' : c}">${esc([...String(m.name).trim()][0] || '؟')}</span><div class="mtx">${(() => { const q = S && S.players.find(x => x.id === m.from), nc = q && q.cs && q.cs.nc; return `<b ${nc ? ncAttr(nc) : `style="color:${me ? '#ffc928' : c}"`}>${tmBadge(q && q.cs && q.cs.tb)}${esc(m.name)}${window.stTag && q ? stTag(q.st || (q.cs && q.cs.stm)) : ''}</b>`; })()}<span class="nt">${esc(m.text)}</span></div></div>`; }).join('');
+    return `<div class="msg${me ? ' me' : ''}"><span class="mav" style="background:${me ? '#2fbf6a' : c}">${esc([...String(m.name).trim()][0] || '؟')}</span><div class="mtx">${(() => { const q = S && S.players.find(x => x.id === m.from), nc = q && q.cs && q.cs.nc; return `<b ${nc ? ncAttr(nc) : `style="color:${me ? '#ffc928' : c}"`}>${tmBadge(q && q.cs && q.cs.tb)}${window.auName ? auName(q, esc(m.name)) : esc(m.name)}${window.stTag && q ? stTag(q.st || (q.cs && q.cs.stm)) : ''}</b>`; })()}${(window.hcChat && hcChat(m.text, m.name)) || `<span class="nt">${esc(m.text)}</span>`}</div></div>`; }).join('');
   const cc = $('#chatCount'); if (cc) cc.textContent = S ? `${(S.players || []).length + (S.specs || []).length} بالغرفة` : '';
   box.scrollTop = box.scrollHeight;
 }

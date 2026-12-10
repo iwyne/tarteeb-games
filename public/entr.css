@@ -1,0 +1,45 @@
+/* الدخلات (entr.js) */
+#enOv{position:fixed;inset:0;z-index:9500;background:#000;opacity:0;transition:opacity .35s;color:#fff;font-family:Tajawal,sans-serif}
+#enOv.on{opacity:1}
+#enC{position:absolute;inset:0;width:100%;height:100%;display:block}
+#enFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#enOv .enbar{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;z-index:3}
+#enOv .enbar span{font:800 13px Tajawal;color:#ff6b6b;background:#0008;border:1.5px solid #ff2d2d88;border-radius:99px;padding:6px 12px}
+#enOv .enbar button{min-height:44px;border:2px solid #ffffff55;border-radius:12px;background:#ffffff1a;color:#fff;font:800 14px Tajawal;padding:8px 14px;cursor:pointer;backdrop-filter:blur(6px)}
+#enNm{position:absolute;z-index:2;left:50%;top:46%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;width:100%}
+#enNm b{display:block;font:800 clamp(56px,13vw,150px)/1.3 'Baloo Bhaijaan 2',Tajawal,sans-serif;opacity:0}
+#enNm small{display:block;font:800 clamp(16px,2.6vw,26px) Tajawal;opacity:0;margin-top:10px;letter-spacing:0}
+#enNm.en-fire b{background:linear-gradient(180deg,#fff6c2,#ffb300 40%,#ff3d00 75%,#7a0000);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #ff5a00) drop-shadow(0 6px 0 #3a0800);animation:enSlam .7s cubic-bezier(.2,1.6,.4,1) forwards}
+#enNm.en-zap b{color:#e8fbff;text-shadow:0 0 12px #36d6ff,0 0 40px #1a8fff,0 0 80px #1a5bff;animation:enZapIn .6s steps(6) forwards,enFlick 1.4s .6s infinite}
+#enNm.en-gold b{background:linear-gradient(100deg,#8a5a00 10%,#ffd75a 30%,#fff6d0 42%,#ffc928 55%,#8a5a00 80%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #4a2f00) drop-shadow(0 0 22px #ffb30088);animation:enRise 1s cubic-bezier(.2,1.2,.4,1) forwards,enShine 2.2s 1s linear infinite}
+#enNm.en-king b{background:linear-gradient(100deg,#7a4a00 10%,#ffd75a 30%,#fffbe8 42%,#ffc928 55%,#7a4a00 80%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 0 #5a0010) drop-shadow(0 0 30px #ffc928);animation:enSlam .9s cubic-bezier(.2,1.5,.4,1) forwards,enShine 2s 1s linear infinite}
+#enNm small.on{animation:enFadeUp .6s .35s forwards}
+#enNm.en-fire small{color:#ffcf8a}
+#enNm.en-zap small{color:#9feaff}
+#enNm.en-gold small{color:#ffe7a0}
+#enNm.en-king small{color:#ffd75a;font-size:clamp(18px,3vw,30px)}
+@keyframes enSlam{0%{opacity:0;transform:scale(3.2) translateY(-30px)}60%{opacity:1;transform:scale(.92)}100%{opacity:1;transform:none}}
+@keyframes enZapIn{0%{opacity:0}20%{opacity:1}35%{opacity:.1}55%{opacity:1}70%{opacity:.3}100%{opacity:1}}
+@keyframes enFlick{0%,92%,100%{opacity:1}95%{opacity:.55}}
+@keyframes enRise{from{opacity:0;transform:translateY(60px) scale(.8);letter-spacing:.3em}to{opacity:1;transform:none}}
+@keyframes enShine{to{background-position:-250% 0}}
+@keyframes enFadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#enNm.en-void b{color:#fff;text-shadow:0 0 10px #c77dff,0 0 30px #7a5cff,0 0 70px #4cc9f0;animation:enSlam .8s cubic-bezier(.2,1.6,.4,1) forwards}
+#enNm.en-ice b{background:linear-gradient(180deg,#ffffff,#bff3ff 45%,#4cc9f0 80%,#1a6a8a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #7fe9ff) drop-shadow(0 5px 0 #0d3a52);animation:enSlam .7s cubic-bezier(.2,1.6,.4,1) forwards}
+#enNm.en-neon b{color:#fff;text-shadow:-4px 0 #ff2bd6,4px 0 #2bf0ff,0 0 24px #ff2bd6,0 0 60px #7a1aff;animation:enZapIn .5s steps(5) forwards,enGlit 2s .6s infinite}
+@keyframes enGlit{0%,86%,100%{transform:none}88%{transform:translateX(-8px) skewX(-8deg)}91%{transform:translateX(6px)}94%{transform:none}}
+#enNm.en-legend{top:34%!important}
+#enNm.en-legend b{font-size:clamp(76px,18vw,200px);background:linear-gradient(100deg,#7a2a00 8%,#ffb300 26%,#fff6d0 40%,#ffd75a 52%,#ff5a00 70%,#7a2a00 90%) 0 0/260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 7px 0 #3a0800) drop-shadow(0 0 30px #ff9a1f) drop-shadow(0 0 80px #ff5a00);animation:enLegIn 1.1s cubic-bezier(.2,1.4,.4,1) forwards,enShine 1.6s 1.1s linear infinite}
+@keyframes enLegIn{0%{opacity:0;transform:scale(5) rotate(-6deg);filter:blur(12px) brightness(4)}55%{opacity:1;transform:scale(.9)}75%{transform:scale(1.06)}100%{opacity:1;transform:none}}
+#enNm.en-void small{color:#d8b6ff}
+#enNm.en-ice small{color:#bff3ff}
+#enNm.en-neon small{color:#ff9ce8}
+#enNm.en-legend small{color:#ffd75a;font:400 clamp(22px,4vw,40px)'Baloo Bhaijaan 2';letter-spacing:.04em;text-shadow:0 3px 0 #3a0800,0 0 6px #000,0 0 18px #ff5a00,0 0 30px #000}
+#enNm b,#enNm small{animation-duration:.01s!important;animation-iteration-count:1!important}
+@media(prefers-reduced-motion:reduce){#enNm b,#enNm small{animation-duration:.01s!important;animation-iteration-count:1!important}}
+.enpv{display:grid;place-items:center;width:64px;height:64px;margin:auto;border-radius:14px;color:#fff;font:800 11px Tajawal;text-align:center;line-height:1.2;padding:4px;box-shadow:0 0 0 2px #ff2d2d,0 0 14px #ff2d2d88}
+.enpv.e-meteor{background:radial-gradient(circle at 70% 25%,#fff1c0,#ff7a1f 25%,#3a0a05 70%)}.enpv.e-portal{background:radial-gradient(circle,#0a2a4a 30%,#7fe9ff 34%,#030712 40%)}.enpv.e-goldstorm{background:radial-gradient(circle,#ffd75a,#5a3a10 70%)}
+.enpv.e-void{background:radial-gradient(circle,#000 25%,#ffd6a0 28%,#7a5cff 40%,#020006 70%)}.enpv.e-ice{background:linear-gradient(160deg,#bff3ff,#1a6a8a)}.enpv.e-neon{background:repeating-linear-gradient(0deg,#ff2bd6 0 2px,#06010f 2px 10px)}
+.enpv.e-king{background:linear-gradient(180deg,#0b0306,#c81e3a 60%,#ffc928)}.enpv.e-dragon{background:radial-gradient(circle at 50% 40%,#ffe9a0,#ff9a1f 30%,#3a1a04 70%);box-shadow:0 0 0 2px #ffb300,0 0 18px #ff5a00}
+.enpv b{text-shadow:0 1px 3px #000}
+.enplay{display:block;margin:4px auto 0;min-height:30px;border:1.5px solid #ff2d2d;border-radius:99px;background:#ff2d2d22;color:inherit;font:800 12px Tajawal,sans-serif;padding:2px 12px;cursor:pointer}

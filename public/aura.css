@@ -1,0 +1,125 @@
+/* الهالات: تطلع حول كرتك باللوبي ولون اسمك بالشات. au-<id> */
+.au{position:absolute;inset:0;pointer-events:none;z-index:-1;border-radius:inherit;overflow:hidden;--auy:64px}
+.au s{position:absolute;display:block;text-decoration:none}
+li.hau{box-shadow:0 0 0 3px var(--auc),0 0 26px var(--auc),var(--sh,0 8px 20px #0006)!important;animation:auGlow 2.4s ease-in-out infinite}
+@keyframes auGlow{50%{box-shadow:0 0 0 3px var(--auc),0 0 42px var(--auc),var(--sh,0 8px 20px #0006)}}
+.aun{text-shadow:0 0 8px var(--auc),0 0 16px var(--auc);animation:auN 2s ease-in-out infinite}
+@keyframes auN{50%{text-shadow:0 0 12px var(--auc),0 0 26px var(--auc)}}
+.aun.r4{background:linear-gradient(90deg,#fff,var(--auc),#fff) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:auN 2s ease-in-out infinite,auShine 2.4s linear infinite}
+@keyframes auShine{to{background-position:-200% 0}}
+/* ألوان */
+.au-pulse{--auc:#3aa0ff}.au-bubble{--auc:#22d3ee}.au-sand{--auc:#e0b36a}.au-leaf{--auc:#3ef07a}
+.au-zap{--auc:#8f6bff}.au-aurora{--auc:#3ef0a6}.au-smoke{--auc:#b9a5ff}.au-orbit{--auc:#ff9cf0}
+.au-fire{--auc:#ff7a1f}.au-gold{--auc:#ffc928}.au-snow{--auc:#bff3ff}.au-rainbow{--auc:#ff5ab0}
+.au-hell{--auc:#ff2d2d}.au-void{--auc:#a24bff}.au-storm{--auc:#36d6ff}.au-galaxy{--auc:#ff4fd8}
+.au-legend{--auc:#ffb300}
+/* نبض */
+.au.au-pulse s{left:50%;top:var(--auy);width:76px;height:76px;margin:-38px;border-radius:50%;border:3px solid #3aa0ff;animation:auRing 2.4s ease-out infinite}
+.au.au-pulse s:nth-child(2){animation-delay:.8s}.au.au-pulse s:nth-child(3){animation-delay:1.6s}.au.au-pulse s:nth-child(n+4){display:none}
+@keyframes auRing{from{transform:scale(1);opacity:.9}to{transform:scale(2.4);opacity:0}}
+/* فقاعات */
+.au.au-bubble s{bottom:-20px;width:12px;height:12px;border-radius:50%;border:2px solid #bff6ff;background:radial-gradient(circle at 35% 30%,#ffffffaa,transparent 50%);animation:auUp 4s ease-in infinite}
+.au.au-bubble::before,.au.au-sand::before,.au.au-leaf::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 110%,var(--auc),transparent 60%);opacity:.45}
+/* أماكن وتوقيت الجزيئات (مشتركة) */
+.au s:nth-child(1){left:12%;animation-delay:0s}.au s:nth-child(2){left:30%;animation-delay:-1.1s}.au s:nth-child(3){left:48%;animation-delay:-2.3s}.au s:nth-child(4){left:66%;animation-delay:-.6s}
+.au s:nth-child(5){left:82%;animation-delay:-1.7s}.au s:nth-child(6){left:22%;animation-delay:-2.9s}.au s:nth-child(7){left:58%;animation-delay:-3.4s}.au s:nth-child(8){left:74%;animation-delay:-.3s}
+.au.au-bubble s:nth-child(2n){width:8px;height:8px}.au.au-bubble s:nth-child(3n){width:16px;height:16px}
+@keyframes auUp{0%{transform:translate(0,0);opacity:0}15%{opacity:1}50%{transform:translate(8px,-120px)}100%{transform:translate(-6px,-240px);opacity:0}}
+/* رمل */
+.au.au-sand s{top:var(--t,40%);width:4px;height:4px;border-radius:50%;background:#ffe2a8;box-shadow:0 0 6px #e0b36a;animation:auDrift 3.2s linear infinite}
+.au.au-sand s:nth-child(odd){--t:30%}.au.au-sand s:nth-child(3n){--t:62%}.au.au-sand s:nth-child(4n){--t:80%}
+@keyframes auDrift{0%{transform:translate(-60px,0);opacity:0}20%{opacity:1}50%{transform:translate(0,-10px)}100%{transform:translate(70px,6px);opacity:0}}
+/* ورق النعناع */
+.au.au-leaf s{top:-14px;width:10px;height:16px;border-radius:0 100% 0 100%;background:linear-gradient(135deg,#7dffa8,#1fa35c);animation:auFall 4.5s linear infinite}
+@keyframes auFall{0%{transform:translate(0,0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translate(30px,240px) rotate(540deg);opacity:0}}
+/* برق */
+.au.au-zap::before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 22px #8f6bff,inset 0 0 0 2px #c9b8ff;animation:auFlick 1.6s steps(1) infinite}
+.au.au-zap s{top:calc(var(--auy) - 40px);width:16px;height:80px;background:linear-gradient(#fff,#7fe9ff);clip-path:polygon(60% 0,20% 45%,50% 45%,10% 100%,80% 40%,50% 40%,90% 0);filter:drop-shadow(0 0 6px #8f6bff);opacity:0;animation:auBolt 1.8s steps(1) infinite}
+.au.au-zap s:nth-child(1){left:14%}.au.au-zap s:nth-child(2){left:auto;right:14%;animation-delay:-.6s}.au.au-zap s:nth-child(3){left:44%;top:auto;bottom:10px;height:50px;animation-delay:-1.2s}.au.au-zap s:nth-child(n+4){display:none}
+@keyframes auBolt{0%,100%{opacity:0}8%{opacity:1}12%{opacity:.2}16%{opacity:1}22%{opacity:0}}
+@keyframes auFlick{0%,100%{opacity:.7}40%{opacity:1}43%{opacity:.3}46%{opacity:1}}
+/* شفق */
+.au.au-aurora::before,.au.au-aurora::after{content:'';position:absolute;left:-50%;width:200%;height:70%;top:-10%;background:linear-gradient(90deg,transparent,#3ef0a6aa,#22d3eeaa,#a24bffaa,transparent);filter:blur(14px);animation:auWave 5s ease-in-out infinite}
+.au.au-aurora::after{top:10%;animation-duration:7s;animation-direction:reverse;opacity:.7}
+.au.au-aurora s{display:none}
+@keyframes auWave{0%,100%{transform:translateX(-15%) skewY(-6deg)}50%{transform:translateX(15%) skewY(6deg)}}
+/* دخان */
+.au.au-smoke s{bottom:-30px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,#b9a5ffaa,transparent 70%);filter:blur(4px);animation:auSmoke 5s ease-out infinite}
+@keyframes auSmoke{0%{transform:translate(-20px,0) scale(.5);opacity:0}20%{opacity:.9}100%{transform:translate(0,-230px) scale(2.2);opacity:0}}
+/* نجوم تلف */
+.au.au-orbit::before{content:'';position:absolute;left:50%;top:var(--auy);width:112px;height:112px;margin:-56px;border-radius:50%;border:1.5px dashed #ff9cf088}
+.au.au-orbit s{left:50%!important;top:var(--auy);width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 10px #ff9cf0,0 0 18px #ff9cf0;animation:auOrb 3.2s linear infinite}
+.au.au-orbit s:nth-child(2){animation-delay:-.8s}.au.au-orbit s:nth-child(3){animation-delay:-1.6s}.au.au-orbit s:nth-child(4){animation-delay:-2.4s}.au.au-orbit s:nth-child(n+5){display:none}
+@keyframes auOrb{from{transform:rotate(0) translateX(56px)}to{transform:rotate(360deg) translateX(56px)}}
+/* نار */
+.au.au-fire::before,.au.au-hell::before{content:'';position:absolute;left:0;right:0;bottom:0;height:55%;background:radial-gradient(ellipse at 50% 100%,var(--auc),transparent 70%);opacity:.7;animation:auFlick 1.2s infinite}
+.au.au-fire s,.au.au-hell s{bottom:-10px;width:26px;height:60px;margin-left:-13px;border-radius:50% 50% 40% 40%/70% 70% 30% 30%;background:linear-gradient(0deg,#ff3d00,#ffb300 60%,#fff6c2);filter:blur(1.5px);opacity:.85;transform-origin:50% 100%;animation:auFlame 1s ease-in-out infinite alternate}
+.au.au-fire s:nth-child(even){height:44px;animation-duration:.8s}
+@keyframes auFlame{from{transform:scale(1,.7) translateY(0)}to{transform:scale(.8,1.25) translateY(-8px)}}
+/* ذهب يلف */
+.au.au-gold::before{content:'';position:absolute;left:50%;top:var(--auy);width:150px;height:150px;margin:-75px;border-radius:50%;background:conic-gradient(from 0deg,transparent,#ffc92888,transparent 30%,#fff6d066,transparent 60%,#ffc92888,transparent);animation:auSpin 4s linear infinite;filter:blur(2px)}
+.au.au-gold s{bottom:0;width:5px;height:5px;border-radius:50%;background:#ffe9a0;box-shadow:0 0 8px #ffc928;animation:auSpiral 3.4s ease-in infinite}
+@keyframes auSpin{to{transform:rotate(360deg)}}
+@keyframes auSpiral{0%{transform:translate(0,0);opacity:0}20%{opacity:1}50%{transform:translate(18px,-110px)}100%{transform:translate(-14px,-220px);opacity:0}}
+/* ثلج */
+.au.au-snow::before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 26px #bff3ff,inset 0 -18px 20px #ffffff66}
+.au.au-snow s{top:-10px;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 6px #bff3ff;animation:auFall 5s linear infinite}
+.au.au-snow s:nth-child(odd){width:4px;height:4px}
+/* قوس قزح */
+.au.au-rainbow::before{content:'';position:absolute;left:50%;top:var(--auy);width:104px;height:104px;margin:-52px;border-radius:50%;background:conic-gradient(#ff3d3d,#ffb300,#ffe14a,#3ef07a,#22d3ee,#5a7bff,#c77dff,#ff3d3d);-webkit-mask:radial-gradient(circle,transparent 44px,#000 45px,#000 52px,transparent 53px);mask:radial-gradient(circle,transparent 44px,#000 45px,#000 52px,transparent 53px);animation:auSpin 3s linear infinite;filter:drop-shadow(0 0 8px #fff)}
+.au.au-rainbow::after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(120deg,#ff3d3d22,#ffe14a22,#3ef07a22,#22d3ee22,#c77dff22);background-size:300% 300%;animation:auShine 4s linear infinite}
+.au.au-rainbow s{display:none}
+/* جحيم */
+.au.au-hell{background:radial-gradient(ellipse at 50% 120%,#5a0000,transparent 70%)}
+.au.au-hell s{width:30px;height:74px;margin-left:-15px;background:linear-gradient(0deg,#1a0000,#ff2d2d 40%,#ff8a1f 75%,#ffe9a0)}
+.au.au-hell s:nth-child(even){height:54px}
+.au.au-hell::after{content:'';position:absolute;left:50%;top:var(--auy);width:96px;height:96px;margin:-48px;border-radius:50%;border:3px solid #ff2d2d;box-shadow:0 0 20px #ff2d2d,inset 0 0 20px #ff2d2d;animation:auRing 1.6s ease-out infinite}
+/* الثقب الأسود */
+.au.au-void::before{content:'';position:absolute;left:50%;top:var(--auy);width:170px;height:170px;margin:-85px;border-radius:50%;background:conic-gradient(from 0deg,#000,#a24bff,#000 25%,#4cc9f0,#000 50%,#a24bff,#000 75%,#ff4fd8,#000);-webkit-mask:radial-gradient(circle,transparent 38px,#000 40px,#000 70%,transparent 72%);mask:radial-gradient(circle,transparent 38px,#000 40px,#000 70%,transparent 72%);animation:auSpin 2.4s linear infinite;filter:blur(1px)}
+.au.au-void::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% var(--auy),transparent 30px,#0008 120px)}
+.au.au-void s{left:50%!important;top:var(--auy);width:4px;height:4px;margin:-2px;border-radius:50%;background:#e0c8ff;box-shadow:0 0 6px #a24bff;animation:auSuck 2.2s ease-in infinite}
+@keyframes auSuck{0%{transform:rotate(0) translateX(90px);opacity:0}20%{opacity:1}100%{transform:rotate(300deg) translateX(10px);opacity:0}}
+.au.au-void s:nth-child(2){animation-delay:-.3s}.au.au-void s:nth-child(3){animation-delay:-.6s}.au.au-void s:nth-child(4){animation-delay:-.9s}.au.au-void s:nth-child(5){animation-delay:-1.2s}.au.au-void s:nth-child(6){animation-delay:-1.5s}.au.au-void s:nth-child(7){animation-delay:-1.8s}.au.au-void s:nth-child(8){animation-delay:-2.1s}
+/* العاصفة */
+.au.au-storm{background:linear-gradient(180deg,#0a1a3a88,transparent 60%)}
+.au.au-storm::before{content:'';position:absolute;inset:0;background:#cfefff;opacity:0;animation:auFlash 3.2s steps(1) infinite}
+@keyframes auFlash{0%,100%{opacity:0}4%{opacity:.55}6%{opacity:0}9%{opacity:.35}11%{opacity:0}}
+.au.au-storm s{top:-40px;width:2px;height:30px;background:linear-gradient(transparent,#bff3ff);transform:rotate(15deg);animation:auRain .7s linear infinite}
+@keyframes auRain{to{transform:translate(-60px,260px) rotate(15deg)}}
+.au.au-storm::after{content:'';position:absolute;top:0;left:62%;width:22px;height:110px;background:linear-gradient(#fff,#36d6ff);clip-path:polygon(60% 0,20% 45%,50% 45%,10% 100%,80% 40%,50% 40%,90% 0);filter:drop-shadow(0 0 8px #36d6ff);opacity:0;animation:auBolt 3.2s steps(1) infinite}
+/* المجرة */
+.au.au-galaxy::before{content:'';position:absolute;left:50%;top:var(--auy);width:220px;height:220px;margin:-110px;background:radial-gradient(ellipse at 40% 40%,#ff4fd855,transparent 40%),radial-gradient(ellipse at 65% 60%,#4cc9f055,transparent 40%),radial-gradient(ellipse at 50% 50%,#7a1aff66,transparent 60%);animation:auSpin 14s linear infinite;filter:blur(4px)}
+.au.au-galaxy s{top:var(--t,30%);width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px #fff;animation:auTw 2s ease-in-out infinite}
+.au.au-galaxy s:nth-child(odd){--t:15%}.au.au-galaxy s:nth-child(3n){--t:55%}.au.au-galaxy s:nth-child(4n){--t:78%}
+@keyframes auTw{50%{opacity:.15;transform:scale(.5)}}
+/* هالة الأسطورة (لعلي) */
+.au.au-legend{background:radial-gradient(circle at 50% var(--auy),#ffb30055,transparent 60%)}
+.au.au-legend::before{content:'';position:absolute;left:50%;top:var(--auy);width:260px;height:260px;margin:-130px;background:repeating-conic-gradient(from 0deg,#ffe9a066 0 6deg,transparent 6deg 22deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 65%);mask:radial-gradient(circle,#000 20%,transparent 65%);animation:auSpin 9s linear infinite}
+.au.au-legend::after{content:'';position:absolute;left:50%;top:var(--auy);width:92px;height:92px;margin:-46px;border-radius:50%;border:3px solid #ffd75a;box-shadow:0 0 14px #ff9a1f,0 0 30px #ff5a00,inset 0 0 14px #ff9a1f;animation:auRing 1.8s ease-out infinite}
+.au.au-legend s:nth-child(1),.au.au-legend s:nth-child(2){top:calc(var(--auy) - 44px);width:70px;height:76px;left:auto;background:linear-gradient(160deg,#fff6d0,#ffc928 40%,#b35a00);clip-path:polygon(100% 30%,0 0,18% 22%,4% 30%,22% 46%,8% 56%,30% 68%,18% 80%,44% 86%,100% 70%);filter:drop-shadow(0 0 8px #ff9a1f);transform-origin:100% 50%;animation:auFlap 1.4s ease-in-out infinite}
+.au.au-legend s:nth-child(1){right:calc(50% + 26px)}
+.au.au-legend s:nth-child(2){left:calc(50% + 26px);transform-origin:0 50%;clip-path:polygon(0 30%,100% 0,82% 22%,96% 30%,78% 46%,92% 56%,70% 68%,82% 80%,56% 86%,0 70%);background:linear-gradient(200deg,#fff6d0,#ffc928 40%,#b35a00);animation-name:auFlap2}
+@keyframes auFlap{0%,100%{transform:rotate(10deg)}50%{transform:rotate(-14deg)}}
+@keyframes auFlap2{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(14deg)}}
+.au.au-legend s:nth-child(3){left:50%;top:calc(var(--auy) - 66px);width:40px;height:24px;margin-left:-20px;background:linear-gradient(#fff6d0,#ffc928 50%,#b35a00);clip-path:polygon(0 100%,0 20%,22% 55%,50% 0,78% 55%,100% 20%,100% 100%);filter:drop-shadow(0 0 8px #ffb300);animation:auBob 2s ease-in-out infinite}
+@keyframes auBob{50%{transform:translateY(-5px)}}
+.au.au-legend s:nth-child(n+4){bottom:0;width:5px;height:5px;border-radius:50%;background:#fff2a0;box-shadow:0 0 8px #ff9a1f;animation:auSpiral 2.6s ease-in infinite}
+@media (prefers-reduced-motion:reduce){.au *,.au::before,.au::after,li.hau,.aun{animation:none!important}}
+/* عرش الغرفة */
+li.thr{border-color:#ffc928!important}
+.thr-bg{position:absolute;left:50%;top:6px;width:96px;height:118px;margin-left:-48px;z-index:-1;pointer-events:none;border-radius:48px 48px 10px 10px;background:linear-gradient(180deg,#fff6d0,#ffc928 30%,#a8641a 90%);box-shadow:inset 0 0 0 4px #7a4a15,inset 0 0 0 7px #ffd75a,0 0 30px #ffc928aa}
+.thr-bg::before{content:'';position:absolute;inset:14px 14px 18px;border-radius:36px 36px 6px 6px;background:radial-gradient(circle at 50% 35%,#c81e3a,#6a0a1a);box-shadow:inset 0 0 12px #000a}
+.thr-bg::after{content:'';position:absolute;left:50%;top:-14px;width:34px;height:20px;margin-left:-17px;background:linear-gradient(#fff6d0,#ffc928 60%,#a8641a);clip-path:polygon(0 100%,0 20%,22% 55%,50% 0,78% 55%,100% 20%,100% 100%);filter:drop-shadow(0 0 6px #ffb300)}
+.thr-tag{position:absolute;top:114px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#a8641a,#ffc928,#a8641a);color:#2a1400;font-weight:900;font-size:.68rem;padding:1px 10px;border-radius:99px;white-space:nowrap;z-index:2;box-shadow:0 0 12px #ffc92899}
+li.thrin{animation:thrIn 1.2s cubic-bezier(.2,1.4,.4,1)}
+@keyframes thrIn{0%{transform:scale(.8);filter:brightness(2.5)}50%{transform:scale(1.08)}100%{transform:none;filter:none}}
+li.thrin .thr-bg::after{animation:thrCrown 1s cubic-bezier(.2,1.4,.4,1)}
+@keyframes thrCrown{from{transform:translateY(-90px) scale(2);opacity:0}}
+#thrToast{position:fixed;z-index:61;top:118px;left:50%;transform:translate(-50%,-300%);background:linear-gradient(90deg,#7a4a15,#ffc928,#7a4a15);color:#2a1400;padding:9px 22px;border-radius:99px;font:900 15px Tajawal,sans-serif;box-shadow:0 8px 30px #ffc92866;transition:transform .5s cubic-bezier(.2,1.4,.4,1);white-space:nowrap;pointer-events:none}
+#thrToast.on{transform:translate(-50%,0)}
+/* معاينة صغيرة */
+.aupv{position:relative;display:grid;place-items:center;width:64px;height:76px;margin:auto;border-radius:14px;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,#2a1d4a,#4a2f8a);--auy:30px;border:2px solid #0004}
+.aupv .au{--auy:30px}
+.aupv .aupa{display:grid;place-items:center;width:34px;height:34px;margin-top:-16px;border-radius:50%;border:2px solid #fff;background:#ffffff22;color:#fff;font-weight:900;font-size:16px}
+.aupv.hau{animation:none;box-shadow:0 0 0 2px var(--auc),0 0 12px var(--auc)!important}
+.aupv .au s{transform-origin:center}

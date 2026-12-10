@@ -14,6 +14,29 @@ const ITEMS = {
   'fr:bx-dragon': ['إطار التنين', 3, 8000], 'nc:bx-liquid': ['اسم الذهب السائل', 3, 7000], 'bn:bx-throne': ['بنر العرش', 3, 6000], 'tt:bx-legend': ['أسطورة الصناديق', 3, 6000],
   'fr:bx-ember': ['هالة الجمر', 4, 30000], 'nc:bx-burn': ['اسم يحترق', 4, 35000], 'bn:bx-volcano': ['بنر البركان', 4, 25000], 'tt:bx-myth': ['خرافي', 4, 40000]
 };
+// الهالات من الصناديق (الشكل بـ public/aura.css)
+Object.assign(ITEMS, { 'au:bx-fire': ['هالة النار', 3, 7500], 'au:bx-gold': ['هالة الذهب', 3, 8000], 'au:bx-snow': ['هالة الثلج', 3, 7000], 'au:bx-rainbow': ['هالة قوس قزح', 3, 7200],
+  'au:bx-hell': ['هالة الجحيم', 4, 38000], 'au:bx-void': ['هالة الثقب الأسود', 4, 40000], 'au:bx-storm': ['هالة العاصفة', 4, 36000], 'au:bx-galaxy': ['هالة المجرة', 4, 37000] });
+// الدخلات: كلها خرافية (public/entr.js)
+Object.assign(ITEMS, { 'en:bx-meteor': ['دخلة النيزك', 4, 45000], 'en:bx-portal': ['دخلة بوابة البرق', 4, 45000], 'en:bx-goldstorm': ['دخلة عاصفة الذهب', 4, 46000], 'en:bx-void': ['دخلة الثقب الأسود', 4, 48000],
+  'en:bx-ice': ['دخلة عاصفة الجليد', 4, 46000], 'en:bx-neon': ['دخلة النيون', 4, 45000], 'en:bx-king': ['دخلة الملك', 4, 50000] });
+// ===== أغراض موسم الشتاء (الكريسمس): ما تطلع إلا من صندوق الشتاء، وبعد ما يخلص الموسم ما ترجع أبد =====
+const SEAS = { xm: 'موسم الشتاء 2026' };
+const XM = {
+  'fr:bx-xm_cane': ['إطار عصا الحلوى', 1, 480], 'fr:bx-xm_flake': ['إطار ندفة الثلج', 1, 450], 'fr:bx-xm_bell': ['إطار الجرس', 1, 520],
+  'nc:bx-xm_snow': ['اسم الثلج', 1, 450], 'nc:bx-xm_cane': ['اسم عصا الحلوى', 1, 500], 'nc:bx-xm_pine': ['اسم الصنوبر', 1, 420],
+  'bn:bx-xm_snow': ['بنر ليلة ثلج', 1, 500], 'tt:bx-xm_snowman': ['رجل الثلج', 1, 400],
+  'fr:bx-xm_lights': ['إطار أضواء الكريسمس', 2, 1900], 'fr:bx-xm_gift': ['إطار الهدية', 2, 1700], 'fr:bx-xm_frost': ['إطار الصقيع', 2, 1600],
+  'nc:bx-xm_lights': ['اسم الأضواء الملونة', 2, 1800], 'nc:bx-xm_ginger': ['اسم بسكوت الزنجبيل', 2, 1500], 'nc:bx-xm_aurora': ['اسم الشفق القطبي', 2, 1700],
+  'bn:bx-xm_village': ['بنر قرية الشتاء', 2, 1700], 'tt:bx-xm_gifts': ['صاحب الهدايا', 2, 1500],
+  'fr:bx-xm_tree': ['إطار شجرة الكريسمس', 3, 8500], 'fr:bx-xm_globe': ['إطار كرة الثلج', 3, 7800], 'fr:bx-xm_sleigh': ['إطار مزلقة الرنة', 3, 7200],
+  'nc:bx-xm_star': ['اسم النجمة الذهبية', 3, 8000], 'nc:bx-xm_blizz': ['اسم العاصفة الثلجية', 3, 7000], 'nc:bx-xm_candle': ['اسم الشموع', 3, 6500],
+  'bn:bx-xm_aurora': ['بنر الشفق القطبي', 3, 7500], 'tt:bx-xm_santa': ['بابا نويل ترتيب', 3, 6500],
+  'fr:bx-xm_night': ['إطار ليلة الكريسمس', 4, 45000], 'nc:bx-xm_wstar': ['اسم نجم الشتاء', 4, 42000]
+};
+for (const id in XM) ITEMS[id] = [...XM[id], 'xm'];
+// جوائز سجل الحظ (ما تطلع من الصناديق)
+ITEMS['fr:bx-wklucky'] = ['إطار محظوظ الأسبوع', 3, 5000, 'aw'];
 // ===== الأغراض المولّدة: ٤٠ لون × (إطار، لون اسم، بنر) × ٤ ندرات + ٦٠ لقب = ٥٤٠ غرض =====
 // الشكل من public/bxgen.css (يتولّد من genCss() هنا: node -e "require('fs').writeFileSync('public/bxgen.css', require('./boxes').genCss())")
 const PAL = [
@@ -71,12 +94,15 @@ const BOXES = {
   hara: { t: 'صندوق الحارة', c: 300, w: [7500, 2100, 360, 39, 1], cap: 10, tag: 'للكل' },
   dira: { t: 'صندوق الديرة', c: 800, w: [4500, 3800, 1400, 290, 10], cap: 10, tag: 'نادر أكثر' },
   gold: { t: 'صندوق الذهب', c: 1500, w: [0, 6300, 2950, 700, 50], cap: 5, tag: 'نادر مضمون' },
-  myth: { t: 'صندوق الأسطورة', c: 3500, w: [0, 0, 7850, 2000, 150], cap: 2, tag: 'ملحمي مضمون' }
+  myth: { t: 'صندوق الأسطورة', c: 3500, w: [0, 0, 7850, 2000, 150], cap: 2, tag: 'ملحمي مضمون' },
+  wint: { t: 'صندوق الشتاء', c: 2000, w: [0, 5000, 3500, 1300, 200], cap: 3, tag: 'لفترة محدودة', ss: 'xm' }
 };
+// وقت صندوق الشتاء (توقيت الرياض): ١٥ ديسمبر لين ١٥ يناير. علي يقدر يبدأه بدري أو يوقفه أو يمدده (meta:bxseas)
+const SEAS_DEF = { start: Date.UTC(2026, 11, 14, 21), end: Date.UTC(2027, 0, 14, 21) };
 const DAY_MAX = 10, PITY_E = 10, PITY_L = 60, SER_MAX = 100, QUICK = 0.4;
 const S1 = 2026 * 12 + 11; // نفس بداية المواسم بـ prog.js
 const isBx = id => !!ITEMS[id];
-const info = id => { const x = ITEMS[id]; return x ? { id, t: x[0], r: x[1], v: x[2], k: id.split(':')[0] } : null; };
+const info = id => { const x = ITEMS[id]; return x ? { id, t: x[0], r: x[1], v: x[2], k: id.split(':')[0], ss: SEAS[x[3]] || (x[3] === 'aw' ? 'جائزة سجل الحظ' : '') } : null; };
 const quickOf = id => Math.floor((ITEMS[id] ? ITEMS[id][2] : 0) * QUICK);
 const priceRange = id => { const v = ITEMS[id] ? ITEMS[id][2] : 0; return [Math.ceil(v * QUICK), v * 5]; };
 
@@ -85,6 +111,24 @@ function create({ D, save, pidOf, dayN, month, ST }) {
   let SER = { s: season(), n: {} }, FEED = [], HOOK = () => {};
   ST.get('meta:bxser').then(v => { if (v && v.s) SER = v; }).catch(() => {});
   ST.get('meta:bxfeed').then(v => { if (v && Array.isArray(v.l)) FEED = v.l; }).catch(() => {});
+  let SW = { ...SEAS_DEF }, WK = null;
+  ST.get('meta:bxseas').then(v => { if (v && v.start) SW = v; }).catch(() => {});
+  ST.get('meta:bxwk').then(v => { if (v && v.w) WK = v; }).catch(() => {});
+  const seasOn = () => { const t = Date.now(); return t >= SW.start && t < SW.end; };
+  const boxOn = bid => !BOXES[bid].ss || seasOn();
+  // ===== سجل الحظ: الأسبوع يبدأ الأحد =====
+  const wkN = () => Math.floor((dayN() + 4) / 7);
+  function wk() {
+    const w = wkN(); if (WK && WK.w === w) return WK;
+    const old = WK, last = {};
+    if (old) { // جوائز الأسبوع اللي راح
+      const L = old.lucky, B = old.sad;
+      if (L && D[L.k]) { add(D[L.k], 'fr:bx-wklucky'); save(L.k); last.lucky = pub1(L); }
+      if (B && D[B.k]) { const u = D[B.k]; u.bxk = u.bxk || {}; u.bxk.gold = (u.bxk.gold || 0) + 1; save(B.k); last.sad = pub1(B); }
+    }
+    WK = { w, l: [], lucky: null, sad: null, last }; ST.put('meta:bxwk', WK); return WK;
+  }
+  const pub1 = x => x ? (({ k, ...o }) => o)(x) : null;
   const ser = () => { const s = season(); if (SER.s !== s) { SER = { s, n: {} }; ST.put('meta:bxser', SER); } return SER; };
   const left = id => SER_MAX - (ser().n[id] || 0);
   const day = u => { const d = dayN(); if (!u.bxd || u.bxd.d !== d) u.bxd = { d, n: 0, b: {} }; return u.bxd; };
@@ -94,7 +138,7 @@ function create({ D, save, pidOf, dayN, month, ST }) {
   function take(u, id) { // يرجع رقم النسخة لو خرافي
     if (!u.bx || !(u.bx[id] > 0)) return false; u.bx[id]--; let sn = 0;
     if (u.bxs && u.bxs[id] && u.bxs[id].length) sn = u.bxs[id].pop();
-    if (!u.bx[id]) { delete u.bx[id]; if (u.eq) for (const q in u.eq) if (u.eq[q] === id) delete u.eq[q]; }
+    if (!u.bx[id]) { delete u.bx[id]; if (u.eq) for (const q in u.eq) if (u.eq[q] === id) delete u.eq[q]; if (u.bxsc) u.bxsc = u.bxsc.filter(x => x !== id); }
     return sn || true;
   }
 
@@ -102,7 +146,8 @@ function create({ D, save, pidOf, dayN, month, ST }) {
     const p = u.bxp = u.bxp || { e: 0, l: 0 }; let w = box.w.slice(), min = 0;
     if (p.l + 1 >= PITY_L) min = 3; else if (p.e + 1 >= PITY_E) min = 2;
     for (let i = 0; i < min; i++) w[i] = 0;
-    const pools = RAR.map((_, r) => Object.keys(ITEMS).filter(id => ITEMS[id][1] === r && (r < 4 || left(id) > 0)));
+    const pools = RAR.map((_, r) => Object.keys(ITEMS).filter(id => ITEMS[id][1] === r && (ITEMS[id][3] || '') === (box.ss || '') && (r < 4 || left(id) > 0)));
+    for (let i = 0; i < 4; i++) if (!pools[i].length && w[i]) { w[i + 1] += w[i]; w[i] = 0; }
     if (!pools[4].length) { w[3] += w[4]; w[4] = 0; } // الخرافي خلص بالموسم
     if (!w.some(x => x > 0)) w = [0, 0, 0, 1, 0];
     const tot = w.reduce((a, b) => a + b, 0); let x = crypto.randomInt(tot), r = 0;
@@ -122,34 +167,75 @@ function create({ D, save, pidOf, dayN, month, ST }) {
     view(k) {
       const u = k && D[k], d = u ? day(u) : { n: 0, b: {} }, p = (u && u.bxp) || { e: 0, l: 0 };
       return {
-        rar: RAR, boxes: Object.entries(BOXES).map(([id, b]) => ({ id, t: b.t, c: b.c, cap: b.cap, tag: b.tag, odds: b.w.map(x => x / 100), used: d.b[id] || 0, ev: Math.round(b.w.reduce((a, x, r) => a + x / 10000 * avg(r), 0)) })),
-        items: Object.keys(ITEMS).filter(id => ITEMS[id][1] === 4 || (u && u.bx && u.bx[id] > 0)).map(id => ({ ...info(id), q: quickOf(id), left: ITEMS[id][1] === 4 ? left(id) : null })),
-        sum: RAR.map((_, r) => { const L = Object.keys(ITEMS).filter(id => ITEMS[id][1] === r), V = L.map(id => ITEMS[id][2]); return { n: L.length, lo: Math.min(...V), hi: Math.max(...V), ex: L.filter((_, i) => i % Math.max(1, Math.floor(L.length / 6)) === 0).slice(0, 6).map(id => ITEMS[id][0]), got: u && u.bx ? L.filter(id => u.bx[id] > 0).length : 0 }; }),
-        total: Object.keys(ITEMS).length,
-        me: u ? { bal: u.bal || 0, day: d.n, max: DAY_MAX, pe: Math.max(0, PITY_E - p.e), pl: Math.max(0, PITY_L - p.l), bx: u.bx || {}, bxs: u.bxs || {}, eq: u.eq || {}, n: u.n, sell: api.canSell(u) } : null,
+        rar: RAR, boxes: Object.entries(BOXES).filter(([id]) => boxOn(id)).map(([id, b]) => ({ id, t: b.t, c: b.c, cap: b.cap, tag: b.tag, odds: b.w.map(x => x / 100), used: d.b[id] || 0, ev: Math.round(b.w.reduce((a, x, r) => a + x / 10000 * avg(r, b.ss), 0)), end: b.ss ? SW.end : 0, ss: b.ss ? SEAS[b.ss] : '', its: b.ss ? Object.keys(ITEMS).filter(x => ITEMS[x][3] === b.ss).map(info) : null })),
+        seas: { ...SW, on: seasOn() }, dy: u ? dyList(u) : [], played: !!(u && u.days && u.days.last === dayN()),
+        log: (({ w, l, lucky, sad, last }) => ({ w, l, lucky: pub1(lucky), sad: pub1(sad), last }))(wk()),
+        items: Object.keys(ITEMS).filter(id => ITEMS[id][1] === 4 || (u && u.bx && u.bx[id] > 0) || (ITEMS[id][3] === 'xm' && seasOn())).map(id => ({ ...info(id), q: quickOf(id), left: ITEMS[id][1] === 4 ? left(id) : null })),
+        sum: RAR.map((_, r) => { const L = Object.keys(ITEMS).filter(id => ITEMS[id][1] === r && !ITEMS[id][3]), V = L.map(id => ITEMS[id][2]); return { n: L.length, lo: Math.min(...V), hi: Math.max(...V), ex: L.filter((_, i) => i % Math.max(1, Math.floor(L.length / 6)) === 0).slice(0, 6).map(id => ITEMS[id][0]), got: u && u.bx ? L.filter(id => u.bx[id] > 0).length : 0 }; }),
+        total: Object.keys(ITEMS).filter(id => !ITEMS[id][3]).length,
+        me: u ? { bxk: u.bxk || {}, bal: u.bal || 0, day: d.n, max: DAY_MAX, pe: Math.max(0, PITY_E - p.e), pl: Math.max(0, PITY_L - p.l), bx: u.bx || {}, bxs: u.bxs || {}, eq: u.eq || {}, n: u.n, sc: u.bxsc || [], sell: api.canSell(u) } : null,
         feed: FEED.slice(0, 20), season: ser().s
       };
     },
-    open(k, bid) {
+    // كل الأغراض (للوحة الهدية حقت علي)
+    cat: () => ({ rar: RAR, boxes: Object.entries(BOXES).map(([id, b]) => ({ id, t: b.t })), items: Object.keys(ITEMS).map(id => ({ ...info(id), left: ITEMS[id][1] === 4 ? left(id) : null })) }),
+    // يعطي غرض (هدية علي): الخرافي ياخذ رقم نسخة لو باقي
+    grant(u, id) { if (!ITEMS[id]) return { err: 'غرض غلط' }; let sn = 0; if (ITEMS[id][1] === 4) { if (left(id) <= 0) return { err: 'خلصت نسخه بالموسم' }; const S = ser(); sn = (S.n[id] || 0) + 1; S.n[id] = sn; ST.put('meta:bxser', S); } add(u, id, sn); return { ok: true, sn, t: ITEMS[id][0] }; },
+    // صناديق هدية: تنفتح ببلاش وما تنحسب من حد اليوم
+    giftBox(u, bid, n) { const b = BOXES[bid]; n = Math.round(+n || 0); if (!b) return { err: 'صندوق غلط' }; if (n < 1 || n > 50) return { err: 'العدد من 1 إلى 50' }; u.bxk = u.bxk || {}; u.bxk[bid] = (u.bxk[bid] || 0) + n; return { ok: true, t: b.t, n }; },
+    open(k, bid, free) {
       const u = D[k], b = BOXES[bid];
       if (!u) return { err: 'العب جولة أول' }; if (!b) return { err: 'ما لقينا الصندوق' };
-      const d = day(u);
-      if (d.n >= DAY_MAX) return { err: `فتحت ${DAY_MAX} صناديق اليوم، تعال بكرة` };
-      if ((d.b[bid] || 0) >= b.cap) return { err: `حد ${b.t} ${b.cap} باليوم` };
-      if ((u.bal || 0) < b.c) return { err: 'رصيدك ما يكفي' };
-      const { id, r, pity } = roll(b, u), had = (u.bx && u.bx[id]) || 0; let sn = 0;
+      const d = day(u), dly = free === 'day', gift = !dly && !!free && u.bxk && u.bxk[bid] > 0;
+      if (!dly && !gift && !boxOn(bid)) return { err: 'صندوق الشتاء مو متوفر الحين' };
+      if (free && !dly && !gift) return { err: 'ما عندك صناديق هدية من هذا' };
+      let di = -1;
+      if (dly) { const L = dyList(u); di = L.findIndex(x => x.b === bid); if (di < 0) return { err: 'ما عندك صندوق يومي' }; if (!(u.days && u.days.last === dayN())) return { err: 'العب جولة وحدة اليوم ويفتح' }; }
+      if (!gift && !dly) {
+        if (d.n >= DAY_MAX) return { err: `فتحت ${DAY_MAX} صناديق اليوم، تعال بكرة` };
+        if ((d.b[bid] || 0) >= b.cap) return { err: `حد ${b.t} ${b.cap} باليوم` };
+        if ((u.bal || 0) < b.c) return { err: 'رصيدك ما يكفي' };
+      }
+      const dry = (u.bxp && u.bxp.l) || 0, { id, r, pity } = roll(b, u), had = (u.bx && u.bx[id]) || 0; let sn = 0;
       if (r === 4) { const S = ser(); sn = (S.n[id] || 0) + 1; S.n[id] = sn; ST.put('meta:bxser', S); }
-      u.bal -= b.c; d.n++; d.b[bid] = (d.b[bid] || 0) + 1; add(u, id, sn);
+      if (dly) u.bxdy.splice(di, 1); else if (gift) { u.bxk[bid]--; if (!u.bxk[bid]) delete u.bxk[bid]; } else { u.bal -= b.c; d.n++; d.b[bid] = (d.b[bid] || 0) + 1; } add(u, id, sn);
       u.bxl = [{ b: bid, id, r, t: Date.now(), sn }, ...(u.bxl || [])].slice(0, 50);
       save(k);
-      const it = info(id), out = { ok: true, it: { ...it, q: quickOf(id), sn, left: r === 4 ? left(id) : null }, dup: had > 0, n: had + 1, pity, bal: u.bal, box: bid };
+      const it = info(id), out = { ok: true, it: { ...it, q: quickOf(id), sn, left: r === 4 ? left(id) : null }, dup: had > 0, n: had + 1, pity, bal: u.bal, box: bid, gift: gift || dly, gleft: dly ? 0 : (u.bxk && u.bxk[bid]) || 0 };
+      { // سجل الحظ
+        const W = wk(), who = { k, pid: pidOf(k), n: u.n || '؟' };
+        if (r >= 3) { W.l.unshift({ pid: who.pid, n: who.n, id, t: it.t, r, b: bid, bt: b.t, sn, v: it.v, at: Date.now() }); W.l = W.l.slice(0, 50); }
+        const ratio = Math.round(it.v / b.c * 10) / 10; if (!W.lucky || ratio > W.lucky.x) W.lucky = { ...who, x: ratio, v: it.v, t: it.t, bt: b.t, c: b.c };
+        const dn = r >= 3 ? dry : u.bxp.l; if (dn >= 15 && (!W.sad || dn > W.sad.v)) W.sad = { ...who, v: dn };
+        ST.put('meta:bxwk', W);
+      }
       if (r >= 2) {
-        const e = { n: u.n || '؟', pid: pidOf(k), id, t: it.t, r, b: b.t, sn, at: Date.now() };
+        const e = { n: u.n || '؟', pid: pidOf(k), id, t: it.t, r, b: b.t, sn, at: Date.now(), left: r === 4 ? left(id) : null };
         FEED.unshift(e); FEED = FEED.slice(0, 30); ST.put('meta:bxfeed', { l: FEED });
         if (r >= 3) try { HOOK(e, k); } catch (er) { console.error('bxhook', er); }
       }
       return out;
     },
+    isOn: bid => !!BOXES[bid] && boxOn(bid),
+    // صندوق الفريق: القرعة صارت، نفتح للفايز (ما ينحسب من حده ولا ضمانه)
+    teamOpen(k, bid, n) {
+      const u = D[k], b = BOXES[bid], { id, r } = roll(b, { bxp: { e: 0, l: 0 } }); let sn = 0;
+      if (r === 4) { const S = ser(); sn = (S.n[id] || 0) + 1; S.n[id] = sn; ST.put('meta:bxser', S); }
+      add(u, id, sn); u.bxl = [{ b: bid, id, r, t: Date.now(), sn, team: n }, ...(u.bxl || [])].slice(0, 50);
+      const it = info(id), bt = b.t + ' (فريق)';
+      if (r >= 2) { const e = { n: u.n || '؟', pid: pidOf(k), id, t: it.t, r, b: bt, sn, at: Date.now(), left: r === 4 ? left(id) : null }; FEED.unshift(e); FEED = FEED.slice(0, 30); ST.put('meta:bxfeed', { l: FEED }); if (r >= 3) try { HOOK(e, k); } catch {} }
+      if (r >= 3) { const W = wk(); W.l.unshift({ pid: pidOf(k), n: u.n || '؟', id, t: it.t, r, b: bid, bt, sn, v: it.v, at: Date.now() }); W.l = W.l.slice(0, 50); ST.put('meta:bxwk', W); }
+      return { ...it, sn, q: quickOf(id) };
+    },
+    // واجهة الخزنة: ٣ أغراض تطلع بالملف
+    setCase(k, ids) { const u = D[k]; if (!u) return { err: 'العب جولة أول' }; ids = [...new Set((Array.isArray(ids) ? ids : []).map(String))].slice(0, 3); if (ids.some(id => !(u.bx && u.bx[id] > 0))) return { err: 'لازم يكون الغرض بخزنتك' }; u.bxsc = ids; save(k); return { ok: true, sc: ids }; },
+    topOf(u) { let b = null; for (const id in (u && u.bx) || {}) { if (!(u.bx[id] > 0) || !ITEMS[id]) continue; const x = ITEMS[id]; if (!b || x[1] > b.r || (x[1] === b.r && x[2] > b.v)) b = { id, t: x[0], r: x[1], v: x[2] }; } if (b) b.sn = ((u.bxs || {})[b.id] || [])[0] || 0; return b; }, // أندر غرض (لبطاقة اللاعب)
+    caseOf(u) { return (u.bxsc || []).filter(id => u.bx && u.bx[id] > 0 && ITEMS[id]).map(id => ({ ...info(id), sn: ((u.bxs || {})[id] || [])[0] || 0 })); },
+    // صندوق اليوم: يجي مع مكافأة الدخول (site.js loginDay). اليوم ٧ ذهب. يبقى ٣ أيام. ينفتح بعد جولة وحدة باليوم
+    daily(u, run) { const b = run % 7 === 0 ? 'gold' : 'hara'; u.bxdy = dyList(u); u.bxdy.push({ b, d: dayN() }); u.bxdy = u.bxdy.slice(-3); return { b, t: BOXES[b].t }; },
+    // علي: صندوق الشتاء الحين / وقّفه / مدده يوم
+    seas(op) { const t = Date.now(); if (op === 'now') { SW.start = t; if (SW.end <= t) SW.end = t + 31 * 864e5; } else if (op === 'stop') SW.end = t; else if (op === 'day') SW.end = Math.max(SW.end, t) + 864e5; else return { err: 'غلط' }; ST.put('meta:bxseas', SW); return { ok: true, seas: { ...SW, on: seasOn() } }; },
+    mythLeft: () => Object.keys(ITEMS).filter(id => ITEMS[id][1] === 4 && (!ITEMS[id][3] || seasOn())).map(id => ({ id, t: ITEMS[id][0], left: left(id) })),
     // بيع فوري للموقع
     quick(k, id) {
       const u = D[k]; if (!u) return { err: 'العب جولة أول' }; if (!isBx(id)) return { err: 'غلط' };
@@ -157,7 +243,8 @@ function create({ D, save, pidOf, dayN, month, ST }) {
       const q = quickOf(id); u.bal = (u.bal || 0) + q; save(k); return { ok: true, got: q, bal: u.bal };
     }
   };
-  function avg(r) { const L = Object.values(ITEMS).filter(x => x[1] === r); return L.length ? L.reduce((a, x) => a + x[2], 0) / L.length : 0; }
+  function avg(r, ss) { const L = Object.values(ITEMS).filter(x => x[1] === r && (x[3] || '') === (ss || '')); return L.length ? L.reduce((a, x) => a + x[2], 0) / L.length : 0; }
+  function dyList(u) { const dn = dayN(); return (u.bxdy || []).filter(x => dn - x.d <= 2); }
   return api;
 }
-module.exports = { create, ITEMS, BOXES, RAR, isBx, info, quickOf, priceRange, genCss, TTL };
+module.exports = { create, ITEMS, BOXES, RAR, isBx, info, quickOf, priceRange, genCss, TTL, XM };

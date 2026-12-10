@@ -89,17 +89,21 @@
       let d; try { d = await post('/api/login-day', {}); } catch { return; }
       if (d.need) return; LS.set('tarteeb-ld', today()); if (!d.got) return;
       const L = d.LD || [10, 15, 20, 25, 30, 40, 75], cur = (d.run - 1) % 7;
+      if (d.box && typeof loadGame === 'function') try { await loadGame('_me'); } catch {} // صندوق اليوم: نحتاج رسمة الصندوق من lbox.js
+      const bxc = id => window.bxChest ? bxChest(id) : '';
       const ov = document.createElement('div'); ov.className = 'overlay ldov';
       ov.innerHTML = `<div class="box sk2"><div class="sk2-flame" aria-hidden="true"><i class="a"></i><i class="b"></i><b>${N(d.run)}</b></div>
         <h3>${d.run > 1 ? `${N(d.run)} أيام ورا بعض!` : 'أول يوم بالسلسلة!'}</h3><p class="muted">ارجع بكرا عشان تكمل. اليوم السابع فيه جائزة كبيرة، ولو فوّت يوم ترجع من الأول.</p>
-        <div class="sk2-days">${L.map((v, i) => `<div class="sk2-d${i < cur ? ' got' : i === cur ? ' now' : ''}${i === 6 ? ' big' : ''}" style="--i:${i}"><small>يوم ${N(i + 1)}</small><span class="co"></span><b>${N(v)}</b></div>`).join('')}</div>
-        <button type="button" class="btn yellow sk2-go">استلم ${N(d.got)} نقطة</button></div>`;
+        <div class="sk2-days">${L.map((v, i) => `<div class="sk2-d${i < cur ? ' got' : i === cur ? ' now' : ''}${i === 6 ? ' big' : ''}" style="--i:${i}"><small>يوم ${N(i + 1)}</small><span class="co"></span><b>${N(v)}</b>${d.box ? `<span class="sk2-mb">${bxc(i === 6 ? 'gold' : 'hara')}</span>` : ''}</div>`).join('')}</div>
+        ${d.box ? `<div class="sk2-bx${d.box.b === 'gold' ? ' g' : ''}"><span class="sk2-bxc">${bxc(d.box.b)}</span><div><b>+ ${E(d.box.t)}</b><small>ينفتح ببلاش بعد ما تلعب جولة وحدة اليوم${d.box.b === 'gold' ? '. جائزة اليوم السابع' : `. باقي ${N(7 - cur - 1)} أيام على صندوق الذهب`}</small></div></div>` : ''}
+        <button type="button" class="btn yellow sk2-go">استلم ${N(d.got)} نقطة${d.box ? ' + الصندوق' : ''}</button></div>`;
       document.body.appendChild(ov);
       ov.querySelector('.sk2-go').onclick = e => {
         const bt = e.currentTarget, r = bt.getBoundingClientRect();
         if (!matchMedia('(prefers-reduced-motion: reduce)').matches) for (let i = 0; i < 12; i++) { const c = document.createElement('i'); c.className = 'sk2-coin'; c.style.left = r.left + r.width / 2 + 'px'; c.style.top = r.top + 'px'; document.body.appendChild(c); c.animate([{ transform: 'none' }, { transform: `translate(${(Math.random() - .5) * 220}px,${-80 - Math.random() * 120}px) scale(.7)` }, { transform: `translate(${(Math.random() - .5) * 60}px,${-r.top - 40}px) scale(.3)`, opacity: 0 }], { duration: 900 + i * 40, easing: 'cubic-bezier(.3,.7,.4,1)' }).onfinish = () => c.remove(); }
         try { sfx('coin'); } catch {}
         const now = ov.querySelector('.sk2-d.now'); if (now) now.classList.replace('now', 'got');
+        if (d.box && window.bxPage) { bt.textContent = 'شوف صندوقك'; const bx = ov.querySelector('.sk2-bx'); if (bx) bx.classList.add('got'); bt.onclick = () => { ov.remove(); bxPage('box'); }; const x = document.createElement('button'); x.type = 'button'; x.className = 'btn sk2-later'; x.textContent = 'بعدين'; x.onclick = () => ov.remove(); bt.after(x); return; }
         bt.textContent = 'انستلمت!'; bt.disabled = true; setTimeout(() => ov.remove(), 1100);
       };
       try { sfx('coin'); } catch {}

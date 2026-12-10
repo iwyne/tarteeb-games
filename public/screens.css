@@ -385,3 +385,28 @@ body #chatfab.fabs.dock #emojiBtn{display:grid!important}
 .pav{position:relative;overflow:hidden}
 .pav .pavimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;z-index:1}
 #chatbox.chatbox{transform:translateY(calc(-50% + 70px));max-height:calc(100vh - 160px)}
+
+/* ===== الشات على اليمين (طلب علي) ===== */
+#chatfab.fabs.dock{left:auto!important;right:10px}
+#chatfab.dock .fab i{right:auto;left:-6px}
+#chatbox.chatbox,#emojiBar.popbar{left:auto!important;right:78px!important}
+#chatbox.chatbox{animation:chIn .22s cubic-bezier(.2,1.3,.4,1)}
+@keyframes chIn{from{opacity:0;transform:translateY(calc(-50% + 70px)) translateX(24px)}}
+@media (max-width:760px){
+  #chatfab.fabs.dock{right:6px}
+  #chatbox.chatbox,#emojiBar.popbar{right:56px!important}
+}
+@media (prefers-reduced-motion:reduce){#chatbox.chatbox{animation:none}}
+
+/* صندوق اليوم بنافذة الدخول اليومي */
+.sk2-mb .bxch{width:26px;height:22px;animation:none}
+.sk2-d.got .sk2-mb{opacity:.45}
+.sk2-bx{display:flex;gap:12px;align-items:center;text-align:start;background:#fff6d0;color:#16130f;border:2.5px solid #16130f;border-radius:16px;padding:8px 12px;margin:-4px 0 12px;animation:scUp .45s .5s both}
+.sk2-bx.g{background:linear-gradient(100deg,#fff6d0,#ffe27a)}
+.sk2-bx b{display:block;font:400 1.2rem Lalezar,sans-serif}.sk2-bx small{font-weight:700;font-size:.8rem}
+.sk2-bxc .bxch{width:70px;height:60px;animation:skBx 1.8s ease-in-out infinite}
+.sk2-bx.got .bxch{animation:skBxGot .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes skBx{0%,60%,100%{transform:none}70%{transform:rotate(-7deg) scale(1.06)}80%{transform:rotate(7deg) scale(1.06)}90%{transform:rotate(-3deg)}}
+@keyframes skBxGot{40%{transform:scale(1.3) translateY(-8px)}}
+.sk2-later{margin-top:8px;width:100%}
+@media (prefers-reduced-motion:reduce){.sk2-bxc .bxch,.sk2-bx{animation:none}}
