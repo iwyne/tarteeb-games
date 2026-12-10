@@ -7,7 +7,7 @@
   const calm = () => document.documentElement.classList.contains('lowfx') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const UNO = '<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#16130f" stroke-width="4"><rect x="14" y="22" width="40" height="58" rx="8" fill="#ffc928" transform="rotate(-16 34 51)"/><rect x="32" y="18" width="40" height="58" rx="8" fill="#2a5bd7"/><rect x="50" y="22" width="40" height="58" rx="8" fill="#1fa35c" transform="rotate(16 70 51)"/></g></svg>';
-  const CAT = [['كروت وألواح', ['uno', 'flip', 'baloot', 'jackaroo', 'ludo', 'chess', 'bingo', 'deal', 'rich', 'liars', 'auction']], ['كلمات وأسئلة', ['codes', 'hive', 'jwb', 'feud', 'flags', 'phone', 'fib', 'typing', 'emo', 'qfl', 'bwb', 'elim', 'tartayb', 'outside', 'rxg']], ['للشلة الكبيرة', ['mafia', 'sus', 'mimic', 'bomb', 'chairs', 'art', 'draw', 'haunt']], ['ثري دي', ['zombie', 'hide', 'cars', 'brawl', 'boxing', 'redlight']]];
+  const CAT = [['كروت وألواح', ['uno', 'flip', 'baloot', 'jackaroo', 'ludo', 'chess', 'bingo', 'deal', 'rich', 'liars', 'auction']], ['كلمات وأسئلة', ['codes', 'hive', 'jwb', 'feud', 'flags', 'phone', 'fib', 'typing', 'emo', 'wrd', 'qfl', 'bwb', 'elim', 'tartayb', 'outside', 'rxg']], ['للشلة الكبيرة', ['mafia', 'sus', 'mimic', 'bomb', 'chairs', 'art', 'draw', 'haunt']], ['ثري دي', ['zombie', 'hide', 'cars', 'brawl', 'boxing', 'redlight']]];
   const catOf = k => (CAT.find(c => c[1].includes(k)) || ['ألعاب ثانية'])[0];
   const FEAT = ['uno', 'zombie', 'mafia', 'hide', 'codes', 'baloot'];
 

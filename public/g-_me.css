@@ -21,9 +21,9 @@
 .mestats b{display:block;font:400 1.6rem Lalezar,Tajawal,sans-serif}
 .mesec{font:400 1.25rem Lalezar,Tajawal,sans-serif;margin:14px 0 6px}
 .mesec small{font:500 .8rem Tajawal,sans-serif;opacity:.6}
-.megl{display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 10px;align-items:center;font-size:.92rem}
-.megl .mebar{margin:0}
-.megl small{opacity:.55;font-weight:500}
+.megg{display:grid;grid-template-columns:auto 1fr auto auto;gap:4px 10px;align-items:center;font-size:.92rem}
+.megg .mebar{margin:0}
+.megg small{opacity:.55;font-weight:500}
 .meribs{display:flex;flex-direction:column;gap:7px}
 .meribs>div{display:flex;align-items:center;gap:10px}
 .meribs small{opacity:.6;font-weight:500;font-size:.82rem}
@@ -68,8 +68,8 @@
 .medots{display:flex;gap:6px;justify-content:center;margin-top:12px}
 .medots i{width:10px;height:10px;border-radius:50%;background:var(--surf2);border:2px solid var(--ink)}
 @media (max-width:520px){.mestats{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:520px){.megl{grid-template-columns:auto 1fr auto}}
-@media (max-width:520px){.megl small{display:none}}
+@media (max-width:520px){.megg{grid-template-columns:auto 1fr auto}}
+@media (max-width:520px){.megg small{display:none}}
 @media (max-width:520px){.mebox{padding:16px}}
 @media (max-width:520px){.metcards{min-height:340px}}
 .meov{grid-template-columns:minmax(0,1fr);justify-items:center}
@@ -191,3 +191,9 @@
 .tmcols button.on{box-shadow:0 0 0 3px var(--surf),0 0 0 5px var(--ink)}
 .rib.rib-c{background:linear-gradient(100deg,var(--rc),color-mix(in srgb,var(--rc) 55%,#fff));color:#fff;text-shadow:0 1px 0 #0005}
 .mett.ctt{background:#fff;color:#16130f;border:2px solid #16130f;box-shadow:2px 2px 0 #ff3d8b}
+.megg{grid-template-columns:minmax(90px,max-content) 1fr 44px max-content!important;direction:rtl}
+.megg>span:nth-child(4n+1){font-weight:700}.megg>span:nth-child(4n+3){text-align:center;font-weight:700}
+.mepf .mebtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mepf .mebtns .btn{width:100%;min-width:0;padding:10px 4px;font-size:.95rem;white-space:nowrap;margin:0}
+.mepf .mebtns .mebal{grid-column:1/-1;text-align:center}
+@media (max-width:380px){.mepf .mebtns{grid-template-columns:repeat(2,1fr)}}

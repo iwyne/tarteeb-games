@@ -9,7 +9,7 @@
   const snd = o => { try { send(o); } catch {} };
   const tst = t => { try { toast(t); } catch {} };
   // كم دقيقة تقريباً كل لعبة (للتقدير بس)
-  const MIN = { bomb: 5, flags: 4, mafia: 10, chairs: 3, hide: 6, tartayb: 4, baloot: 15, zombie: 8, uno: 8, flip: 8, ludo: 15, chess: 10, sus: 10, haunt: 10, jackaroo: 15, rich: 15, deal: 12, qfl: 10, typing: 2, bingo: 6, elim: 5, emo: 4, rxg: 4, jwb: 5, fib: 6, feud: 6, auction: 8, codes: 8, hive: 6, liars: 5, outside: 6, draw: 8, phone: 8, mimic: 6, bwb: 6, redlight: 3, boxing: 3, brawl: 4, cars: 4 };
+  const MIN = { bomb: 5, flags: 4, mafia: 10, chairs: 3, hide: 6, tartayb: 4, baloot: 15, zombie: 8, uno: 8, flip: 8, ludo: 15, chess: 10, sus: 10, haunt: 10, jackaroo: 15, rich: 15, deal: 12, qfl: 10, typing: 2, bingo: 6, elim: 5, emo: 4, wrd: 2, rxg: 4, jwb: 5, fib: 6, feud: 6, auction: 8, codes: 8, hive: 6, liars: 5, outside: 6, draw: 8, phone: 8, mimic: 6, bwb: 6, redlight: 3, boxing: 3, brawl: 4, cars: 4 };
   const mins = g => MIN[g] || 5;
   const TINT = ['#ffe0de', '#dfe9ff', '#e8ddff', '#fff1c2', '#d9f7e5'];
   const AVC = ['#1f8f52', '#e8362d', '#2f6fe0', '#c9962f', '#6b2fe0', '#0f8b8d', '#c2185b', '#6b5634'];

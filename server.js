@@ -474,8 +474,8 @@ const H = {
   }
 };
 const GAMES = { uno: { min: 2, max: 8 } };
-for (const k of ['codes', 'hive', 'liars', 'outside', 'typing', 'jackaroo', 'draw', 'flip', 'sus', 'haunt', 'mafia', 'phone', 'fib', 'bomb', 'auction', 'feud', 'flags', 'mimic', 'chess', 'jwb', 'baloot', 'cars', 'rich', 'boxing', 'brawl', 'tartayb', 'redlight', 'bwb', 'elim', 'emo', 'chairs', 'deal', 'qfl', 'ludo', 'bingo', 'art', 'rxg', 'hide', 'zombie']) GAMES[k] = require('./games/' + k)(H);
-const META = { zombie: { bots: true }, hide: { bots: true }, uno: { bots: true }, codes: { teams: true, bots: true }, hive: { teams: true, bots: true }, liars: { bots: true }, outside: { bots: true }, typing: { bots: true }, jackaroo: { teams: true, bots: true }, draw: { bots: true }, flip: { bots: true }, sus: { bots: true }, haunt: { bots: true }, mafia: { bots: true }, phone: { bots: true }, fib: { bots: true }, bomb: { bots: true }, auction: { bots: true }, feud: { teams: true, bots: true }, flags: { bots: true }, mimic: {}, chess: { bots: true }, jwb: { bots: true }, baloot: { teams: true, bots: true }, cars: { bots: true }, rich: { bots: true }, boxing: { bots: true }, brawl: { bots: true }, tartayb: { bots: true }, redlight: { bots: true }, bwb: { bots: true }, elim: { bots: true }, emo: { bots: true }, chairs: { bots: true }, deal: { bots: true }, qfl: { bots: true }, ludo: { bots: true }, bingo: { bots: true }, art: {}, rxg: { bots: true } };
+for (const k of ['codes', 'hive', 'liars', 'outside', 'typing', 'jackaroo', 'draw', 'flip', 'sus', 'haunt', 'mafia', 'phone', 'fib', 'bomb', 'auction', 'feud', 'flags', 'mimic', 'chess', 'jwb', 'baloot', 'cars', 'rich', 'boxing', 'brawl', 'tartayb', 'redlight', 'bwb', 'elim', 'emo', 'wrd', 'chairs', 'deal', 'qfl', 'ludo', 'bingo', 'art', 'rxg', 'hide', 'zombie']) GAMES[k] = require('./games/' + k)(H);
+const META = { zombie: { bots: true }, hide: { bots: true }, uno: { bots: true }, codes: { teams: true, bots: true }, hive: { teams: true, bots: true }, liars: { bots: true }, outside: { bots: true }, typing: { bots: true }, jackaroo: { teams: true, bots: true }, draw: { bots: true }, flip: { bots: true }, sus: { bots: true }, haunt: { bots: true }, mafia: { bots: true }, phone: { bots: true }, fib: { bots: true }, bomb: { bots: true }, auction: { bots: true }, feud: { teams: true, bots: true }, flags: { bots: true }, mimic: {}, chess: { bots: true }, jwb: { bots: true }, baloot: { teams: true, bots: true }, cars: { bots: true }, rich: { bots: true }, boxing: { bots: true }, brawl: { bots: true }, tartayb: { bots: true }, redlight: { bots: true }, bwb: { bots: true }, elim: { bots: true }, emo: { bots: true }, wrd: { bots: true }, chairs: { bots: true }, deal: { bots: true }, qfl: { bots: true }, ludo: { bots: true }, bingo: { bots: true }, art: {}, rxg: { bots: true } };
 const AVATARS = ['😎', '🦁', '🐪', '🦅', '🐺', '🦊', '🐯', '🐼', '🦄', '🐸', '👑', '🔥', '⚡', '🌙', '🎩', '🤠'];
 const cleanAv = a => AVATARS.includes(a) ? a : '';
 // شكل الشخصية بالبيت المسكون: جسم، بشرة، شعر، لون الشعر، اللبس، لونين، لحية
@@ -1055,6 +1055,7 @@ function modInfo(r, p) {
       case 'feud': case 'jwb': L.push(g.q ? g.q.a.map(a => Array.isArray(a) ? `${a[0]} (${a[1]})` : a).join(' · ') : 'ما فيه سؤال الحين'); break;
       case 'flags': L.push(g.q ? `الجواب: ${g.q.opts[g.q.ok].n}${g.q.kind === 'cap' ? '، ' + (g.q.opts[g.q.ok].cap || '') : ''}` : 'ما فيه سؤال الحين'); break;
       case 'elim': L.push(g.q ? `الجواب: ${g.q.opts[g.q.ok]}` : 'ما فيه سؤال الحين'); break;
+      case 'wrd': L.push(g.secret && g.secret.length ? `الكلمة: ${g.secret.join('')}` : 'ما فيه كلمة الحين'); break;
       case 'emo': L.push(g.cur ? `الجواب: ${g.cur.text}` : 'ما فيه مثل الحين'); break;
       case 'rxg': L.push(g.cur ? `الجواب: ${g.cur.it.n}` : 'ما فيه رياكشن الحين'); break;
       case 'tartayb': L.push(g.cur ? `الكلمة: ${g.cur.w}` : 'ما فيه كلمة الحين'); break;
@@ -1533,6 +1534,7 @@ wss.on('connection', (ws, req) => {
         else if (k === 'xrounds' && r.game === 'rxg' && [5, 10, 15].includes(+v)) r.opts.xrounds = +v;
         else if (k === 'xtime' && r.game === 'rxg' && [15, 20, 30].includes(+v)) r.opts.xtime = +v;
         else if (k === 'xmode' && r.game === 'rxg' && ['pick', 'type'].includes(v)) r.opts.xmode = v;
+        else if (k === 'wrounds' && r.game === 'wrd' && [3, 5, 8].includes(+v)) r.opts.wrounds = +v;
         else if (k === 'emtime' && r.game === 'emo' && [30, 45, 60].includes(+v)) r.opts.emtime = +v;
         else if (k === 'elives' && r.game === 'elim' && [1, 2, 3].includes(+v)) r.opts.elives = +v;
         else if (k === 'etime' && r.game === 'elim' && [10, 15, 20].includes(+v)) r.opts.etime = +v;

@@ -20,6 +20,7 @@ const GTI = {
   redlight: { s: 'whistle', t: 'إشارة حمرا خضرا', html: () => `<div class="sig"><i></i><i></i><i></i></div>` },
   bwb: { s: 'whistle', t: 'حيوان جماد', html: () => `<b class="lt">ح</b>` },
   elim: { s: 'bell', t: 'مسابقة الإقصاء', html: () => `<i class="mic">🎤</i>` },
+  wrd: { s: 'pop', t: 'وردل جماعي', html: () => `<div class="hx">${'وردل'.split('').map((c, i) => `<i style="--k:${i}">${c}</i>`).join('')}</div>` },
   emo: { s: 'pop', t: 'خمّن المثل', html: () => `<div class="bub">🧘⏳🔑🎉</div>` },
   chairs: { s: 'pop', t: 'الكراسي الموسيقية', html: () => `<i class="dl">🪑</i>` },
   deal: { s: 'card', t: 'ترتيب ديل', html: () => `<div class="dlgc"><img src="deal/land_riyadh.webp?v=1"><img src="deal/act_big.webp?v=1"><img src="deal/land_ula.webp?v=1"></div>` },
