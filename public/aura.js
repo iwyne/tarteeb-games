@@ -15,8 +15,10 @@
   window.auPv = (id, nm) => { const a = String(id).replace(/^au:(bx-)?/, ''); return `<span class="aupv hau au-${a}"><i class="au au-${a}">${S8}</i><span class="aupa">${E([...String(nm || 'ع')][0] || 'ع')}</span></span>`; };
   // العرش: أعلى مستوى من اللاعبين (مو البوتات)، والتعادل بالنقاط
   let last = { code: '', id: null };
-  window.thrOf = S => { const H = S.players.filter(p => !p.bot && p.cs); if (H.length < 2) return null; let b = null; for (const p of H) { const l = p.cs.lvl || 0, x = p.cs.p || 0; if (!b || l > (b.cs.lvl || 0) || (l === (b.cs.lvl || 0) && x > (b.cs.p || 0))) b = p; } return b ? b.id : null; };
-  window.thrAfter = (S, id) => { // بعد رسم اللوبي: حركة وتنبيه لما يتغير صاحب العرش
+  const thrOn = () => { try { return localStorage.getItem('tarteeb-thron') === '1'; } catch { return false; } };
+  window.thrOf = S => { if (!thrOn()) return null; const H = S.players.filter(p => !p.bot && p.cs); if (H.length < 2) return null; let b = null; for (const p of H) { const l = p.cs.lvl || 0, x = p.cs.p || 0; if (!b || l > (b.cs.lvl || 0) || (l === (b.cs.lvl || 0) && x > (b.cs.p || 0))) b = p; } return b ? b.id : null; };
+  window.thrAfter = (S, id) => {
+    { const row = document.querySelector('#lobby .lbar .row'); if (row) { let b = document.getElementById('thrBtn'); if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'thrBtn'; b.className = 'btn'; b.onclick = () => { try { localStorage.setItem('tarteeb-thron', thrOn() ? '0' : '1'); } catch {} if (typeof renderLobby === 'function') renderLobby(); }; row.insertBefore(b, document.getElementById('start')); } b.textContent = thrOn() ? 'العرش: يشتغل' : 'العرش: مطفي'; } } // بعد رسم اللوبي: حركة وتنبيه لما يتغير صاحب العرش
     const was = last.code === S.code ? last.id : undefined; last = { code: S.code, id };
     if (!id || was === undefined || was === id) return;
     const li = document.querySelector(`#plist li[data-id="${CSS.escape(id)}"]`); if (li) { li.classList.remove('thrin'); void li.offsetWidth; li.classList.add('thrin'); }
