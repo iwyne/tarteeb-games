@@ -189,7 +189,7 @@ function renderTeamsOther(isHost) {
 }
 $('#quit2').onclick = () => window.quitGame();
 $('#leave2b').onclick = () => send({ t: 'leave' });
-let ovDis2 = false; $('#ovx2').onclick = () => { ovDis2 = true; $('#over2').hidden = true; };
+let ovDis2 = false; $('#ovx2').onclick = () => { const h = S.players.find(p => p.h); if (!S.spec && h && h.id === S.me) return send({ t: 'again' }); ovDis2 = true; $('#over2').hidden = true; }; // الهوست: يرجع اللوبي، غيره: يقفل النتيجة ويبقى بالغرفة
 $('#again2').onclick = () => send({ t: 'again' });
 $('#mute2').textContent = sfx.on() ? '🔊' : '🔇';
 $('#mute2').onclick = () => { $('#mute2').textContent = sfx.toggle() ? '🔊' : '🔇'; $('#mute').textContent = $('#mute2').textContent; };

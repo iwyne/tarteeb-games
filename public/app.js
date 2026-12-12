@@ -252,7 +252,7 @@ $('#start').onclick = () => send({ t: 'start' });
 $('#teamBtn').onclick = () => send({ t: 'teams', on: !S.teams });
 $('#shuffleBtn').onclick = () => send({ t: 'shuffle' });
 $('#leave').onclick = $('#leave2').onclick = () => send({ t: 'leave' });
-let ovDis1 = false; $('#ovx').onclick = () => { ovDis1 = true; $('#over').hidden = true; };
+let ovDis1 = false; $('#ovx').onclick = () => { const h = S.players.find(p => p.h); if (!S.spec && h && h.id === S.me) return send({ t: 'again' }); ovDis1 = true; $('#over').hidden = true; }; // الهوست: يرجع اللوبي، غيره: يقفل النتيجة ويبقى بالغرفة
 $('#again').onclick = () => send({ t: 'again' });
 
 function renderLobby() {

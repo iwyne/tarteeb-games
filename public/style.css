@@ -3074,3 +3074,10 @@ html.lowfx *,html.lowfx *::before,html.lowfx *::after{animation-iteration-count:
 /* شارة الحدث بالرئيسية: جنب الشعار بدل ما تغطي الأزرار */
 body.onhome #evPill{position:absolute;top:24px;left:auto;right:calc(clamp(16px,5vw,56px) + 200px);transform:none}
 @media(max-width:900px){body.onhome #evPill{top:auto;bottom:14px;right:auto;left:50%;transform:translateX(-50%)}}
+
+/* ovx-fix: شاشة النتيجة تتمرر + زر اطلع */
+.overlay{align-items:start;justify-items:center;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:20px 20px max(20px,env(safe-area-inset-bottom))}
+.overlay>.box,.overlay>div{margin-block:auto;max-width:100%}
+.overlay .box{position:relative}
+.ovx{position:absolute;top:8px;right:8px;height:38px;min-width:64px;border-radius:99px;border:2.5px solid var(--ink);background:#fff;color:var(--ink);font:800 .95rem/1 Tajawal,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 16px;z-index:2}
+.ovx:active{transform:scale(.92)}

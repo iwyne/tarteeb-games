@@ -68,3 +68,6 @@
   body.rxon .fabs.dock{bottom:auto!important;top:66px;left:12px;flex-direction:row;transform:scale(.82);transform-origin:top left}
 }
 .rxfail{cursor:pointer;background:#000a;z-index:1}
+
+/* ovx-fix */
+.rxfail{cursor:pointer;background:#000a;z-index:1}
