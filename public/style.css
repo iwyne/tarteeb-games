@@ -3079,5 +3079,6 @@ body.onhome #evPill{position:absolute;top:24px;left:auto;right:calc(clamp(16px,5
 .overlay{align-items:start;justify-items:center;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:20px 20px max(20px,env(safe-area-inset-bottom))}
 .overlay>.box,.overlay>div{margin-block:auto;max-width:100%}
 .overlay .box{position:relative}
-.ovx{position:absolute;top:8px;right:8px;height:38px;min-width:64px;border-radius:99px;border:2.5px solid var(--ink);background:#fff;color:var(--ink);font:800 .95rem/1 Tajawal,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 16px;z-index:2}
+.ovx{position:absolute;top:8px;right:8px;height:38px;min-width:64px;border-radius:99px;border:2.5px solid var(--ink);background:#232850;color:#fff;font:800 .95rem/1 Tajawal,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 16px;z-index:2}
 .ovx:active{transform:scale(.92)}
+.ovl{right:84px}

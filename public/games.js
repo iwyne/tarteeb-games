@@ -191,6 +191,7 @@ $('#quit2').onclick = () => window.quitGame();
 $('#leave2b').onclick = () => send({ t: 'leave' });
 let ovDis2 = false; $('#ovx2').onclick = () => { const h = S.players.find(p => p.h); if (!S.spec && h && h.id === S.me) return send({ t: 'again' }); ovDis2 = true; $('#over2').hidden = true; }; // الهوست: يرجع اللوبي، غيره: يقفل النتيجة ويبقى بالغرفة
 $('#again2').onclick = () => send({ t: 'again' });
+$('#ovl2').onclick = () => send({ t: 'again' });
 $('#mute2').textContent = sfx.on() ? '🔊' : '🔇';
 $('#mute2').onclick = () => { $('#mute2').textContent = sfx.toggle() ? '🔊' : '🔇'; $('#mute').textContent = $('#mute2').textContent; };
 $('#specBtn2').onclick = () => { const p = $('#specPanel2'); p.hidden = !p.hidden; if (!p.hidden) drawSpecPanel2(); };
@@ -240,6 +241,7 @@ function renderOther() {
     $('#board2').innerHTML = [...S.players].sort((a, b) => b.w - a.w).map(p => `<li${p.id === S.me ? ' class="me"' : ''}><span>${esc(p.name)}</span><b>🏆 ${p.w}</b></li>`).join('');
     const host = S.players.find(p => p.h);
     $('#again2').hidden = S.spec || !(host && host.id === S.me);
+    $('#ovl2').hidden = $('#again2').hidden;
     $('#waitHost2').hidden = !$('#again2').hidden;
   }
   fx2();
