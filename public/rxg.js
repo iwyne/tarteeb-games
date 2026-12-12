@@ -30,13 +30,24 @@ function rxSetMedia(kind, src, opt = {}) {
   $('#rxSnd').hidden = true;
   if (kind === 'img') {
     box.innerHTML = `<img class="bgm" src="${esc(src)}" alt=""><img class="fg${opt.flash ? ' flash' : ''}" src="${esc(src)}" alt="">`;
+    // لو الصورة فشلت (نت الجوال/الآيباد)، نعيد المحاولة، وإذا ظلت فاشلة نطلع زر إعادة بدل الشاشة الفاضية
+    box.querySelectorAll('img').forEach(im => { let n = 0; im.addEventListener('error', () => {
+      if (box.dataset.k !== key) return;
+      if (n < 3) { n++; setTimeout(() => { if (box.dataset.k === key) im.src = src + (src.includes('?') ? '&' : '?') + 'r=' + n; }, 600 * n); return; }
+      if (im.classList.contains('fg') && !box.querySelector('.rxfail')) {
+        box.insertAdjacentHTML('beforeend', '<div class="rxwait rxfail"><b>الصورة ما نزلت</b><small>اضغط عشان تعيد المحاولة</small></div>');
+        box.querySelector('.rxfail').onclick = () => { box.dataset.k = ''; rxSetMedia(kind, src, opt); };
+      }
+    }); im.addEventListener('load', () => { const f = box.querySelector('.rxfail'); if (f && im.classList.contains('fg')) f.remove(); }); });
     return;
   }
   // مقطع: يا واقف على أول لقطة (السؤال)، يا يشتغل بصوته (الجواب)
   box.innerHTML = `<video class="bgm" muted playsinline preload="auto"></video><video class="fg${opt.flash ? ' flash' : ''}" playsinline preload="auto"></video>`;
   const [bg, v] = box.querySelectorAll('video'), s = +opt.s || 0, e = opt.e != null ? +opt.e : null;
-  [bg, v].forEach(x => { x.src = src + (s ? `#t=${s}` : ''); });
-  if (!opt.play) { v.muted = true; [bg, v].forEach(x => { x.addEventListener('loadeddata', () => { try { x.currentTime = s; } catch {} x.pause(); }, { once: true }); }); return; }
+  [bg, v].forEach(x => { x.src = src + `#t=${s || 0.001}`; }); // #t يخلي سفاري يطلّع أول لقطة
+  if (!opt.play) { v.muted = true; [bg, v].forEach(x => { x.addEventListener('loadeddata', () => { try { x.currentTime = s; } catch {} x.pause(); }, { once: true });
+    // آيفون/آيباد (خصوصاً وضع توفير الطاقة) ما يحمّل اللقطة لحاله: نشغّله صامت ونوقفه على طول
+    setTimeout(() => { if (box.dataset.k === key && x.readyState < 2) { x.muted = true; x.play().then(() => x.pause()).catch(() => {}); } }, 1500); }); return; }
   bg.muted = true; v.muted = RXG.muted;
   const go = () => { try { v.currentTime = s; bg.currentTime = s; } catch {} bg.play().catch(() => {});
     v.play().catch(() => { v.muted = true; v.play().catch(() => {}); $('#rxSnd').hidden = false; }); };

@@ -189,6 +189,7 @@ function renderTeamsOther(isHost) {
 }
 $('#quit2').onclick = () => window.quitGame();
 $('#leave2b').onclick = () => send({ t: 'leave' });
+let ovDis2 = false; $('#ovx2').onclick = () => { ovDis2 = true; $('#over2').hidden = true; };
 $('#again2').onclick = () => send({ t: 'again' });
 $('#mute2').textContent = sfx.on() ? '🔊' : '🔇';
 $('#mute2').onclick = () => { $('#mute2').textContent = sfx.toggle() ? '🔊' : '🔇'; $('#mute').textContent = $('#mute2').textContent; };
@@ -217,7 +218,8 @@ function renderOther() {
   keep(body, () => window[{ zombie: 'renderZombie', hide: 'renderHide', codes: 'renderCodes', hive: 'renderHive', liars: 'renderLiars', outside: 'renderOutside', typing: 'renderTyping', jackaroo: 'renderJack', draw: 'renderDraw', flip: 'renderFlip', sus: 'renderSus', haunt: 'renderHaunt', mafia: 'renderMafia', phone: 'renderPhone', fib: 'renderFib', bomb: 'renderBomb', auction: 'renderAuction', feud: 'renderFeud', jwb: 'renderJwb', baloot: 'renderBaloot', cars: 'renderCars', rich: 'renderRich', boxing: 'renderBox', brawl: 'renderBrawl', tartayb: 'renderTartayb', art: 'renderArt', rxg: 'renderRxg', bingo: 'renderBingo', ludo: 'renderLudo', qfl: 'renderQfl', deal: 'renderDeal', chairs: 'renderChairs', emo: 'renderEmo', wrd: 'renderWrd', elim: 'renderElim', bwb: 'renderBwb', redlight: 'renderRedlight', flags: 'renderFlags', mimic: 'renderMimic', chess: 'renderChess' }[S.game]](body, mt));
   // نهاية الجولة
   const over = S.phase === 'over';
-  $('#over2').hidden = !over || S.game === 'art'; // المرسم: المعرض نفسه فيه أزرار الرجوع
+  if (!over) ovDis2 = false;
+  $('#over2').hidden = !over || ovDis2 || S.game === 'art'; // المرسم: المعرض نفسه فيه أزرار الرجوع
   if (over) {
     const g = S.g || {}, amSpy = g.role === 'spy';
     if (S.game === 'zombie') $('#winner2').textContent = g.win === 'win' ? (g.mode === 'pvz' ? 'الناس صمدوا! 🏆' : g.mode === 'escape' ? 'هربتوا! 🚙' : g.mode === 'stand' ? 'صمد المسجد! 🏆' : 'نجت الحارة! 🏆') : g.mode === 'pvz' ? 'الزومبي أكلوا الكل 🧟' : g.mode === 'stand' && g.obj && g.obj[0] <= 0 ? 'انكسر باب المسجد 🕌' : `أكلكم الزومبي 🧟 (الموجة ${g.wave})`;

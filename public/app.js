@@ -252,6 +252,7 @@ $('#start').onclick = () => send({ t: 'start' });
 $('#teamBtn').onclick = () => send({ t: 'teams', on: !S.teams });
 $('#shuffleBtn').onclick = () => send({ t: 'shuffle' });
 $('#leave').onclick = $('#leave2').onclick = () => send({ t: 'leave' });
+let ovDis1 = false; $('#ovx').onclick = () => { ovDis1 = true; $('#over').hidden = true; };
 $('#again').onclick = () => send({ t: 'again' });
 
 function renderLobby() {
@@ -468,7 +469,8 @@ function renderGame() {
 
   // نهاية الجولة
   const over = S.phase === 'over';
-  $('#over').hidden = !over;
+  if (!over) ovDis1 = false;
+  $('#over').hidden = !over || ovDis1;
   if (over) {
     const me = S.players[i] || {};
     const wt = $('#winteam');
