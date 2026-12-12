@@ -61,6 +61,7 @@ function renderRxg(body) {
   const g = S.g, over = S.phase === 'over', it = g.item, rv = g.reveal, sh = !!rv;
   $('#rxK').textContent = g.k ? `${rxNum(g.k)} / ${rxNum(g.count)}` : '';
   $('#rxPl').textContent = rxNum(S.players.length);
+  { const n = S.players.length; $('#rxPl').nextElementSibling.textContent = n === 1 || n > 10 ? 'لاعب' : 'لاعبين'; }
   $('#rxGot').textContent = rxNum(sh ? Object.keys(g.gain || {}).length : (g.done || []).length);
   $('#rxGot').nextElementSibling.textContent = sh ? 'جابوها' : 'جاوبوا';
   // الوسائط

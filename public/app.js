@@ -45,6 +45,8 @@ $$('[data-support]').forEach(a => {
 });
 const T = s => window.I18N ? I18N.t(s) : s;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// عدّاد عربي: ١ مفرد، ٢ مثنى، ٣ لين ١٠ جمع، ١١ وفوق مفرد. مثال: ar(n, 'لاعب', 'لاعبين') أو ar(n, 'غرفة', 'غرفتين', 'غرف')
+const ar = (n, one, two, many = two) => n === 1 ? one : n === 2 ? two : n >= 3 && n <= 10 ? `${n} ${many}` : `${n} ${one}`;
 let tt;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2400); }
 
@@ -190,7 +192,7 @@ function dcUI() {
   const box = $('#dcBox'); if (!box) return; box.hidden = IN_DISCORD;
   document.querySelector('.panel').classList.toggle('dcon', !!DC);
   const row = document.querySelector('.avrow'); if (DC) row.appendChild(box); else row.after(box); // وأنت داخل: البطاقة جنب صورتك
-  if (DC) { nameEl.value = DC.n; nameEl.readOnly = true; box.innerHTML = `<div class="dcme">${DC.a ? `<img src="${esc(DC.a)}" alt="">` : '<i></i>'}<span><small>داخل بحساب ديسكورد</small><b>${esc(DC.n)}</b></span><button type="button" class="btn sm" id="dcOut">اطلع</button></div>`; $('#dcOut').onclick = () => { store.set('tarteeb-dc', null); try { localStorage.removeItem('tarteeb-dc'); } catch {} DC = null; nameEl.readOnly = false; nameEl.value = store.get('tarteeb-name') || ''; dcUI(); }; }
+  if (DC) { nameEl.value = DC.n; nameEl.readOnly = true; box.innerHTML = `<div class="dcme">${DC.a ? `<img src="${esc(DC.a)}" alt="">` : '<i></i>'}<span><small>داخل بحساب ديسكورد</small><b>${esc(DC.n)}</b></span><button type="button" class="btn sm" id="dcOut">اطلع من حسابك</button></div>`; $('#dcOut').onclick = () => { store.set('tarteeb-dc', null); try { localStorage.removeItem('tarteeb-dc'); } catch {} DC = null; nameEl.readOnly = false; nameEl.value = store.get('tarteeb-name') || ''; dcUI(); }; }
   else box.innerHTML = `<a class="dcbtn" href="/auth/discord">ادخل بحساب ديسكورد</a><small class="dcwhy">عشان نقاطك تنحفظ وما أحد ياخذ اسمك</small>`;
 }
 dcUI();
@@ -217,7 +219,7 @@ $('#playNow').onclick = () => {
 };
 (function quickN() { // كم غرفة عامة مفتوحة الحين
   const el = $('#quickN'); if (IN_DISCORD) { $('#playNow').hidden = true; return; } if (!el) return;
-  const go = () => { if (document.hidden || !$('#home') || $('#home').hidden) return; fetch('/api/pub').then(r => r.json()).then(d => { el.textContent = d.rooms ? `${d.players} لاعب ينتظرون بـ ${d.rooms} ${d.rooms > 1 ? 'غرف' : 'غرفة'}` : 'مع ناس من السيرفر'; }).catch(() => {}); };
+  const go = () => { if (document.hidden || !$('#home') || $('#home').hidden) return; fetch('/api/pub').then(r => r.json()).then(d => { el.textContent = d.rooms ? `${ar(d.players, 'لاعب', 'لاعبين')} ${d.players > 1 ? 'ينتظرون' : 'ينتظر'} بـ ${ar(d.rooms, 'غرفة', 'غرفتين', 'غرف')}` : 'مع ناس من السيرفر'; }).catch(() => {}); };
   go(); setInterval(go, 20000);
 })();
 $('#join').onclick = () => {
@@ -288,7 +290,7 @@ function renderLobby() {
     $('#svCancel').onclick = () => { window.svPend = null; renderLobby(); };
   }
   $('#start').disabled = !enough;
-  $('#hint').textContent = !enough ? `نحتاج ${S.min} لاعبين على الأقل، انتظر ناس يدخلون`
+  $('#hint').textContent = !enough ? `نحتاج ${ar(S.min, 'لاعب', 'لاعبين')} على الأقل، انتظر ناس يدخلون`
     : isHost ? 'كل شي جاهز، ابدأ متى ما تبي' : 'ننتظر المضيف يبدأ اللعبة';
   if (S.spec) $('#hint').textContent = S.game === 'art' ? 'أنت متفرّج بالمرسم، تتابع الرسامين وتصوّت لو كنت حكم' : 'الغرفة ممتلئة، أنت متفرّج وتنضم أول ما ينفضى مكان';
   renderLobbySet(isHost);
