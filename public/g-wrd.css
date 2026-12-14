@@ -46,7 +46,7 @@
 .wd-mr.cur i{background:#ffffff30;animation:wdPulse 1s infinite}
 @keyframes wdPulse{50%{background:#ffffff55}}
 .wd-pl{grid-column:1/-1;font:400 14px Lalezar,sans-serif;color:var(--y)}
-.wd-kb{display:flex;flex-direction:column;gap:5px;max-width:640px;width:100%;margin:0 auto;user-select:none}
+.wd-kb{direction:ltr;display:flex;flex-direction:column;gap:5px;max-width:640px;width:100%;margin:0 auto;user-select:none}
 .wd-kr{display:flex;gap:4px;justify-content:center}
 .wd-k{flex:1 1 0;max-width:52px;height:48px;border-radius:9px;border:0;background:#ffffff26;color:#fff;font:900 clamp(15px,4vw,20px) Tajawal;box-shadow:0 3px 0 #0008;cursor:pointer;padding:0}
 .wd-k:active,.wd-k.hit{transform:translateY(2px);box-shadow:0 1px 0 #0008}
