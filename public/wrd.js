@@ -1,7 +1,7 @@
 
 // ================= وردل جماعي =================
 const WD = { k: -1, shown: 0, cur: [], kst: {}, en: 0, endT: 0, tm: 0, total: 120000, lastSub: '', hintOn: false };
-const wdRows = [['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج'],['ش','س','ي','ب','ل','ا','ت','ن','م','ك','ط'],['ENT','ئ','ء','ؤ','ر','ى','ة','و','ز','ظ','د','ذ','DEL']];
+const wdRows = [['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج'],['ش','س','ي','ب','ل','ا','ت','ن','م','ك','ة'],['ENT','ئ','ؤ','ء','ظ','ط','ذ','د','ز','ر','و','ى','DEL']];
 const WDL = new Set(wdRows.flat().filter(k => k.length === 1));
 const wdCols = ['#2a5bd7', '#d6336c', '#0c9c8a', '#e8590c', '#7048e8', '#c2367a', '#1f8f52', '#8a5a1c'];
 const wdCol = id => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) | 0; return wdCols[Math.abs(h) % wdCols.length]; };
