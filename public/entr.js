@@ -6,7 +6,7 @@
   // ===== دخلات الفيديو: حط الملف (mp4) بمجلد public/vid/ وأضف سطر هنا =====
   const VID = {
     'tm-trtb': { src: 'vid/trtb.mp4', name: 'تيم ترتيب', sub: 'من تيم ترتيب', hold: 2.2 },
-    'clip1': { src: 'vid/clip1.mp4', name: 'اسم الدخلة', sub: 'دخل بقوة', hold: 2.2 }
+    'clip1': { src: 'vid/clip1.mp4', name: 'trtb team', sub: 'دخل بقوة', hold: 2.2 }
   };
   Object.keys(VID).forEach(k => { KEYS.push(k); NAMES[k] = VID[k].name; });
   function playVid(k, name, o) {
