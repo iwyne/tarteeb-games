@@ -3,6 +3,31 @@
   const KEYS = ['meteor', 'portal', 'goldstorm', 'void', 'ice', 'neon', 'king', 'dragon'];
   const NAMES = { meteor: 'النيزك', portal: 'بوابة البرق', goldstorm: 'عاصفة الذهب', void: 'الثقب الأسود', ice: 'عاصفة الجليد', neon: 'النيون', king: 'دخلة الملك', dragon: 'التنين الذهبي' };
   window.ENNM = NAMES;
+  // ===== دخلات الفيديو: حط الملف (mp4) بمجلد public/vid/ وأضف سطر هنا =====
+  const VID = {
+    'tm-trtb': { src: 'vid/trtb.mp4', name: 'تيم ترتيب', sub: 'من تيم ترتيب', hold: 2.2 }
+  };
+  Object.keys(VID).forEach(k => { KEYS.push(k); NAMES[k] = VID[k].name; });
+  function playVid(k, name, o) {
+    const V = VID[k];
+    return new Promise(res => {
+      o.hidden = false; requestAnimationFrame(() => o.classList.add('on'));
+      document.getElementById('enTag').textContent = 'دخلة ' + NAMES[k];
+      const c = document.getElementById('enC'); c.style.display = 'none';
+      const v = document.createElement('video'); v.className = 'envid'; v.src = V.src; v.preload = 'auto'; v.setAttribute('playsinline', '');
+      const nm = document.createElement('div'); nm.className = 'envn'; nm.innerHTML = '<b></b><small></small>'; nm.firstChild.textContent = name; nm.lastChild.textContent = V.sub || '';
+      o.append(v, nm);
+      let fin = false, tm = 0;
+      const muted = () => { try { return localStorage.getItem('tarteeb-enmute') === '1'; } catch { return false; } };
+      const mu = document.getElementById('enMute'), setMu = () => { mu.textContent = muted() ? 'الصوت: مطفي' : 'الصوت: شغّال'; v.muted = muted(); };
+      setMu(); mu.onclick = () => { try { localStorage.setItem('tarteeb-enmute', muted() ? '0' : '1'); } catch {} setMu(); };
+      const end = () => { if (fin) return; fin = true; clearTimeout(tm); v.pause(); v.remove(); nm.remove(); c.style.display = ''; res(); };
+      document.getElementById('enSkip').onclick = end;
+      v.onended = () => { if (fin) return; v.style.opacity = 0; nm.classList.add('on'); tm = setTimeout(end, (V.hold || 2.2) * 1000); };
+      v.onerror = end;
+      v.play().catch(() => { v.muted = true; v.play().catch(end); });
+    });
+  }
   const off = () => { try { return localStorage.getItem('tarteeb-enoff') === '1'; } catch { return false; } };
   let ENG = null, busy = false; const Q = [];
   function overlay() {
@@ -275,12 +300,14 @@ const FX=[
     if (busy || !Q.length) return; busy = true;
     const { k, name } = Q.shift(), i = KEYS.indexOf(k), o = overlay();
     try {
+      if (VID[k]) { await playVid(k, name, o); } else {
       const E = await engine(); o.hidden = false; requestAnimationFrame(() => o.classList.add('on'));
       document.getElementById('enTag').textContent = 'دخلة ' + NAMES[k];
       const mu = document.getElementById('enMute'), setMu = () => { let m = false; try { m = localStorage.getItem('tarteeb-enmute') === '1'; } catch {} mu.textContent = m ? 'الصوت: مطفي' : 'الصوت: شغّال'; E.snd(!m); };
       setMu(); mu.onclick = () => { try { localStorage.setItem('tarteeb-enmute', localStorage.getItem('tarteeb-enmute') === '1' ? '0' : '1'); } catch {} setMu(); };
       document.getElementById('enSkip').onclick = () => E.stop();
       await E.play(i, name);
+      }
     } catch (e) { console.error('entr', e); }
     o.classList.remove('on'); setTimeout(() => { o.hidden = true; busy = false; next(); }, 400);
   }

@@ -105,7 +105,7 @@ const SHOP = {
 // ===== تيم ترتيب: أغراض ما تنشرى، علي وبشرى يعطونها (u.team = {role, at}) =====
 const TEAM_ROLES = { founder: 'المؤسس', dev: 'المطوّر', design: 'المصمم', mod: 'المشرف', creator: 'صانع المحتوى', art: 'الرسّام', team: 'تيم ترتيب' };
 const TEAM_ITEMS = {
-  'tb:team': 'شارة تيم ترتيب', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما',
+  'tb:team': 'شارة تيم ترتيب', 'en:tm-trtb': 'دخلة تيم ترتيب', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما',
   'nc:tm-aurora': 'اسم الشفق', 'nc:tm-sunset': 'اسم الغروب', 'nc:tm-holo': 'اسم الهولو', 'cb:tm-aurora': 'بطاقة الشفق', 'cb:tm-night': 'بطاقة الليل',
   'av:tm-bisht': 'بشت التيم', 'av:tm-crown': 'تاج الكريستال', 'bn:tm-team': 'بنر تيم ترتيب'
 };

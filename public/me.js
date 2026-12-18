@@ -24,7 +24,7 @@
   // علي بس (من مكان التيم): نقرا اسمه من التوكن، والسيرفر يتأكد
   const staffWho = () => { try { const t = window.teamTok && teamTok(); return t ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))).who : null; } catch { return null; } };
   const isBoss = () => staffWho() === 'علي';
-  const TMI = { 'tb:team': 'شارة تيم ترتيب', 'bn:tm-team': 'بنر تيم ترتيب', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما', 'nc:tm-aurora': 'اسم الشفق', 'nc:tm-sunset': 'اسم الغروب', 'nc:tm-holo': 'اسم الهولو', 'cb:tm-aurora': 'بطاقة الشفق', 'cb:tm-night': 'بطاقة الليل' };
+  const TMI = { 'tb:team': 'شارة تيم ترتيب', 'en:tm-trtb': 'دخلة تيم ترتيب', 'bn:tm-team': 'بنر تيم ترتيب', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما', 'nc:tm-aurora': 'اسم الشفق', 'nc:tm-sunset': 'اسم الغروب', 'nc:tm-holo': 'اسم الهولو', 'cb:tm-aurora': 'بطاقة الشفق', 'cb:tm-night': 'بطاقة الليل' };
 
   // ===== الملف =====
   // واجهة الخزنة: أقوى ٣ أغراض من الصناديق على منصّات (الوسط أكبر)
