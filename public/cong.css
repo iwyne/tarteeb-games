@@ -1,0 +1,36 @@
+#cgBox{position:fixed;top:92px;right:10px;z-index:45;width:min(292px,82vw);box-sizing:border-box;padding:16px 16px 14px;border-radius:20px;color:#fff;direction:rtl;text-align:right;
+ background:linear-gradient(160deg,#2b2160 0%,#232850 55%,#1b1d40 100%);border:1.5px solid #ffc92877;box-shadow:0 14px 40px #0009,0 0 0 1px #ffffff14 inset,0 0 38px #7048e855;
+ font-family:Tajawal,system-ui,sans-serif;animation:cgIn .7s cubic-bezier(.2,1.3,.4,1) both;overflow:hidden}
+#cgBox::before{content:"";position:absolute;inset:-60% -20% auto;height:120%;background:conic-gradient(from 0deg,transparent,#ffc92833,transparent 30%,#7048e844,transparent 60%);animation:cgSpin 9s linear infinite;pointer-events:none}
+#cgBox>*{position:relative}
+#cgBox[hidden],#cgTab[hidden]{display:none}
+#cgBox.min{display:none}
+#cgBox .cgTag{display:inline-block;font:800 12px Tajawal,sans-serif;color:#16130f;background:#ffc928;border-radius:99px;padding:3px 10px}
+#cgMin{position:absolute;top:10px;left:10px;width:30px;height:30px;border-radius:50%;border:1px solid #ffffff33;background:#ffffff14;color:#fff;font:700 18px/1 Tajawal,sans-serif;cursor:pointer;padding:0}
+#cgBox h3{margin:10px 0 2px;font:400 24px/1.25 Lalezar,Tajawal,sans-serif;color:#fff}
+#cgBox h3 span{background:linear-gradient(100deg,#ffc928,#fff3b0 50%,#ffc928);-webkit-background-clip:text;background-clip:text;color:transparent}
+#cgBox p{margin:0 0 12px;font:700 14px Tajawal,sans-serif;color:#cfc8ff}
+#cgBtn{display:block;width:100%;min-height:52px;border:0;border-radius:14px;cursor:pointer;font:400 26px Lalezar,Tajawal,sans-serif;color:#16130f;letter-spacing:.5px;
+ background:linear-gradient(180deg,#ffe27a,#ffc928 60%,#f0a800);box-shadow:0 5px 0 #a87400,0 10px 22px #ffc92855;transition:transform .08s,box-shadow .08s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#cgBtn:active,#cgBtn.p{transform:translateY(4px) scale(.98);box-shadow:0 1px 0 #a87400,0 4px 10px #ffc92844}
+#cgBox .cgSt{display:flex;gap:8px;margin-top:12px}
+#cgBox .cgSt div{flex:1;background:#ffffff12;border:1px solid #ffffff1c;border-radius:12px;padding:7px 6px;text-align:center}
+#cgBox .cgSt b{display:block;font:800 22px Tajawal,sans-serif;font-variant-numeric:tabular-nums;color:#ffd75a;direction:ltr}
+#cgBox .cgSt b.pop{animation:cgPop .35s ease}
+#cgBox .cgSt small{font:700 11px Tajawal,sans-serif;color:#bdb6f0}
+#cgTab{position:fixed;top:120px;right:0;z-index:45;border:0;border-radius:14px 0 0 14px;padding:12px 9px;cursor:pointer;color:#16130f;background:linear-gradient(180deg,#ffe27a,#ffc928);font:800 14px Tajawal,sans-serif;writing-mode:vertical-rl;box-shadow:-4px 4px 16px #0007;animation:cgGlow 2.4s ease-in-out infinite}
+#cgFx{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none}
+.cgBig{position:fixed;left:50%;top:38%;z-index:10000;pointer-events:none;text-align:center;white-space:nowrap;transform:translate(-50%,-50%) scale(.2);opacity:0;
+ font:400 clamp(60px,20vw,150px)/1 Lalezar,Tajawal,sans-serif;background:linear-gradient(100deg,#7048e8 6%,#ffc928 28%,#fffbe8 46%,#ffc928 64%,#b59cff 90%);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 5px 0 #1c0c4a) drop-shadow(0 0 28px #ffc928aa);animation:cgBig 2.1s cubic-bezier(.2,1.4,.4,1) forwards}
+.cgBig small{display:block;margin-top:6px;font:800 clamp(18px,5vw,34px) Tajawal,sans-serif;color:#ffe7a0;-webkit-text-fill-color:#ffe7a0;text-shadow:0 2px 0 #1c0c4a}
+.cgRing{position:fixed;z-index:9998;pointer-events:none;width:20px;height:20px;margin:-10px;border-radius:50%;border:4px solid #ffd75a;animation:cgRing .9s ease-out forwards}
+.cgFlash{position:fixed;inset:0;z-index:9997;pointer-events:none;background:radial-gradient(circle at 50% 40%,#ffe27acc,transparent 60%);animation:cgFl .6s ease-out forwards}
+@keyframes cgIn{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
+@keyframes cgSpin{to{transform:rotate(360deg)}}
+@keyframes cgPop{40%{transform:scale(1.35)}}
+@keyframes cgGlow{50%{box-shadow:-4px 4px 16px #0007,0 0 22px #ffc928}}
+@keyframes cgBig{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}18%{transform:translate(-50%,-50%) scale(1.12);opacity:1}30%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{transform:translate(-50%,-80%) scale(1.04);opacity:0}}
+@keyframes cgRing{to{transform:scale(34);opacity:0;border-width:1px}}
+@keyframes cgFl{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){#cgBox::before,#cgTab{animation:none}}

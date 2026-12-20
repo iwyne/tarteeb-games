@@ -314,6 +314,7 @@ const server = http.createServer((req, res) => {
     let b = ''; req.on('data', d => { b += d; if (b.length > 8192) req.destroy(); }); req.on('end', () => { try { OPS.report(JSON.parse(b), ip); } catch {} res.writeHead(204); res.end(); }); return;
   }
   if (req.url.startsWith('/api/admin/')) { if (!apiRate(clientIp(req))) { res.writeHead(429); return res.end(); } return adm().handle(req, res).catch(e => { console.error('admin', e); try { res.writeHead(500); res.end(); } catch {} }); } // لوحة الإدارة
+  if (req.url.split('?')[0] === '/api/cong') { if (!apiRate(clientIp(req)) || !CONG) { res.writeHead(429); return res.end(); } return CONG.handle(req, res).catch(e => { console.error('cong', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/zclip/') || req.url.startsWith('/zclip/')) { if (!apiRate(clientIp(req)) || !ZCLIP) { res.writeHead(429); return res.end(); } return ZCLIP.handle(req, res).catch(e => { console.error('zclip', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/rx/') || req.url.startsWith('/rx/')) { const ip = clientIp(req); if (!apiRate(ip)) { res.writeHead(429); return res.end(); } return RX.handle(req, res, ip).catch(e => { console.error('rx', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/')) return apiRoute(req, res);
@@ -419,6 +420,7 @@ function getBody(f, st, tag, origin, ext, cb) {
 
 const wss = new WebSocketServer({ server, maxPayload: 3 * 1024 * 1024 }); // أكبر رسالة ١ ميغا (تسجيل الأصوات تحت ٤٠٠ كيلو)
 const rooms = new Map();
+let CONG = null;
 let PTS = null, WORLD = null, ZARM = null, ZCLIP = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
 const OPS = require('./ops')({ STORE }); // أخطاء اللاعبين + النسخ الاحتياطية (ops.js)
 const SITE = require('./site')({ STORE, pts: () => PTS, send: (w, o) => send(w, o), wss: { get clients() { return wss.clients; } }, log: (w, t) => STAFF && STAFF.log(w, t) }); // فلتر وبلاغات وحدث النقاط والداعمين (site.js)
@@ -1317,7 +1319,8 @@ async function activity(ws, m) {
 
 PTS = require('./points')({ send });
 ZARM = require('./zarmory')({ PTS, STORE }); // مخزن زومبي الديرة
-ZCLIP = require('./zclips')({ STORE, PTS, dCheck }); // مقاطع الأسبوع (زومبي الديرة)
+ZCLIP = require('./zclips')({ STORE, PTS, dCheck });
+CONG = require('./congrats')({ STORE }); // عداد مبروك (رسالة Lavi) // مقاطع الأسبوع (زومبي الديرة)
 WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName,
   // رسومات لاعب من المعرض (لدكانه بالسوق): أكثر ٣ لايكات
   artsOf: pid => { const G = GAMES.art && GAMES.art.GALS, X = GAMES.art && GAMES.art.GALX, L = []; if (!G) return L; for (const d in G) for (const it of G[d].items) if (it.pid === pid) L.push({ d, i: it.i, lk: (X[d] && X[d][it.i] ? X[d][it.i].lk.length : 0) + (it.best ? 5 : 0) }); return L.sort((a, b) => b.lk - a.lk).slice(0, 3).map(({ d, i }) => ({ d, i })); },
