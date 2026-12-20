@@ -65,17 +65,20 @@
     btn.classList.add('p'); setTimeout(() => btn.classList.remove('p'), 120);
     boom(x, y, mine % 10 === 0);
   });
-  // ===== أول زيارة: رسالة ترحيب تطلب من الشخص يبارك =====
+    // ===== أول زيارة v2: رسالة كبيرة بالنص مع حماس =====
   try {
     if (!ls.get('tarteeb-cong-seen')) {
-      const hint = document.createElement('div'); hint.id = 'cgHint';
-      hint.innerHTML = '<b>لحظة!</b><span>Lavi تنتظر تباركها 👇<br>اضغط «مبروك» وشوف وش يصير</span><button type="button" aria-label="إغلاق">✕</button>';
-      document.body.appendChild(hint);
-      const close = () => { hint.classList.remove('on'); setTimeout(() => hint.remove(), 500); box.classList.remove('cgNudge'); ls.set('tarteeb-cong-seen', '1'); };
-      hint.querySelector('button').onclick = close;
-      setTimeout(() => { hint.classList.add('on'); box.classList.add('cgNudge'); setMin(false); }, 1400);
-      setTimeout(close, 9000);
-      btn.addEventListener('click', close, { once: true });
+      const ov = document.createElement('div'); ov.id = 'cgIntro'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+      const words = 'لحظة واحدة!'.split(' ');
+      ov.innerHTML = '<div class="cgIn"><div class="cgRays"></div><div class="cgTop">' + words.map((w, i) => '<span style="animation-delay:' + (i * .18) + 's">' + w + '</span>').join(' ') + '</div>'
+        + '<h2 class="cgH"><span>Lavi</span> حابة تعرفون</h2>'
+        + '<p class="cgP">درجتها باختبار القدرات <b>ترضيها</b>!<br>يلا، بارك لها وخلها تحس بالفرحة</p>'
+        + '<button class="cgGo" type="button">أبارك لـ Lavi</button></div>';
+      document.body.appendChild(ov);
+      const done = () => { ov.classList.add('out'); setTimeout(() => ov.remove(), 450); ls.set('tarteeb-cong-seen', '1'); box.classList.remove('cgNudge'); };
+      ov.querySelector('.cgGo').onclick = () => { done(); setMin(false); box.classList.add('cgNudge'); setTimeout(() => box.classList.remove('cgNudge'), 4000); try { btn.scrollIntoView({ block: 'nearest' }); } catch {} };
+      ov.onclick = e => { if (e.target === ov) done(); };
+      setTimeout(() => { if (document.getElementById('cgIntro')) { setMin(false); } }, 600);
     }
   } catch {}
 })();
