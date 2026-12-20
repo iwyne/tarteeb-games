@@ -34,3 +34,12 @@
 @keyframes cgRing{to{transform:scale(34);opacity:0;border-width:1px}}
 @keyframes cgFl{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){#cgBox::before,#cgTab{animation:none}}
+#cgHint{position:fixed;left:50%;bottom:110px;z-index:10001;transform:translate(-50%,30px) scale(.9);opacity:0;pointer-events:none;transition:opacity .45s,transform .55s cubic-bezier(.2,1.4,.4,1);
+ width:min(330px,88vw);box-sizing:border-box;padding:14px 40px 14px 16px;border-radius:18px;direction:rtl;text-align:right;font-family:Tajawal,system-ui,sans-serif;color:#fff;
+ background:linear-gradient(160deg,#7048e8,#2b2160);border:1.5px solid #ffc928;box-shadow:0 12px 30px #0008,0 0 24px #7048e866}
+#cgHint.on{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
+#cgHint b{display:block;font:400 20px Lalezar,Tajawal,sans-serif;color:#ffd75a}
+#cgHint span{display:block;margin-top:4px;font:700 15px/1.6 Tajawal,sans-serif;color:#f1edff}
+#cgHint button{position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:50%;border:0;background:#ffffff22;color:#fff;cursor:pointer;font:700 14px Tajawal,sans-serif}
+#cgBox.cgNudge #cgBtn{animation:cgNudge 1.1s ease-in-out infinite}
+@keyframes cgNudge{0%,100%{transform:scale(1)}50%{transform:scale(1.07);box-shadow:0 5px 0 #a87400,0 0 30px #ffc928cc}}

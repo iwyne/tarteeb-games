@@ -65,4 +65,17 @@
     btn.classList.add('p'); setTimeout(() => btn.classList.remove('p'), 120);
     boom(x, y, mine % 10 === 0);
   });
+  // ===== أول زيارة: رسالة ترحيب تطلب من الشخص يبارك =====
+  try {
+    if (!ls.get('tarteeb-cong-seen')) {
+      const hint = document.createElement('div'); hint.id = 'cgHint';
+      hint.innerHTML = '<b>لحظة!</b><span>Lavi تنتظر تباركها 👇<br>اضغط «مبروك» وشوف وش يصير</span><button type="button" aria-label="إغلاق">✕</button>';
+      document.body.appendChild(hint);
+      const close = () => { hint.classList.remove('on'); setTimeout(() => hint.remove(), 500); box.classList.remove('cgNudge'); ls.set('tarteeb-cong-seen', '1'); };
+      hint.querySelector('button').onclick = close;
+      setTimeout(() => { hint.classList.add('on'); box.classList.add('cgNudge'); setMin(false); }, 1400);
+      setTimeout(close, 9000);
+      btn.addEventListener('click', close, { once: true });
+    }
+  } catch {}
 })();
