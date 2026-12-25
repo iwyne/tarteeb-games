@@ -109,7 +109,7 @@ module.exports = H => {
         return x;
       });
       return {
-        sub: g.sub, round: g.round, rounds: g.rounds, q: g.q && g.q.q, scores: g.scores, gain: show ? g.gain : null,
+        sub: g.sub, round: g.round, rounds: g.rounds, q: g.q && g.q.q, qby: g.q && g.q.by, scores: g.scores, gain: show ? g.gain : null,
         wrote: Object.keys(g.lies), picked: Object.keys(g.picks), myLie: g.lies[p.id] || '', myPick: g.picks[p.id] != null ? g.picks[p.id] : null,
         opts, cur: show && g.seq.length ? g.seq[Math.max(0, g.rev)] : null, answer: g.sub === 'score' || g.sub === 'end' ? g.q.a : null, x2: g.round === g.rounds
       };

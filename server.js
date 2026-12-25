@@ -87,7 +87,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/daily') return json(200, PTS.PROG.daily()); // تحدي اليوم (نفسه للكل)
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/team') return json(200, { list: PTS.teamList(), roles: PTS.TEAM_ROLES, items: PTS.TEAM_ITEMS, cb: PTS.CB(), cbcol: PTS.CBCOL });
-  if (req.method !== 'POST' || !['/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift', '/api/chal', '/api/sched', '/api/night', '/api/bx', '/api/bxs'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/diw', '/api/ask', '/api/recap', '/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift', '/api/chal', '/api/sched', '/api/night', '/api/bx', '/api/bxs'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -142,6 +142,9 @@ function apiRoute(req, res) {
       return json(200, { list: PTS.tplGet(k) });
     }
     if (u.pathname === '/api/bxs') { (m.kind === 'team' ? SOC.team(k, m) : SOC.trade(k, m)).then(o => json(o.err ? 400 : 200, o)).catch(e => { console.error('bxs', e); json(500, { err: 'صار خطأ' }); }); return; } // التبادل وصندوق الفريق (bxsoc.js)
+    if (u.pathname === '/api/ask') { if (!ASK) return json(503, { err: 'لحظة' }); ASK.api(k, m).then(o => json(o.err ? 400 : 200, o)).catch(e => { console.error('ask', e); json(500, { err: 'صار خطأ' }); }); return; } // ورشة الأسئلة (ask.js)
+    if (u.pathname === '/api/diw') { if (!DIW) return json(503, { err: 'لحظة' }); DIW.api(k, m).then(o => json(o.err ? 400 : 200, o)).catch(e => { console.error('diw', e); json(500, { err: 'صار خطأ' }); }); return; } // الدواوين (diw.js)
+    if (u.pathname === '/api/recap') return json(200, PTS.recap(k, +m.y) || { none: true }); // ملخص السنة
     if (u.pathname === '/api/friends') { friendsApi(k, m).then(o => json(o.err ? 400 : 200, o)).catch(() => json(500, { err: 'صار خطأ' })); return; }
     if (u.pathname === '/api/favs') { // الألعاب المحفوظة (المفضلة) تنحفظ على حسابك عشان تلقاها بأي جهاز
       if (Array.isArray(m.favs)) { const f = [...new Set(m.favs.map(String).filter(g => GAMES[g]))].slice(0, 60); STORE.put('favs:' + k, f); return json(200, { favs: f }); }
@@ -194,6 +197,16 @@ async function frOnline(k) {
   const t = Date.now(), M = FR.on || (FR.on = new Map()); if (t - (M.get(k) || 0) < 30 * 60e3) return; M.set(k, t);
   const me = PTS.pub(k); if (!me) return; const L = await frGet(k), myPid = PTS.pidOf(k);
   for (const pid of L) { const fk = PTS.byPid(pid); if (!fk) continue; const ws = sockOf(fk); if (!ws.length || !(await frGet(fk)).has(myPid)) continue; ws.forEach(w => send(w, { t: 'fron', n: me.n, pid: myPid })); }
+}
+// دعوة عضو من ديوانيتك لغرفتك: نفس بطاقة دعوة الربع. ترجع true أو سبب
+function diwInvite(k, fk) {
+  const R = roomOfKey(k); if (!R) return 'لازم تكون بغرفة'; if (R.teamOnly) return 'غرفة التيم ما تقبل دعوات';
+  if (R.players.concat(R.specs).some(q => q.online !== false && PTS.keyOf(q) === fk)) return false;
+  const fw = sockOf(fk), now = Date.now(); if (!fw.length) return false; if (((FR.mute || (FR.mute = new Map())).get(fk + '|' + k) || 0) > now) return false;
+  const t = FR.inv || (FR.inv = new Map()), id = k + PTS.pidOf(fk); if (now - (t.get(id) || 0) < 30e3) return 'ناديتهم توّك، انتظر نص دقيقة'; t.set(id, now);
+  const tk = rid() + rid(); (R.itk || (R.itk = new Map())).set(tk, now + 120e3); for (const [a, e] of R.itk) if (e < now) R.itk.delete(a);
+  (FR.pend || (FR.pend = new Map())).set(fk + '|' + k, now + 60e3); const me = PTS.pub(k) || {};
+  fw.forEach(ws => send(ws, { t: 'finv', n: me.n || 'واحد من ديوانيتك', a: me.a || '', pid: PTS.pidOf(k), code: R.code, game: R.game, tk, cnt: R.players.length, max: maxOf(R), lobby: R.phase === 'lobby' })); return true;
 }
 async function friendsApi(k, m) {
   const L = await frGet(k), op = String(m.op || 'list'), pid = String(m.pid || '').slice(0, 20), save = () => STORE.put('fr:' + k, [...L]);
@@ -314,7 +327,6 @@ const server = http.createServer((req, res) => {
     let b = ''; req.on('data', d => { b += d; if (b.length > 8192) req.destroy(); }); req.on('end', () => { try { OPS.report(JSON.parse(b), ip); } catch {} res.writeHead(204); res.end(); }); return;
   }
   if (req.url.startsWith('/api/admin/')) { if (!apiRate(clientIp(req))) { res.writeHead(429); return res.end(); } return adm().handle(req, res).catch(e => { console.error('admin', e); try { res.writeHead(500); res.end(); } catch {} }); } // لوحة الإدارة
-  if (req.url.split('?')[0] === '/api/cong') { if (!apiRate(clientIp(req)) || !CONG) { res.writeHead(429); return res.end(); } return CONG.handle(req, res).catch(e => { console.error('cong', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/zclip/') || req.url.startsWith('/zclip/')) { if (!apiRate(clientIp(req)) || !ZCLIP) { res.writeHead(429); return res.end(); } return ZCLIP.handle(req, res).catch(e => { console.error('zclip', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/rx/') || req.url.startsWith('/rx/')) { const ip = clientIp(req); if (!apiRate(ip)) { res.writeHead(429); return res.end(); } return RX.handle(req, res, ip).catch(e => { console.error('rx', e); try { res.writeHead(500); res.end(); } catch {} }); }
   if (req.url.startsWith('/api/')) return apiRoute(req, res);
@@ -334,6 +346,7 @@ const server = http.createServer((req, res) => {
   }
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; if (p === '/admin') p = '/admin.html'; if (p === '/new') p = '/new.html'; if (p === '/fz') p = '/fz.html'; if (p === '/fz/tv') p = '/fz/tv.html'; // صفحة رفع الرياكشنات
+  if (/^\/all-\d+\.(css|js)$/.test(p)) return sendBundle(req, res, p.slice(1)); // الملفات المدموجة
   const f = path.normalize(path.join(PUB, p));
   if (f !== PUB && !f.startsWith(PUB + path.sep)) { res.writeHead(403); return res.end(); }
   fs.stat(f, (se, st) => {
@@ -387,8 +400,48 @@ function verOf(rel) {
 // ملفات الألعاب تنحمّل بس لما تدخل اللعبة (public/app.js: GAME_JS)
 const LAZY = fs.readFileSync(path.join(PUB, 'app.js'), 'utf8').match(/GAME_JS = (\{[^}]+\})/);
 const LAZY_FILES = LAZY ? [...new Set([...LAZY[1].matchAll(/'([\w-]+\.(?:js|css))'/g)].map(m => m[1]).concat(['tutor.js', 'i18n-dict.js', 'artbot.js']))] : [];
+// ٣) الدمج: ستايلات الصفحة بكم ملف بس، والسكربتات المتجاورة المغلّفة (اللي ما تعرّف متغيرات عامة) ملف واحد.
+// كل سكربت جوا try لحاله، فلو واحد خرب الباقي يشتغل. الترتيب ما يتغير، والملفات الأصلية تبقى مثل ما هي.
+const WRAPD = new Map(); // ملف → [بصمة، مغلّف؟]
+function wrapped(f) {
+  const v = verOf(f), h = WRAPD.get(f); if (h && h[0] === v) return h[1];
+  let ok = false; try { const c = ESB.transformSync(fs.readFileSync(path.join(PUB, f), 'utf8'), { charset: 'utf8' }).code; ok = !/^(const|let|var|function|class|async function|import|export)\b/m.test(c); } catch {}
+  WRAPD.set(f, [v, ok]); return ok;
+}
+function bundles(html) { // [{n, files, tag: النص الأصلي بالصفحة}]
+  const out = []; if (!ESB) return out;
+  const css = [...html.matchAll(/<link rel="stylesheet" href="([\w-]+\.css)">\n/g)].filter(m => verOf(m[1]));
+  if (css.length > 1) { // 4 أجزاء بنفس الترتيب، تنزل مع بعض
+    const sz = css.map(m => fs.statSync(path.join(PUB, m[1])).size), goal = sz.reduce((a, b) => a + b, 0) / 4; let g = [], z = 0;
+    const cut = () => { if (g.length) out.push({ n: `all-${out.length}.css`, files: g.map(m => m[1]), tags: g.map(m => m[0]) }); g = []; z = 0; };
+    css.forEach((m, i) => { if (z && z + sz[i] > goal * 1.1) cut(); g.push(m); z += sz[i]; }); cut();
+  }
+  let run = []; const flush = () => { if (run.length > 1) out.push({ n: `all-${out.length}.js`, files: run.map(m => m[1]), tags: run.map(m => m[0]) }); run = []; };
+  let end = -1;
+  for (const m of html.matchAll(/<script src="([\w-]+\.js)"><\/script>\n/g)) { if (m.index !== end) flush(); if (verOf(m[1]) && wrapped(m[1])) run.push(m); else flush(); end = m.index + m[0].length; }
+  flush(); return out;
+}
+const bunVer = b => require('crypto').createHash('md5').update(b.files.map(verOf).join('')).digest('base64url').slice(0, 8);
+const BUN = new Map();
+function bunBody(name) {
+  const b = bundles(fs.readFileSync(path.join(PUB, 'index.html'), 'utf8').replace(/\r\n/g, '\n')).find(x => x.n === name); if (!b) return null;
+  const v = bunVer(b), h = BUN.get(name); if (h && h.v === v) return h;
+  const css = name.endsWith('.css');
+  const raw = Buffer.from(b.files.map(f => { const c = minify(fs.readFileSync(path.join(PUB, f)), css ? '.css' : '.js').toString('utf8'); return css ? c : `try{${c}\n}catch(e){setTimeout(()=>{throw e})}`; }).join('\n'));
+  const r = { v, raw, br: zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }), gz: zlib.gzipSync(raw) }; BUN.set(name, r); return r;
+}
+function sendBundle(req, res, name) {
+  const b = bunBody(name); if (!b) { res.writeHead(404); return res.end(); }
+  const ae = req.headers['accept-encoding'] || '', enc = /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gz' : 'raw', out = b[enc];
+  const same = req.url.endsWith('?v=' + b.v), head = { 'X-Content-Type-Options': 'nosniff', 'Content-Type': MIME[path.extname(name)], 'Cache-Control': same ? 'public, max-age=31536000, immutable' : 'no-cache', Vary: 'Accept-Encoding', 'Content-Length': out.length };
+  if (enc !== 'raw') head['Content-Encoding'] = enc === 'br' ? 'br' : 'gzip';
+  res.writeHead(200, head); res.end(req.method === 'HEAD' ? undefined : out);
+}
 function versionIndex(html) {
+  html = html.replace(/\r\n/g, '\n');
+  for (const b of bundles(html)) { const t = b.n.endsWith('.css') ? `<link rel="stylesheet" href="/${b.n}?v=${bunVer(b)}" fetchpriority="high">\n` : `<script src="/${b.n}?v=${bunVer(b)}" fetchpriority="low"></script>\n`; b.tags.forEach((x, i) => { html = html.replace(x, () => i ? '' : t); }); }
   html = html.replace(/(<(?:script|link)\b[^>]*?\b(?:src|href)=")([\w\-/]+\.(?:js|css))(")/g, (m, a, f, b) => { const v = verOf(f); return v ? a + f + '?v=' + v + b : m; });
+  html = html.replace(/<script src="((?!err)[\w-]+\.js\?v=[^"]+)">/g, '<script src="$1" fetchpriority="low">'); // الستايل ينزل أول، فالصفحة تبان أسرع
   const gv = {}; LAZY_FILES.forEach(f => gv[f] = verOf(f));
   return html.replace('<script src="sfx.js', `<script>window.GV=${JSON.stringify(gv)}</script>\n<script src="sfx.js`);
 }
@@ -420,7 +473,7 @@ function getBody(f, st, tag, origin, ext, cb) {
 
 const wss = new WebSocketServer({ server, maxPayload: 3 * 1024 * 1024 }); // أكبر رسالة ١ ميغا (تسجيل الأصوات تحت ٤٠٠ كيلو)
 const rooms = new Map();
-let CONG = null;
+let ASK, DIW = null;
 let PTS = null, WORLD = null, ZARM = null, ZCLIP = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
 const OPS = require('./ops')({ STORE }); // أخطاء اللاعبين + النسخ الاحتياطية (ops.js)
 const SITE = require('./site')({ STORE, pts: () => PTS, send: (w, o) => send(w, o), wss: { get clients() { return wss.clients; } }, log: (w, t) => STAFF && STAFF.log(w, t) }); // فلتر وبلاغات وحدث النقاط والداعمين (site.js)
@@ -476,8 +529,8 @@ const H = {
   }
 };
 const GAMES = { uno: { min: 2, max: 8 } };
-for (const k of ['codes', 'hive', 'liars', 'outside', 'typing', 'jackaroo', 'draw', 'flip', 'sus', 'haunt', 'mafia', 'phone', 'fib', 'bomb', 'auction', 'feud', 'flags', 'mimic', 'chess', 'jwb', 'baloot', 'cars', 'rich', 'boxing', 'brawl', 'tartayb', 'redlight', 'bwb', 'elim', 'emo', 'wrd', 'chairs', 'deal', 'qfl', 'ludo', 'bingo', 'art', 'rxg', 'hide', 'zombie']) GAMES[k] = require('./games/' + k)(H);
-const META = { zombie: { bots: true }, hide: { bots: true }, uno: { bots: true }, codes: { teams: true, bots: true }, hive: { teams: true, bots: true }, liars: { bots: true }, outside: { bots: true }, typing: { bots: true }, jackaroo: { teams: true, bots: true }, draw: { bots: true }, flip: { bots: true }, sus: { bots: true }, haunt: { bots: true }, mafia: { bots: true }, phone: { bots: true }, fib: { bots: true }, bomb: { bots: true }, auction: { bots: true }, feud: { teams: true, bots: true }, flags: { bots: true }, mimic: {}, chess: { bots: true }, jwb: { bots: true }, baloot: { teams: true, bots: true }, cars: { bots: true }, rich: { bots: true }, boxing: { bots: true }, brawl: { bots: true }, tartayb: { bots: true }, redlight: { bots: true }, bwb: { bots: true }, elim: { bots: true }, emo: { bots: true }, wrd: { bots: true }, chairs: { bots: true }, deal: { bots: true }, qfl: { bots: true }, ludo: { bots: true }, bingo: { bots: true }, art: {}, rxg: { bots: true } };
+for (const k of ['codes', 'hive', 'liars', 'outside', 'typing', 'jackaroo', 'draw', 'flip', 'sus', 'haunt', 'mafia', 'phone', 'fib', 'bomb', 'auction', 'feud', 'flags', 'mimic', 'chess', 'jwb', 'baloot', 'cars', 'rich', 'boxing', 'brawl', 'tartayb', 'redlight', 'bwb', 'elim', 'emo', 'wrd', 'chairs', 'deal', 'qfl', 'ludo', 'bingo', 'art', 'rxg', 'hide', 'zombie', 'heist']) GAMES[k] = require('./games/' + k)(H);
+const META = { heist: { bots: true }, zombie: { bots: true }, hide: { bots: true }, uno: { bots: true }, codes: { teams: true, bots: true }, hive: { teams: true, bots: true }, liars: { bots: true }, outside: { bots: true }, typing: { bots: true }, jackaroo: { teams: true, bots: true }, draw: { bots: true }, flip: { bots: true }, sus: { bots: true }, haunt: { bots: true }, mafia: { bots: true }, phone: { bots: true }, fib: { bots: true }, bomb: { bots: true }, auction: { bots: true }, feud: { teams: true, bots: true }, flags: { bots: true }, mimic: {}, chess: { bots: true }, jwb: { bots: true }, baloot: { teams: true, bots: true }, cars: { bots: true }, rich: { bots: true }, boxing: { bots: true }, brawl: { bots: true }, tartayb: { bots: true }, redlight: { bots: true }, bwb: { bots: true }, elim: { bots: true }, emo: { bots: true }, wrd: { bots: true }, chairs: { bots: true }, deal: { bots: true }, qfl: { bots: true }, ludo: { bots: true }, bingo: { bots: true }, art: {}, rxg: { bots: true } };
 const AVATARS = ['😎', '🦁', '🐪', '🦅', '🐺', '🦊', '🐯', '🐼', '🦄', '🐸', '👑', '🔥', '⚡', '🌙', '🎩', '🤠'];
 const cleanAv = a => AVATARS.includes(a) ? a : '';
 // شكل الشخصية بالبيت المسكون: جسم، بشرة، شعر، لون الشعر، اللبس، لونين، لحية
@@ -767,7 +820,7 @@ function leaveOther(r, p) {
 // ===== البطولة الإقصائية =====
 // الأونر يفعّل «بطولة» باللوبي، ونسوي جدول مباريات (اثنين ضد بعض). كل مباراة: اللاعبين الباقين يصيرون متفرجين (p.tb)
 // وبعد ما تخلص يرجع الكل للوبي، الفايز يتأهل، وآخر واحد يفوز بشارة «بطل البطولة» وإطار البطل.
-const TOUR_NO = ['zombie', 'hide', 'art', 'draw', 'phone', 'mimic', 'haunt', 'sus', 'mafia', 'codes', 'outside', 'fib', 'feud', 'hive', 'baloot', 'jackaroo'];
+const TOUR_NO = ['heist', 'zombie', 'hide', 'art', 'draw', 'phone', 'mimic', 'haunt', 'sus', 'mafia', 'codes', 'outside', 'fib', 'feud', 'hive', 'baloot', 'jackaroo'];
 const tourOk = g => GAMES[g] && GAMES[g].min <= 2 && !(META[g] && META[g].teams) && !TOUR_NO.includes(g);
 function tourMake(r) {
   const ids = shuffle(r.players.map(q => q.id)); let n = 1; while (n < ids.length) n *= 2;
@@ -1319,8 +1372,7 @@ async function activity(ws, m) {
 
 PTS = require('./points')({ send });
 ZARM = require('./zarmory')({ PTS, STORE }); // مخزن زومبي الديرة
-ZCLIP = require('./zclips')({ STORE, PTS, dCheck });
-CONG = require('./congrats')({ STORE }); // عداد مبروك (رسالة Lavi) // مقاطع الأسبوع (زومبي الديرة)
+ZCLIP = require('./zclips')({ STORE, PTS, dCheck }); // مقاطع الأسبوع (زومبي الديرة)
 WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName,
   // رسومات لاعب من المعرض (لدكانه بالسوق): أكثر ٣ لايكات
   artsOf: pid => { const G = GAMES.art && GAMES.art.GALS, X = GAMES.art && GAMES.art.GALX, L = []; if (!G) return L; for (const d in G) for (const it of G[d].items) if (it.pid === pid) L.push({ d, i: it.i, lk: (X[d] && X[d][it.i] ? X[d][it.i].lk.length : 0) + (it.best ? 5 : 0) }); return L.sort((a, b) => b.lk - a.lk).slice(0, 3).map(({ d, i }) => ({ d, i })); },
@@ -1338,6 +1390,8 @@ STREAM.setNight(r => NIGHT.pub(r));
 // غرفة فاضية للتحدي، وأول واحد يدخل يصير الأونر
 const mkPend = game => { if (!GAMES[game]) return null; const r = newRoom(newCode(), game); r.pend = true; rooms.set(r.code, r); setTimeout(() => { if (rooms.get(r.code) === r && !r.players.length) rooms.delete(r.code); }, 10 * 60e3); return r.code; };
 CHAL = require('./chal')({ PTS, STORE, GAMES, rooms, send, sockOf, frGet, mkRoom: mkPend }); // تحدي صديق على رصيد (chal.js)
+ASK = require('./ask')({ STORE, PTS, STAFF, GAMES, note: (k, msg) => sockOf(k).forEach(ws => send(ws, { t: 'asknote', msg })) });
+DIW = require('./diw')({ STORE, PTS, STAFF, sockOf, invite: diwInvite, dirty: t => SITE.dirty(t), relook: k => refreshLooks(k), note: (k, msg) => sockOf(k).forEach(ws => send(ws, { t: 'asknote', msg })) }); PTS.setDiw(DIW); // الدواوين (diw.js)
 SCHED = require('./sched')({ PTS, STORE, STREAM, send, sockOf, frGet, whereIs, okGame: g => NIGHT.ok(g) }); // موعد السهرة (sched.js)
 PTS.setRefHook(refDone);
 // صناديق الحظ: الأسطوري والخرافي يشوفه كل اللي بالموقع

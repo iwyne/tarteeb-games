@@ -3082,3 +3082,22 @@ body.onhome #evPill{position:absolute;top:24px;left:auto;right:calc(clamp(16px,5
 .ovx{position:absolute;top:8px;right:8px;height:38px;min-width:64px;border-radius:99px;border:2.5px solid var(--ink);background:#232850;color:#fff;font:800 .95rem/1 Tajawal,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 16px;z-index:2}
 .ovx:active{transform:scale(.92)}
 .ovl{right:84px}
+.gti-heist{--gtc:#fff;background:#120d28}
+.gti-heist .hb{position:absolute;left:50%;bottom:-10%;width:46vmin;height:120vmin;transform-origin:50% 100%;background:linear-gradient(0deg,#ffe27a99,#ffe27a00);clip-path:polygon(46% 100%,54% 100%,100% 0,0 0);margin-left:-23vmin;animation:hsSw 1.6s ease-in-out infinite alternate}
+.gti-heist .hb.b{animation-direction:alternate-reverse;opacity:.6}
+.gti-heist .hm{position:absolute;left:50%;top:26%;width:120px;height:120px;margin-left:-60px;border-radius:28px 28px 60px 60px;background:#ffc928;box-shadow:inset 0 0 0 8px #16130f;animation:trDrop .7s cubic-bezier(.3,1.5,.5,1) both}
+.gti-heist .hm::after{content:'';position:absolute;left:22px;right:22px;top:40px;height:16px;background:radial-gradient(circle at 12px 8px,#16130f 8px,#0000 9px),radial-gradient(circle at calc(100% - 12px) 8px,#16130f 8px,#0000 9px)}
+@keyframes hsSw{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
+@media (prefers-reduced-motion:reduce){.gti-heist i{animation:none!important}}
+.qby{display:block;margin-top:6px;font:800 .85rem Tajawal,sans-serif;opacity:.75}
+.rcban{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 16px;width:100%;margin:18px 0;padding:18px 22px;border:3px solid var(--ink);border-radius:22px;background:#c92a22;color:#fff;text-align:start;cursor:pointer;font-family:Tajawal,sans-serif}.rcban[hidden]{display:none}
+.rcban b{font:400 clamp(1.6rem,5vw,2.4rem)/1.15 Lalezar,sans-serif}.rcban span{font-weight:700;grid-row:2}.rcban i{grid-row:1/3;grid-column:2;font:400 1.3rem Lalezar,sans-serif;background:#ffc928;color:#16130f;border-radius:14px;padding:10px 22px}
+/* قصة التيم: الشريط الجانبي ينزل تحت بالجوال */
+@media (max-width:760px){body:has(.hs) #chatfab.fabs.dock:not(.open){top:auto!important;bottom:4px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;flex-direction:row!important}}
+
+/* الدواوين: البانر وعلامة الديوانية جنب الاسم */
+.dwban{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 16px;width:100%;margin:18px 0;padding:18px 22px;border:3px solid var(--ink);border-radius:22px;background:#0f3d36;color:#fff;text-align:start;cursor:pointer;font-family:Tajawal,sans-serif;overflow:hidden}.dwban[hidden],.dwban em[hidden]{display:none}
+.dwban b{font:400 clamp(1.6rem,5vw,2.4rem)/1.15 Lalezar,sans-serif;grid-column:1}.dwban>span:not(.dwbs0){font-weight:700;grid-column:1}.dwban em{grid-column:1/3;font-style:normal;font-weight:700;color:#ffd98a}.dwban>i{grid-column:2;grid-row:3/5;font:400 1.3rem Lalezar,sans-serif;background:#f3b13c;color:#16130f;border-radius:14px;padding:10px 22px}
+.dwbs0{display:none}.dwban.sd .dwbs0{display:block;grid-column:1/3;grid-row:1;margin:-18px -22px 10px;height:64px;line-height:0;overflow:hidden}.dwbs0 svg{width:100%;height:64px}
+.dwt{--a:#c8201a;--b:#ff8a1f;display:inline-block;width:18px;height:14px;margin-inline-end:5px;border-radius:2px;vertical-align:-1px;background:linear-gradient(var(--a) 33%,#fff 33% 62%,var(--b) 62%)}.dwt.fl{outline:2px solid #ffc928}
+.dwt1{--a:#1f55dd;--b:#ffd23f}.dwt2{--a:#12805a;--b:#f3b13c}.dwt3{--a:#7a45d6;--b:#ff9bd0}.dwt4{--a:#e8571a;--b:#ffe08a}.dwt5{--a:#c2256f;--b:#7fe0d0}

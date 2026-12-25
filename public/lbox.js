@@ -7,8 +7,8 @@
   const en = n => Number(n || 0).toLocaleString('en-US');
   const T = t => { try { toast(t); } catch {} };
   const S = n => { try { sfx(n); } catch {} };
-  const RC = ['#8a8478', '#2a5bd7', '#8f4ae0', '#f5a300', '#e8362d']; // لون كل ندرة
-  const RN = ['عادي', 'نادر', 'ملحمي', 'أسطوري', 'خرافي'];
+  const RC = ['#8a8478', '#2a5bd7', '#8f4ae0', '#f5a300', '#e8362d', '#00a9c7']; // لون كل ندرة
+  const RN = ['عادي', 'نادر', 'ملحمي', 'أسطوري', 'خرافي', 'كوني'];
   const BOXC = { hara: ['#c27c3f', '#7a4520', '#e8bf7a', '#f6e2c4'], dira: ['#2a5bd7', '#1c3f94', '#ffc928', '#d6e2ff'], gold: ['#ffc928', '#c98900', '#fff3c4', '#fff1c0'], myth: ['#3b2a63', '#1a1130', '#ffc928', '#241a3d'], wint: ['#8fd3ff', '#1b4f8a', '#ffffff', '#0e2a4d'] };
   const boss = () => { try { const t = window.teamTok && teamTok(); return t && JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))).who === 'علي'; } catch { return false; } };
   const snow = n => Array.from({ length: n }, (_, i) => `<i style="left:${i * 37 % 100}%;animation-duration:${3.5 + i % 5 * .7}s;animation-delay:-${i % 7 * .6}s;width:${3 + i % 4}px;height:${3 + i % 4}px"></i>`).join('');
@@ -39,9 +39,9 @@
         ${V.played ? `<button type="button" class="bxgo free" data-dy="${x.b}">افتحه</button>` : `<div class="bxdylk"><span>العب جولة وحدة اليوم ويفتح</span><i><em></em></i></div>`}</div></div>`; }).join('')}</div>`;
   }
   function countHtml() { // عداد النسخ الخرافية
-    const L = V.items.filter(x => x.r === 4 && x.left != null); if (!L.length) return '';
-    const row = L.map(x => `<span class="${x.left <= 20 ? 'low' : ''}"><i class="bxcdot"></i>باقي <b>${en(x.left)}</b> نسخة من ${E(x.t)}<em><u style="width:${x.left}%"></u></em></span>`).join('');
-    return `<div class="bxcnt"><b class="bxcnth">الخرافي</b><div class="bxcntw"><div class="bxcntk">${row}${row}</div></div></div>`;
+    const L = V.items.filter(x => x.r >= 4 && x.left != null).sort((a, z) => z.r - a.r); if (!L.length) return '';
+    const row = L.map(x => `<span class="${x.left <= (x.max || 100) / 5 ? 'low' : ''}${x.r === 5 ? ' cos' : ''}"><i class="bxcdot"></i>باقي <b>${en(x.left)}</b> نسخة من ${E(x.t)}<em><u style="width:${x.left / (x.max || 100) * 100}%"></u></em></span>`).join('');
+    return `<div class="bxcnt"><b class="bxcnth">النادر جداً</b><div class="bxcntw"><div class="bxcntk">${row}${row}</div></div></div>`;
   }
   function wintHtml(b) {
     const m = V.me, lock = !m || m.day >= m.max || b.used >= b.cap, poor = m && m.bal < b.c, gf = (m && m.bxk && m.bxk[b.id]) || 0;
@@ -67,7 +67,7 @@
       ${V.feed.length ? `<div class="bxfeed"><div class="bxtk">${[...V.feed, ...V.feed].map(f => `<span class="r${f.r}"><b>${E(f.n)}</b> طلع له ${E(f.t)}${f.sn ? ' #' + f.sn : ''}</span>`).join('')}</div></div>` : ''}
       <div class="bxcol">مجموعتك: <b>${en(V.sum.reduce((a, x) => a + x.got, 0))}</b> من <b>${en(V.total)}</b> غرض</div>
       <div class="bxrar">${RN.map((n, r) => { const S = V.sum[r], its = V.items.filter(x => x.r === r && !x.ss), lo = S.lo, hi = S.hi;
-        return `<div class="bxr r${r}"><div><b>${n} <small>${S.n} غرض</small></b><span>${en(lo)}${hi > lo ? ' - ' + en(hi) : ''}</span></div><small>${r === 4 ? its.map(x => E(x.t)).join('، ') : 'منها: ' + S.ex.map(E).join('، ') + '...'}</small><i class="bxpg"><em style="width:${Math.round(S.got / S.n * 100)}%"></em></i><small>جمعت ${S.got} من ${S.n}</small>${r === 4 ? `<small class="bxleft">كل غرض 100 نسخة مرقّمة بالموسم. باقي ${its.reduce((q, x) => q + (x.left || 0), 0)} من ${its.length * 100}</small>` : ''}</div>`; }).join('')}</div>`;
+        return `<div class="bxr r${r}"><div><b>${n} <small>${S.n} غرض</small></b><span>${en(lo)}${hi > lo ? ' - ' + en(hi) : ''}</span></div><small>${r >= 4 ? its.map(x => E(x.t)).join('، ') : 'منها: ' + S.ex.map(E).join('، ') + '...'}</small><i class="bxpg"><em style="width:${Math.round(S.got / S.n * 100)}%"></em></i><small>جمعت ${S.got} من ${S.n}</small>${r >= 4 ? `<small class="bxleft">${r === 5 ? 'يطلع من صندوق الذهب والأسطورة بس. ' : ''}كل غرض ${r === 5 ? 25 : 100} نسخة مرقّمة بالموسم. باقي ${its.reduce((q, x) => q + (x.left || 0), 0)} من ${its.length * 100}</small>` : ''}</div>`; }).join('')}</div>`;
   }
   function invHtml() {
     const m = V.me; if (!m) return '<div class="meempty"><p>العب جولة أول</p></div>';
@@ -122,7 +122,7 @@
   }
 
   // ===== الفتح والانميشن =====
-  const DUR = [900, 1300, 1700, 2200, 3000];
+  const DUR = [900, 1300, 1700, 2200, 3000, 4200];
   let busy = false, skipT = null;
   async function open(bid, free) {
     if (busy) return; busy = true;
@@ -133,8 +133,8 @@
   function play(bid, o) {
     const r = o.it.r; let ov = document.getElementById('bxOv'); if (ov) ov.remove();
     ov = document.createElement('div'); ov.id = 'bxOv'; ov.className = `bxov r${r}`; ov.style.setProperty('--rc', RC[r]);
-    ov.innerHTML = `<div class="bxbg"></div>${r === 4 ? '<div class="bxflk"></div><div class="bxhb"></div>' : ''}${r >= 2 ? '<div class="bxleak"></div>' : ''}<div class="bxshk" style="--d:${DUR[r]}ms"><div class="bxwob">${chest(bid)}</div></div>
-      <p class="bxtease">${r === 4 ? 'الشاشة تطفي... نبض أحمر...' : r === 3 ? 'شي ذهبي يلمع من داخل...' : r === 2 ? 'ضو بنفسجي...' : 'يفتح...'}</p><small class="bxskip">اضغط عشان تتخطى</small>`;
+    ov.innerHTML = `<div class="bxbg"></div>${r === 4 ? '<div class="bxflk"></div><div class="bxhb"></div>' : r === 5 ? '<div class="bxcosg"></div>' : ''}${r >= 2 ? '<div class="bxleak"></div>' : ''}<div class="bxshk" style="--d:${DUR[r]}ms"><div class="bxwob">${chest(bid)}</div></div>
+      <p class="bxtease">${r === 5 ? 'لحظة... هذا شي ما ينشاف كل يوم' : r === 4 ? 'الشاشة تطفي... نبض أحمر...' : r === 3 ? 'شي ذهبي يلمع من داخل...' : r === 2 ? 'ضو بنفسجي...' : 'يفتح...'}</p><small class="bxskip">اضغط عشان تتخطى</small>`;
     document.body.appendChild(ov); S('ding');
     const go = () => { if (!ov.isConnected || ov.dataset.st) return; ov.dataset.st = 1; clearTimeout(skipT); burst(ov, bid, o); };
     ov.onclick = go; skipT = setTimeout(go, DUR[r]);
@@ -151,11 +151,12 @@
     ov.className = `bxov r${r} done${r >= 3 ? ' qk' : ''}`;
     ov.innerHTML = `<div class="bxbg"></div>${r >= 2 ? '<div class="bxrays"></div>' : ''}${r >= 1 ? '<div class="bxring"></div><div class="bxring b"></div>' : ''}${conf}${emb}
       <div class="bxcard2" role="dialog" aria-label="اللي طلع لك"><span class="bxchip">${RN[r]}</span><div class="bxart">${pv(it.id, it.t)}</div><b>${E(it.t)}</b>
-      ${it.sn ? `<span class="bxsn">نسخة رقم ${String(it.sn).padStart(2, '0')} من 100</span>` : ''}
+      ${it.sn ? `<span class="bxsn">نسخة رقم ${String(it.sn).padStart(2, '0')} من ${it.max || 100}</span>` : ''}
       ${it.ss ? `<span class="bxss">${E(it.ss)}</span>` : ''}
       ${o.replay ? `<span class="bxval">فتحة ${E(o.replay.n)} من ${E(o.replay.bt)} · القيمة ${en(it.v)}</span><div class="bxact"><button type="button" data-a="x">سكّر</button></div>` : `<span class="bxval">${KN[it.k] || ''} · القيمة ${en(it.v)} · ${o.dup ? `مكرر، صار عندك ×${o.n}` : 'جديد عندك'}${o.pity ? ' · من الضمان' : ''}</span>
       <div class="bxact"><button type="button" class="w" data-a="eq">البسه الحين</button><button type="button" data-a="q">بيع فوري ${en(it.q)}</button><button type="button" data-a="again" ${o.gleft || !(b && b.used + 1 >= b.cap) ? '' : 'disabled'}>${o.gleft ? `افتح ثاني ببلاش (${o.gleft})` : 'افتح ثاني'}</button><button type="button" data-a="x">سكّر</button></div>`}</div>`;
     S(r >= 3 ? 'win' : 'coin');
+    if (r === 5 && !o.replay && it.k === 'en' && window.enPlay) setTimeout(() => { if (ov.isConnected) enPlay(it.id.replace(/^en:(bx-)?/, ''), (V && V.me && V.me.n) || '', true); }, 1600); // الكوني: الدخلة تشتغل على طول
     const fin = re => { ov.remove(); busy = false; if (o.team) return; if (re !== false) page(o.replay ? 'log' : TAB === 'log' ? 'box' : TAB); };
     ov.querySelector('[data-a="x"]').onclick = () => fin();
     if (o.replay) return;
@@ -169,9 +170,9 @@
     const show = () => {
       let el = document.getElementById('bxDropT'); if (el) el.remove();
       el = document.createElement('div'); el.id = 'bxDropT'; el.className = `bxdrop r${m.r}`;
-      el.innerHTML = m.r === 4 ? `<b>خرافي!</b> ${E(m.n)} طلع له <em>${E(m.it)}${m.sn ? ' #' + m.sn : ''}</em> من ${E(m.b)}${m.left != null ? ` <small>باقي ${en(m.left)} نسخة</small>` : ''}` : `<b>أسطوري!</b> ${E(m.n)} طلع له <em>${E(m.it)}</em> من ${E(m.b)}`;
+      el.innerHTML = m.r === 5 ? `<i>كوني</i><b>${E(m.n)}</b><em>${E(m.it)}${m.sn ? ' #' + m.sn : ''}</em><small>من ${E(m.b)}${m.left != null ? ` · باقي ${en(m.left)} نسخة` : ''}</small>` : m.r === 4 ? `<b>خرافي!</b> ${E(m.n)} طلع له <em>${E(m.it)}${m.sn ? ' #' + m.sn : ''}</em> من ${E(m.b)}${m.left != null ? ` <small>باقي ${en(m.left)} نسخة</small>` : ''}` : `<b>أسطوري!</b> ${E(m.n)} طلع له <em>${E(m.it)}</em> من ${E(m.b)}`;
       el.onclick = () => { el.remove(); window.openProfile && openProfile(m.pid); };
-      document.body.appendChild(el); setTimeout(() => el.remove(), m.r === 4 ? 8000 : 6000);
+      document.body.appendChild(el); setTimeout(() => el.remove(), m.r === 5 ? 11000 : m.r === 4 ? 8000 : 6000); if (m.r === 5) S('win');
     };
     document.getElementById('bxOv') ? setTimeout(show, 5000) : show();
   }

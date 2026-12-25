@@ -6,13 +6,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ترتيب | ألعاب</title>
 <meta name="theme-color" content="#f3ead8">
-<meta name="description" content="ألعاب ترتيب | ٣٨ لعبة جماعية: أونو، شطرنج، القنبلة، صدّقني، المافيا وغيرها مع ربعك بكود غرفة">
+<meta name="description" content="ألعاب ترتيب | ٤٢ لعبة جماعية: أونو، شطرنج، القنبلة، صدّقني، المافيا وغيرها مع ربعك بكود غرفة">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ترتيب | ألعاب">
-<meta property="og:description" content="بلوت، أونو، جوابك الترتيب، شطرنج، القنبلة، صدّقني وغيرها، ٣٨ لعبة. سوّ غرفة وعطّ الكود لربعك.">
+<meta property="og:description" content="بلوت، أونو، جوابك الترتيب، شطرنج، القنبلة، صدّقني وغيرها، ٤٢ لعبة. سوّ غرفة وعطّ الكود لربعك.">
 <meta property="og:image" content="icons/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<script>try{var w=JSON.parse(localStorage.getItem("tarteeb-world"));if(w&&w!=="classic")document.documentElement.dataset.world=w}catch(e){}try{var t=JSON.parse(localStorage.getItem("tarteeb-theme"));if(t&&t!=="paper")document.documentElement.dataset.theme=t}catch(e){}try{if(JSON.parse(localStorage.getItem("tarteeb-lang"))==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr"}}catch(e){}try{if(sessionStorage.getItem("tarteeb-splash")||/frame_id/.test(location.search))document.documentElement.classList.add("nosplash")}catch(e){}</script>
+<script>try{var w=JSON.parse(localStorage.getItem("tarteeb-world"));if(w&&w!=="classic")document.documentElement.dataset.world=w}catch(e){}try{var t=JSON.parse(localStorage.getItem("tarteeb-theme"))||"sahra";if(t!=="paper")document.documentElement.dataset.theme=t}catch(e){}try{if(JSON.parse(localStorage.getItem("tarteeb-lang"))==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr"}}catch(e){}try{if(sessionStorage.getItem("tarteeb-splash")||/frame_id/.test(location.search))document.documentElement.classList.add("nosplash")}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -38,7 +38,6 @@
 <link rel="stylesheet" href="decor.css">
 <link rel="stylesheet" href="aura.css">
 <link rel="stylesheet" href="entr.css">
-<link rel="stylesheet" href="cong.css">
 <link rel="stylesheet" href="hcard.css">
 <link rel="stylesheet" href="bxgen.css">
 <link rel="stylesheet" href="team-orbit.css">
@@ -54,7 +53,7 @@
   <button id="spLang" class="splang" type="button">EN</button>
   <div class="sp-cards"><i class="c1">+2</i><i class="c2">7</i><i class="c3">⇄</i><i class="c4">★</i></div>
   <h1 class="sp-title">ترتيب<span>.</span></h1>
-  <p class="sp-tag">٣٨ لعبة جماعية مع ربعك</p>
+  <p class="sp-tag">٤٢ لعبة جماعية مع ربعك</p>
   <button id="spGo" class="sp-go" type="button">ابدأ ▶</button>
   <div class="sp-worlds"><p>اختر جو الموقع (تقدر تغيّره بعدين)</p><div id="spW" class="sp-wgrid"></div></div>
   <p class="sp-credit"><span>تم التطوير من قبل</span> <bdi dir="ltr" class="team">TRTB TEAM</bdi></p>
@@ -68,6 +67,8 @@
     <button id="frBtn" class="btn sm" type="button" onclick="openFriends()">ربعي</button>
     <button id="wldBtn" class="btn sm yellow wldhot" type="button" onclick="openWorld()">عالم ترتيب<em>جديد</em></button>
     <button id="seaBtn" class="btn sm" type="button" onclick="openSeason()">الموسم</button>
+    <button id="askBtn" class="btn sm" type="button" onclick="loadGame('_me').then(()=>askOpen())">ورشة الأسئلة</button>
+    <button id="dwBtn" class="btn sm" type="button" onclick="loadGame('_dw').then(()=>dwOpen())">الدواوين</button>
     <button id="langBtn" class="btn sm" type="button" title="Language">EN</button>
     <button id="worldBtn" class="btn sm" type="button" title="جو الموقع">🌍</button>
     <button id="themeTop" class="btn sm themebtn" title="الثيم">🎨</button>
@@ -106,6 +107,10 @@
       <span class="wb-tx"><em>جديد</em><b>عالم ترتيب</b><span>امشِ بشخصيتك مع ربعك، العب كورة وسباق وغميضة والأرض حمم، وزور المدينة والسوق.</span><i>ادخل العالم</i></span>
     </button>
 
+    <button id="dwBan" class="dwban" type="button" onclick="loadGame('_dw').then(()=>dwOpen())"><span class="dwbs0" aria-hidden="true"></span><em hidden></em><b>حارة الدواوين</b><span>سوّ ديوانية لشلتك، وكل أسبوع ضد ديوانية ثانية</span><i>شوف الحارة</i></button>
+
+    <button id="rcBan" class="rcban" type="button" hidden onclick="loadGame('_me').then(()=>recapOpen())"><b>ملخص سنتك بترتيب</b><span>كم لعبت، ومين ضحيتك، وصورة تنشرها</span><i>شوفه</i></button>
+
     <div id="dcCard" class="dccard" hidden></div>
 
     <div class="sectrow">
@@ -130,6 +135,10 @@
         <div class="fan"><i class="y">7</i><i class="b">+2</i><i class="g">⇄</i></div>
         <h3>أونو</h3>
         <span class="tag">من ٢ إلى ٨ لاعبين</span>
+      </article>
+      <article class="game play" data-game="heist" tabindex="0">
+        <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><rect x="9" y="9" width="86" height="86" rx="20" fill="#16130f"/><rect x="5" y="5" width="86" height="86" rx="20" fill="#3a2f7a" stroke="#16130f" stroke-width="5"/><path d="M48 14L80 34H16Z" fill="#fffaf0" stroke="#16130f" stroke-width="4" stroke-linejoin="round"/><path d="M22 38h10v28H22zM43 38h10v28H43zM64 38h10v28H64z" fill="#fffaf0" stroke="#16130f" stroke-width="4"/><path d="M16 68h64v9H16z" fill="#ffc928" stroke="#16130f" stroke-width="4"/><path d="M88 88L58 44a22 22 0 0 0-8 10z" fill="#ffc928" opacity=".55"/></svg>
+        <h3>قصة التيم</h3><span class="tag">تعاونية · من 1 إلى 8</span><span class="newtag">جديد</span>
       </article>
       <article class="game play" data-game="codes" tabindex="0">
         <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
@@ -685,7 +694,6 @@
 <div id="toast"></div>
 
 <script src="sitewide.js"></script>
-<script src="cong.js"></script>
 <script src="dock.js"></script>
 <script src="sfx.js"></script>
 <script src="reactchars.js"></script>

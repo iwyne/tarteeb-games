@@ -1,0 +1,56 @@
+body.dwopen{overflow:hidden}
+.dwov{position:fixed;inset:0;z-index:79;overflow-y:auto;overscroll-behavior:contain;color:#fff;font:700 16px/1.5 Tajawal,sans-serif;direction:rtl}
+.dwov.st{background:#2c2058}.dwov.mj{background:#0f3d36}.dwov.sd{background:#fff;color:#161110}
+.dwin{max-width:760px;min-height:100%;margin:0 auto;box-sizing:border-box;padding:22px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.dwov.st .dwin{padding-inline:0;padding-bottom:0;max-width:none}.dwov.st .dwft{margin-top:-14px}.dwov.mj h2,.dwov.sd h2{font-size:1.95rem}.dwov.st header,.dwch{margin-inline:16px}
+.dwov header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.dwhb{display:flex;gap:8px;flex:none}
+.dwov h2,.dwov h3,.dwsh h3{font:400 2.4rem/1.15 Lalezar,Tajawal,sans-serif;margin:0;color:inherit;overflow-wrap:anywhere}.dwov h3,.dwsh h3{font-size:1.7rem}.dwov p,.dwsh p{margin:0;font-size:1rem;color:inherit}
+.dwov.st header p{color:#d6ccf7}.dwov.mj header p,.dwov.mj .dwrow p{color:#bfe0d6}.dwov.sd header p{color:#4a4a4a}
+.dwov button,.dwsh button{font-family:Tajawal,sans-serif;cursor:pointer;color:inherit}
+.dwov button:focus-visible,.dwsh button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.dwx{min-width:44px;height:44px;padding:0 14px;border:0;border-radius:12px;background:#ffffff24;font-weight:700;font-size:1rem;flex:none}.dwov.sd .dwx,.dwsh .dwx{background:#ececec;color:#161110}
+.dwb{width:100%;min-height:56px;border:0;border-radius:16px;background:#f3b13c;color:#16130f!important;font:400 1.5rem Lalezar,Tajawal,sans-serif!important;padding:4px 18px}
+.dwb.dk{background:#181130;color:#fff!important}.dwb.red{background:#c8201a;color:#fff!important}.dwb.ln{background:none;border:2px solid currentColor;font:800 1.1rem Tajawal,sans-serif!important}.dwov.mj .dwb.ln{color:#fff!important}
+.dwb.sm{width:auto;min-height:46px;font-size:1.15rem!important}.dwov.sd>.dwin>.dwb{background:#161110;color:#fff!important;border-radius:4px}
+.dwbs{display:grid;grid-template-columns:2fr 1fr;gap:10px}.dwov.mj .dwin>.dwb:last-child,.dwbs{margin-top:auto}.dwct{text-align:center;padding:18px 0}
+.dwrow{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.dwfl{display:inline-block;flex:none;border-inline-start:4px solid #f3b13c;padding-block-end:12px;line-height:0}.dwfl .dwsd{width:48px;height:34px}
+/* الحارة */
+.dwch{display:flex;align-items:center;gap:12px;font-size:1.05rem}.dwch b{color:#ffc928}
+.dwsky{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:440px;background:radial-gradient(circle at 12% 50px,#ffe7a3 26px,transparent 27px),radial-gradient(circle at 40% 40px,#fff 2px,transparent 2.5px),radial-gradient(circle at 62% 84px,#fff 1.500px,transparent 2px),radial-gradient(circle at 80% 26px,#fff 2px,transparent 2.500px),radial-gradient(circle at 28% 104px,#fff 1.500px,transparent 2px),linear-gradient(#0000 calc(100% - 66px),#181130 0)}
+.dwln{display:flex;align-items:flex-end;gap:8px;overflow-x:auto;padding:0 12px 10px;box-sizing:border-box;width:min(100%,980px);margin:0 auto;scrollbar-width:none}.dwln::-webkit-scrollbar{display:none}
+.dwh,.dwlot{flex:1 0 86px;max-width:150px;min-width:0;width:86px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:stretch;text-align:center}
+.dwr{font:400 2rem/1.1 Lalezar,Tajawal;display:flex;flex-direction:column;align-items:center}.dwh.me .dwr,.dwh.me>b,.dwh.me>small{color:#ffc928}
+.dwt0{width:100%;height:16px;display:block}.dwbd{background:var(--a);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:hidden;transition:height .5s}
+.dwst{width:100%;height:26px;line-height:0;flex:none}.dwst .dwsd{width:100%;height:26px}.dww{display:grid;grid-template-columns:24px 24px;gap:9px}.dww i{height:27px;border-radius:12px 12px 2px 2px;background:var(--b);opacity:.55}.dww i.on{background:#ffe08a;opacity:1}
+.dwbd u{margin-top:auto;width:36px;height:46px;flex:none;border-radius:18px 18px 0 0;background:var(--b)}
+.dwh>b{font-size:1.1rem;font-weight:800;padding-top:4px;line-height:30px;height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dwh>small{font-size:.95rem;color:#cfc6f5;height:22px}
+.dwlot{padding-bottom:56px}.dwlot span{height:110px;border:3px dashed #8b7bc7;border-bottom:0;display:grid;place-items:center;font-weight:700;font-size:1rem;padding:4px}
+.dwft{background:#ffc928;color:#16130f;padding:16px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}.dwsc{font:400 2.4rem/1 Lalezar;text-align:left}.dwsc b,.dwsc i{display:block;font:inherit}.dwsc i{font-size:1.5rem;color:#5c4200}
+/* المجلس */
+.dwtb{display:flex;gap:8px}.dwtb button{flex:1;min-height:46px;border-radius:12px;border:0;background:#ffffff1c;font-weight:800;font-size:1.05rem}.dwtb [aria-selected=true]{background:#fff;color:#16130f}.sd .dwtb button{background:#ececec}.sd .dwtb [aria-selected=true]{background:#161110;color:#fff}
+.dwmj{background:#17534a;border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:10px}.dwtp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dwmd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr);gap:8px;min-height:268px}.dwmd>div:not(.dwcp){display:flex;flex-direction:column;gap:8px}.dwmd .dwse{flex:1;max-height:50%}
+.dwse{min-width:0;min-height:128px;border:0;border-radius:14px;background:#b3261e;border-top:12px solid #7d1510;padding:8px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dwmd>div:first-child .dwse{border-top:0;border-right:10px solid #7d1510}.dwmd>div:last-child .dwse{border-top:0;border-left:10px solid #7d1510}.dwmd~.dwtp .dwse{border-top:0;border-bottom:12px solid #7d1510}
+.dwse b{font-size:1.1rem;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-top:4px}.dwse small{font-size:.95rem;color:#ffe0c2}
+.dwse.no{background:none;border:3px dashed #7fb3a7!important}.dwse.no small{color:#fff}.dwse.no b{white-space:normal;font-size:1rem}
+.dwav{position:relative;display:block;width:50px;height:50px;flex:none}.dwav img,.dwav span{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;object-fit:cover;color:#16130f;font:400 1.6rem Lalezar,Tajawal}.dwav.on:after{content:"";position:absolute;bottom:0;left:0;width:12px;height:12px;border-radius:50%;background:#3ddc84;border:3px solid #b3261e}
+.dwcp{background:#f3b13c;border-radius:8px;padding:8px;display:flex}.dwcp>div{flex:1;min-width:0;background:#7d1510;border:3px solid #16130f;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}.dwcp svg{width:100%;fill:#f3b13c;display:block}.dwcp svg:last-child{transform:scaleY(-1);margin-top:8px}.dwcp svg:first-child{margin-bottom:8px}
+.dwcp small{font-size:1rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dwcp strong{font:400 clamp(1.8rem,10vw,3.2rem)/1 Lalezar,Tajawal}.dwcp em{font:400 1.9rem/1 Lalezar;color:#ffdcb0}
+.dwdr{align-self:center;width:110px;height:10px;border-radius:5px;background:#0f3d36}
+.dwas{display:flex;flex-direction:column;gap:10px}.dwas>div{display:flex;align-items:center;gap:8px;background:#17534a;border-radius:16px;padding:10px}.dwpf{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;text-align:start;font-size:1.1rem}.dwpf b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* السدو */
+.dwwv{display:flex;margin-inline:-16px}.dwcl{width:64%;flex:none;line-height:0}.dwcl .dwsd{width:100%}.dwcl i{display:block;height:24px;background:repeating-linear-gradient(90deg,#161110 0 3px,transparent 3px 12px)}
+.dwnm{flex:1;min-width:0}.dwnm button{width:100%;box-sizing:border-box;border:0;border-bottom:2px solid #161110;background:none;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:1.1rem}.dwnm b{font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dwbg small{display:block;font-size:1rem;color:#4a4a4a}.dwbg b{font:400 3.4rem/1 Lalezar;color:#c8201a}.dwbg.f{text-align:left}.dwbg.f b{font-size:2.3rem;color:#161110}.dwnt{margin-top:auto!important}
+/* الورقة */
+.dwsh{position:fixed;inset:0;z-index:79;background:#000a;display:flex;align-items:flex-end;justify-content:center;direction:rtl;font:700 16px/1.5 Tajawal,sans-serif}.dwshb{position:relative;width:100%;max-width:460px;max-height:88dvh;overflow:auto;box-sizing:border-box;background:#fff;color:#161110;border-radius:22px 22px 0 0;padding:22px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.dwshb>.dwx{position:absolute;top:14px;left:14px}.dwsh h3{padding-left:60px}.dwsh h4{margin:6px 0 0;font-size:1.1rem}
+.dwin2{width:100%;box-sizing:border-box;min-height:50px;border:2px solid #161110;border-radius:12px;background:#fff;color:#161110;font:700 1.1rem Tajawal,sans-serif;padding:0 14px}.dwlb{display:grid;gap:4px}
+.dwcs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.dwcs button{height:46px;border-radius:12px;border:4px solid #fff;box-shadow:0 0 0 2px #cfcfcf}.dwcs [aria-pressed=true]{box-shadow:0 0 0 4px #161110}.dwpv{line-height:0}.dwpv .dwsd{width:100%;height:96px}
+.dwrs{list-style:none;margin:0;padding:0;display:grid;gap:6px}.dwrs li{display:flex;gap:10px;align-items:center}.dwrs b{min-width:58px}.dwrs span{flex:1}.dwrs i{font-style:normal}.dwrs .w b{color:#0f6b4a}.dwrs .l b{color:#b01a14}
+@media(min-width:700px){.dwsh{align-items:center}.dwshb{border-radius:22px}.dwmd{grid-template-columns:1fr 1.45fr 1fr}.dwh>b{font-size:1.2rem}}
+@media(prefers-reduced-motion:reduce){.dwbd{transition:none}}
+@media(min-width:1000px){.dwov.st header,.dwch{margin-inline:calc(50% - 480px)}.dwov.st .dwft{padding-inline:calc(50% - 480px)}}
+.dwov small{opacity:1}

@@ -127,7 +127,7 @@ module.exports = H => {
       const sh = g.sub === 'rev' || g.sub === 'sc' || g.sub === 'end';
       return {
         sub: g.sub, k: g.k, rounds: g.rounds, n: g.n, time: g.time, mult: g.mult, scores: g.scores, gain: sh ? g.gain : null,
-        q: g.q ? g.q.q : null, my: (g.ans[p.id] || []).slice(), done: [...g.done],
+        q: g.q ? g.q.q : null, qby: g.q && g.q.by, my: (g.ans[p.id] || []).slice(), done: [...g.done],
         prog: Object.fromEntries(r.players.map(q => [q.id, (g.ans[q.id] || []).length])),
         res: sh ? g.res : null, rel: g.sub === 'rev' ? Date.now() - g.revAt : null
       };

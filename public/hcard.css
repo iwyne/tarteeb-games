@@ -51,6 +51,7 @@
 #hcOv .hc-ava img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
 #hcOv .hc-best.none i{background:#ffffff22;box-shadow:none}
 #hcOv .hc-card.epic{--c1:#a24bff;--c2:#e0c2ff;--c3:#2a0a5a}
+#hcOv .hc-card.cosmic{--c1:#7fe9ff;--c2:#e7c4ff;--c3:#1a0f4a}
 #hcOv .hc-card.plain{--c1:#8a8a99;--c2:#d6d6e0;--c3:#22222c}
 .hccard{display:inline-flex;gap:8px;align-items:center;border:1.5px solid #ff6ec7;background:linear-gradient(135deg,#ff6ec722,#6ad0ff22);color:inherit;border-radius:12px;padding:6px 12px;font:800 13px Tajawal,sans-serif;cursor:pointer;min-height:36px}
 .hccard i{width:22px;height:30px;border-radius:5px;background:linear-gradient(135deg,#ff6ec7,#8a52f0,#2b9fe6);box-shadow:0 0 8px #ff6ec7}

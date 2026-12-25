@@ -129,7 +129,7 @@ module.exports = H => {
       const g = r.g; if (!g) return null;
       const all = g.sub === 'roundEnd' || g.sub === 'end';
       return {
-        sub: g.sub, round: g.round, rounds: g.rounds, q: g.q && g.q.q, mult: g.mult, ts: g.ts, T: g.T, ctrl: g.ctrl, strikes: g.strikes, pool: g.pool, who: g.who, faceIds: g.faceIds,
+        sub: g.sub, round: g.round, rounds: g.rounds, q: g.q && g.q.q, qby: g.q && g.q.by, mult: g.mult, ts: g.ts, T: g.T, ctrl: g.ctrl, strikes: g.strikes, pool: g.pool, who: g.who, faceIds: g.faceIds,
         faced: Object.keys(g.face), stealBy: g.stealBy, log: g.log, ev: g.ev, win: g.win,
         board: g.q ? g.q.a.map((a, i) => g.rev[i] || all ? { t: a[0], p: a[1], open: g.rev[i] } : null) : [], n: g.q ? g.q.a.length : 0
       };

@@ -9,7 +9,7 @@ function renderFib(body) {
     body.innerHTML = `<div class="fbw"><div class="fbbulbs"></div><div class="fbtop" id="fbTop"></div><div class="fbq" id="fbQ"></div><div class="fbmain" id="fbMain"></div><div class="fbppl" id="fbPpl"></div></div>`;
   }
   $('#fbTop').innerHTML = over ? '<b>النتيجة النهائية</b>' : `<span>الجولة <b>${g.round}</b> من ${g.rounds}</span>${g.x2 ? '<em class="fbx2">النقاط ×٢</em>' : ''}<span class="cd2"></span>`;
-  $('#fbQ').innerHTML = g.q ? `<p>${fbQ(g.q)}</p>` : '';
+  $('#fbQ').innerHTML = g.q ? `<p>${fbQ(g.q)}</p>${g.qby ? `<small class="qby">سؤال ${esc(g.qby)}</small>` : ''}` : '';
   const main = $('#fbMain');
   const sig = [g.sub, g.round, g.myLie, g.myPick, g.cur, (g.opts || []).length, over].join('|');
   if (main.dataset.sig !== sig) {

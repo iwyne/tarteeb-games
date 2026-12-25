@@ -216,3 +216,23 @@
 .bxscs1 button{position:absolute;top:-8px;inset-inline-start:-8px;width:26px;height:26px;border-radius:50%;border:2px solid #16130f;background:#fff;color:#16130f;font-weight:800;cursor:pointer;padding:0}
 .bxbt button.on{background:#1fa35c;color:#fff}
 @media (prefers-reduced-motion:reduce){.meped,.megl::before,.bxscs1{animation:none!important}}
+/* ===== كوني (الندرة 5): أندر شي ===== */
+.bxr.r5,.mkf.r5.on,.bxwit.r5,.bxlr.r5{background:linear-gradient(110deg,#0b1030,#3a1470 45%,#0a4a66);color:#fff}
+.bxr.r5{box-shadow:0 0 0 2px #7fe9ff}.bxr.r5 .bxpg{background:#ffffff33}.bxr.r5 .bxpg em{background:#7fe9ff}
+.bxit.r5,.mkbx.r5{--rc:#00a9c7;box-shadow:0 0 0 2px #7fe9ff,0 0 20px #a05cff77}
+.bxlr.r5 b,.bxtk .r5{color:#0089a3}.bxlr.r5 b{color:#9ff0ff}
+.bxcntw .cos b{color:#9ff0ff}
+.bxov.r5 .bxbg{background:radial-gradient(circle at 50% 45%,#2a1060,#050716 70%)}
+.bxov.r5 .bxwob{animation-duration:.1s}
+.bxov.r5 .bxchip{background:linear-gradient(90deg,#7fe9ff,#e7c4ff,#ffd7a8);color:#0b1030}
+.bxcosg{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax;background:conic-gradient(#0000,#7fe9ff55,#0000 18%,#a05cff66 34%,#0000 50%,#ff8fd855 68%,#0000 84%);animation:bxcos 4.2s cubic-bezier(.5,0,1,.6) both}
+@keyframes bxcos{from{transform:rotate(0) scale(.2);opacity:0}30%{opacity:1}to{transform:rotate(620deg) scale(1);opacity:1}}
+.bxdrop.r5{background:linear-gradient(110deg,#0b1030,#3a1470 50%,#0a4a66);border-color:#7fe9ff;color:#fff;box-shadow:0 0 0 3px #a05cff66,0 10px 50px #7fe9ff66;display:grid;justify-items:center;gap:2px;padding:14px 26px;border-radius:22px;animation:bxdrop 11s ease-out both}
+.bxdrop.r5 i{font:400 1.05rem Lalezar,Tajawal;color:#0b1030;background:linear-gradient(90deg,#7fe9ff,#e7c4ff,#ffd7a8);border-radius:99px;padding:0 14px}
+.bxdrop.r5 b{font-size:1.35rem;color:#fff}.bxdrop.r5 em{color:#9ff0ff}.bxdrop.r5 small{color:#d9d2ff}
+@media (prefers-reduced-motion:reduce){.bxcosg{animation:none;opacity:.6}}
+
+.bxart:has(.enpv.vid){height:auto;min-height:0;display:grid;justify-items:center;gap:4px;padding-block:8px}
+.bxart .enpv.vid{width:150px;height:110px;font-size:14px}
+.bxart:has(.enpv.vid)>*{transform:none}.bxart .enplay{color:#8a0f2a}
+.bxdrop.r5{z-index:9400;width:max-content}

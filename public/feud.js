@@ -11,7 +11,7 @@ function renderFeud(body) {
     $('#fdForm').onsubmit = e => { e.preventDefault(); const v = $('#fdIn').value.trim(); if (v) { send({ t: 'dans', v }); setTimeout(() => { $('#fdIn').value = ''; }, 0); } };
   }
   $('#fdScore').innerHTML = [0, 1].map(t => `<div class="fdts t${t}${g.ctrl === t && g.sub === 'play' ? ' on' : ''}"><small>فريق ${TN[t]}</small><b>${g.ts[t]}</b></div>`).join(`<div class="fdmid"><small>الجولة ${g.round} من ${g.rounds}</small>${g.mult > 1 ? '<em>النقاط ×٢</em>' : ''}<b class="fdpool">${g.pool}</b><span class="cd2"></span></div>`);
-  $('#fdQ').textContent = g.q || '';
+  $('#fdQ').innerHTML = esc(g.q || '')+(g.q && g.qby ? `<small class="qby">سؤال ${esc(g.qby)}</small>` : '');
   // اللوحة: الخانات تنقلب لما ينكشف الجواب
   const bd = $('#fdBoard'), sig = g.round + ':' + g.n;
   if (bd.dataset.sig !== sig) { bd.dataset.sig = sig; bd.innerHTML = Array.from({ length: g.n }, (_, i) => `<div class="fdslot" data-i="${i}"><div class="fdin"><div class="fdf"><b>${i + 1}</b></div><div class="fdb"><span class="nt"></span><i></i></div></div></div>`).join(''); FD.open = ''; }

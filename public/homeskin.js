@@ -1,8 +1,8 @@
-// الثيمات الكاملة (ديسمبر ٢٠٢٦): «المجلس» و«مباشر» يغيّرون الصفحة الرئيسية كلها، مو بس الألوان.
+// الثيمات الكاملة (ديسمبر ٢٠٢٦): «ليلة ترتيب» (الافتراضي) و«المجلس» و«مباشر» يغيّرون الصفحة الرئيسية كلها، مو بس الألوان.
 // اللوحة الحقيقية (.panel: الاسم، ديسكورد، سوّ غرفة، العب الحين، الكود) تنتقل لداخل الثيم وترجع لمكانها لما تغيّر الثيم،
 // عشان كل الأزرار تبقى نفسها وتشتغل. وأول مرة يطلع للاعب يختار ستايله (الأصلي / المجلس / مباشر).
 (() => {
-  const FULL = ['majlis', 'live'];
+  const FULL = ['sahra', 'majlis', 'live'];
   const $ = s => document.querySelector(s);
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const gn = g => (typeof GNAME !== 'undefined' && GNAME[g]) || g;
@@ -25,7 +25,7 @@
     unmount();
     const home = $('#home'), top = $('.home-top'), panel = top && top.querySelector('.panel'); if (!home || !panel) return;
     const root = document.createElement('div'); root.id = 'skinRoot'; root.className = 'skin-' + t;
-    root.innerHTML = t === 'majlis' ? majlisHTML() : liveHTML();
+    root.innerHTML = t === 'sahra' ? sahraHTML() : t === 'majlis' ? majlisHTML() : liveHTML();
     home.insertBefore(root, home.firstChild);
     root.querySelector('[data-slot=panel]').appendChild(panel);
     document.body.classList.add('skin-on'); mounted = t;
@@ -33,6 +33,22 @@
     root.querySelectorAll('[data-act=rnd]').forEach(b => b.onclick = () => { const r = $('#rndGame'); if (r) r.click(); });
     root.querySelectorAll('[data-act=games]').forEach(b => b.onclick = () => { const g = $('#allGames'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     tick(); clearInterval(tmr); tmr = setInterval(tick, 1000); load();
+  }
+
+  // ===== ليلة ترتيب: ديرة بالليل والشلة حول الزولية، وتحتها اللوحة والغرف المفتوحة =====
+  function sahraHTML() {
+    return `<div class="sh-sky"><svg class="sh-art" viewBox="0 0 800 460" aria-hidden="true"><g id="shSt" class="sh-stars" fill="#fff"><circle cx="90" cy="60" r="2"/><circle cx="170" cy="130" r="1.6"/><circle cx="250" cy="50" r="2.2"/><circle cx="345" cy="96" r="1.6"/><circle cx="430" cy="44" r="2"/><circle cx="505" cy="120" r="1.8"/><circle cx="640" cy="60" r="2"/><circle cx="720" cy="130" r="1.6"/><circle cx="60" cy="170" r="1.5"/><circle cx="575" cy="170" r="1.5"/></g>
+    <use href="#shSt" x="-800"/><use href="#shSt" x="800"/><path transform="translate(0 30)" d="M312 72a42 42 0 1 0 34 66 36 36 0 0 1-34-66z" fill="#ffe7a3"/>
+    <g id="shC"><path d="M0 330V236h50v-26h46v44h50v-60h22v-16h20v16h22v54h54v-30h60v26h44v-44h56v36h40v-72h18v-22h16v22h18v72h50v-34h62v40h48v-52h74v140z" fill="#3a2b69"/>
+    <path d="M0 370V296h80v-26h70v38h90v-28h70v22h90v-34h80v40h86v-26h74v30h70v-46h90v104z" fill="#54409a"/>
+    <g class="sh-win" fill="#ffc928"><rect x="96" y="286" width="14" height="17"/><rect x="122" y="286" width="14" height="17"/><rect x="262" y="294" width="14" height="17"/><rect x="418" y="284" width="14" height="17"/><rect x="446" y="284" width="14" height="17"/><rect x="586" y="298" width="14" height="17"/><rect x="722" y="276" width="14" height="17"/><rect x="752" y="276" width="14" height="17"/><rect x="172" y="206" width="8" height="13"/></g></g>
+    <use href="#shC" x="-1600"/><use href="#shC" x="-800"/><use href="#shC" x="800"/><use href="#shC" x="1600"/><path d="M-1600 384Q400 300 2400 384V470H-1600Z" fill="#1d1730"/>
+    <ellipse cx="400" cy="398" rx="170" ry="36" fill="#8f1f19"/><ellipse cx="400" cy="392" rx="154" ry="28" fill="#e8362d"/><ellipse cx="400" cy="392" rx="120" ry="19" fill="none" stroke="#ffc928" stroke-width="4" stroke-dasharray="10 8"/>
+    <g class="sh-p" style="--d:0s"><circle cx="268" cy="348" r="23" fill="#ffc928"/><path d="M238 398q30-42 60 0z" fill="#ffc928"/></g><g class="sh-p" style="--d:.4s"><circle cx="352" cy="330" r="23" fill="#6fd3ff"/><path d="M322 378q30-40 60 0z" fill="#6fd3ff"/></g><g class="sh-p" style="--d:.8s"><circle cx="448" cy="330" r="23" fill="#ff9bb3"/><path d="M418 378q30-40 60 0z" fill="#ff9bb3"/></g><g class="sh-p" style="--d:1.2s"><circle cx="532" cy="348" r="23" fill="#7fe0a8"/><path d="M502 398q30-42 60 0z" fill="#7fe0a8"/></g>
+    <g transform="rotate(-8 400 392)"><rect x="372" y="374" width="24" height="33" rx="4" fill="#fff"/><rect x="403" y="374" width="24" height="33" rx="4" fill="#ffc928"/></g></svg></div>
+    <div class="sh-body"><div class="sh-tx"><h1 class="sh-h">السهرة بدت، وينك؟</h1><p class="sh-p1">سوّ غرفة وعط الكود لربعك.</p><button type="button" class="sh-rnd" data-act="rnd">ما تدري وش تلعبون؟</button>
+      <div class="sh-rooms" data-rooms hidden><h2>غرف مفتوحة الحين</h2><div class="sh-list" data-list></div></div></div>
+      <div data-slot="panel"></div></div>`;
   }
 
   // ===== المجلس: زولية سدو من فوق، وأنت جالس والأماكن الفاضية تنتظر ربعك =====
@@ -75,7 +91,10 @@
   function draw() {
     const root = $('#skinRoot'); if (!root) return;
     const list = root.querySelector('[data-list]');
-    if (mounted === 'majlis') {
+    if (mounted === 'sahra') {
+      root.querySelector('[data-rooms]').hidden = !rooms.length;
+      list.innerHTML = rooms.slice(0, 6).map((r, i) => `<button type="button" class="sh-room c${i % 4}" data-code="${E(r.code)}"><b>${E(gn(r.game))}</b><small>عند ${E(r.host)}</small><em>${r.n} من ${r.max}</em></button>`).join('');
+    } else if (mounted === 'majlis') {
       const box = root.querySelector('[data-rooms]'); box.hidden = !rooms.length;
       list.innerHTML = rooms.map(r => `<button type="button" class="mj-room" data-code="${E(r.code)}"><span class="mj-dots">${Array.from({ length: Math.min(r.max, 12) }, (_, i) => `<i class="${i < r.n ? 'on' : ''}"></i>`).join('')}</span><b>${E(gn(r.game))}</b><small>مجلس ${E(r.host)}، ${r.n} من ${r.max}</small><em>اجلس</em></button>`).join('');
     } else if (mounted === 'live') {
@@ -106,7 +125,7 @@
     LS.set('tarteeb-skinask', '1');
     const ov = document.createElement('div'); ov.className = 'overlay skinask';
     const opt = (id, t, d) => `<button type="button" class="sk-opt" data-t="${id}"><span class="sk-prev sk-${id}"><i></i><i></i><i></i></span><b>${t}</b><small>${d}</small></button>`;
-    ov.innerHTML = `<div class="box sk-box"><h3>اختار ستايل الموقع</h3><p>تقدر تغيّره بأي وقت من زر الألوان فوق.</p><div class="sk-row">${opt('majlis', 'المجلس', 'كل غرفة مجلس، والشلة جالسين حول الزولية')}${opt('live', 'مباشر', 'الألعاب تمشي، وتشوف وش يلعبون الحين')}${opt('paper', 'الأصلي', 'ستايل ترتيب الورقي')}</div></div>`;
+    ov.innerHTML = `<div class="box sk-box"><h3>اختار ستايل الموقع</h3><p>تقدر تغيّره بأي وقت من زر الألوان فوق.</p><div class="sk-row">${opt('sahra', 'ليلة ترتيب', 'سهرة بالديرة، والشلة تنتظرك')}${opt('majlis', 'المجلس', 'كل غرفة مجلس، والشلة جالسين حول الزولية')}${opt('live', 'مباشر', 'الألعاب تمشي، وتشوف وش يلعبون الحين')}${opt('paper', 'الأصلي', 'ستايل ترتيب الورقي')}</div></div>`;
     document.body.appendChild(ov);
     ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { try { setTheme(b.dataset.t); } catch {} ov.remove(); });
   }

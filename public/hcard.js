@@ -2,7 +2,7 @@
 (() => {
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const NN = n => Number(n || 0).toLocaleString('en-US');
-  const RN = ['عادي', 'نادر', 'ملحمي', 'أسطوري', 'خرافي'], CL = ['plain', 'blue', 'epic', 'gold', ''];
+  const RN = ['عادي', 'نادر', 'ملحمي', 'أسطوري', 'خرافي', 'كوني'], CL = ['plain', 'blue', 'epic', 'gold', '', 'cosmic'];
   const ROLE = { founder: 'مؤسس', dev: 'مطوّر', design: 'مصمم', mod: 'مشرف', creator: 'صانع محتوى', art: 'رسّام', team: 'تيم ترتيب' };
   let raf = 0;
   function close() { const o = document.getElementById('hcOv'); if (!o) return; cancelAnimationFrame(raf); o.classList.remove('on'); setTimeout(() => o.remove(), 300); }
@@ -18,7 +18,7 @@
     const L = look(u), tt = u.ctt || (window.TTNAME && u.tt ? TTNAME[u.tt] : '') || '', tags = [`مستوى ${u.lvl || 0}`];
     if (u.team) tags.push(ROLE[u.team.role] || 'تيم ترتيب'); if (u.nt) tags.push('بطل السهرة'); if (u.stm) tags.push('ستريمر');
     const pic = /^https:\/\/cdn\.discordapp\.com\//.test(u.a || '') ? `<img src="${E(u.a)}" alt="" onerror="this.remove()">` : '';
-    const top = u.top, sn = top && top.r === 4 && top.sn ? `#${String(top.sn).padStart(3, '0')} / 100` : '';
+    const top = u.top, sn = top && top.r >= 4 && top.sn ? `#${String(top.sn).padStart(3, '0')} / ${top.r === 5 ? 25 : 100}` : '';
     const o = document.createElement('div'); o.id = 'hcOv';
     o.innerHTML = `<div class="hcin"><div class="hc-scene"><div class="hc-card ${L.cls}"><div class="hc-face"><div class="hc-bg"></div></div>
       <div class="hc-ct"><div class="hc-top"><span class="hc-tier">${L.tier}</span><span class="hc-sn">${sn}</span></div>
@@ -26,7 +26,7 @@
       <div class="hc-nm">${E(u.n)}</div><div class="hc-tt">${E(tt)}</div>
       <div class="hc-lv">${tags.slice(0, 3).map(t => `<span>${E(t)}</span>`).join('')}</div>
       <div class="hc-stats"><div><b>${NN(u.wins)}</b><small>فوز</small></div><div><b>${NN(u.games)}</b><small>جولة</small></div><div><b>${u.rank && u.rank.all ? '#' + u.rank.all : '-'}</b><small>الترتيب</small></div></div>
-      <div class="hc-best${top ? '' : ' none'}"><i></i><div><b>${top ? E(top.t) : 'ما عنده غرض نادر للحين'}</b><small>${top ? RN[top.r] + (top.sn ? ' · نسخة ' + top.sn + (top.r === 4 ? ' من 100' : '') : '') : 'افتح صناديق الحظ'}</small></div></div>
+      <div class="hc-best${top ? '' : ' none'}"><i></i><div><b>${top ? E(top.t) : 'ما عنده غرض نادر للحين'}</b><small>${top ? RN[top.r] + (top.sn ? ' · نسخة ' + top.sn + (top.r === 5 ? ' من 25' : top.r === 4 ? ' من 100' : '') : '') : 'افتح صناديق الحظ'}</small></div></div>
       <div class="hc-foot">TARTEEB · ${new Date().getFullYear()}${u.un ? ' · @' + E(u.un) : ''}</div></div>
       <div class="hc-holo"></div><div class="hc-sparks"></div><div class="hc-glare"></div></div></div>
       <div class="hcb"><button type="button" class="y" data-h="save">احفظها صورة</button>${typeof S !== 'undefined' && S && window.send ? '<button type="button" data-h="share">شاركها بالشات</button>' : ''}<button type="button" data-h="prof">الملف كامل</button><button type="button" data-h="x">سكّر</button></div></div>`;

@@ -13,6 +13,6 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.match(req).then(h => h || fetch(req).then(r => { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); return r; })));
     return;
   }
-  e.respondWith(fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); } return r; })
+  e.respondWith(fetch(req).then(r => { if (r.status === 200) { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); } return r; })
     .catch(() => caches.match(req).then(h => h || caches.match('/'))));
 });

@@ -9,7 +9,7 @@
   const S_ = n => { try { sfx(n); } catch {} };
   const api = o => fetch('/api/bxs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ dev: DEV, dtok: DC && DC.tok }, o)) }).then(r => r.json()).catch(() => ({ err: 'صار خطأ، جرّب ثاني' }));
   const lb = () => (typeof loadGame === 'function' ? loadGame('_me') : Promise.resolve()) || Promise.resolve();
-  const RC = () => window.bxRC || ['#8a8478', '#2a5bd7', '#8f4ae0', '#f5a300', '#e8362d'], RN = () => window.bxRN || ['عادي', 'نادر', 'ملحمي', 'أسطوري', 'خرافي'];
+  const RC = () => window.bxRC || ['#8a8478', '#2a5bd7', '#8f4ae0', '#f5a300', '#e8362d', '#00a9c7'], RN = () => window.bxRN || ['عادي', 'نادر', 'ملحمي', 'أسطوري', 'خرافي', 'كوني'];
   const pv = (x, n) => window.bxPv ? bxPv(x.id, x.t, n) : `<b>${E(x.t)}</b>`;
   const first = n => [...String(n || '؟').trim()][0] || '؟';
   const AVC = ['#1f8f52', '#e8362d', '#2f6fe0', '#c9962f', '#6b2fe0', '#0f8b8d', '#c2185b', '#6b5634'], avc = s => AVC[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % AVC.length];

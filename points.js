@@ -7,6 +7,7 @@ const ST = require('./store');
 const LVL = 200, MIN_MS = +process.env.POINTS_MIN_MS || 30000; // كل مستوى ٢٠٠ نقطة، والجولة لازم تطول ٣٠ ثانية عشان تنحسب
 const D = {}; let loaded = false;
 let MULT = () => 1; // حدث النقاط المضاعفة (site.js)
+let DIW = { add() {}, tag: () => null }; // الدواوين (diw.js)
 let FEED = () => {}; // آخر الفايزين (site.js)
 let ROOM = { mult: () => 1, live: () => null, stm: () => false, night: () => false }; // وضع البث (stream.js): نقاط ×2 بغرفة البث، ومين الستريمر
 const pidOf = k => crypto.createHash('sha256').update('tarteeb|' + k).digest('base64url').slice(0, 10);
@@ -105,7 +106,7 @@ const SHOP = {
 // ===== تيم ترتيب: أغراض ما تنشرى، علي وبشرى يعطونها (u.team = {role, at}) =====
 const TEAM_ROLES = { founder: 'المؤسس', dev: 'المطوّر', design: 'المصمم', mod: 'المشرف', creator: 'صانع المحتوى', art: 'الرسّام', team: 'تيم ترتيب' };
 const TEAM_ITEMS = {
-  'tb:team': 'شارة تيم ترتيب', 'en:tm-trtb': 'دخلة تيم ترتيب', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما',
+  'tb:team': 'شارة تيم ترتيب', 'en:tm-trtb': 'دخلة تيم ترتيب', 'en:tm-swat': 'دخلة القوات الخاصة', 'fr:tm-aurora': 'إطار الشفق', 'fr:tm-holo': 'إطار الهولو', 'fr:tm-plasma': 'إطار البلازما',
   'nc:tm-aurora': 'اسم الشفق', 'nc:tm-sunset': 'اسم الغروب', 'nc:tm-holo': 'اسم الهولو', 'cb:tm-aurora': 'بطاقة الشفق', 'cb:tm-night': 'بطاقة الليل',
   'av:tm-bisht': 'بشت التيم', 'av:tm-crown': 'تاج الكريستال', 'bn:tm-team': 'بنر تيم ترتيب'
 };
@@ -121,7 +122,7 @@ function pub(k, full) { // الملف اللي يشوفه الكل
   const o = { pid: pidOf(k), n: u.n, un: u.un || '', a: u.a || '', dc: k.startsWith('d:'), pts: u.pts || 0, ...L, wins: u.wins || 0, games: u.games || 0, since: u.since || 0, run: u.days ? u.days.run : 0, best: u.days ? u.days.best : 0,
     rank: { week: rankOf(k, 'week'), month: rankOf(k, 'month'), all: rankOf(k, 'all') }, eq: equipped(u),
     g: Object.fromEntries(Object.entries(u.g || {}).map(([g, x]) => [g, { w: x.w || 0, p: x.p || 0, pts: x.pts || 0 }])),
-    b: Object.entries(u.b || {}).filter(([id]) => BMAP[id]).map(([id, t]) => ({ id, t })), cb: Object.entries(u.b || {}).filter(([id]) => CB[id]).map(([id, t]) => ({ id, t, ...CB[id] })), ctt: u.ctt || '', team: u.team ? { role: u.team.role, at: u.team.at } : null, stm: ROOM.stm(u.stm), lv: u.lv ? { p: u.lv.p || 0, w: u.lv.w || 0 } : null, nt: ntOn(u) };
+    b: Object.entries(u.b || {}).filter(([id]) => BMAP[id]).map(([id, t]) => ({ id, t })), cb: Object.entries(u.b || {}).filter(([id]) => CB[id]).map(([id, t]) => ({ id, t, ...CB[id] })), ctt: u.ctt || '', team: u.team ? { role: u.team.role, at: u.team.at } : null, dw: DIW.tag(k), stm: ROOM.stm(u.stm), lv: u.lv ? { p: u.lv.p || 0, w: u.lv.w || 0 } : null, nt: ntOn(u) };
   if (full) { o.bal = u.bal || 0; o.own = u.own || []; }
   return o;
 }
@@ -183,8 +184,24 @@ module.exports = ({ send }) => {
   }
   ready.then(() => { rollover(); PROG.seasonRoll().catch(e => console.error('season', e.message)); setInterval(() => { rollover(); PROG.seasonRoll().catch(() => {}); }, 10 * 60e3); });
 
+  // ===== ملخص السنة =====
+  // u.yb = بداية السنة (المجاميع وقتها)، u.yz = ملخصات السنين اللي راحت. سنة 2026 تبدأ من الصفر (سنة افتتاح الموقع)
+  const yearN = () => new Date(Date.now() + 3 * 3600e3).getUTCFullYear(), tot = u => ({ g: Object.fromEntries(Object.entries(u.g || {}).map(([g, s]) => [g, [s.p || 0, s.w || 0]])), n: u.games || 0, w: u.wins || 0, p: u.pts || 0 });
+  function yearRoll(u, fresh) { const y = yearN(); if (u.yb && u.yb.y === y) return; const o = u.yb; if (!o && (fresh || y === 2026)) { u.yb = { y, g: {}, n: 0, w: 0, p: 0 }; return; } (u.yz = u.yz || {})[o ? o.y : y - 1] = yearSum(u, o || { g: {}, n: 0, w: 0, p: 0 }); u.yb = { y, ...tot(u) }; u.vs = {}; }
+  function yearSum(u, b) {
+    const t = tot(u), top = Object.entries(t.g).map(([g, [p, w]]) => ({ g, p: p - ((b.g[g] || [])[0] || 0), w: w - ((b.g[g] || [])[1] || 0) })).filter(x => x.p > 0).sort((a, c) => c.p - a.p || c.w - a.w), V = Object.values(u.vs || {});
+    const best = f => { const L = V.filter(x => x[f] > 0).sort((a, c) => c[f] - a[f] || c.c - a.c); return L[0] ? { n: L[0].n, c: L[0][f] } : null; }, it = BX.topOf(u);
+    return { n: t.n - b.n, w: t.w - b.w, p: t.p - b.p, kinds: top.length, top: top.slice(0, 5), pal: best('c'), beat: best('w'), nem: best('l'), run: (u.days && u.days.best) || 0, st: u.bst || 0, it: it ? { id: it.id, t: it.t, r: it.r, sn: it.sn || 0 } : null };
+  }
+  function recapOf(k, y) {
+    const u = k && D[k]; if (!u) return null; const now = yearN(), mon = new Date(Date.now() + 3 * 3600e3).getUTCMonth(), cur = u.yb && u.yb.y === now ? yearSum(u, u.yb) : now === 2026 ? yearSum(u, { g: {}, n: 0, w: 0, p: 0 }) : null;
+    if (!y) y = mon === 0 ? now - 1 : now; // بيناير نعرض السنة اللي راحت
+    let s = y === now ? cur : (u.yz || {})[y]; if (!s && y === now - 1 && (!u.yb || u.yb.y === y)) s = yearSum(u, u.yb || { g: {}, n: 0, w: 0, p: 0 }); if (!s || s.n < 1) return null;
+    const L = Object.values(D).map(x => x.pts || 0), me = u.pts || 0; return { ok: true, y, name: u.n, a: u.a || '', team: !!u.team, ...s, better: L.length > 9 ? Math.min(99, Math.round(L.filter(x => x < me).length / L.length * 100)) : null };
+  }
+
   return {
-    setMult(f) { MULT = f; }, setRoom(o) { ROOM = o; },
+    setMult(f) { MULT = f; }, setDiw(o) { DIW = o; }, setRoom(o) { ROOM = o; },
     // نقاط البث: ترتيب اليوم/الأسبوع/الشهر بالنقاط (by=p) أو الفوزات (by=w)، وأبطال الأسبوع اللي فات
     liveLb(per, by) { per = ['day', 'week', 'month'].includes(per) ? per : 'week'; by = by === 'w' ? 'w' : 'p'; return { list: lvBoard(per, by, 50).map(x => { const u = D[x.k]; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl }; }), win: LIVEWIN }; },
     liveAdd(k, pts, wins, n) { const u = D[k]; if (!u) return; lvBump(u, pts, wins); save(k); }, setFeed(f) { FEED = f; }, lvl, grantB(k, id) { const u = D[k]; if (!u) return false; const g = grant(u, id); if (g) save(k); return g; }, dropB(k, id) { const u = D[k]; if (u && u.b && u.b[id]) { delete u.b[id]; save(k); } },
@@ -220,7 +237,7 @@ module.exports = ({ send }) => {
       return board(per2, g || 'all', 50).map((x, i) => { const u = D[x.k], prev = per2 === 'week' && (!g || g === 'all') ? SNAP.r[x.k] : 0; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl, d: prev ? prev - (i + 1) : null }; });
     },
     // تجميل اللاعب داخل الغرفة (إطار الاسم ولونه)
-    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { nt: ntOn(D[k]), stm: !!(D[k] && ROOM.stm(D[k].stm)), pid: pidOf(k), a: (D[k] && D[k].a) || '', tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]), bn: e.bn ? e.bn.slice(3) : null, bsk: e.bsk ? e.bsk.slice(4) : null, bfx: e.bfx ? e.bfx.slice(4) : null, rd: e.rd ? e.rd.slice(3) : null, au: e.au ? e.au.replace(/^au:(bx-)?/, '') : null, en: e.en ? e.en.replace(/^en:(bx-)?/, '') : null, p: (D[k] && D[k].pts) || 0, tm: tm ? tm.role : null, lvl: D[k] ? lvl(D[k].pts || 0).lvl : 0 }; },
+    look(p) { const k = keyOf(p); if (!k) return null; const e = equipped(D[k]), tm = D[k] && D[k].team; return { dw: DIW.tag(k), nt: ntOn(D[k]), stm: !!(D[k] && ROOM.stm(D[k].stm)), pid: pidOf(k), a: (D[k] && D[k].a) || '', tb: tm && e.tb ? tm.role : null, ctt: e.tt === 'tt:custom' ? D[k].ctt || '' : null, fr: e.fr || null, nc: e.nc || null, ld: e.ludo ? e.ludo.slice(5) : null, tt: e.tt || null, rk: PROG.badgeOf(D[k]), bn: e.bn ? e.bn.slice(3) : null, bsk: e.bsk ? e.bsk.slice(4) : null, bfx: e.bfx ? e.bfx.slice(4) : null, rd: e.rd ? e.rd.slice(3) : null, au: e.au ? e.au.replace(/^au:(bx-)?/, '') : null, en: e.en ? e.en.replace(/^en:(bx-)?/, '') : null, p: (D[k] && D[k].pts) || 0, tm: tm ? tm.role : null, lvl: D[k] ? lvl(D[k].pts || 0).lvl : 0 }; },
     // تيم ترتيب: إعطاء وسحب (التحقق إن اللي يعطي علي أو بشرى بـ server.js)
     TEAM_ROLES, TEAM_ITEMS,
     teamGrant(pid, role, by) {
@@ -300,7 +317,7 @@ module.exports = ({ send }) => {
         if (u.bal == null) u.bal = u.pts || 0; if (!u.since) u.since = Date.now();
         if (u.wk !== wk) { u.wk = wk; u.wp = 0; }
         if (u.mo !== mo) { u.mo = mo; u.mp = 0; }
-        const before = rankOf(k, 'week'), items = [];
+        yearRoll(u, fresh); const before = rankOf(k, 'week'), items = [];
         if (won) items.push(['فزت', solo ? 10 : 20]);
         items.push(['لعبت للآخر', solo ? 2 : 5]);
         u.st = won ? (u.st || 0) + 1 : 0; u.bst = Math.max(u.bst || 0, u.st);
@@ -312,6 +329,7 @@ module.exports = ({ send }) => {
         const add = items.reduce((a, x) => a + x[1], 0);
         const l0 = lvl(u.pts).lvl;
         u.pts += add; u.bal += add; u.wp += add; u.mp += add; u.games++; if (won) u.wins++; u.n = p.name; if (p.dcA) u.a = p.dcA;
+        try { DIW.add(k, add); } catch (e) { console.error('diw', e); }
         const s = (u.g = u.g || {})[G] = (u.g[G] || { w: 0, p: 0, pts: 0, wk, wp: 0, mo, mp: 0 });
         if (s.wk !== wk) { s.wk = wk; s.wp = 0; } if (s.mo !== mo) { s.mo = mo; s.mp = 0; }
         s.p++; if (won) s.w++; s.pts += add; s.wp += add; s.mp += add;
@@ -320,6 +338,8 @@ module.exports = ({ send }) => {
         rows.push({ p, k, u, won, add, items, l0, before, nb, lw });
         if (fresh && p.ws && p.ws.ref) try { refPay(k, u, p); } catch (e) { console.error('ref', e); }
       }
+      // لملخص السنة: مين لعبت معه، ومين فزت عليه
+      for (const a of rows) for (const b of rows) { if (a === b) continue; const pid = pidOf(b.k), V = a.u.vs = a.u.vs || {}, x = V[pid] = V[pid] || { n: '', c: 0, w: 0, l: 0 }; x.n = b.u.n; x.c++; if (a.won && !b.won) x.w++; else if (b.won && !a.won) x.l++; const ks = Object.keys(V); if (ks.length > 60) { ks.sort((p, q) => V[p].c - V[q].c); for (const d of ks.slice(0, 10)) if (d !== pid) delete V[d]; } }
       try { FEED(G, rows.filter(x => x.won && !x.p.bot).map(x => x.p.name), humans); } catch {} // شريط «مباشر» بالرئيسية
       // الرانك والباس والمهام والإنجازات
       let ex = new Map(); try { ex = PROG.round(rows, { G, humans }); } catch (e) { console.error('prog', e); }
@@ -333,7 +353,7 @@ module.exports = ({ send }) => {
     },
     // ===== سهرة ترتيب: البطل ياخذ 100 نقطة (رصيد وترتيب) وشارة تطلع جنب اسمه 7 أيام =====
     nightChamp(k, n) { const u = D[k]; if (!u) return; u.bal = (u.bal || 0) + 100; u.pts = (u.pts || 0) + 100; u.ntAt = Date.now(); grant(u, 'nite'); save(k); },
-    setRefHook(f) { REFHOOK = f; },
+    setRefHook(f) { REFHOOK = f; }, recap: (k, y) => recapOf(k, y),
     // ===== سجل السهرات (آخر 30) وقوالب السهرة (لين 5) =====
     nightLog(k, rec) { const u = D[k]; if (!u) return; u.nh = [rec, ...(Array.isArray(u.nh) ? u.nh : [])].slice(0, 30); save(k); },
     nightHist(k) { const u = D[k]; if (!u) return null; const L = Array.isArray(u.nh) ? u.nh : [], gw = {}; L.forEach(x => (x.won || []).forEach(g => { gw[g] = (gw[g] || 0) + 1; })); const b = Object.entries(gw).sort((a, c) => c[1] - a[1])[0]; return { list: L, n: L.length, champ: L.filter(x => x.pl === 1).length, best: b ? b[0] : null }; },

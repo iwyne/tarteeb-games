@@ -48,5 +48,5 @@
 #enOv .envn.on{opacity:1}
 #enOv .envn b{display:block;font:900 clamp(44px,12vw,120px) Tajawal,sans-serif;color:#fff;text-shadow:0 0 26px #ffc928aa,0 4px 0 #1c0c4a}
 #enOv .envn small{display:block;margin-top:8px;font:800 clamp(18px,3vw,30px) Tajawal,sans-serif;color:#ffe7a0}
-.enpv.e-tm-trtb{background:linear-gradient(135deg,#1c0c4a,#7048e8 55%,#ffc928);box-shadow:0 0 0 2px #ffc928}
-.enpv.e-clip1{background:linear-gradient(135deg,#222,#c0392b)}
+.enpv.vid{width:84px;height:84px;align-items:end;background:#111 center/cover;box-shadow:0 0 0 2px #7fe9ff,0 0 16px #a05cff88}
+.enpv.vid[class*="e-tm-"]{box-shadow:0 0 0 2px #ffc928,0 0 16px #ffc92866}

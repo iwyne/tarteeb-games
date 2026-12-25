@@ -107,7 +107,7 @@
     const [L, me] = await Promise.all([fetch('/api/mkt').then(r => r.json()).then(x => x.list).catch(() => []), IN_DISCORD ? null : post('/api/me', {}).catch(() => null)]);
     const mine = new Set(me && !me.none ? (await post('/api/prog', {}).catch(() => ({ mk: [] }))).mk || [] : []);
     const [shopM, BV] = await Promise.all([fetch('/api/shop').then(r => r.json()).catch(() => ({ items: [] })), IN_DISCORD ? null : post('/api/bx', { op: 'view' }).catch(() => null)]);
-    const BI = Object.fromEntries(((BV && BV.items) || []).map(x => [x.id, x])), RN = ['عادي', 'نادر', 'ملحمي', 'أسطوري', 'خرافي'];
+    const BI = Object.fromEntries(((BV && BV.items) || []).map(x => [x.id, x])), RN = ['عادي', 'نادر', 'ملحمي', 'أسطوري', 'خرافي', 'كوني'];
     const en = n => Number(n || 0).toLocaleString('en-US');
     const sellShop = me && !me.none ? me.own.filter(id => { const it = shopM.items.find(x => x.id === id); return it && !it.only && it.c > 0; }) : [];
     const sellBx = me && !me.none ? Object.keys(me.bx || {}).filter(id => me.bx[id] > 0 && BI[id]).sort((a, b) => BI[b].r - BI[a].r) : [];

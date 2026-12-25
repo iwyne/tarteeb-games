@@ -31,7 +31,7 @@ function renderElim(body) {
   const out = g.res && g.sub === 'show' ? g.res.out.length : 0;
   $('#elOut').textContent = g.sub === 'show' ? (g.res.saved ? '😅 محد طلع' : `💀 طلع ${elNum(out)}`) : g.max > 1 ? `❤️ ${elNum(g.max)} قلوب` : '☠️ غلطة وحدة وتطلع';
   $('#elOut').classList.toggle('r', g.sub === 'show' && out > 0);
-  if (q) { $('#elCat').textContent = `${q.cat} · ${'⭐'.repeat(q.d)}`; $('#elQ').textContent = q.text; }
+  if (q) { $('#elCat').textContent = `${q.cat} · ${'⭐'.repeat(q.d)}`; $('#elQ').innerHTML = esc(q.text) + (q.by ? `<small class="qby">سؤال ${esc(q.by)}</small>` : ''); }
   else { $('#elCat').textContent = 'مسابقة الإقصاء'; $('#elQ').textContent = over ? `👑 ${S.winner || ''}` : 'أول غلطة ممكن تطلعك… ركّز!'; }
   if (over && q) $('#elQ').textContent = `👑 ${S.winner || ''}`;
   // الأزرار

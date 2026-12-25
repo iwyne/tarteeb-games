@@ -3,30 +3,41 @@
   const KEYS = ['meteor', 'portal', 'goldstorm', 'void', 'ice', 'neon', 'king', 'dragon'];
   const NAMES = { meteor: 'النيزك', portal: 'بوابة البرق', goldstorm: 'عاصفة الذهب', void: 'الثقب الأسود', ice: 'عاصفة الجليد', neon: 'النيون', king: 'دخلة الملك', dragon: 'التنين الذهبي' };
   window.ENNM = NAMES;
-  // ===== دخلات الفيديو: حط الملف (mp4) بمجلد public/vid/ وأضف سطر هنا =====
+  // ===== دخلات الفيديو: حط المقطع بمجلد public/vid/ وأضف سطر هنا =====
+  // المفتاح = نص الـ id بعد en: (وبدون bx-). لازم المقطع mp4 بترميز H.264. صورة المعاينة نفس الاسم .webp (اختيارية).
+  // sub = الكلام تحت الاسم، hold = كم ثانية يبقى الاسم بعد المقطع
   const VID = {
-    'tm-trtb': { src: 'vid/trtb.mp4', name: 'تيم ترتيب', sub: 'من تيم ترتيب', hold: 2.2 },
-    'clip1': { src: 'vid/clip1.mp4', name: 'trtb team', sub: 'دخل بقوة', hold: 2.2 }
+    'tm-trtb': { src: 'vid/trtb.mp4', name: 'تيم ترتيب', sub: 'من تيم ترتيب' },
+    'tm-swat': { src: 'vid/swat.mp4', name: 'القوات الخاصة', sub: 'من تيم ترتيب' },
+    'clip1': { src: 'vid/bolt.mp4', name: 'صاعقة الغروب' },
+    'sakura': { src: 'vid/sakura.mp4', name: 'ساموراي الساكورا' },
+    'palace': { src: 'vid/palace.mp4', name: 'قصر السحاب' },
+    'heist': { src: 'vid/heist.mp4', name: 'سرقة المتحف' }
   };
   Object.keys(VID).forEach(k => { KEYS.push(k); NAMES[k] = VID[k].name; });
+  // للمعرض (me.js): صورة كبيرة لو فيديو
+  window.enInfo = id => { const k = String(id).replace(/^en:(bx-)?/, ''); return { k, n: NAMES[k] || '', img: VID[k] ? '/' + VID[k].src.replace('.mp4', '-l.webp') : '', team: /^tm-/.test(k) }; };
   function playVid(k, name, o) {
     const V = VID[k];
     return new Promise(res => {
       o.hidden = false; requestAnimationFrame(() => o.classList.add('on'));
       document.getElementById('enTag').textContent = 'دخلة ' + NAMES[k];
       const c = document.getElementById('enC'); c.style.display = 'none';
-      const v = document.createElement('video'); v.className = 'envid'; v.src = V.src; v.preload = 'auto'; v.setAttribute('playsinline', '');
+      const v = document.createElement('video'); v.className = 'envid'; v.preload = 'auto'; v.playsInline = true; v.setAttribute('playsinline', ''); v.src = V.src;
       const nm = document.createElement('div'); nm.className = 'envn'; nm.innerHTML = '<b></b><small></small>'; nm.firstChild.textContent = name; nm.lastChild.textContent = V.sub || '';
       o.append(v, nm);
-      let fin = false, tm = 0;
+      let fin = false, named = false, tm = 0, last = -1;
       const muted = () => { try { return localStorage.getItem('tarteeb-enmute') === '1'; } catch { return false; } };
       const mu = document.getElementById('enMute'), setMu = () => { mu.textContent = muted() ? 'الصوت: مطفي' : 'الصوت: شغّال'; v.muted = muted(); };
       setMu(); mu.onclick = () => { try { localStorage.setItem('tarteeb-enmute', muted() ? '0' : '1'); } catch {} setMu(); };
-      const end = () => { if (fin) return; fin = true; clearTimeout(tm); v.pause(); v.remove(); nm.remove(); c.style.display = ''; res(); };
+      const end = () => { if (fin) return; fin = true; clearTimeout(tm); clearInterval(wd); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); nm.remove(); c.style.display = ''; res(); };
+      // نهاية المقطع (أو لو ما اشتغل): سواد، بعدين الاسم
+      const showNm = () => { if (fin || named) return; named = true; clearInterval(wd); v.style.opacity = 0; nm.classList.add('on'); tm = setTimeout(end, (V.hold || 1.6) * 1000); };
+      // لو النت علّق 8 ثواني بدون تقدم، نطلع الاسم ونكمل
+      let idle = 0; const wd = setInterval(() => { if (v.currentTime !== last) { last = v.currentTime; idle = 0; } else if (++idle >= 8) showNm(); }, 1000);
       document.getElementById('enSkip').onclick = end;
-      v.onended = () => { if (fin) return; v.style.opacity = 0; nm.classList.add('on'); tm = setTimeout(end, (V.hold || 2.2) * 1000); };
-      v.onerror = end;
-      v.play().catch(() => { v.muted = true; v.play().catch(end); });
+      v.onended = showNm; v.onerror = showNm;
+      v.play().catch(() => { if (fin || named) return; v.muted = true; mu.textContent = 'شغّل الصوت'; mu.onclick = () => { try { localStorage.setItem('tarteeb-enmute', '0'); } catch {} setMu(); mu.onclick = () => { try { localStorage.setItem('tarteeb-enmute', muted() ? '0' : '1'); } catch {} setMu(); }; }; v.play().catch(showNm); });
     });
   }
   const off = () => { try { return localStorage.getItem('tarteeb-enoff') === '1'; } catch { return false; } };
@@ -322,7 +333,7 @@ const FX=[
     if (S.code !== lastCode || !ids) { lastCode = S.code; ids = now; const me = S.players.find(p => p.id === S.me); if (me) window.enJoin(S.code, me); return; }
     S.players.filter(p => !ids.includes(p.id) && !p.bot).forEach(p => window.enJoin(S.code, p)); ids = now;
   };
-  window.enPv = (id, nm) => { const k = String(id).replace(/^en:(bx-)?/, ''); return `<span class="enpv e-${k}"><b>${NAMES[k] || ''}</b></span>${KEYS.includes(k) ? `<button type="button" class="enplay" data-enp="${k}" data-enn="${String(nm || '').replace(/[<>"&']/g, '')}">شوف</button>` : ''}`; };
+  window.enPv = (id, nm) => { const k = String(id).replace(/^en:(bx-)?/, ''); return `<span class="enpv e-${k}${VID[k] ? ' vid' : ''}"${VID[k] ? ` style="background-image:linear-gradient(#0000,#000c),url(/${VID[k].src.replace('.mp4', '.webp')})"` : ''}><b>${NAMES[k] || ''}</b></span>${KEYS.includes(k) ? `<button type="button" class="enplay" data-enp="${k}" data-enn="${String(nm || '').replace(/[<>"&']/g, '')}">شوف</button>` : ''}`; };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-enp]'); if (!b) return; e.stopPropagation(); e.preventDefault(); window.enPlay(b.dataset.enp, b.dataset.enn || 'اسمك', true); }, true);
   window.enJoin = (code, p) => { const en = p && p.cs && p.cs.en; if (!en) return; const key = code + ':' + (p.cs.pid || p.id), now = Date.now(); if (seen[key] && now - seen[key] < 6e5) return; seen[key] = now; window.enPlay(en, p.name); };
 })();

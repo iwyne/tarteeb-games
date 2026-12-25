@@ -34,7 +34,7 @@ function renderJwb(body) {
     const bar = $('#jwBar'); bar.style.transition = 'none'; bar.style.width = g.sub === 'q' ? '100%' : '0';
     if (g.sub === 'q') { const left = Math.max(0, S.left - (Date.now() - S.t0)); const tot = g.time * 1000; void bar.offsetWidth; bar.style.width = (left / tot * 100) + '%'; requestAnimationFrame(() => { bar.style.transition = `width ${left}ms linear`; bar.style.width = '0'; }); }
     // السؤال
-    $('#jwQ').innerHTML = over ? '' : g.q ? `<div class="jwbub"><small>${g.sub === 'q' ? `اكتب لين ${g.n} أجوبة تتوقع الناس يقولونها` : 'أشهر الأجوبة'}</small><b class="nt">${esc(g.q)}</b></div>` : '<div class="jwbig">🗣️</div>';
+    $('#jwQ').innerHTML = over ? '' : g.q ? `<div class="jwbub"><small>${g.sub === 'q' ? `اكتب لين ${g.n} أجوبة تتوقع الناس يقولونها` : 'أشهر الأجوبة'}</small><b class="nt">${esc(g.q)}</b>${g.qby ? `<small class="qby">سؤال ${esc(g.qby)}</small>` : ''}</div>` : '<div class="jwbig">🗣️</div>';
     jwMain(g, over);
   } else if (g.sub === 'q') jwMine(g);
   // اللاعبين

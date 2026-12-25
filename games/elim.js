@@ -16,7 +16,7 @@ module.exports = H => {
   function ask(r) {
     const g = r.g; g.n++;
     const q = pickQ(g), opts = H.shuffle([q[3], q[4], q[5], q[6]]);
-    g.q = { cat: q[1], text: q[2], opts, ok: opts.indexOf(q[3]), d: q[0] };
+    g.q = { cat: q[1], text: q[2], opts, ok: opts.indexOf(q[3]), d: q[0], by: q[7] };
     g.ans = {}; g.at = Date.now(); g.sub = 'q'; g.res = null; g.endAt = g.at + g.ms;
     H.setTimer(r, g.ms, () => reveal(r));
     g.bt.forEach(clearTimeout); g.bt = [];

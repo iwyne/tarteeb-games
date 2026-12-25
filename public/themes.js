@@ -1,6 +1,7 @@
 // ستايل خاص لكل لعبة: انميشن دخول لما تضغط على اللعبة، ولوبي وإعدادات بألوانها وخطوطها.
 // اللوبي ياخذ الثيم من body[data-gt]، والانميشن طبقة فوق الصفحة تختفي لحالها (أو بضغطة).
 const GTI = {
+  heist: { s: 'drone', t: 'قصة التيم', html: () => '<i class="hb"></i><i class="hb b"></i><i class="hm"></i>' },
   uno: { s: 'card', t: 'أونو', html: () => ['r', 'y', 'g', 'b'].map((c, i) => `<i class="c ${c}" style="--k:${i}"><b>${['7', '+2', '⇄', '⊘'][i]}</b></i>`).join('') + '<em class="burst">UNO!</em>' },
   flip: { s: 'whoosh', t: 'أونو فليب', html: () => '<div class="fc"><i class="l"><b>7</b></i><i class="d"><b>+5</b></i></div>' },
   codes: { s: 'card', t: 'كلمة السر', html: () => `<div class="grid">${'rbnrbkbrn'.split('').map((c, i) => `<i class="cc ${c}" style="--k:${i}"></i>`).join('')}</div><em class="stamp">سرّي للغاية</em>` },
