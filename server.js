@@ -87,7 +87,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/daily') return json(200, PTS.PROG.daily()); // تحدي اليوم (نفسه للكل)
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/team') return json(200, { list: PTS.teamList(), roles: PTS.TEAM_ROLES, items: PTS.TEAM_ITEMS, cb: PTS.CB(), cbcol: PTS.CBCOL });
-  if (req.method !== 'POST' || !['/api/diw', '/api/ask', '/api/recap', '/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift', '/api/chal', '/api/sched', '/api/night', '/api/bx', '/api/bxs'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/pl', '/api/diw', '/api/ask', '/api/recap', '/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift', '/api/chal', '/api/sched', '/api/night', '/api/bx', '/api/bxs'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -142,6 +142,7 @@ function apiRoute(req, res) {
       return json(200, { list: PTS.tplGet(k) });
     }
     if (u.pathname === '/api/bxs') { (m.kind === 'team' ? SOC.team(k, m) : SOC.trade(k, m)).then(o => json(o.err ? 400 : 200, o)).catch(e => { console.error('bxs', e); json(500, { err: 'صار خطأ' }); }); return; } // التبادل وصندوق الفريق (bxsoc.js)
+    if (u.pathname === '/api/pl') { const o = !k ? { err: 'العب جولة وحدة أول' } : m.op === 'patch' ? PTS.PLT.patch(k, m.pid, m.i) : { ok: true, left: PTS.user(k) ? PTS.PLT.left(PTS.user(k)) : 0 }; return json(o.err ? 400 : 200, o); } // رقعة السدو (plate.js)
     if (u.pathname === '/api/ask') { if (!ASK) return json(503, { err: 'لحظة' }); ASK.api(k, m).then(o => json(o.err ? 400 : 200, o)).catch(e => { console.error('ask', e); json(500, { err: 'صار خطأ' }); }); return; } // ورشة الأسئلة (ask.js)
     if (u.pathname === '/api/diw') { if (!DIW) return json(503, { err: 'لحظة' }); DIW.api(k, m).then(o => json(o.err ? 400 : 200, o)).catch(e => { console.error('diw', e); json(500, { err: 'صار خطأ' }); }); return; } // الدواوين (diw.js)
     if (u.pathname === '/api/recap') return json(200, PTS.recap(k, +m.y) || { none: true }); // ملخص السنة

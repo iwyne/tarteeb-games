@@ -131,6 +131,7 @@ function pub(k, full) { // الملف اللي يشوفه الكل
 const GN = (() => { try { const t = require('fs').readFileSync(require('path').join(__dirname, 'public', 'games.js'), 'utf8'); const m = /const GNAME = (\{[^\n]*?\});/.exec(t); return Function('return ' + m[1])(); } catch (e) { console.error('GN', e.message); return {}; } })();
 
 module.exports = ({ send }) => {
+  const PLT = require('./plate')({ D, save, pidOf, byPid: p => PID[p] || null, dayN, week }); // صحن الملف: الشروخ والحلقة والسدو
   const BX = require('./boxes').create({ D, save, pidOf, dayN, month, ST }); // صناديق الحظ
   const PROG = require('./prog')({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games: Object.keys(GN), grant, owns: (u, id) => owns(u, id), SHOP, send, BX });
   const ownsAny = (u, id) => owns(u, id) || PROG.ownsExtra(u, id) || ownsTeam(u, id) || BX.owns(u, id) || (id === 'tt:custom' && !!(u && u.ctt));
@@ -205,8 +206,8 @@ module.exports = ({ send }) => {
     // نقاط البث: ترتيب اليوم/الأسبوع/الشهر بالنقاط (by=p) أو الفوزات (by=w)، وأبطال الأسبوع اللي فات
     liveLb(per, by) { per = ['day', 'week', 'month'].includes(per) ? per : 'week'; by = by === 'w' ? 'w' : 'p'; return { list: lvBoard(per, by, 50).map(x => { const u = D[x.k]; return { pid: pidOf(x.k), n: u.n, a: u.a || '', v: x.v, eq: equipped(u), lvl: lvl(u.pts || 0).lvl }; }), win: LIVEWIN }; },
     liveAdd(k, pts, wins, n) { const u = D[k]; if (!u) return; lvBump(u, pts, wins); save(k); }, setFeed(f) { FEED = f; }, lvl, grantB(k, id) { const u = D[k]; if (!u) return false; const g = grant(u, id); if (g) save(k); return g; }, dropB(k, id) { const u = D[k]; if (u && u.b && u.b[id]) { delete u.b[id]; save(k); } },
-    keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN, BX,
-    pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.dbest = o.best; o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? [...Object.keys(TEAM_ITEMS), 'tt:tm-' + u.team.role, ...(u.team.role !== 'team' ? ['tt:tm-team'] : [])] : []), ...(u.ctt ? ['tt:custom'] : []), ...Object.keys(u.bx || {})]; o.bxsc = BX.caseOf(u); o.top = BX.topOf(u); o.hct = !!(u.team || (u.own || []).includes('hc:team')); if (full) { o.bx = u.bx || {}; o.bxn = Object.fromEntries(Object.keys(u.bx || {}).map(id => [id, (BX.ITEMS[id] || [id])[0]])); } return o; },
+    keyOf, pidOf, board, rankOf, BADGES, SHOP, ready, PROG, GN, BX, PLT,
+    pub(k, full) { const o = pub(k, full); if (!o) return o; const u = D[k], v = PROG.view(k); o.dbest = o.best; o.best = v && v.best; o.pass = v && v.pass.lv; o.season = v && v.season.s; o.acn = Object.keys(u.ac || {}).length; o.rk = v ? v.rk.filter(x => x.tid !== 'un').slice(0, 8) : []; o.tt = (u.eq || {}).tt || null; if (full) o.extra = [...(u.sp && u.sp.got || []), ...(u.rw || []), ...(u.team ? [...Object.keys(TEAM_ITEMS), 'tt:tm-' + u.team.role, ...(u.team.role !== 'team' ? ['tt:tm-team'] : [])] : []), ...(u.ctt ? ['tt:custom'] : []), ...Object.keys(u.bx || {})]; o.bxsc = BX.caseOf(u); o.top = BX.topOf(u); o.pl = PLT.view(u); o.hct = !!(u.team || (u.own || []).includes('hc:team')); if (full) { o.bx = u.bx || {}; o.bxn = Object.fromEntries(Object.keys(u.bx || {}).map(id => [id, (BX.ITEMS[id] || [id])[0]])); } return o; },
     user: k => D[k] || null,
     // لوحة الإدارة: بحث بالاسم (بدون مفاتيح الأجهزة)
     search(q, n = 40) { q = String(q || '').trim().toLowerCase(); const L = []; for (const k in D) { const u = D[k]; if (q && !String(u.n || '').toLowerCase().includes(q) && pidOf(k) !== q) continue; L.push({ pid: pidOf(k), n: u.n || '؟', bal: u.bal || 0, pts: u.pts || 0, lvl: lvl(u.pts || 0).lvl, dc: k.startsWith('d:'), at: u.at || 0 }); } return L.sort((a, b) => b.pts - a.pts).slice(0, n); },
@@ -341,6 +342,7 @@ module.exports = ({ send }) => {
       // لملخص السنة: مين لعبت معه، ومين فزت عليه
       for (const a of rows) for (const b of rows) { if (a === b) continue; const pid = pidOf(b.k), V = a.u.vs = a.u.vs || {}, x = V[pid] = V[pid] || { n: '', c: 0, w: 0, l: 0 }; x.n = b.u.n; x.c++; if (a.won && !b.won) x.w++; else if (b.won && !a.won) x.l++; const ks = Object.keys(V); if (ks.length > 60) { ks.sort((p, q) => V[p].c - V[q].c); for (const d of ks.slice(0, 10)) if (d !== pid) delete V[d]; } }
       try { FEED(G, rows.filter(x => x.won && !x.p.bot).map(x => x.p.name), humans); } catch {} // شريط «مباشر» بالرئيسية
+      let pk = new Map(); try { pk = PLT.round(rows, G); } catch (e) { console.error('plate', e); }
       // الرانك والباس والمهام والإنجازات
       let ex = new Map(); try { ex = PROG.round(rows, { G, humans }); } catch (e) { console.error('prog', e); }
       // منصة الجولة: أكثر ٥ أخذوا نقاط (الفايز أول)
@@ -348,7 +350,7 @@ module.exports = ({ send }) => {
       for (const x of rows) {
         const { p, k, u } = x; save(k);
         const after = rankOf(k, 'week'), L = lvl(u.pts);
-        if (p.online && p.ws) send(p.ws, { t: 'pts', pod, won: x.won, add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), lp: x.lw || 0, lpt: x.lw ? lvVal(u, 'week', 'p') : 0, ...(ex.get(k) || {}) });
+        if (p.online && p.ws) send(p.ws, { t: 'pts', pod, won: x.won, add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), lp: x.lw || 0, lpt: x.lw ? lvVal(u, 'week', 'p') : 0, pk: pk.get(k), ...(ex.get(k) || {}) });
       }
     },
     // ===== سهرة ترتيب: البطل ياخذ 100 نقطة (رصيد وترتيب) وشارة تطلع جنب اسمه 7 أيام =====

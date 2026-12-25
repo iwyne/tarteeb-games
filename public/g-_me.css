@@ -279,3 +279,14 @@
 .pf .metmadm{margin:0;border:0;padding:0;background:none}
 @media(max-width:420px){.pf-tb{padding-right:8px;gap:0}.pf-tb button{padding:0 9px;font-size:.93rem}.pf-q button{font-size:.8rem}}
 .mepf.pf .pf-pg .memut{color:inherit;opacity:.8}
+
+/* راس الملف: الصحن والحلقة والسدو (plate.js) */
+.pf .pc2-bn{height:44px}.pf .mehd,.mepf.pf.tmcard .mehd{padding-top:10px}.pf .pf-n{padding:0}.mepf.pf.tmcard .mehd::before{display:none}.pf .menm .mett{font-size:1rem;margin:0;line-height:1.6}
+.ph{margin-top:4px}.ph-st{position:relative;height:clamp(250px,74vw,320px);margin:0 -10px;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}.ph-st:active{cursor:grabbing}
+.ph-st canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.ph-gl{opacity:0;pointer-events:none;transition:opacity .35s}.ph-gl.on{opacity:1}
+.ph-av{position:absolute;left:50%;top:calc(50% - 2px);width:var(--av);height:var(--av);transform:translate(-50%,-50%);border-radius:50%;object-fit:cover;pointer-events:none;border:2px solid #f3e7cd;z-index:1}
+.ph-lm{display:block;width:100%;height:30px;border-radius:5px;cursor:pointer;margin-top:4px}
+.ph-dt{display:flex;justify-content:space-between;font:700 .8rem Tajawal,sans-serif;opacity:.8;margin-top:3px}
+.ph-say{min-height:32px;margin-top:6px;text-align:center;font:700 .95rem/1.5 Tajawal,sans-serif}.ph-say button{border:0;border-radius:99px;min-height:32px;padding:2px 14px;background:var(--yellow);color:#16130f;font:800 .88rem Tajawal,sans-serif;cursor:pointer}
+.ph-ls{display:grid;gap:6px;margin:6px 0 4px}.ph-ls[hidden]{display:none}.ph-ls button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;min-height:52px;text-align:start;padding:6px 14px;border:0;border-radius:12px;background:color-mix(in srgb,currentColor 12%,transparent);color:inherit;font-family:Tajawal,sans-serif;cursor:pointer}.ph-ls b{font-weight:800}.ph-ls small{grid-row:2;font-weight:500;font-size:.84rem;opacity:.8}.ph-ls i{grid-row:1/3;grid-column:2;font-style:normal;font-weight:800;font-size:.88rem;padding:3px 12px;border-radius:99px;background:#c2352b;color:#fff}.ph-ls .g i{background:#e9b83f;color:#241600}
+.pf-pg .pf-ch{margin:0 0 10px}

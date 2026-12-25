@@ -3101,3 +3101,4 @@ body.onhome #evPill{position:absolute;top:24px;left:auto;right:calc(clamp(16px,5
 .dwbs0{display:none}.dwban.sd .dwbs0{display:block;grid-column:1/3;grid-row:1;margin:-18px -22px 10px;height:64px;line-height:0;overflow:hidden}.dwbs0 svg{width:100%;height:64px}
 .dwt{--a:#c8201a;--b:#ff8a1f;display:inline-block;width:18px;height:14px;margin-inline-end:5px;border-radius:2px;vertical-align:-1px;background:linear-gradient(var(--a) 33%,#fff 33% 62%,var(--b) 62%)}.dwt.fl{outline:2px solid #ffc928}
 .dwt1{--a:#1f55dd;--b:#ffd23f}.dwt2{--a:#12805a;--b:#f3b13c}.dwt3{--a:#7a45d6;--b:#ff9bd0}.dwt4{--a:#e8571a;--b:#ffe08a}.dwt5{--a:#c2256f;--b:#7fe0d0}
+.ptspk{background:#3a1512!important;color:#fff!important;border-color:#16130f!important}.ptspk.g{background:#f0c14b!important;color:#241600!important}.ptspk em{direction:rtl}
