@@ -1,25 +1,14 @@
 // ================= الكراسي الموسيقية، المجلس =================
-const CR = { k: -1, sub: '', t0: 0, ac: null, beat: 0, loop: 0, ring: null, sig: '' };
+const CR = { k: -1, sub: '', t0: 0, loop: 0, ring: null, sig: '' };
 const chNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const CHCOL = ['#ffc928', '#ff8fc0', '#7fa6ff', '#5ed38c', '#ffb35c', '#c6a8ff', '#7fdcff', '#ff5a4f', '#f4f1ea', '#9ad1ff'];
 const CHSPD = 26; // درجة بالثانية
-// إيقاع طقاقة بسيط (دُم تك تك دُم تك)
-function chDrum(type) { try { sfx(type === 'dum' ? 'dum' : 'tak'); } catch {} }
-// الأغنية: مقطع يكمل من وين وقف كل جولة، وصوته واطي. لو ما اشتغل نرجع للطقاقة
-function chSong(on) {
-  if (!CR.song) { CR.song = new Audio('sounds/chairs.mp3'); CR.song.loop = true; CR.song.preload = 'auto'; CR.song.volume = 0.3; }
-  const a = CR.song;
-  if (!on) { a.pause(); return true; }
-  clearInterval(CR.songW); CR.songW = setInterval(() => { if (typeof S === 'undefined' || !S || S.game !== 'chairs' || S.phase !== 'play' && S.phase !== 'game') { a.pause(); clearInterval(CR.songW); } }, 500);
-  const p = a.play(); if (p && p.catch) p.catch(() => { CR.songBad = 1; chMusic(true); });
-  return true;
-}
+// معزوفات بيتهوفن: كل جولة وحدة يختارها السيرفر (g.tune). الملفات بـ sounds/beethoven
+const CHTUNE = { elise: 'إلى إليزا', moon1: 'ضوء القمر', moon3: 'ضوء القمر', path3: 'السوناتا الحزينة', sym5: 'السيمفونية الخامسة', joy: 'نشيد الفرح' };
 function chMusic(on) {
-  clearInterval(CR.loop); CR.loop = 0; let muted = false; try { muted = localStorage.getItem('tarteeb-mute') === '1'; } catch {}
-  if (!CR.songBad) { chSong(on && !muted); return; }
-  if (!on || muted) return;
-  const pat = ['dum', '', 'tak', 'tak', 'dum', 'tak', '', 'tak']; CR.beat = 0;
-  CR.loop = setInterval(() => { const p = pat[CR.beat++ % pat.length]; if (p) chDrum(p); }, 170);
+  if (CR.stop) { CR.stop(); CR.stop = null; } clearInterval(CR.loop); CR.loop = 0; const g = S && S.g; if (!on || !g || !CHTUNE[g.tune]) return;
+  CR.stop = sfx.loop('b/' + g.tune, .8);
+  CR.loop = setInterval(() => { if (!S || S.game !== 'chairs' || S.phase !== 'play') chMusic(false); }, 400); // طلع من اللعبة
 }
 function chBuild(body) {
   body.dataset.built = 'chairs';
@@ -75,10 +64,10 @@ function renderChairs(body) {
   // الحالة والصوت
   if (CR.sub !== g.sub || CR.k !== g.k) {
     const was = CR.sub; CR.sub = g.sub; CR.k = g.k;
-    if (g.sub === 'music') { CR.t0 = performance.now() - (CR.frozen || 0) / CHSPD * 1000; chMusic(true); chBanner('🎵 الطقاقة شغالة…', 'music', 1600); }
+    if (g.sub === 'music') { CR.t0 = performance.now() - (CR.frozen || 0) / CHSPD * 1000; chMusic(true); chBanner(`${CHTUNE[g.tune] || ''}<small>${g.tune === 'moon3' ? 'بيتهوفن، الحركة السريعة' : 'بيتهوفن'}</small>`, 'music', 1800); if (g.next) setTimeout(() => sfx.load('b/' + g.next), 1500); }
     else chMusic(false);
     if (g.sub === 'res' && g.res) { const o = g.res.out; chBanner(o.includes(S.me) ? '💀 ما لقيت مكان!' : o.length ? `💀 ${o.map(id => esc(pn(id))).join('، ')}<small>ما لقى مكان</small>` : 'الكل قعد!', 'res', 3300); sfx(o.includes(S.me) ? 'lose' : 'bang', { gain: .6 }); }
-    if (g.sub === 'intro') chBanner('🎵 الكراسي الموسيقية<small>لما توقف الطقاقة اقعد على أقرب طرّاحة</small>', 'music', 2800);
+    if (g.sub === 'intro') { if (g.next) sfx.load('b/' + g.next); } if (g.sub === 'intro') chBanner('🎵 الكراسي الموسيقية<small>لما توقف المعزوفة اقعد على أقرب طرّاحة</small>', 'music', 2800);
   }
   if (g.stun.includes(S.me) && g.sub === 'music' && !CR.stunned) { CR.stunned = 1; chBanner('😅 تسرّعت!<small>بتتأخر شوي لما توقف</small>', 'res', 1500); sfx('nope'); }
   if (g.sub !== 'music') CR.stunned = 0;

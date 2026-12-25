@@ -1,6 +1,7 @@
-// الكراسي الموسيقية (المجلس): طراحات أقل من اللاعبين بوحدة. الطقاقة تشتغل والكل يدور،
+// الكراسي الموسيقية (المجلس): طراحات أقل من اللاعبين بوحدة. المعزوفة تشتغل والكل يدور،
 // ولما توقف كل واحد يضغط على طرّاحة فاضية. اللي ما يلقى يطلع. اللي يضغط قبل ما توقف يتعاقب.
 const SCALE = +process.env.CHAIRS_SCALE || 1;
+const TUNES = ['elise', 'moon1', 'moon3', 'path3', 'sym5', 'joy']; // public/sounds/beethoven
 const GRAB_MS = 6000, RES_MS = 3800, INTRO_MS = 3000, STUN_MS = 1300;
 module.exports = H => {
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -8,6 +9,8 @@ module.exports = H => {
   function round(r) {
     const g = r.g; g.k++;
     g.n = Math.max(1, g.alive.length - 1); g.seats = Array(g.n).fill(null); g.stun = {}; g.early = [];
+    // معزوفة بيتهوفن لهالجولة: ترتيب عشوائي بدون تكرار، والسيرفر يختار عشان الكل يسمع نفس الشي
+    if (!g.bag.length) { g.bag = H.shuffle(TUNES.slice()); if (g.bag.length > 1 && g.bag[0] === g.tune) g.bag.push(g.bag.shift()); } g.tune = g.bag.shift();
     g.sub = 'music'; const ms = rnd(Math.max(3500, 9000 - g.k * 600), Math.max(7000, 15000 - g.k * 700)) * SCALE;
     g.res = null; g.bt.forEach(clearTimeout); g.bt = [];
     H.setTimer(r, ms, () => stop(r));
@@ -28,7 +31,7 @@ module.exports = H => {
   }
   function claim(r, p, i) {
     const g = r.g; if (!g.alive.includes(p.id) || !(i >= 0 && i < g.n)) return;
-    if (g.sub === 'music') { if (!g.stun[p.id]) { g.stun[p.id] = 1; g.early.push(p.id); H.log(r, `😅 ${p.name} قعد قبل ما توقف الطقاقة!`); H.push(r); } return; }
+    if (g.sub === 'music') { if (!g.stun[p.id]) { g.stun[p.id] = 1; g.early.push(p.id); H.log(r, `😅 ${p.name} قعد قبل ما توقف المعزوفة!`); H.push(r); } return; }
     if (g.sub !== 'grab' || g.seats.includes(p.id)) return;
     if (g.stun[p.id] && Date.now() - g.stopAt < STUN_MS) return;
     if (g.seats[i]) return;
@@ -55,9 +58,9 @@ module.exports = H => {
   return {
     min: 2, max: 42,
     start(r) {
-      r.g = { k: 0, alive: H.shuffle(r.players.map(p => p.id)), n: 0, seats: [], stun: {}, early: [], sub: 'intro', bt: [], res: null, stopAt: 0 };
+      r.g = { k: 0, alive: H.shuffle(r.players.map(p => p.id)), n: 0, seats: [], stun: {}, early: [], sub: 'intro', bag: H.shuffle(TUNES.slice()), tune: '', bt: [], res: null, stopAt: 0 };
       r.winner = null; r.phase = 'play';
-      H.log(r, '🎵 الكراسي الموسيقية: لما توقف الطقاقة اقعد على أقرب طرّاحة!');
+      H.log(r, '🎵 الكراسي الموسيقية: لما توقف المعزوفة اقعد على أقرب طرّاحة!');
       H.setTimer(r, INTRO_MS * SCALE, () => round(r));
     },
     act(r, p, m) {
@@ -66,7 +69,7 @@ module.exports = H => {
     },
     view(r) {
       const g = r.g; if (!g) return null;
-      return { sub: g.sub, k: g.k, n: g.n, seats: g.seats, alive: g.alive, stun: Object.keys(g.stun), res: g.res, all: r.players.map(p => p.id) };
+      return { sub: g.sub, k: g.k, n: g.n, seats: g.seats, alive: g.alive, stun: Object.keys(g.stun), res: g.res, tune: g.tune, next: g.bag[0] || '', all: r.players.map(p => p.id) };
     },
     leave(r, p) {
       const g = r.g; if (!g || r.phase !== 'play') return;

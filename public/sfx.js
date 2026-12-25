@@ -11,7 +11,7 @@ const sfx = (() => {
   };
   const clip = src => { let a; return () => { try { if (!a) { a = new Audio(src); a.preload = 'auto'; } a.currentTime = 0; a.volume = vol; const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch {} }; };
   const bank = { unoCall: clip('sounds/uno.mp3'), unoWin: clip('sounds/win.mp3') };
-  // ---- كل الأصوات ملفات: k/ = sounds/kit (SFX Kit)، h/ = haunt/snd، z/ = zsnd، والباقي sounds/sfx. [الملفات، القوة، السرعة، أقصى مدة] ----
+  // ---- كل الأصوات ملفات: k/ = sounds/kit (SFX Kit)، h/ = haunt/snd، z/ = zsnd، b/ = beethoven، والباقي sounds/sfx. [الملفات، القوة، السرعة، أقصى مدة] ----
   const SMP = {
     // ورق وعملات (مسجّلة من قبل)
     card: [['card1', 'card2', 'card3'], .9], draw: [['slide1', 'slide2', 'slide3'], .8], shuffle: [['shuffle'], .75], fan: [['fan'], .8], shove: [['shove'], .8],
@@ -28,19 +28,20 @@ const sfx = (() => {
     step: [['k/impact-light-soft'], .5], step2: [['k/impact-light-soft'], .22], drone: [['k/bass-rumble-long'], .5], mbox: [['k/sting-minimal-long'], .5]
   };
   const BUF = {}, ASK = {}; let loading = false;
-  const url = f => f[1] !== '/' ? 'sounds/sfx/' + f + '.mp3' : ({ k: 'sounds/kit/', h: 'haunt/snd/', z: 'zsnd/' })[f[0]] + f.slice(2) + '.mp3';
+  const url = f => f[1] !== '/' ? 'sounds/sfx/' + f + '.mp3' : ({ k: 'sounds/kit/', h: 'haunt/snd/', z: 'zsnd/', b: 'sounds/beethoven/' })[f[0]] + f.slice(2) + '.mp3';
   const loadOne = f => ASK[f] || (ASK[f] = (() => { const c = ac(); if (!c) return Promise.resolve(null); return fetch(url(f)).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, no) => { const p = c.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(() => {}); })).then(buf => BUF[f] = buf).catch(() => { delete ASK[f]; return null; }); })());
   // الأصوات اللي تتكرر نحمّلها مع أول لمسة، والباقي أول ما ينطلب
   function loadAll() { if (loading || !ac()) return; loading = true; ['card1', 'slide1', 'k/pop-medium-bubble', 'k/click-tap-firm', 'k/data-tick', 'k/notification-failure-knock', 'k/notification-alert-soft', 'k/notification-success-clear', 'k/whoosh-medium-medium'].forEach(loadOne); }
   // يشغّل ملف: gain القوة، rate السرعة، at بعد كم ثانية، max أقصى مدة، pan يمين/يسار، to مخرج ثاني (لعبة لها صوتها)
   function fire(f, o) {
-    const T0 = performance.now(), go = () => {
-      const b = BUF[f], c = o.to ? o.to.context : ac(); if (!b || !c) return; const late = (performance.now() - T0) / 1000; if (late > .6 + (o.at || 0)) return; // تأخر التحميل؟ ما نشغّل صوت فات وقته
+    const T0 = performance.now(); let src = null, dead = false; const go = () => {
+      if (dead) return; const b = BUF[f], c = o.to ? o.to.context : ac(); if (!b || !c) return; const late = (performance.now() - T0) / 1000; if (late > .6 + (o.at || 0)) return; // تأخر التحميل؟ ما نشغّل صوت فات وقته
       const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + Math.max(0, (o.at || 0) - late), v = o.gain == null ? 1 : o.gain; s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = v;
       if (o.max && o.max < b.duration / s.playbackRate.value) { g.gain.setValueAtTime(v, t + o.max * .7); g.gain.linearRampToValueAtTime(0.0001, t + o.max); }
-      let n = s.connect(g); if (o.pan != null && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; n = g.connect(p); } n.connect(o.to || out(c)); s.start(t); if (o.max) s.stop(t + o.max + .02);
+      let n = s.connect(g); if (o.pan != null && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; n = g.connect(p); } n.connect(o.to || out(c)); s.start(t); src = s; if (o.max) s.stop(t + o.max + .02);
     };
     if (BUF[f]) go(); else loadOne(f).then(go);
+    return { stop() { dead = true; if (src) try { src.stop(); } catch {} } };
   }
   function sample(name, o = {}) {
     const d = SMP[name]; if (!d) return false; const L = d[0].filter(f => BUF[f]); d[0].forEach(loadOne); const P = L.length ? L : d[0].slice(0, 1);
@@ -52,8 +53,11 @@ const sfx = (() => {
   // خلط + توزيع (بداية جولة ورق)
   api.dealRound = (n = 7) => { if (!on) return; if (sample('shuffle')) setTimeout(() => api.deal(n), 650); else api.deal(n); };
   // ملف محدد مباشرة: sfx.play('k/whoosh-fast-hard', { gain: .5 })، و sfx.note(تردد) = جرس بنغمة معينة
-  api.play = (f, o) => { if (on) fire(f, o || {}); };
+  api.play = (f, o) => on ? fire(f, o || {}) : null; // يرجّع { stop } لو تبي توقفه
   api.note = (hz, o) => api.play('k/notification-attention-clear', Object.assign({ rate: hz / 1174 }, o));
+  api.load = f => { loadOne(f); };
+  // موسيقى تتكرر لين توقفها: const stop = sfx.loop('b/elise', .8). تمشي مع الكتم ومستوى الصوت
+  api.loop = (f, gain = 1) => { let s = null, dead = false; const T0 = performance.now(); if (on) loadOne(f).then(b => { const c = ac(); if (dead || !b || !c) return; const g = c.createGain(); g.gain.value = gain; s = c.createBufferSource(); s.buffer = b; s.loop = true; s.connect(g).connect(out(c)); s.start(0, ((performance.now() - T0) / 1000) % b.duration); }); return () => { dead = true; if (s) { try { s.stop(); } catch {} s = null; } }; };
   api.on = () => on;
   api.vol = v => { if (v == null) return vol; vol = Math.max(0, Math.min(1, +v)); if (master) master.gain.value = vol; try { localStorage.setItem('tarteeb-vol', vol); } catch {} return vol; };
   api.toggle = () => { on = !on; try { localStorage.setItem('tarteeb-mute', on ? '0' : '1'); } catch {} return on; };

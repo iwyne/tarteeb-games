@@ -35,6 +35,10 @@
     const tot = L.reduce((a, x) => a + x.v, 0);
     return `<div class="mecase"><div class="mecah"><b>واجهة الخزنة</b><small>قيمتها ${en(tot)}</small>${mine ? '<button type="button" data-case="1">عدّلها</button>' : ''}</div><div class="mecap">${o.map((x, i) => `<div class="meped${x === L[0] ? ' mid' : ''} r${x.r}" style="--rc:${RC[x.r]};animation-delay:${i * .15}s">${x.sn ? `<span class="mesn">#${x.sn}</span>` : ''}<div class="megl">${window.bxPv ? bxPv(x.id, x.t, u.n) : ''}</div><i class="mebase"></i><b>${esc(x.t)}</b><small>${RN[x.r] || ''} · ${en(x.v)}</small></div>`).join('')}</div></div>`;
   }
+  // الملف مقسوم تبويبات: نظرة عامة، اللعب، الشارات، ولوحة التيم (لعلي بس). آخر تبويب ينحفظ لنفس اللاعب
+  const PF = { pid: '', tab: 'home' };
+  const PI = { shop: '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>', box: '<path d="M4 10h16v9H4zM4 10l2-5h12l2 5M12 9v5"/>', en: '<path d="M12 3l2.4 6.2L21 10l-5 4.3L17.5 21 12 17.3 6.5 21 8 14.3 3 10l6.6-.8z"/>', mk: '<path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M10 20v-6h4v6"/>' };
+  const pfRow = L => `<div class="pf-ls">${L.map(([id, t, d]) => `<button type="button" id="${id}"><b>${t}</b><small>${d}</small></button>`).join('')}</div>`;
   async function profile(pid, admTab) {
     loading();
     let u, mine = false;
@@ -50,38 +54,46 @@
     const M = await meta().catch(() => ({ badges: [] })), have = new Set(u.b.map(x => x.id));
     const winp = u.games ? Math.round(u.wins / u.games * 100) : 0;
     const top = Object.entries(u.g).sort((a, b) => b[1].p - a[1].p).slice(0, 6);
-    const since = u.since ? new Date(u.since).toLocaleDateString('ar-SA-u-nu-arab', { month: 'long', year: 'numeric' }) : '';
+    const since = u.since ? new Date(u.since).toLocaleDateString('ar-SA-u-nu-latn', { month: 'long', year: 'numeric', calendar: 'gregory' }) : '';
     const tm = u.team, cb = tm && u.eq && u.eq.cb;
-    const tmSince = tm ? new Date(tm.at).toLocaleDateString('ar-SA-u-nu-arab', { month: 'long', year: 'numeric', calendar: 'gregory' }) : '';
-    ov(`<div class="mepf pc2${cb ? ' tmcard ' + cb.replace(':', '-') : ''}">
-      <div class="pc2-bn${u.eq && u.eq.bn ? ' bn-' + esc(String(u.eq.bn).slice(3)) : ''}"></div>
-      <div class="mehd">${av(u, ' big')}<div><div class="menm">${nm(u)}${u.stm && window.stTag ? stTag(true) : ''}${u.best && typeof tierSvg === 'function' ? `<span class="mebest" title="${esc(u.best.tier)} بـ${esc(gname(u.best.g))}">${tierSvg(u.best.tid, (/\s(I{1,3})$/.exec(u.best.tier) || ['', ''])[1].length, 30)}</span>` : ''}</div>${unLine(u, mine)}${u.dw ? `<button type="button" class="medw" onclick="loadGame('_dw').then(()=>dwOpen())"><i class="dwt dwt${u.dw.c}${u.dw.fl ? ' fl' : ''}"></i>ديوانية ${esc(u.dw.n)}</button>` : ''}${u.tt ? `<div class="mett${u.tt.startsWith('tt:tm-') ? ' tmt' : u.tt.startsWith('tt:bx-') ? ' bxt-' + u.tt.slice(6) : u.tt === 'tt:custom' ? ' ctt' : ''}"><span>${esc(u.tt === 'tt:custom' ? u.ctt || '' : TTN[u.tt] || '')}</span></div>` : ''}${tm ? `<div><span class="metmst">${tmBadge(tm.role)}عضو رسمي بتيم ترتيب · من ${esc(tmSince)}</span></div>` : ''}<div class="memut">${since ? `عضو من ${since} · ` : ''}مستوى ${N(u.lvl)}${u.rank.week ? ` · المركز ${N(u.rank.week)} بالأسبوع` : ''}</div>
-        <div class="melvbar"><i style="width:${Math.round(u.into / u.need * 100)}%"></i></div><small class="memut">باقي ${N(u.need - u.into)} للمستوى ${N(u.lvl + 1)}</small></div></div>
-      ${caseHtml(u, mine)}
-      <div class="mestats"><div><b>${NN(u.pts)}</b>نقطة</div><div><b>${NN(u.games)}</b>جولة</div><div><b>${NN(u.wins)}</b>فوز</div><div><b>${N(winp)}٪</b>نسبة الفوز</div></div>
-      ${u.season ? `<div class="meprog"><div><small>الموسم ${N(u.season)}</small><b>باس ${N(u.pass || 0)}</b></div><div><small>أعلى رانك</small><b>${u.best ? esc(u.best.tier) : 'ما تحدد'}</b></div><div><small>الإنجازات</small><b>${N(u.acn || 0)}</b></div></div>` : ''}
-      ${(u.rk || []).length ? `<div class="mesec">الرانك</div><div class="merk">${u.rk.map(x => `<span>${typeof tierSvg === 'function' ? tierSvg(x.tid, (/\s(I{1,3})$/.exec(x.tier) || ['', ''])[1].length, 26) : ''}<b>${esc(gname(x.g))}</b><small>${esc(x.tier)}</small></span>`).join('')}</div>` : ''}
-      ${top.length ? `<div class="mesec">ألعابه</div><div class="megg">${top.map(([g, x]) => { const p = x.p ? Math.round(x.w / x.p * 100) : 0; return `<span>${esc(gname(g))}</span><div class="mebar"><i style="width:${p}%"></i></div><span>${N(p)}٪</span><small>${N(x.w)} فوز من ${N(x.p)}</small>`; }).join('')}</div>` : ''}
-      ${(u.cb || []).length ? `<div class="mesec">شارات خاصة <small>من تيم ترتيب</small></div><div class="meribs">${u.cb.map(b => `<div><span class="rib rib-c" style="--rc:${esc(b.c)}">${esc(b.t)}</span><small>${esc(b.d || '')}</small></div>`).join('')}</div>` : ''}
-      <div class="mesec">الشارات <small>${N(have.size)} من ${N(M.badges.length)}</small></div>
-      <div class="meribs">${M.badges.slice().sort((a, b) => have.has(b.id) - have.has(a.id)).map(b => `<div class="${have.has(b.id) ? '' : 'lock'}"><span class="rib rib-${b.id}">${esc(b.t)}</span><small>${esc(b.d)}</small></div>`).join('')}</div>
-      ${u.run > 1 ? `<div class="memut" style="margin-top:8px">يلعب ${N(u.run)} أيام ورا بعض (أكثر شي ${N(u.dbest || u.run)})</div>` : ''}
-      <div class="mebtns">${mine && !IN_DISCORD ? `<span class="mebal">رصيدك للمتجر <b>${NN(u.bal)}</b></span><button class="btn yellow" id="meShop">المتجر</button><button class="btn red" id="meBox">صناديق الحظ</button><button class="btn" id="meEnG">الدخلات</button><button class="btn" id="meRc">ملخص سنتي</button>` : ''}${mine && !IN_DISCORD ? '<button class="btn yellow" id="meSea">الموسم والمهام</button><button class="btn" id="meMk">السوق</button>' : ''}<button class="btn" id="meAch">${mine ? 'إنجازاتي' : 'الرانك'}</button><button class="btn" id="meArt">رسوماته بالمعرض</button><button class="btn" id="meLb">الترتيب</button></div>
-      ${isBoss() ? '<div class="metmadm" id="tmAdm"></div>' : ''}
+    const tmSince = tm ? new Date(tm.at).toLocaleDateString('ar-SA-u-nu-latn', { month: 'long', year: 'numeric', calendar: 'gregory' }) : '';
+    const dg = t => String(t || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)), boss = isBoss(), tier = (x, z) => typeof tierSvg === 'function' ? tierSvg(x.tid, (/\s(I{1,3})$/.exec(x.tier) || ['', ''])[1].length, z) : '';
+    const own = mine && !IN_DISCORD, who = mine ? 'me' : u.pid; if (PF.pid !== who) { PF.pid = who; PF.tab = 'home'; } if (admTab && boss) PF.tab = 'team'; if (PF.tab === 'team' && !boss) PF.tab = 'home'; u.mine = mine;
+    const got = M.badges.filter(b => have.has(b.id)), left = M.badges.filter(b => !have.has(b.id)), nCb = (u.cb || []).length;
+    const TB = [['home', 'نظرة عامة'], ['play', 'اللعب'], ['bdg', 'الشارات'], ...(boss ? [['team', 'التيم']] : [])], pg = (k, h) => `<section class="pf-pg" data-pg="${k}"${PF.tab === k ? '' : ' hidden'}>${h}</section>`;
+    const tt = u.tt ? `<span class="mett${u.tt.startsWith('tt:tm-') ? ' tmt' : u.tt.startsWith('tt:bx-') ? ' bxt-' + u.tt.slice(6) : u.tt === 'tt:custom' ? ' ctt' : ''}"><span>${esc(u.tt === 'tt:custom' ? u.ctt || '' : TTN[u.tt] || '')}</span></span>` : '';
+    const chips = tt + (tm ? `<span class="metmst">${tmBadge(tm.role)}عضو رسمي بتيم ترتيب</span>` : '') + (u.dw ? `<button type="button" class="medw" onclick="loadGame('_dw').then(()=>dwOpen())"><i class="dwt dwt${u.dw.c}${u.dw.fl ? ' fl' : ''}"></i>ديوانية ${esc(u.dw.n)}</button>` : '');
+    ov(`<div class="mepf pc2 pf${cb ? ' tmcard ' + cb.replace(':', '-') : ''}">
+      <div class="pf-top"><div class="pc2-bn${u.eq && u.eq.bn ? ' bn-' + esc(String(u.eq.bn).slice(3)) : ''}"></div>
+        <div class="mehd"><div class="pf-id">${av(u, ' big')}<div class="pf-n"><div class="menm">${nm(u)}${u.stm && window.stTag ? stTag(true) : ''}${u.best ? `<span class="mebest" title="${esc(u.best.tier)} بـ${esc(gname(u.best.g))}">${tier(u.best, 28)}</span>` : ''}</div>${unLine(u, mine)}</div></div>
+          ${chips ? `<div class="pf-ch">${chips}</div>` : ''}
+          <div class="pf-lv"><b>مستوى ${en(u.lvl)}</b><span>باقي ${en(u.need - u.into)} للمستوى ${en(u.lvl + 1)}</span></div><div class="melvbar"><i style="width:${Math.round(u.into / u.need * 100)}%"></i></div>
+          <div class="memut pf-mt">${[u.rank.week ? `المركز ${en(u.rank.week)} بالأسبوع` : '', since ? `عضو من ${since}` : '', tm ? `بالتيم من ${esc(tmSince)}` : '', u.run > 1 ? `يلعب ${en(u.run)} أيام ورا بعض` : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('')}</div></div></div>
+      ${mine ? '' : `<div class="mebtns pf-act">${window.hcOpen && u.pid ? '<button type="button" class="btn" id="meHc">بطاقته</button>' : ''}</div>`}
+      <div class="pf-tb" role="tablist">${TB.map(([k, t]) => `<button type="button" role="tab" data-pt="${k}" aria-selected="${PF.tab === k}">${t}</button>`).join('')}</div>
+      ${pg('home', `${own ? `<div class="pf-bal"><span>رصيدك للمتجر</span><b>${en(u.bal)}</b></div><div class="pf-q">${[['meShop', 'المتجر', 'shop'], ['meBox', 'صناديق الحظ', 'box'], ['meEnG', 'الدخلات', 'en'], ['meMk', 'السوق', 'mk']].map(([id, t, i]) => `<button type="button" id="${id}" class="q-${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${PI[i]}</svg>${t}</button>`).join('')}</div>` : ''}
+        <div class="pf-st"><div><b>${en(u.pts)}</b>نقطة</div><div><b>${en(u.games)}</b>جولة</div><div><b>${en(u.wins)}</b>فوز</div><div><b>${en(winp)}%</b>نسبة الفوز</div></div>
+        ${caseHtml(u, mine)}
+        ${mine ? `<div class="mesec">أشيائي</div>${pfRow([...(window.hcOpen && u.pid ? [['meHc', 'بطاقتي', 'شاركها مع ربعك']] : []), ...(own ? [['meFr', 'ربعي', 'مين موجود الحين']] : []), ['meNt', 'سهراتي', 'مين لعب معك'], ['meArt', 'رسوماتي', 'اللي بالمعرض']])}
+        <div class="mesec">تقدّمي</div>${pfRow([...(own ? [['meSea', 'الموسم والمهام', `باس ${en(u.pass || 0)}`]] : []), ['meAch', 'إنجازاتي', `خلّصت ${en(u.acn || 0)}`], ['meLb', 'الترتيب', u.rank.week ? `أنت ${en(u.rank.week)} هالأسبوع` : 'الأسبوع والشهر'], ...(own ? [['meRc', 'ملخص سنتي', 'سنتك بالصور']] : [])])}`
+        : `<div class="mesec">المزيد</div>${pfRow([['meAch', 'الرانك', 'رانكه بكل لعبة'], ['meNt', 'سهراته', 'مين لعب معه'], ['meArt', 'رسوماته', 'اللي بالمعرض'], ['meLb', 'الترتيب', 'الأسبوع والشهر']])}`}`)}
+      ${pg('play', `${u.season ? `<div class="pf-st s3"><div><b>${en(u.pass || 0)}</b>باس الموسم ${en(u.season)}</div><div><b>${u.best ? esc(u.best.tier) : 'ما تحدد'}</b>أعلى رانك</div><div><b>${en(u.acn || 0)}</b>إنجاز</div></div>` : ''}
+        ${(u.rk || []).length ? `<div class="mesec">الرانك</div><div class="pf-rk">${u.rk.map(x => `<div>${tier(x, 34)}<b>${esc(gname(x.g))}</b><small>${esc(x.tier)}</small></div>`).join('')}</div>` : ''}
+        ${top.length ? `<div class="mesec">${mine ? 'ألعابي' : 'ألعابه'}</div><div class="pf-gm">${top.map(([g, x]) => { const p = x.p ? Math.round(x.w / x.p * 100) : 0; return `<div><b>${esc(gname(g))}</b><span>${en(x.w)} فوز من ${en(x.p)}</span><em>${p}%</em><div class="mebar"><i style="width:${p}%"></i></div></div>`; }).join('')}</div>` : '<div class="meempty"><p>ما فيه جولات للحين</p></div>'}`)}
+      ${pg('bdg', `${nCb ? `<div class="mesec">شارات خاصة <small>من تيم ترتيب</small></div><div class="pf-bd">${u.cb.map(b => `<div><span class="rib rib-c" style="--rc:${esc(b.c)}">${esc(b.t)}</span><small>${esc(b.d || '')}</small></div>`).join('')}</div>` : ''}
+        <div class="mesec">${mine ? 'عندي' : 'عنده'} <small>${en(got.length)} من ${en(M.badges.length)}</small></div>${got.length ? `<div class="pf-bd">${got.map(b => `<div><span class="rib rib-${b.id}">${esc(b.t)}</span><small>${esc(dg(b.d))}</small></div>`).join('')}</div>` : '<small class="memut">ما فيه شارات للحين</small>'}
+        ${left.length ? `<div class="mesec">الباقي <small>${en(left.length)}</small></div><div class="pf-lk">${left.map(b => `<div><b>${esc(dg(b.t))}</b><small>${esc(dg(b.d))}</small></div>`).join('')}</div>` : ''}`)}
+      ${boss ? pg('team', '<div class="metmadm" id="tmAdm"></div>') : ''}
     </div>`, 'mepro');
+    document.querySelectorAll('#meOv [data-pt]').forEach(b => b.onclick = () => { PF.tab = b.dataset.pt; document.querySelectorAll('#meOv [data-pt]').forEach(x => x.setAttribute('aria-selected', x === b)); document.querySelectorAll('#meOv [data-pg]').forEach(x => x.hidden = x.dataset.pg !== PF.tab); const bx = document.querySelector('#meOv .mebox'), ac = document.querySelector('#meOv .pf-act'), y = document.querySelector('#meOv .pf-top').offsetHeight + (ac ? ac.offsetHeight + 14 : 0); if (bx.scrollTop > y) bx.scrollTop = y; });
     if (!mine && !IN_DISCORD) frBtn(u);
     { const ue = document.getElementById('unEd'); if (ue) ue.onclick = () => unEdit(u.un || '', v => { u.un = v; const l = document.querySelector('#meOv .meun'); if (l) { l.outerHTML = unLine(u, true); const n2 = document.getElementById('unEd'); if (n2) n2.onclick = ue.onclick; } }); }
-    if (mine && !IN_DISCORD) { const mb = document.querySelector('#meOv .mebtns'); if (mb) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'ربعي'; b.onclick = () => friends(); mb.prepend(b); } }
-    { const mb = document.querySelector('#meOv .mebtns'); if (mb && window.hcOpen && u.pid) { const b = document.createElement('button'); b.className = 'btn hcbtn'; b.type = 'button'; b.textContent = mine ? 'بطاقتي' : 'بطاقته'; b.onclick = () => hcOpen(u.pid); mb.prepend(b); } } // بطاقة الهولوقرام
-    { const mb = document.querySelector('#meOv .mebtns'); if (mb) { const b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = mine ? 'سهراتي' : 'سهراته'; b.onclick = () => nights(u, mine); mb.appendChild(b); } }
-    if (isBoss()) await admPanel(u, admTab || 'team');
-    const s = document.getElementById('meShop'); if (s) s.onclick = () => shop(); const bxb = document.getElementById('meBox'); if (bxb) bxb.onclick = () => window.bxPage('box'); const egb = document.getElementById('meEnG'); if (egb) egb.onclick = () => enGal(); const rcb = document.getElementById('meRc'); if (rcb) rcb.onclick = () => recapOpen(); document.querySelectorAll('#meOv [data-case]').forEach(b => b.onclick = () => window.bxPage('inv'));
-    const $i = id => document.getElementById(id);
-    if ($i('meSea')) $i('meSea').onclick = () => window.progOpen('season');
-    if ($i('meMk')) $i('meMk').onclick = () => window.progOpen('mkt');
-    $i('meAch').onclick = () => window.progOpen(mine ? 'ach' : 'rank');
-    document.getElementById('meArt').onclick = () => window.open('/gallery.html?pid=' + encodeURIComponent(u.pid), '_blank');
-    document.getElementById('meLb').onclick = () => board();
+    const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
+    on('meShop', () => shop()); on('meBox', () => window.bxPage('box')); on('meEnG', () => enGal()); on('meRc', () => recapOpen()); on('meFr', () => friends()); on('meHc', () => hcOpen(u.pid)); on('meNt', () => nights(u, mine));
+    on('meSea', () => window.progOpen('season')); on('meMk', () => window.progOpen('mkt')); on('meAch', () => window.progOpen(mine ? 'ach' : 'rank')); on('meLb', () => board());
+    on('meArt', () => window.open('/gallery.html?pid=' + encodeURIComponent(u.pid), '_blank'));
+    document.querySelectorAll('#meOv [data-case]').forEach(b => b.onclick = () => window.bxPage('inv'));
+    if (boss) await admPanel(u, admTab || 'team');
   }
 
   // ===== الترتيب =====
@@ -232,7 +244,7 @@
     if (pk.err) { box.innerHTML = `<small class="memut">${esc(pk.err)}</small>`; return; }
     const me = pk.me || {}, haveB = new Set((me.b || []).map(x => x.id).concat((me.cb || []).map(x => x.id))), own = new Set([...(me.own || []), ...(me.extra || [])]), tm = me.team;
     const TABS = [['team', 'التيم'], ['gift', 'إهداء مجاني'], ['badge', 'الشارات'], ['stat', 'الفوزات والنقاط'], ['item', 'الأغراض'], ['title', 'لقب خاص']];
-    const done = async (r, msg) => { if (r.err) return toast(r.err); try { sfx('pop'); } catch {} if (msg) toast(msg); const mb = box.closest('.mebox'), sc = mb ? mb.scrollTop : 0; await profile(u.pid, tab); const mb2 = document.querySelector('#meOv .mebox'); if (mb2) mb2.scrollTop = sc; };
+    const done = async (r, msg) => { if (r.err) return toast(r.err); try { sfx('pop'); } catch {} if (msg) toast(msg); const mb = box.closest('.mebox'), sc = mb ? mb.scrollTop : 0; await profile(u.mine ? 'me' : u.pid, tab); const mb2 = document.querySelector('#meOv .mebox'); if (mb2) mb2.scrollTop = sc; };
     const head = `<div class="tmtabs">${TABS.map(([k, t]) => `<button type="button" data-tab="${k}" class="${k === tab ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     let body = '';
     if (tab === 'team') body = `<small class="memut">${tm ? 'بالتيم، تقدر تغيّر دوره أو تسحب منه' : 'اختر دوره وأعطه، توصله الأغراض على طول وتتركب'}</small><div class="roles">${Object.entries(window.TMROLE || {}).map(([k, v]) => `<button type="button" data-role="${k}" class="${tm && tm.role === k ? 'on' : ''}">${esc(v)}</button>`).join('')}</div><div class="acts"><button class="btn yellow" id="tmGive">${tm ? 'غيّر الدور' : 'أعطه'}</button>${tm ? '<button class="btn" id="tmTake">اسحب منه</button>' : ''}</div>`;
@@ -277,7 +289,7 @@
         <button class="btn yellow" id="gaGo">أهدِه</button></div>`;
     }
     if (tab === 'title') body = `<small class="memut">لقب له بس، يطلع تحت اسمه بالملف وبالعالم ويتلبس على طول</small><div class="tmform"><input id="ttT" maxlength="24" value="${esc(me.ctt || '')}" placeholder="مثلاً: صاحب أسرع إيد"><div class="acts"><button class="btn yellow" id="ttGo">حطه</button>${me.ctt ? '<button class="btn" id="ttDel">شيله</button>' : ''}</div></div>`;
-    box.innerHTML = `<b>لوحة التيم</b>${head}<div class="tmbody">${body}</div>`;
+    box.innerHTML = `${head}<div class="tmbody">${body}</div>`;
     const $ = id => document.getElementById(id), Q = sel => box.querySelectorAll(sel);
     Q('[data-tab]').forEach(b => b.onclick = () => admPanel(u, b.dataset.tab));
     if (tab === 'team') {
