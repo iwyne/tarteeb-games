@@ -32,7 +32,7 @@
     root.querySelectorAll('[data-act=create]').forEach(b => b.onclick = create);
     root.querySelectorAll('[data-act=rnd]').forEach(b => b.onclick = () => { const r = $('#rndGame'); if (r) r.click(); });
     root.querySelectorAll('[data-act=games]').forEach(b => b.onclick = () => { const g = $('#allGames'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    tick(); clearInterval(tmr); tmr = setInterval(tick, 1000); load();
+    tick(); clearInterval(tmr); tmr = setInterval(tick, 1000); load(); if (t === 'sahra' && window.seaMount) seaMount(root); // المد والجزر (sea.js)
   }
 
   // ===== ليلة ترتيب: ديرة بالليل والشلة حول الزولية، وتحتها اللوحة والغرف المفتوحة =====

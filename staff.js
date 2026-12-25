@@ -91,6 +91,7 @@ module.exports = S => {
     // كل اللي تحت يحتاج دخول
     const who = ws.staff; if (!who) return out(ws, { k: 'expired' });
     if (k === 'bye') { subs.delete(ws); return; }
+    if (k === 'hk') { const h = S.hk && S.hk(); if (h) h.staff(ws, who, m, o => out(ws, o)); return; }
     if (k === 'chat') {
       const text = clean(m.text, 500); if (!text || !S.rate(ws, 'stc', 400)) return;
       const msg = { who, text, at: Date.now() }; D.chat.push(msg); if (D.chat.length > 300) D.chat.splice(0, D.chat.length - 300); save();

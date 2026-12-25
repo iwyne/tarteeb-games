@@ -1,0 +1,46 @@
+/* تصغير اللعبة، زر واحد، الجلسة، وترتيب الجوال (mini.js, onebtn.js, sit.js, tidy.js) */
+/* الشطرنج: كلاس chtop مشترك مع لعبة الكراسي وكان يطيّر شريط الخصم فوق الرقعة */
+#chTop.chtop{position:static;display:block;pointer-events:auto;inset:auto}
+/* اسم اللعبة على لوحتها */
+body[data-gt] #lobby .lbanner #lobbyTitle{color:#fff3c4;text-shadow:3px 3px 0 rgba(0,0,0,.75);-webkit-text-stroke:0;background:none;padding:0;transform:none;animation:none;font-style:normal}
+.nightbg .top .logo>span{color:#f5f0ff}.nightbg #lobby>.sect,.nightbg #lobby #specwrap .sect,.nightbg #lobby>.hint{color:#f5f0ff!important}
+.nightbg #lobby .plist.slots li.pslot-empty,.nightbg #lobby .plist.slots li.addchip{border-color:#ffffff66!important;color:#ffffffb3!important}.nightbg #lobby .plist.slots li.pslot-empty .pav{border-color:#ffffff80;color:#ffffffb3}
+/* الجلسة */
+#sitBox{margin:0 0 14px}#sitBox canvas{display:block;width:100%;height:340px;touch-action:pan-y;cursor:grab}#sitBox p{margin:2px 0 0;text-align:center;font-weight:800;font-size:1rem;line-height:1.5;min-height:1.5em}.nightbg #sitBox p{color:#e6dcff}
+.sitgo{position:fixed;width:80px;height:80px;border-radius:50%;z-index:9000;pointer-events:none}
+/* زر واحد */
+#oneBox{display:flex;gap:8px;margin-bottom:14px}#oneBox[hidden]{display:none}#oneBtn{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:66px;padding:8px 16px;border:0;border-radius:18px;background:#1fa35c;color:#fff;text-align:start;cursor:pointer;font-family:Tajawal,sans-serif;box-shadow:0 5px 0 #0f6a39;transition:transform .1s,box-shadow .1s}#oneBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #0f6a39}
+#oneBtn svg{width:32px;height:32px;flex:none}#oneBtn span{min-width:0;display:grid}#oneBtn b{font:400 1.55rem/1.15 Lalezar,Tajawal,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#oneBtn small{font-size:.95rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#oneBtn path,#oneNx path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#oneBtn.sw svg,#oneBtn.sw span{animation:oneIn .38s cubic-bezier(.34,1.5,.64,1)}@keyframes oneIn{from{opacity:0;transform:translateY(14px)}}
+#oneNx{width:54px;border:0;border-radius:18px;background:#0f6a39;color:#fff;cursor:pointer;display:grid;place-items:center}#oneNx[hidden]{display:none}#oneNx svg{width:26px;height:26px}#oneNx:active svg{transform:rotate(120deg);transition:transform .2s}#oneBtn:focus-visible,#oneNx:focus-visible{outline:3px solid #ffc928;outline-offset:3px}
+/* تصغير اللعبة */
+.mnb{display:inline-grid!important;place-items:center;min-width:44px;padding-inline:9px!important}.mnb svg{width:24px;height:24px;display:block}.mnb path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round}.mnb .f{fill:currentColor}#mnB1{position:absolute;top:10px;left:84px;z-index:3}
+#mnFr{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:5000;opacity:0;transition:opacity .3s;background:#1d1730}#mnFr.on{opacity:1}
+body.mini #lobby:not([hidden]),body.mini #game:not([hidden]),body.mini #game2:not([hidden]){position:fixed!important;left:0!important;top:0!important;right:auto!important;margin:0!important;width:100vw!important;max-width:none!important;height:100vh!important;overflow:hidden!important;transform:var(--mnt)!important;transform-origin:0 0!important;z-index:5001!important;background-color:var(--mnbg);border-radius:46px;box-shadow:0 0 0 9px #ffc928,0 40px 90px #000a;animation:none!important}
+body.mnan #lobby,body.mnan #game,body.mnan #game2{transition:transform .32s cubic-bezier(.3,1.2,.5,1)}
+#mnTap{position:fixed;left:0;top:0;z-index:5002;cursor:pointer;touch-action:none;border-radius:16px;outline-offset:6px}#mnTap b{position:absolute;inset:auto 50% -12px auto;transform:translateX(50%);background:#16130f;color:#fff;font:800 14px/1 Tajawal,sans-serif;padding:7px 12px 5px;border-radius:10px;white-space:nowrap}#mnTap b[hidden]{display:none}#mnTap.go b{background:#ffc928;color:#16130f;font-size:17px}#mnTap.shk{animation:mnS .6s}@keyframes mnS{0%,100%{margin-left:0}15%,45%,75%{margin-left:-7px}30%,60%,90%{margin-left:7px}}
+body.mnshk.mini #lobby,body.mnshk.mini #game,body.mnshk.mini #game2{box-shadow:0 0 0 18px #ffc928,0 40px 90px #000a}.mnask{z-index:5003!important}
+#gAll,#lbChat,#lbMore{display:none}
+.nightbg .top .logo small{background:#f5f0ff;color:#16130f}
+@media (max-width:760px){
+/* الغرفة */
+#sitBox canvas{height:268px}
+#lobby .lbanner{padding:12px 14px!important;gap:6px 12px!important}#lobby .lbanner .lb-tx small{display:none}#lobby .lbanner #lbDesc{font-size:.88rem;line-height:1.4;margin:2px 0 0}#lobby .lbanner #lobbyTitle{font-size:1.8rem!important}#lobby .lbanner .r3ppl{display:none}#lobby .lbanner .lb-ic{width:54px!important;height:54px!important;font-size:2.4rem!important}
+#lobby .lbanner .ticket{padding:8px 10px!important;transform:none!important}#lobby .lbanner .ticket>small{display:none}#lobby .lbanner .roomcode i{width:38px!important;height:42px!important;font-size:1.6rem!important}
+#lobby .plist.slots li{min-height:112px!important}#lobby .plist.slots li.pslot-empty{display:none!important}
+#lobby .lbar{padding-top:8px!important;gap:6px!important}#lobby .lbar .hint{font-size:.86rem;line-height:1.35}#lobby .lbar .row{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:0 8px!important}#lobby .lbar #start{grid-column:1;grid-row:9;min-height:52px!important;order:0!important}#lobby .lbar #lbChat{grid-column:2;grid-row:9;width:54px;padding:0;position:relative;display:grid;place-items:center}#lbChat svg{width:26px;height:26px}#lbChat path{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#lbChat i{position:absolute;top:-8px;inset-inline-start:-6px;background:#e8362d;color:#fff;font:800 .8rem/1 Tajawal,sans-serif;padding:5px 7px 3px;border-radius:9px}#lbChat i[hidden]{display:none}#lobby .lbar #lbMore{display:block;grid-column:3;grid-row:9;padding-inline:14px}
+#lobby .lbar .row>.btn:not(#start):not(#lbChat):not(#lbMore){grid-column:1/-1;display:none;margin:0 0 9px}#lobby .lbar.open .row>.btn:not([hidden]):not(#start):not(#lbChat):not(#lbMore){display:block}#lobby .lbar.nost .row{grid-template-columns:auto minmax(0,1fr)}#lobby .lbar.nost #lbChat{grid-column:1}#lobby .lbar.nost #lbMore{grid-column:2}
+body:has(#lobby:not([hidden])) #chatfab{display:none!important}
+/* السوالف وقت اللعب */
+#chatfab.fabs.dock{transition:transform .25s}#chatfab.fabs.dock.tuck{right:0!important;left:auto!important;top:50%!important;bottom:auto!important;transform:translate(calc(100% - 13px),-50%)!important}#chatfab.tuck::before{content:'';position:absolute;inset:-6px auto -6px -10px;width:26px}#chatfab.tuck::after{content:'';position:absolute;left:4px;top:50%;width:4px;height:26px;margin-top:-13px;border-radius:3px;background:#ffc928}#chatfab.tuck>*{visibility:hidden}#chatfab.tuck #chatBtn,#chatfab.tuck #chatBtn .dki{visibility:hidden}#chatfab.tuck #unread:not([hidden]){visibility:visible;left:-14px}
+/* الرئيسية */
+#hStrip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px -16px;padding:4px 16px 12px;scrollbar-width:none}#hStrip::-webkit-scrollbar{display:none}#hStrip>*{flex:0 0 84%;scroll-snap-align:center;margin:0!important;height:196px;min-width:0;overflow:hidden}#hStrip>[hidden]{display:none!important}
+#hStrip .wldban{position:relative;display:block;padding:0}#hStrip .wldban .wb-img{position:absolute;inset:0;height:100%}#hStrip .wldban .wb-img img{width:100%;height:100%;object-fit:cover}#hStrip .wldban .wb-tx{position:absolute;inset:auto 0 0;padding:34px 16px 12px;background:linear-gradient(#16130f00,#16130ff2 55%);display:grid;grid-template-columns:1fr auto;align-items:end;gap:0 10px}#hStrip .wldban .wb-tx>span,#hStrip .wldban .wb-tx em{display:none}
+#hStrip .dwban{grid-template-columns:1fr;align-content:center;padding:14px 18px;gap:4px}#hStrip .dwban b{font-size:1.7rem;white-space:nowrap}#hStrip .dwban em{display:none}#hStrip .dwban>i{grid-column:1;grid-row:auto;justify-self:end;font-size:1.15rem;padding:7px 18px;margin-top:8px}#hStrip .dwban.sd .dwbs0{grid-column:1;margin:-14px -18px 4px;height:34px}
+.g2btns{gap:5px!important}.g2btns .btn{padding-inline:10px!important}
+#allGames.gcap>.game:nth-of-type(n+13){display:none}#gAll{display:block;width:100%;min-height:54px;margin:16px 0 8px;font-size:1.15rem}#gAll[hidden],body.gv-alt #gAll,#lbChat,#lbMore{display:none}
+.nightbg .top .logo small{background:#f5f0ff;color:#16130f}
+#mnB1{left:auto;right:86px;top:52px}
+}
+@media (prefers-reduced-motion:reduce){#oneBtn.sw svg,#oneBtn.sw span,#mnTap.shk{animation:none}}
+.lowfx #oneBtn.sw svg,.lowfx #oneBtn.sw span,.lowfx #mnTap.shk{animation:none}
+.g2title #g2sub{display:inline-block}

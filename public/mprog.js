@@ -27,7 +27,8 @@
   const bindTabs = () => document.querySelectorAll('#meOv [data-pg]').forEach(b => b.onclick = () => window.progOpen(b.dataset.pg));
   const need = async () => {
     if (IN_DISCORD) return null;
-    const [M, v] = await Promise.all([meta(), post('/api/prog', {})]).catch(() => [null, null]);
+    let [M, v] = await Promise.all([meta(), post('/api/prog', {})]).catch(() => [null, null]);
+    if (M && v && v.season && M.s !== v.season.s) { P.meta = null; M = await meta().catch(() => null); } // تبدّل الموسم والصفحة مفتوحة
     return M && v && !v.none ? { M, v } : { M, v: null };
   };
   const empty = (t) => window.meOv(`${tabs(t)}<div class="meempty"><b>ما عندك تقدّم للحين</b><p>العب جولة وحدة ويبدأ موسمك ورانكك.</p></div>`, 'mewide');
@@ -39,16 +40,16 @@
     const node = r => { const got = r.l <= p.lv; return `<div class="pvn${got ? ' got' : ''}${r.l === p.lv + 1 ? ' next' : ''}${r.id ? ' big' : ''}" data-l="${r.l}"><b>${N(r.l)}</b><div class="pvr">${reward(M, r)}</div></div>`; };
     const mrow = m => `<div class="msr${m.done ? ' done' : ''}"><div class="msc"></div><div class="mst"><b>${esc(N(m.t))}</b><div class="msbar"><i style="width:${Math.round(m.p / m.n * 100)}%"></i></div></div><span class="msp">${N(m.p)}/${N(m.n)}</span><span class="msx">+${N(m.xp)}</span></div>`;
     window.meOv(`${tabs('season')}<div class="pvs">
-      <div class="pvhd"><div><h2>الموسم ${N(v.season.s)}</h2><small class="memut">ينتهي بعد ${left(v.season.end - Date.now())}</small></div>
+      <div class="pvhd"><div><h2>الموسم ${N(v.season.s)}</h2><small class="memut">${v.season.end > Date.now() ? `ينتهي بعد ${left(v.season.end - Date.now())}` : 'ينتهي قريب'}</small></div>
         <div class="pvlv"><span>مستوى الباس</span><b>${N(cur)}</b><small>من ${N(p.max)}</small></div></div>
       ${p.lv < p.max ? `<div class="pvxp"><div class="melvbar"><i style="width:${Math.round(into / p.per * 100)}%"></i></div><small class="memut">${N(into)} / ${N(p.per)} خبرة للمستوى ${N(p.lv + 1)}</small></div>` : '<div class="ptschip">خلّصت الباس كامل!</div>'}
-      <div class="pvtrack" id="pvTrack">${M.pass.map(node).join('')}</div>
+      ${v.season.s >= 2 && window.s2Hero ? s2Hero(M, v) : `<div class="pvtrack" id="pvTrack">${M.pass.map(node).join('')}</div>`}
       <small class="memut">الخبرة: كل جولة +٢٥، والفوز +٢٥ زيادة (ضد البوتات أقل)، والمهام والإنجازات تعطي أكثر. كل الجوائز مجانية.</small>
       <div class="mssec"><div class="mesec">مهام اليوم <small>تتجدد بعد ${left(v.ms.dLeft)}</small></div>${v.ms.d.map(mrow).join('')}</div>
       <div class="mssec"><div class="mesec">مهام الأسبوع <small>تتجدد بعد ${left(v.ms.wLeft)}</small></div>${v.ms.w.map(mrow).join('')}</div>
     </div>`, 'mewide');
     bindTabs();
-    const tr = document.getElementById('pvTrack'), at = tr.querySelector('.next') || tr.querySelector('.got:last-of-type');
+    const tr = document.getElementById('pvTrack'), at = tr && (tr.querySelector('.next') || tr.querySelector('.got:last-of-type'));
     if (at) requestAnimationFrame(() => { tr.scrollLeft = at.offsetLeft - tr.clientWidth / 2 + at.clientWidth / 2; });
   }
 

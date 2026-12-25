@@ -19,8 +19,6 @@ const tierName = x => x.id === 'un' ? x.t : x.t + (x.div ? ' ' + ['', 'I', 'II',
 // ---------- المواسم ----------
 // كل موسم شهرين بتوقيت الرياض. الموسم ١ = ديسمبر ٢٠٢٦ ويناير ٢٠٢٧ (واللي قبله يعتبر منه).
 const S1 = 2026 * 12 + 11; // ديسمبر ٢٠٢٦ (الشهور من ٠)
-const seasonOf = mo => Math.max(1, Math.floor((mo - S1) / 2) + 1);
-const seasonEnd = s => { const m = S1 + s * 2; return Date.UTC(Math.floor(m / 12), m % 12, 1) - 3 * 3600e3; }; // أول الشهر بعد الموسم ١٢ بالليل بالرياض
 
 // ---------- باس الموسم ----------
 const PASS_LV = 50, PASS_XP = 300; // ٥٠ مستوى، كل مستوى ٢٠٠ خبرة
@@ -30,6 +28,11 @@ const PASS_R = (() => {
     25: ['fr:season', 'إطار الموسم'], 30: ['av:bisht', 'بشت لشخصيتك'], 35: ['tt:veteran', 'لقب «محارب قديم»'], 40: ['av:crown', 'تاج لشخصيتك'], 45: ['nc:cyan', 'اسم سماوي بالشات'], 50: ['fr:passmax', 'إطار نهاية الباس + لقب «أسطورة الموسم»'] };
   return Array.from({ length: PASS_LV }, (_, i) => { const l = i + 1; return big[l] ? { l, id: big[l][0], t: big[l][1], bal: 100 } : { l, bal: l % 2 ? 40 : 60, t: '' }; });
 })();
+// باس الموسم الثاني (الغوص): 50 متر، وكل هدية تشتغل بمكانها بالموقع. ينفتح مع الحدث (s2Start)
+const PASS_S2 = { 3: ['th:crab', 'سلطعون'], 5: ['fl:turtle', 'عوامة السلحفاة'], 8: ['tt:ghais', 'لقب «غيص»'], 10: ['pm:glow', 'كف فسفوري'], 15: ['rp:gold', 'الحبل الذهبي'], 20: ['co:jelly', 'قنديل يتبعك'], 25: ['fr:wave', 'إطار الموج'], 30: ['en:ship', 'دخلة السفينة'], 35: ['av:helmet', 'خوذة الغواص'], 40: ['en:whale', 'دخلة الحوت'], 45: ['pl:nacre', 'صحن الصدف'], 50: ['dn:pearl', 'الدانة ولقب «راعي الدانة»'] };
+const PASS_R2 = Array.from({ length: PASS_LV }, (_, i) => { const l = i + 1, b = PASS_S2[l]; return b ? { l, id: b[0], t: b[1], bal: 100 } : { l, bal: l % 2 ? 40 : 60, t: '' }; });
+const S2_ITEMS = { ...Object.fromEntries(Object.values(PASS_S2)), 'tt:ghais': 'غيص', 'dn:pearl': 'الدانة', 'tt:dana': 'راعي الدانة' }, S2_WEAR = ['th', 'fl', 'pm', 'rp', 'co', 'pl', 'dn', 'tt', 'fr', 'en'];
+const passOf = s => s >= 2 ? PASS_R2 : PASS_R;
 const PASS_ITEMS = { 'zw:gold': 'مسدس ذهبي (زومبي)', 'zc:captain': 'الكابتن (زومبي)', 'zw:saw': 'منشار (زومبي)', 'zc:ghost': 'الشبح (زومبي)', 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'nc:purple': 'اسم بنفسجي', 'nc:cyan': 'اسم سماوي', 'fr:season': 'إطار الموسم', 'fr:passmax': 'إطار نهاية الباس', 'av:shmagh-red': 'شماغ أحمر', 'av:shades': 'نظارة شمسية', 'av:bisht': 'بشت', 'av:crown': 'تاج', 'fr:sdia': 'إطار ماسي الموسم', 'tt:slegend': 'أسطوري موسم', 'av:officer': 'زي القائدة (رانك ماسي)', 'tt:wkchamp': 'بطل الأسبوع' };
 
 // ---------- المهام ----------
@@ -81,20 +84,26 @@ function achList(games, GN) {
 
 module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, grant, owns, SHOP, send, BX }) => {
   const ACH = achList(games, GN), AMAP = Object.fromEntries(ACH.map(a => [a.id, a]));
-  const season = () => seasonOf(month());
+  // الموسم 2 ما يبدأ بالتاريخ: يبدأ لما صاحب الموقع يفعّل الحدث (hk.js)، ووقته محفوظ بـ kv 'season:s2'
+  let S2AT = 0; // آخر الموسم 2: 1 أبريل 2027، ولو تفعّل متأخر ياخذ شهر ونص على الأقل
+  const s2End = () => { const d = new Date(S2AT + 3 * 3600e3); return Math.max(S1 + 4, d.getUTCFullYear() * 12 + d.getUTCMonth() + (d.getUTCDate() > 15 ? 3 : 2)); };
+  const season = () => { if (!S2AT) return 1; const m = month(), e = s2End(); return m < e ? 2 : 3 + Math.floor((m - e) / 2); };
+  const seasonEnd = s => { const m = s < 2 ? S1 + 2 : s2End() + (s - 2) * 2; return Date.UTC(Math.floor(m / 12), m % 12, 1) - 3 * 3600e3; }; // أول الشهر ١٢ بالليل بالرياض
+  const s2Load = (async () => { for (let i = 0; i < 6; i++) { try { const v = await ST.get('season:s2'); if (v && v.at && !S2AT) S2AT = v.at; return; } catch (e) { console.error('season s2', e.message); await new Promise(r => setTimeout(r, 2000)); } } })();
+  async function s2Start() { await s2Load; if (S2AT) return false; S2AT = Date.now(); await ST.put('season:s2', { at: S2AT }); seasonRoll().catch(e => console.error('season', e.message)); return true; }
 
   // سجل الرانك بالموسم الحالي (لو الموسم تغيّر نسوي إعادة جزئية)
   function rec(u, g) {
     const s = season(); u.r = u.r || {};
     let x = u.r[g]; if (!x) x = u.r[g] = { e: 1000, n: 0, pk: 0, s, w: 0 };
-    if (x.s !== s) seasonReset(u);
+    if (x.s < s) seasonReset(u);
     return u.r[g];
   }
   // تحويل الموسم للاعب: نسجل أعلى رانك وصله، نعطي الجوائز، ونرجّع الإيلو للنص
   function seasonReset(u) {
     const s = season(); let best = null;
     for (const g in u.r || {}) {
-      const x = u.r[g]; if (x.s === s) continue;
+      const x = u.r[g]; if (x.s >= s) continue;
       if (x.n >= PLACE) { const t = tierOf(x.pk || x.e); if (!best || t.i > best.t.i) best = { g, t, s: x.s }; }
       u.r[g] = { e: Math.round(1000 + ((x.e || 1000) - 1000) * 0.5), n: Math.min(x.n, PLACE - 2), pk: 0, s, w: 0 };
     }
@@ -109,14 +118,15 @@ module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, gra
   // باس الموسم: خبرة ← مستويات
   function pass(u) {
     const s = season(); let p = u.sp;
-    if (!p || p.s !== s) p = u.sp = { s, xp: 0, lv: 0, got: [] };
+    if (p && p.s > s) return p; // ما نرجع لموسم قديم أبد
+    if (!p || p.s !== s) { if (p) u.spo = { s: p.s, xp: p.xp, lv: p.lv }; if (p && p.got && p.got.length) u.rw = [...new Set([...(u.rw || []), ...p.got])]; p = u.sp = { s, xp: 0, lv: 0, got: [] }; } // جوائز الموسم اللي قبل تبقى عنده
     return p;
   }
   function addXp(u, xp, out) {
     const p = pass(u); p.xp += xp; out.xp = (out.xp || 0) + xp;
     while (p.lv < PASS_LV && p.xp >= (p.lv + 1) * PASS_XP) {
-      p.lv++; const r = PASS_R[p.lv - 1]; u.bal = (u.bal || 0) + r.bal;
-      if (r.id) { p.got.push(r.id); if (r.id === 'fr:passmax') p.got.push('tt:legend'); }
+      p.lv++; const r = passOf(p.s)[p.lv - 1]; u.bal = (u.bal || 0) + r.bal;
+      if (r.id) { p.got.push(r.id); if (r.id === 'fr:passmax') p.got.push('tt:legend'); if (r.id === 'dn:pearl') p.got.push('tt:dana'); const kd = r.id.split(':')[0]; if (p.s >= 2 && S2_WEAR.includes(kd)) { u.eq = u.eq || {}; if (!u.eq[kd]) u.eq[kd] = r.id; } } // هدايا الغوص تنلبس لحالها لو المكان فاضي
       (out.passUp = out.passUp || []).push({ l: p.lv, t: r.t, bal: r.bal });
     }
   }
@@ -267,13 +277,15 @@ module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, gra
   }
   // تبديل الموسم لكل اللاعبين (يتشيك مع rollover)
   async function seasonRoll() {
+    await s2Load; if (!S2AT) { let v; try { v = await ST.get('season:s2'); } catch { return; } if (v && v.at) S2AT = v.at; }
+    if (!S2AT && Object.keys(D).some(k => D[k].sp && D[k].sp.s >= 2)) { S2AT = Date.now(); ST.put('season:s2', { at: S2AT }); }
     const s = season(), meta = (await ST.get('meta:season').catch(() => null)) || {};
-    if (meta.s === s) return;
+    if (meta.s >= s) return;
     if (meta.s) { for (const k in D) { const u = D[k]; if (u.r && Object.values(u.r).some(x => x.s !== s)) { seasonReset(u); save(k); } } }
     ST.put('meta:season', { s });
   }
   // اللاعب يملك جوائز الباس والموسم (عشان يلبسها)
   const ownsExtra = (u, id) => !!u && ((u.sp && u.sp.got || []).includes(id) || (u.rw || []).includes(id));
-  const meta = { tiers: TIERS.map(([id, t, e]) => ({ id, t, e })), place: PLACE, pass: PASS_R, passItems: PASS_ITEMS, ach: ACH.map(a => ({ id: a.id, cat: a.cat, t: a.t, d: a.d, lv: a.lv, xp: a.xp })) };
-  return { round, view, daily, badgeOf, rankBoard, seasonRoll, mk, meta, ownsExtra, PASS_ITEMS, tierOf, tierName };
+  const meta = { get s() { return season(); }, tiers: TIERS.map(([id, t, e]) => ({ id, t, e })), place: PLACE, get pass() { return passOf(season()); }, get passItems() { return season() >= 2 ? { ...PASS_ITEMS, ...S2_ITEMS } : PASS_ITEMS; }, ach: ACH.map(a => ({ id: a.id, cat: a.cat, t: a.t, d: a.d, lv: a.lv, xp: a.xp })) };
+  return { round, view, daily, badgeOf, rankBoard, seasonRoll, mk, meta, ownsExtra, get PASS_ITEMS() { return season() >= 2 ? { ...PASS_ITEMS, ...S2_ITEMS } : PASS_ITEMS; }, S2_ITEMS, s2Start, s2At: () => S2AT, lvOf: u => u.sp && u.sp.s === season() ? u.sp.lv : 0, tierOf, tierName };
 };

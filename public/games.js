@@ -547,7 +547,7 @@ function renderLobbySet(isHost) {
   const sig = JSON.stringify([isHost, S.game, o, S.players.length >= S.max, !!S.spec, S.specs.length]);
   box.hidden = false;
   if (sig === lsSig) return; lsSig = sig;
-  const sum = [o.pub ? '🌍 عامة' : '', o.lock ? '🔒 مقفلة بدون متفرجين' : '', o.hasPass ? '🔑 بكلمة سر' : '', S.game === 'uno' && o.stack ? 'تراكم +٢/+٤' : '', S.game === 'uno' && o.powers ? '✨ بالقدرات' : '', S.game === 'uno' && o.turn !== 15 ? `مهلة الدور ${o.turn} ث` : '', S.game === 'sus' ? (o.map === 'forest' ? '🌲 الغابة الملعونة' : '🚀 السفينة') : '', S.game === 'sus' ? `${o.imps || 1} ${(o.imps || 1) > 1 ? 'مندسين' : 'مندس'}` : '', S.game === 'sus' && o.doctor ? 'طور الدكتور 🩺' : '', S.game === 'typing' ? `الهدف ${o.target} نقاط` : '', S.game === 'codes' && o.nwords ? `كلمات مخصصة (${o.nwords})` : ''].filter(Boolean);
+  const sum = [o.pub ? '🌍 عامة' : '', o.lock ? '🔒 مقفلة بدون متفرجين' : '', o.hasPass ? '🔑 بكلمة سر' : '', S.game === 'uno' && o.stack ? 'تراكم +٢/+٤' : '', S.game === 'uno' && o.powers ? '✨ بالقدرات' : '', S.game === 'uno' && o.oldc ? 'ورق قديم' : '', S.game === 'uno' && o.turn !== 15 ? `مهلة الدور ${o.turn} ث` : '', S.game === 'sus' ? (o.map === 'forest' ? '🌲 الغابة الملعونة' : '🚀 السفينة') : '', S.game === 'sus' ? `${o.imps || 1} ${(o.imps || 1) > 1 ? 'مندسين' : 'مندس'}` : '', S.game === 'sus' && o.doctor ? 'طور الدكتور 🩺' : '', S.game === 'typing' ? `الهدف ${o.target} نقاط` : '', S.game === 'codes' && o.nwords ? `كلمات مخصصة (${o.nwords})` : ''].filter(Boolean);
   if (S.game === 'chess') sum.push({ none: 'بدون ساعة', '3+2': '⚡ ٣+٢', '5': '٥ دقايق', '10': '١٠ دقايق' }[o.ctime] || 'بدون ساعة', 'البوت ' + ({ easy: 'سهل', mid: 'متوسط', hard: 'صعب' }[o.clevel] || 'متوسط'));
   if (S.game === 'rxg') sum.push(`${o.xrounds || 10} رياكشنات`, `${o.xtime || 20} ثانية`, o.xmode === 'type' ? 'كتابة' : '٤ خيارات');
   if (S.game === 'mimic') sum.push(`${o.mrounds || 5} جولات`, { all: 'كل الأصوات', react: '🎭 رياكشنات', basic: '🎵 منوّعة' }[o.mpack] || 'كل الأصوات');
@@ -562,6 +562,7 @@ function renderLobbySet(isHost) {
     <label class="chk"><input type="checkbox" id="oJump"${o.jumpin ? ' checked' : ''}> القفز (تلعب ورقة مثل اللي فوق بالضبط حتى لو مو دورك)</label>
     <label class="chk">السحب <select id="oDrawr"><option value="pass"${(o.drawr || 'pass') === 'pass' ? ' selected' : ''}>تسحب ورقة والدور يروح</option><option value="one"${o.drawr === 'one' ? ' selected' : ''}>تسحب ورقة وتقدر تلعبها</option><option value="until"${o.drawr === 'until' ? ' selected' : ''}>تسحب لين تلقى ورقة تنفع</option></select></label>
     <label class="chk"><input type="checkbox" id="oPow"${o.powers ? ' checked' : ''}> ✨ أونو بالقدرات (تجسّس، سرقة، تبديل، تجميد، درع…)</label>
+    <label class="chk"><input type="checkbox" id="oOldc"${o.oldc ? ' checked' : ''}> ورق قديم (آثار الورق تبان من ظهره، واللي يحفظها يعرف وش بيدك)</label>
     <label class="chk">مهلة الدور <select id="oTurn">${[10, 15, 25, 40].map(n => `<option value="${n}"${o.turn === n ? ' selected' : ''}>${n} ثانية</option>`).join('')}</select></label>`;
   else if (S.game === 'sus') extra = `<label class="chk">الماب <select id="oMap"><option value="ship"${o.map !== 'forest' ? ' selected' : ''}>🚀 السفينة</option><option value="forest"${o.map === 'forest' ? ' selected' : ''}>🌲 الغابة الملعونة (رعب)</option></select></label>
     <label class="chk">عدد المندسين <select id="oImps">${[1, 2, 3].map(n => `<option value="${n}"${o.imps === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
@@ -647,6 +648,7 @@ function renderLobbySet(isHost) {
   const bind = (id, ev, fn) => { const e = $('#' + id); if (e) e[ev] = fn; };
   bind('oStack', 'onchange', e => send({ t: 'opt', k: 'stack', v: e.target.checked }));
   bind('oSeven', 'onchange', e => send({ t: 'opt', k: 'seven0', v: e.target.checked }));
+  bind('oOldc', 'onchange', e => send({ t: 'opt', k: 'oldc', v: e.target.checked }));
   bind('oJump', 'onchange', e => send({ t: 'opt', k: 'jumpin', v: e.target.checked }));
   bind('oDrawr', 'onchange', e => send({ t: 'opt', k: 'drawr', v: e.target.value }));
   bind('oPow', 'onchange', e => send({ t: 'opt', k: 'powers', v: e.target.checked }));

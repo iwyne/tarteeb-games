@@ -1,0 +1,20 @@
+// ترتيب الجوال: شريط الغرفة صف واحد، زر السوالف يختبي بالطرف وقت اللعب، الرئيسية أقصر، والكلام يبان على الخلفية الغامقة.
+(() => {
+  const $ = s => document.querySelector(s), ph = () => innerWidth <= 760;
+  // ===== شريط الغرفة: ابدأ + السوالف + المزيد، والباقي يطلع فوقه =====
+  function bar() { const b = $('#lobby .lbar'), row = b && b.querySelector('.row'); if (!row) return; if (!$('#lbMore')) { const c = document.createElement('button'); c.type = 'button'; c.id = 'lbChat'; c.className = 'btn'; c.setAttribute('aria-label', 'السوالف'); c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><i hidden></i>'; c.onclick = () => $('#chatBtn').click(); const m = document.createElement('button'); m.type = 'button'; m.id = 'lbMore'; m.className = 'btn'; m.textContent = 'المزيد'; m.setAttribute('aria-expanded', 'false'); m.onclick = () => { const o = b.classList.toggle('open'); m.setAttribute('aria-expanded', o); m.textContent = o ? 'سكّر' : 'المزيد'; }; row.append(c, m); }
+    b.classList.toggle('nost', $('#start').hidden); const u = $('#unread'), i = $('#lbChat i'); if (u && i) { i.hidden = u.hidden || !u.textContent.trim(); i.textContent = u.textContent; } }
+  // ===== الكلام على الخلفية: لو الصفحة غامقة نقلب العناوين فاتحة =====
+  function night() { const s = getComputedStyle(document.body), v = (s.backgroundColor.match(/[\d.]+/g) || []).map(Number), k = s.backgroundColor.startsWith('color') ? 255 : 1; if (v.length < 3 || v[3] === 0) return; document.body.classList.toggle('nightbg', (v[0] * .299 + v[1] * .587 + v[2] * .114) * k < 110); }
+  window.tidyNight = night;
+  // ===== السوالف وقت اللعب: لسان رفيع بالطرف، تلمسه يطلع =====
+  let tk = 0; function tuck() { const f = $('#chatfab'); if (!f) return; const g = document.body.classList.contains('ingame') || document.body.classList.contains('ingame2'), o = f.classList.contains('open') || !$('#chatbox').hidden || !$('#emojiBar').hidden; f.classList.toggle('tuck', ph() && g && !o && !tk); }
+  function out() { clearTimeout(tk); tk = setTimeout(() => { tk = 0; tuck(); }, 4500); tuck(); }
+  document.addEventListener('click', e => { const f = e.target.closest('#chatfab'); if (!f) return; if (f.classList.contains('tuck')) { e.preventDefault(); e.stopPropagation(); } out(); }, true);
+  // ===== الرئيسية: اللوحات صف واحد ينسحب، وأول 12 لعبة ثم زر =====
+  function home() { const top = $('#home .home-top'), g = $('#allGames'); if (!top || !g || $('#hStrip')) return; const s = document.createElement('div'); s.id = 'hStrip'; $('#wldBanner').before(s); ['#wldBanner', '#dwBan', '#btBan', '#rcBan', '#dcCard'].forEach(q => { const e = $(q); if (e) s.appendChild(e); });
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'gAll'; b.className = 'btn'; g.after(b); b.onclick = () => { g.classList.remove('gcap'); g.dataset.all = 1; b.hidden = true; const c = g.querySelectorAll('.game:not([hidden])')[12]; if (c) c.focus({ preventScroll: true }); };
+    const cap = () => { const f = $('.gfilter .on'), q = ($('#gSearch') || {}).value, on = !g.dataset.all && (!f || f.dataset.f === 'all') && !(q || '').trim(), n = g.querySelectorAll('.game').length; g.classList.toggle('gcap', on); b.hidden = !on; b.textContent = `كل الألعاب (${n})`; }; cap(); document.addEventListener('click', e => e.target.closest('.gfilter button') && setTimeout(cap)); if ($('#gSearch')) $('#gSearch').addEventListener('input', () => setTimeout(cap)); }
+  const wrap = () => { home(); if (typeof render !== 'function') return; const r0 = render; window.render = function () { const v = r0.apply(this, arguments); try { night(); tuck(); if (S && S.phase === 'lobby') bar(); } catch (e) { console.error('tidy', e); } return v; }; setInterval(() => { if (typeof S !== 'undefined' && S) { tuck(); if (S.phase === 'lobby') bar(); } }, 900); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrap); else wrap(); addEventListener('resize', tuck);
+})();

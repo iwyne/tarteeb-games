@@ -4,12 +4,12 @@
 const crypto = require('crypto');
 
 // الشكل (نفس public/wavatar.js): الحدود، واللي يحتاج غرض من الباس
-const AVLIM = { pet: 5, g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 7, hc: 10, bd: 4, ok: 10, oc: 12, o2: 10, lw: 2, sh: 4, sc: 8, hd: 10, hdc: 10, gl: 3, bg: 2, bgc: 10 };
+const AVLIM = { pet: 5, g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 7, hc: 10, bd: 4, ok: 10, oc: 12, o2: 10, lw: 2, sh: 4, sc: 8, hd: 11, hdc: 10, gl: 3, bg: 2, bgc: 10 };
 const AVDEF = { pet: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
 // الحيوانات الأليفة: تنشرى بالرصيد (u.pets)
 const PETS = { 1: ['pet:cat', 250], 2: ['pet:falcon', 600], 3: ['pet:gazelle', 400], 4: ['pet:sheep', 250] };
 const SOUQ_N = 24, SOUQ_PRICE = 800; // دكاكين سوق المدينة (نفس public/wcity.js)
-const AVNEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer', 'ok:9': 'av:tm-bisht', 'hd:9': 'av:tm-crown' };
+const AVNEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer', 'ok:9': 'av:tm-bisht', 'hd:9': 'av:tm-crown', 'hd:10': 'av:helmet' };
 // الشكل القديم (قبل شخصيات بليندر) يتحوّل للجديد، نفس migrate بـ public/wavatar.js
 function avMigrate(l) {
   if (l.v === 2 || !Object.keys(l).length) return l;

@@ -28,6 +28,9 @@
 <link rel="stylesheet" href="dock.css">
 <link rel="stylesheet" href="lively.css">
 <link rel="stylesheet" href="gamesview.css">
+<link rel="stylesheet" href="sea.css">
+<link rel="stylesheet" href="tidy.css">
+<link rel="stylesheet" href="sun.css">
 <link rel="stylesheet" href="lobby.css">
 <link rel="stylesheet" href="stream.css">
 <link rel="stylesheet" href="night.css">
@@ -68,6 +71,7 @@
     <button id="wldBtn" class="btn sm yellow wldhot" type="button" onclick="openWorld()">عالم ترتيب<em>جديد</em></button>
     <button id="seaBtn" class="btn sm" type="button" onclick="openSeason()">الموسم</button>
     <button id="askBtn" class="btn sm" type="button" onclick="loadGame('_me').then(()=>askOpen())">ورشة الأسئلة</button>
+    <button id="btBtn" class="btn sm" type="button" onclick="loadGame('_bt').then(()=>btOpen())">البيت</button>
     <button id="dwBtn" class="btn sm" type="button" onclick="loadGame('_dw').then(()=>dwOpen())">الدواوين</button>
     <button id="langBtn" class="btn sm" type="button" title="Language">EN</button>
     <button id="worldBtn" class="btn sm" type="button" title="جو الموقع">🌍</button>
@@ -108,6 +112,8 @@
     </button>
 
     <button id="dwBan" class="dwban" type="button" onclick="loadGame('_dw').then(()=>dwOpen())"><span class="dwbs0" aria-hidden="true"></span><em hidden></em><b>حارة الدواوين</b><span>سوّ ديوانية لشلتك، وكل أسبوع ضد ديوانية ثانية</span><i>شوف الحارة</i></button>
+
+    <button id="btBan" class="btban" type="button" onclick="loadGame('_bt').then(()=>btOpen())"><svg viewBox="0 0 120 92" aria-hidden="true"><path d="M10 90V30h50V8h50v82z" fill="#e9cfa0"/><path d="M60 8l6-7 6 7 6-7 7 7 6-7 6 7 6-7 7 7zM10 30l6-7 6 7 6-7 7 7 6-7 6 7 6-7 7 7z" fill="#fff3dc"/><path d="M66 14h38v20H66z" fill="#8a3b57"/><path d="M16 36h40v22H16z" fill="#2f6f63"/><path d="M62 39h42v19H62z" fill="#46619c"/><path d="M16 63h88v23H16z" fill="#d8623c"/><path d="M36 36v5M85 14v5M83 39v4M60 63v5" stroke="#20141a" stroke-width="1.5"/><g fill="#ffd98a"><circle cx="36" cy="43" r="3"/><circle cx="85" cy="21" r="3"/><circle cx="83" cy="45" r="3"/><circle cx="60" cy="70" r="3.5"/></g><ellipse cx="60" cy="81" rx="15" ry="3.5" fill="#7a4322"/><circle cx="42" cy="79" r="4" fill="#d9951f"/><circle cx="78" cy="79" r="4" fill="#3568dc"/></svg><b>البيت الحي</b><span>ينبني من جولاتكم، ويتذكر الطاولة والورق</span><i>ادخله</i></button>
 
     <button id="rcBan" class="rcban" type="button" hidden onclick="loadGame('_me').then(()=>recapOpen())"><b>ملخص سنتك بترتيب</b><span>كم لعبت، ومين ضحيتك، وصورة تنشرها</span><i>شوفه</i></button>
 
@@ -706,12 +712,21 @@
 <script src="team.js"></script>
 <script src="staff.js"></script>
 <script src="themes.js"></script>
+<script src="lon.js"></script>
+<script src="sea.js"></script>
 <script src="homeskin.js"></script>
 <script src="lively.js"></script>
+<script src="mold.js"></script>
 <script src="gamesview.js"></script>
 <script src="gpick.js"></script>
 <script src="stream.js"></script>
 <script src="night.js"></script>
+<script src="onebtn.js"></script>
+<script src="sit.js"></script>
+<script src="mini.js"></script>
+<script src="tidy.js"></script>
+<script src="sun.js"></script>
+<script src="glass.js"></script>
 <script src="ggift.js"></script>
 <script src="finv.js"></script>
 <script src="bxsoc.js"></script>

@@ -17,12 +17,12 @@ export const OPTS = {
   g: ['ولد', 'بنت'], ey: ['عادية', 'مبسوط', 'نعسان'], br: ['عادية', 'حادة', 'عريضة'], mo: ['ابتسامة', 'ضحكة', 'مستغرب'],
   hr: ['قصير', 'كيرلي', 'طويل', 'كعكة', 'مشوّك', 'بدون', 'طويل ناعم'], bd: ['بدون', 'سكسوكة', 'كاملة', 'شنب'],
   ok: ['ثوب', 'ثوب + بشت', 'ثوب + فروة', 'عباية', 'هودي', 'تيشيرت', 'جاكيت', 'رياضي', 'زي القائدة', 'بشت التيم'], lw: ['بنطلون', 'شورت'], sh: ['نعال', 'جزمة رياضية', 'بوت', 'بوت طويل'],
-  hd: ['شماغ أحمر', 'غترة بيضاء', 'شيلة', 'كاب', 'طاقية شتوية', 'تاج', 'سماعات', 'بدون', 'كاب ضابط', 'تاج الكريستال'], gl: ['بدون', 'طبية', 'شمسية'], bg: ['بدون', 'شنطة ظهر'], pet: ['بدون', 'قطة', 'صقر', 'غزال', 'خروف']
+  hd: ['شماغ أحمر', 'غترة بيضاء', 'شيلة', 'كاب', 'طاقية شتوية', 'تاج', 'سماعات', 'بدون', 'كاب ضابط', 'تاج الكريستال', 'خوذة الغواص'], gl: ['بدون', 'طبية', 'شمسية'], bg: ['بدون', 'شنطة ظهر'], pet: ['بدون', 'قطة', 'صقر', 'غزال', 'خروف']
 };
-export const LIM = { pet: 5, g: 2, sk: SKIN.length, ey: 3, ec: EYEC.length, br: 3, mo: 3, hr: 7, hc: HAIRC.length, bd: 4, ok: 10, oc: OCOL.length, o2: O2.length, lw: 2, sh: 4, sc: SHOEC.length, hd: 10, hdc: HDC.length, gl: 3, bg: 2, bgc: HDC.length };
+export const LIM = { pet: 5, g: 2, sk: SKIN.length, ey: 3, ec: EYEC.length, br: 3, mo: 3, hr: 7, hc: HAIRC.length, bd: 4, ok: 10, oc: OCOL.length, o2: O2.length, lw: 2, sh: 4, sc: SHOEC.length, hd: 11, hdc: HDC.length, gl: 3, bg: 2, bgc: HDC.length };
 export const DEF = { pet: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
 // اللي يحتاج غرض من الباس (نفس أسماء prog.js)
-export const NEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer', 'ok:9': 'av:tm-bisht', 'hd:9': 'av:tm-crown' };
+export const NEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer', 'ok:9': 'av:tm-bisht', 'hd:9': 'av:tm-crown', 'hd:10': 'av:helmet' };
 // وش يفتح كل غرض (يطلع تحت القفل)
 export const HOW = { 'av:officer': 'ينفتح لما توصل رانك ماسي بأي لعبة', 'av:tm-bisht': 'لتيم ترتيب بس', 'av:tm-crown': 'لتيم ترتيب بس' };
 // الشكل القديم (قبل بليندر) يتحوّل للجديد
@@ -133,7 +133,7 @@ export function partsOf(L) {
   else { P.push(['hoodie', 'tshirt', 'jacket', 'jersey'][k - 4]); if (k === 4) P.push('hoodie_hood'); if (k === 5 || k === 7) P.push('b_farm'); P.push(L.lw ? 'shorts' : 'pants'); if (L.lw) P.push('b_shin'); }
   P.push(k === 8 ? 'boots_tall' : ['sandals', 'sneakers', 'boots', 'boots_tall'][L.sh]); if (L.sh === 0 && k !== 8) P.push('b_feet');
   const hd = L.hd;
-  if (hd > 2 && L.hr !== 5) P.push(L.hr === 6 ? 'hair_5' : 'hair_' + ((hd === 3 || hd === 4) && (L.hr === 1 || L.hr === 4) ? 0 : L.hr));
+  if (hd > 2 && hd !== 10 && L.hr !== 5) P.push(L.hr === 6 ? 'hair_5' : 'hair_' + ((hd === 3 || hd === 4) && (L.hr === 1 || L.hr === 4) ? 0 : L.hr));
   if (!L.g && L.bd) P.push(...[[], ['beard_1'], ['beard_2', 'mus'], ['mus']][L.bd]);
   if (hd <= 1) P.push('shmagh', 'agal'); else if (hd === 2) P.push('shayla'); else if (hd < 7) P.push(['cap', 'beanie', 'crown', 'headphones'][hd - 3]); else if (hd === 8) P.push('officer_cap'); else if (hd === 9) P.push('crown@tm');
   if (L.gl) P.push('glasses_' + L.gl); if (L.bg) P.push('backpack');
@@ -173,6 +173,16 @@ function cloneBones(o) { const b = o.clone(false); b.children.length = 0; for (c
 const CLIP = ['Idle', 'Walk', 'Jog', 'Run', 'Dance', 'Wave', 'Sit', 'Chair'];  // 6 قعدة على الأرض، 7 على كرسي/مرجيحة/جمل  // زي القائدة: التحية عسكرية (Salute)
 const SCALE = 1.2; // نفس طول الشخصيات القديمة تقريباً
 
+// خوذة الغواص (هدية الباس): تنركب على عظمة الراس، والشباك قدامه مفتوح يبان منه الوجه
+let HG = null;
+function helmet(head, rg) {
+  if (!HG) { const s = (r, a = 24, b = 18) => new T.SphereGeometry(r, a, b), t = (r, q) => new T.TorusGeometry(r, q, 10, 32); HG = { b: s(1, 32, 24), t1: t(1, .1), nut: s(1, 10, 8), cy: new T.CylinderGeometry(1, 1, 1, 14), sh: (() => { const g = new T.SphereGeometry(1, 40, 26), p = g.attributes.position, I = [], ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const c = [0, 1, 2].map(k => ix[i + k]), z = c.reduce((q, k) => q + p.getZ(k), 0) / 3, x = c.reduce((q, k) => q + p.getX(k), 0) / 3, y = c.reduce((q, k) => q + p.getY(k), 0) / 3; if (z > 0 && Math.hypot(x, y + .04) < .56 || y < -.86) continue; I.push(...c); } const n = g.clone(); n.setIndex(I); return n; })() }; }
+  const cu = M('#d9743a'), br = M('#f0b84e'), gl = M('#0f2c40'), G = new T.Group(), add = (g, m, p, sc, r) => { const o = new T.Mesh(g, m); o.position.set(...p); Array.isArray(sc) ? o.scale.set(...sc) : o.scale.setScalar(sc); if (r) o.rotation.set(...r); o.castShadow = true; G.add(o); return o; };
+  add(HG.sh, cu, [0, 0, 0], 1); const k = add(HG.sh, HG.ink ||= new T.MeshBasicMaterial({ color: 0x16130f, side: T.BackSide }), [0, 0, 0], 1.035); k.castShadow = false; add(HG.t1, br, [0, -.04, .83], [.58, .58, .8]); add(HG.t1, br, [0, -.86, 0], [.66, .66, 1.3], [Math.PI / 2, 0, 0]); add(HG.cy, br, [0, 1.06, 0], [.17, .24, .17]); add(HG.nut, br, [0, 1.2, 0], .2);
+  for (const x of [-1, 1]) { add(HG.t1, br, [x * .9, .06, .2], [.28, .28, .7], [0, x * 1.35, 0]); add(HG.b, gl, [x * .86, .06, .2], [.08, .25, .25]); } for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; add(HG.nut, br, [Math.cos(a) * .58, -.04 + Math.sin(a) * .58, .9], .055); }
+  // حجم ومكان الراس من القالب نفسه
+  if (!HG.fit) { const B = new T.Box3(); for (const s of TPL.parts.headm || []) for (let i = 0; i < s.geo.n; i++) B.expandByPoint(tmp.fromArray(s.geo.P, i * 3)); HG.fit = B; } const c = HG.fit.getCenter(new T.Vector3()), z = HG.fit.getSize(new T.Vector3()), R = Math.max(z.x, z.y, z.z) * .5 * 1.32, inv = TPL.inv[TPL.bones.indexOf('head')], m = new T.Matrix4().multiplyMatrices(inv, new T.Matrix4().compose(c, new T.Quaternion(), new T.Vector3(R, R, R))); m.decompose(G.position, G.quaternion, G.scale); head.add(G);
+}
 export function build(L0) {
   const L = clean(L0), root = new T.Group();
   const ch = { root, look: L, head: null, set(a) { st.a = a; if (st.mx) play(a); }, update(dt) { tick(dt); } };
@@ -198,7 +208,7 @@ export function build(L0) {
     const m = new T.SkinnedMesh(e.geo, mats); m.frustumCulled = false; m.castShadow = true; rg.add(m); m.bind(skel, new T.Matrix4());
     const ink = new T.SkinnedMesh(e.ink, INK); ink.frustumCulled = false; rg.add(ink); ink.bind(skel, new T.Matrix4());
     rg.scale.setScalar(SCALE); root.add(rg); st.ink = ink; ch.head = byName.head;
-    st.mx = new T.AnimationMixer(rg);
+    st.mx = new T.AnimationMixer(rg); if (L.hd === 10) helmet(byName.head, rg);
     if (L.g) { const c = byName.chest, h = byName.head; st.girl = () => { c.scale.set(.9, 1, .93); h.scale.setScalar(1.03); }; }
     play(st.a); st.mx.update(Math.random() * 2); if (st.girl) st.girl();
   };

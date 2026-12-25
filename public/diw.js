@@ -78,14 +78,14 @@
   function maj(d, code) {
     const mine = d.mine, S0 = d.mem.slice(); if (mine && d.sz < V.max) S0.push(null); const top = S0.splice(0, 3), sides = S0.splice(0, 4), R = [], Lf = []; sides.forEach((m, i) => (i % 2 ? Lf : R).push(m)); const e = d.foe, z = '<svg viewBox="0 0 116 18" aria-hidden="true"><path d="M0 18 9.700 0l9.600 18L29 0l9.700 18L48.300 0 58 18 67.700 0l9.600 18L87 0l9.700 18L106.300 0 116 18z"/></svg>';
     let foot = '';
-    if (mine) foot = `<div class="dwbs"><button type="button" class="dwb" data-play>العبوا الحين</button><button type="button" class="dwb ln" data-inv>ادعُ أحد</button></div>`;
+    if (mine) foot = `<div class="dwbs"><button type="button" class="dwb" data-play>العبوا الحين</button><button type="button" class="dwb ln" data-beit>البيت</button><button type="button" class="dwb ln" data-inv>ادعُ أحد</button></div>`;
     else if (code && !V.me) foot = `<button type="button" class="dwb" data-join>ادخل الديوانية</button>`;
     else if (!V.me) foot = d.sz >= V.max ? '<p class="dwct">الديوانية مليانة</p>' : d.asked ? '<p class="dwct">طلبك واصلهم، ننتظر ردهم</p>' : '<button type="button" class="dwb" data-ask>اطلب تدخل</button>';
     page(`<header><div><h2>ديوانية ${E(d.n)}</h2><p>المركز ${d.rank}، فوز ${d.w} وخسارة ${d.l}</p></div><div class="dwhb">${mine ? '<button type="button" class="dwx" data-set>الإعدادات</button>' : ''}${back}</div></header>
       ${mine ? tabs(d) : V.boss ? '<button type="button" class="dwb ln" data-zap>احذف الديوانية (علي)</button>' : ''}
       <div class="dwmj"><div class="dwtp">${top.map(seat).join('')}</div><div class="dwmd"><div>${R.map(seat).join('')}</div><div class="dwcp"><div>${z}<small>${mine ? 'أنتم' : E(d.n)}</small><strong>${en(d.wp)}</strong><small>${e ? E(e.n) : 'بدون خصم'}</small>${e ? `<em>${en(e.wp)}</em>` : ''}${z}</div></div><div>${Lf.map(seat).join('')}</div></div>${S0.length ? `<div class="dwtp">${S0.map(seat).join('')}</div>` : ''}<i class="dwdr"></i></div>
       <div class="dwrow">${`<div><h3>${gap(d)}${e ? ' نقطة'.repeat(d.wp !== e.wp) : ''}</h3><p>${e ? `${left(V.end)}، والفايز ياخذ الراية و${V.prize} رصيد` : 'الخصم يجي أول ما تنفتح ديوانية ثانية'}</p></div>`}${flag(d.s, d.c)}</div>${foot}`, 'mj');
-    on('.dwse[data-pid]', b => who(d, d.mem.find(m => m.pid === b.dataset.pid))); on('[data-inv]', () => inv(d)); on('[data-set]', () => sets(d)); wireTabs(); on('[data-play]', play);
+    on('.dwse[data-pid]', b => who(d, d.mem.find(m => m.pid === b.dataset.pid))); on('[data-inv]', () => inv(d)); on('[data-set]', () => sets(d)); wireTabs(); on('[data-play]', play); on('[data-beit]', () => { shut(); loadGame('_bt').then(() => btOpen('dw')); });
     on('[data-ask]', async () => { if (await act({ op: 'ask', id: d.id }, 'وصلهم طلبك')) look(d.id); });
     on('[data-join]', async () => { if (await act({ op: 'join', code }, `حيّاك بديوانية ${d.n}`)) { store.set('tarteeb-dw', null); inside(); } });
     on('[data-zap]', () => sure(`تحذف ديوانية ${E(d.n)}؟`, 'تنحذف نقاطها ويطلعون أعضاءها، وما ترجع.', 'احذفها', async () => { if (await act({ op: 'zap', id: d.id }, 'انحذفت')) { PG = 'street'; street(); } }));

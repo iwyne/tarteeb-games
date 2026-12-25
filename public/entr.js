@@ -15,6 +15,8 @@
     'heist': { src: 'vid/heist.mp4', name: 'سرقة المتحف' }
   };
   Object.keys(VID).forEach(k => { KEYS.push(k); NAMES[k] = VID[k].name; });
+  // دخلتين باس الغوص: ثلاثية أبعاد بملف لحالها (dven.js)
+  const DV = { ship: 'السفينة', whale: 'الحوت' }; Object.keys(DV).forEach(k => { KEYS.push(k); NAMES[k] = DV[k]; });
   // للمعرض (me.js): صورة كبيرة لو فيديو
   window.enInfo = id => { const k = String(id).replace(/^en:(bx-)?/, ''); return { k, n: NAMES[k] || '', img: VID[k] ? '/' + VID[k].src.replace('.mp4', '-l.webp') : '', team: /^tm-/.test(k) }; };
   function playVid(k, name, o) {
@@ -69,7 +71,7 @@
     if (busy || !Q.length) return; busy = true;
     const { k, name } = Q.shift(), o = overlay();
     try {
-      if (VID[k]) { await playVid(k, name, o); } else {
+      if (VID[k]) { await playVid(k, name, o); } else if (DV[k]) { await loadGame('_de'); await dvThree(); o.hidden = false; requestAnimationFrame(() => o.classList.add('on')); document.getElementById('enTag').textContent = 'دخلة ' + NAMES[k]; await dvEnter(k, name, o); } else {
       const E = await engine(); o.hidden = false; requestAnimationFrame(() => o.classList.add('on'));
       document.getElementById('enTag').textContent = NAMES[k].startsWith('دخلة') ? NAMES[k] : 'دخلة ' + NAMES[k];
       const mu = document.getElementById('enMute'), setMu = () => { let m = false; try { m = localStorage.getItem('tarteeb-enmute') === '1'; } catch {} mu.textContent = m ? 'الصوت: مطفي' : 'الصوت: شغّال'; E.snd(!m); };
@@ -92,5 +94,5 @@
   };
   window.enPv = (id, nm) => { const k = String(id).replace(/^en:(bx-)?/, ''); return `<span class="enpv e-${k}${VID[k] ? ' vid' : ''}"${VID[k] ? ` style="background-image:linear-gradient(#0000,#000c),url(/${VID[k].src.replace('.mp4', '.webp')})"` : ''}><b>${NAMES[k] || ''}</b></span>${KEYS.includes(k) ? `<button type="button" class="enplay" data-enp="${k}" data-enn="${String(nm || '').replace(/[<>"&']/g, '')}">شوف</button>` : ''}`; };
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-enp]'); if (!b) return; e.stopPropagation(); e.preventDefault(); window.enPlay(b.dataset.enp, b.dataset.enn || 'اسمك', true); }, true);
-  window.enJoin = (code, p) => { const en = p && p.cs && p.cs.en; if (!en) return; const key = code + ':' + (p.cs.pid || p.id), now = Date.now(); if (seen[key] && now - seen[key] < 6e5) return; seen[key] = now; window.enPlay(en, p.name); };
+  window.enJoin = (code, p) => { const en = p && p.cs && p.cs.en; if (!en) return; const key = code + ':' + (p.cs.pid || p.id), now = Date.now(); if (seen[key] && now - seen[key] < 6e5) return; seen[key] = now; if (p.cs.lc && p.cs.lc.h) (window._enC = window._enC || {})[String(p.name || '').slice(0, 20)] = p.cs.lc.h; window.enPlay(en, p.name); };
 })();

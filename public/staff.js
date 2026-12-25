@@ -59,11 +59,12 @@
     if (m.k === 'bad') { const e = $('#stfErr'); if (e) e.textContent = m.msg; sfx('bang'); return; }
     if (m.k === 'expired') { store.set(KEY, null); ST.who = null; if (ST.open) drawLogin('انتهت الجلسة، ادخل من جديد'); return; }
     if (m.k === 'ok') { store.set(KEY, { tok: m.tok, who: m.who }); ST.who = m.who; sfx('win'); return; }
-    if (m.k === 'snap') { Object.assign(ST, { who: m.who, rooms: m.rooms, live: m.live, stats: m.stats, chat: m.chat, notes: m.notes, members: m.members }); if (ST.open) draw(); return; }
+    if (m.k === 'snap') { Object.assign(ST, { who: m.who, rooms: m.rooms, live: m.live, stats: m.stats, chat: m.chat, notes: m.notes, members: m.members }); if (ST.open) draw(); if (ST.who === 'علي') ssend({ k: 'hk' }); return; }
     if (m.k === 'rooms') { ST.rooms = m.rooms; ST.live = m.live; if (ST.open && (ST.tab === 'rooms' || ST.tab === 'stats')) drawBody(); drawTabs(); return; }
     if (m.k === 'chat') { ST.chat.push(m.msg); if (ST.chat.length > 300) ST.chat.shift(); if (ST.open && ST.tab === 'chat') drawBody(); else { ST.unread++; drawTabs(); } if (m.msg.who !== ST.who) sfx('pop'); return; }
     if (m.k === 'notes') { ST.notes = m.notes; if (ST.open && ST.tab === 'notes') drawBody(); return; }
     if (m.k === 'done') { toast(m.msg); return; }
+    if (m.k === 'hk') { ST.hk = m; if (ST.open) { drawTabs(); if (ST.tab === 'hk') drawBody(); } return; }
   };
 
   // إعلان من التيم يوصل لكل اللي بالموقع
@@ -97,6 +98,7 @@
   function drawTabs() {
     const n = $('#stfTabs'); if (!n) return;
     const T = [['rooms', `🎮 الغرف <i>${nn(ST.rooms.length)}</i>`], ['stats', '📊 الإحصائيات'], ['chat', `💬 الدردشة${ST.unread ? ` <i class="u">${nn(ST.unread)}</i>` : ''}`], ['notes', `📝 الملاحظات <i>${nn(ST.notes.filter(x => !x.done).length)}</i>`]];
+    if (ST.hk) T.push(['hk', 'الحدث']);
     n.innerHTML = T.map(([k, l]) => `<button type="button" data-k="${k}" class="${ST.tab === k ? 'on' : ''}">${l}</button>`).join('');
     n.querySelectorAll('button').forEach(b => b.onclick = () => { ST.tab = b.dataset.k; if (ST.tab === 'chat') ST.unread = 0; drawTabs(); drawBody(); });
   }
@@ -106,6 +108,7 @@
     if (ST.tab === 'stats') return drawStats(b);
     if (ST.tab === 'chat') return drawChat(b);
     if (ST.tab === 'notes') return drawNotes(b);
+    if (ST.tab === 'hk') return drawHk(b);
   }
   function drawRooms(b) {
     const L = ST.live;
@@ -138,6 +141,22 @@
       <h3>أوقات الذروة (بتوقيت الرياض)</h3><div class="stf-hours">${H.map(([h, v]) => `<i style="--h:${hmax ? Math.max(3, v / hmax * 100) : 3}%" title="${nn(h)}:٠٠، ${nn(v)}"><span>${h % 3 === 0 ? nn(h) : ''}</span></i>`).join('')}</div>
       <h3>آخر ١٤ يوم</h3>${D14.length ? bars(D14, dmax, k => nn(k.slice(5).replace('-', '/'))) : '<p class="stf-empty">-</p>'}
       <p class="stf-note">الإحصائيات تنحفظ بملف على السيرفر. لو ريندر نزّل نسخة جديدة أو أعاد التشغيل ممكن تتصفّر.</p>`;
+  }
+  // حدث الموسم: يطلع لصاحب الموقع بس، والسيرفر يتأكد من حسابه
+  let hkAsk = false;
+  setInterval(() => { if (ST.open && ST.tab === 'hk' && ST.hk && ST.hk.on) ssend({ k: 'hk' }); }, 3000);
+  function drawHk(b) {
+    const h = ST.hk || {};
+    if (h.need) { b.innerHTML = '<p class="stf-empty">ادخل بحسابك بالديسكورد من الرئيسية أول، عشان الأزرار تنربط فيك أنت بس.</p>'; return; }
+    b.innerHTML = `<div class="stf-hk"><section><h3>باس الموسم الثاني</h3><p>${h.s2on ? 'مفتوح للكل، انفتح مع الحدث.' : 'يفتح للكل مع الحدث بنفس الضغطة. والحين ما يشوفه غيرك.'}</p><div class="hk2"><button type="button" class="btn" id="s2Try">شوف الباس</button><button type="button" class="btn" id="s2Kit">${h.s2 ? 'رجّع الهدايا' : 'عطني الهدايا'}</button></div><small>${h.s2 ? 'الهدايا عندك. البسها من المتجر أو من الباس، وانتبه: لو لبستها غيرك يشوفها عليك.' : 'تجربها على حسابك قبل الناس.'}</small></section><section><h3>تجريبي</h3><p>يشتغل عندك أنت بس على الصفحة اللي وراك. ما يوصل لأحد.</p><button type="button" class="btn" id="hkTry">تفعيل تجريبي</button></section>
+      <section><h3>على الكل</h3>${h.on ? `<p>شغّال الحين. دخله <b>${h.st}</b> وخلّصه <b>${h.fn}</b>.</p><button type="button" class="btn dang" id="hkEnd">خلّص الآن</button><small>يودّي الكل للنهاية ويوضح لهم إنه حدث.</small>`
+      : hkAsk ? `<p>بيشتغل عند <b>${h.n}</b> متصل، وبتوقف <b>${h.rooms}</b> جولة شغالة.</p>${h.s2on ? '' : '<p>ومعه يبدأ الموسم الثاني عند الكل: ينفتح باس الغوص، ويقفل باس الموسم الأول ويبدون من 0، والرانك ينزل للنص. هداياهم القديمة تبقى. بداية الموسم ما لها رجعة.</p>'}<p>متأكد؟</p><div class="hk2"><button type="button" class="btn dang" id="hkGo">إيه، افعله</button><button type="button" class="btn" id="hkNo">لا</button></div>`
+      : `<p>يقفل الموقع على كل المتصلين ويبدأ الاختراق.${h.s2on ? '' : ' وبعده يلقون باس الغوص مفتوح.'}</p><button type="button" class="btn dang" id="hkAsk">افعله</button>`}</section></div>`;
+    const on = (i, f) => { const e = document.getElementById(i); if (e) e.onclick = f; };
+    on('s2Try', () => { closePanel(); loadGame('_dv').then(() => diveOpen({ try: 1 })).catch(() => toast('ما تحمّل، جرّب مرة ثانية')); }); on('s2Kit', () => ssend({ k: 'hk', op: h.s2 ? 's2off' : 's2on' }));
+    on('hkTry', () => { closePanel(); loadGame('_hk').then(() => setTimeout(hkTrial, 500)).catch(() => toast('ما تحمّل، جرّب مرة ثانية')); });
+    on('hkAsk', () => { hkAsk = true; ssend({ k: 'hk' }); }); on('hkNo', () => { hkAsk = false; drawHk(b); });
+    on('hkGo', () => { hkAsk = false; ssend({ k: 'hk', op: 'go' }); closePanel(); }); on('hkEnd', () => ssend({ k: 'hk', op: 'end' }));
   }
   function drawChat(b) {
     b.innerHTML = `<div class="stf-chat" id="stfMsgs">${ST.chat.length ? ST.chat.map(m => `<div class="msg${m.who === ST.who ? ' me' : ''}"><b style="color:${COL[m.who] || '#16130f'}">${esc(m.who)}</b><p>${esc(m.text)}</p><small>${hm(m.at)}</small></div>`).join('') : '<p class="stf-empty">ابدأ السالفة 👋</p>'}</div>

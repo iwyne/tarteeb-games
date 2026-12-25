@@ -14,7 +14,7 @@ const PWR = { spy: ['👀', 'تجسّس', 'شوف أوراق لاعب ٥ ثوا�
 const PTGT = ['spy', 'steal', 'swap', 'freeze', 'gift'];
 
 // ملفات كل لعبة تنحمّل بس لما تدخل غرفتها (أخف وأسرع على الجوال). السيرفر يضيف ?v= من GV عشان الكاش
-const GAME_JS = { _dw: ['g-_dw.css', 'diw.js'], heist: ['g-heist.css', 'heist.js'], zombie: ['g-zombie.css', 'zombie-map.js', 'zombie-meta.js', 'zombie.js', 'zombie-armory.js'], hide: ['g-hide.css', 'hide-map.js', 'hide.js'], _me: ['g-_me.css', 'lbox.css', 'plate.js', 'me.js', 'mprog.js', 'lbox.js', 'recap.js', 'ask.js'], rxg: ['g-rxg.css', 'rxg.js'], art: ['g-art.css', 'art.js'], sus: ['g-sus.css', 'sus-map.js', 'sus.js'], haunt: ['g-haunt.css', 'haunt-map.js', 'haunt.js', 'haunt-ext.js'], mafia: ['g-mafia.css', 'mafia.js'], fib: ['g-fib.css', 'fib.js'], phone: ['g-phone.css', 'phone.js'], auction: ['g-auction.css', 'auction.js'], feud: ['g-feud.css', 'feud.js'], jwb: ['g-jwb.css', 'jwb.js'], baloot: ['g-baloot.css', 'baloot.js'], cars: ['g-cars.css', 'cars-map.js', 'cars.js', 'replay.js'], rich: ['g-rich.css', 'rich-board.js', 'rich.js'], boxing: ['g-boxing.css', 'box.js', 'replay.js'], brawl: ['g-brawl.css', 'brawl-chars.js', 'brawl.js', 'replay.js'], tartayb: ['g-tartayb.css', 'tartayb.js'], bingo: ['g-bingo.css', 'bingo.js'], ludo: ['g-ludo.css', 'ludo.js'], qfl: ['g-qfl.css', 'qfl.js'], deal: ['g-deal.css', 'deal.js'], chairs: ['g-chairs.css', 'chairs.js'], emo: ['g-emo.css', 'emo.js'], wrd: ['g-wrd.css', 'wrd.js'], elim: ['g-elim.css', 'elim.js'], bwb: ['g-bwb.css', 'bwb.js'], redlight: ['g-redlight.css', 'redlight.js', 'replay.js'], flags: ['g-flags.css', 'flags.js'], mimic: ['g-mimic.css', 'mimic.js'], chess: ['g-chess.css', 'chess.js'] };
+const GAME_JS = { _dv: ['g-_dv.css', 'dvkit.js', 'dive.js'], _de: ['dvkit.js', 'dven.js'], _bs: ['bscar.js'], _bt: ['g-_bt.css', 'bscar.js', 'beit.js'], _dr: ['g-_dr.css', 'gate.js'], _hk: ['hkc.js'], _dw: ['g-_dw.css', 'diw.js'], heist: ['g-heist.css', 'heist.js'], zombie: ['g-zombie.css', 'zombie-map.js', 'zombie-meta.js', 'zombie.js', 'zombie-armory.js'], hide: ['g-hide.css', 'hide-map.js', 'hide.js'], _me: ['g-_me.css', 'lbox.css', 'plate.js', 's2.js', 'me.js', 'mprog.js', 'lbox.js', 'recap.js', 'ask.js'], rxg: ['g-rxg.css', 'rxg.js'], art: ['g-art.css', 'art.js'], sus: ['g-sus.css', 'sus-map.js', 'sus.js'], haunt: ['g-haunt.css', 'haunt-map.js', 'haunt.js', 'haunt-ext.js'], mafia: ['g-mafia.css', 'mafia.js'], fib: ['g-fib.css', 'fib.js'], phone: ['g-phone.css', 'phone.js'], auction: ['g-auction.css', 'auction.js'], feud: ['g-feud.css', 'feud.js'], jwb: ['g-jwb.css', 'jwb.js'], baloot: ['g-baloot.css', 'baloot.js'], cars: ['g-cars.css', 'cars-map.js', 'cars.js', 'replay.js'], rich: ['g-rich.css', 'rich-board.js', 'rich.js'], boxing: ['g-boxing.css', 'box.js', 'replay.js'], brawl: ['g-brawl.css', 'brawl-chars.js', 'brawl.js', 'replay.js'], tartayb: ['g-tartayb.css', 'tartayb.js'], bingo: ['g-bingo.css', 'bingo.js'], ludo: ['g-ludo.css', 'ludo.js'], qfl: ['g-qfl.css', 'qfl.js'], deal: ['g-deal.css', 'deal.js'], chairs: ['g-chairs.css', 'chairs.js'], emo: ['g-emo.css', 'emo.js'], wrd: ['g-wrd.css', 'wrd.js'], elim: ['g-elim.css', 'elim.js'], bwb: ['g-bwb.css', 'bwb.js'], redlight: ['g-redlight.css', 'redlight.js', 'replay.js'], flags: ['g-flags.css', 'flags.js'], mimic: ['g-mimic.css', 'mimic.js'], chess: ['g-chess.css', 'chess.js'] };
 const GLOADED = {}; let msgQ = Promise.resolve();
 var isMob = () => matchMedia('(pointer:coarse)').matches; // تستخدمها أكثر من لعبة
 function loadGame(game) {
@@ -34,7 +34,9 @@ const store = {
 const IN_DISCORD = new URLSearchParams(location.search).has('frame_id'); // ديسكورد يضيف frame_id لما تفتح اللعبة داخله
 // جا من رابط دعوة (/i/<يوزر>): نحفظ اليوزر، وأول جولة كاملة يلعبها تجيب له ولصاحب الرابط نقاط
 const INV_FROM = (() => { const i = new URLSearchParams(location.search).get('i'); if (!i || !/^[A-Za-z0-9_.]{3,15}$/.test(i)) return null; if (!store.get('tarteeb-ref')) store.set('tarteeb-ref', i); try { history.replaceState(null, '', location.pathname); } catch {} return i; })();
-let session = IN_DISCORD ? {} : (store.get('tarteeb-session') || {});
+// الموقع مفتوح داخل نفسه ورا لعبة مصغّرة (mini.js): ما ندخل الغرفة من هنا، والطلب يروح للصفحة الأم
+window.PEEK = !IN_DISCORD && window.parent !== window && new URLSearchParams(location.search).has('peek') ? o => window.parent.postMessage({ t: 'peek', o }, location.origin) : null;
+let session = IN_DISCORD || window.PEEK ? {} : (store.get('tarteeb-session') || {});
 let activityHello = null;
 let lastJoin = null, S = null, prevS = null, ws, queue = [], wildId = null;
 
@@ -75,7 +77,7 @@ setInterval(() => {
 addEventListener('online', () => { if (ws && ws.readyState !== 1) { clearTimeout(window.__rc); connect(); } });
 // لما يرجع للتطبيق من الخلفية (بالجوال) نتأكد إن الاتصال شغّال ونرجع نتصل على طول
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ws && ws.readyState > 1) { clearTimeout(window.__rc); connect(); } });
-function send(o) { ws && ws.readyState === 1 ? ws.send(JSON.stringify(o)) : queue.push(o); }
+function send(o) { if (window.PEEK && ['create', 'join', 'quick'].includes(o.t)) return PEEK(o); ws && ws.readyState === 1 ? ws.send(JSON.stringify(o)) : queue.push(o); }
 
 function on(m) {
   if (/^w(st|add|del|p|say|lk|home|likes|liked|err|g|go|gb|gt|goal|caught|souq|pgo)$/.test(m.t)) { if (window.worldNet) worldNet(m); return; } // عالم ترتيب (world.js)
@@ -113,6 +115,13 @@ function on(m) {
   } else if (m.t === 'asknote') { toast(m.msg); // انقبل سؤالك (ورشة الأسئلة)
   } else if (m.t === 'gift' || m.t === 'giftthx' || m.t === 'refok') { loadGame('_me').then(() => window.giftNet && giftNet(m)); // الإهداء والدعوة (me.js)
   } else if (m.t === 'teamgift') { if (window.teamGift) teamGift(m); else loadGame('_me').then(() => window.teamGift && teamGift(m));
+  } else if (m.t === 'hk') { const p = loadGame('_hk'); p && p.then(() => hkNet(m)).catch(() => {});
+  } else if (m.t === 'sea') { if (window.seaNet) seaNet(m); // المد (sea.js)
+  } else if (m.t === 's2') { window.S2ON = m.at; dispatchEvent(new Event('s2on')); // بدأ الموسم 2 (hk.js)
+  } else if (m.t === 'sn') { if (window.sunNet) sunNet(m); // الشمس (sun.js)
+  } else if (m.t === 'gl') { if (window.glNet) glNet(m); // الزجاج (glass.js)
+  } else if (m.t === 'wt') { if (window.sitNet) sitNet(m); // الجلسة باللوبي (sit.js)
+  } else if (m.t === 'dr') { if (window.drNet) drNet(m); // باب القاع (gate.js)
   } else if (m.t === 'announce') {
     if (window.onAnnounce) onAnnounce(m);
   } else if (m.t === 'left') {
@@ -168,7 +177,7 @@ function renderSoon() {
   }
   RPEND = false; render();
 }
-function reset() { if (window.streamState) streamState(null); session = {}; store.set('tarteeb-session', {}); S = null; prevS = null; render(); lvUpdate(); }
+function reset() { if (window.streamState) streamState(null); session = {}; if (!window.PEEK) store.set('tarteeb-session', {}); S = null; prevS = null; render(); lvUpdate(); }
 
 // ---------- الرئيسية ----------
 const nameEl = $('#name'), codeEl = $('#code');
@@ -272,10 +281,11 @@ function renderLobby() {
   const canBot = amHost && !S.spec && typeof BOTGAMES !== 'undefined' && BOTGAMES.includes(S.game) && S.players.length < S.max;
   const thr = window.thrOf ? thrOf(S) : null; // عرش الغرفة (aura.js)
   $('#plist').innerHTML = plist.map(p =>
-    `<li data-id="${p.id}" class="${p.on ? '' : 'off'}${S.teams ? ' t' + p.tm : ''}${p.id === S.me ? ' me' : ''}${window.auCls ? auCls(p) : ''}${p.id === thr ? ' thr' : ''}">${window.auIn ? auIn(p) : ''}${p.id === thr ? '<i class="thr-bg" aria-hidden="true"></i><span class="thr-tag">صاحب العرش</span>' : ''}<span class="pav">${(() => { const pic = p.pic || (p.cs && p.cs.a) || ''; return /^https:\/\/cdn\.discordapp\.com\//.test(pic) ? `<img class="pavimg" src="${esc(pic)}" alt="" loading="lazy" onerror="this.remove()">` : ''; })()}${esc(p.av || (p.bot ? '🤖' : [...String(p.name).trim()][0] || '؟'))}</span>${nmTag(p)}${p.bot ? ' <span class="botx">بوت</span>' : ''}${p.w ? `<span class="wins">🏆 ${p.w}</span>` : ''}${S.teams ? `<span class="tag">فريق ${['أ', 'ب'][p.tm]}</span>` : ''}${p.id === S.me ? ' <em>(أنت)</em>' : ''}${p.h ? '<span class="crown">المضيف</span>' : ''}${amHost && !p.h && p.id !== S.me ? `<button class="kick" data-id="${p.id}" title="طرد">✕</button>` : ''}</li>`
+    `<li data-id="${p.id}" class="${p.on ? '' : 'off'}${S.teams ? ' t' + p.tm : ''}${p.id === S.me ? ' me' : ''}${window.auCls ? auCls(p) : ''}${p.id === thr ? ' thr' : ''}">${window.auIn ? auIn(p) : ''}${p.id === thr ? '<i class="thr-bg" aria-hidden="true"></i><span class="thr-tag">صاحب العرش</span>' : ''}<span class="pav"${window.lonAt ? lonAt(p) : ''}>${(() => { const pic = p.pic || (p.cs && p.cs.a) || ''; return /^https:\/\/cdn\.discordapp\.com\//.test(pic) ? `<img class="pavimg" src="${esc(pic)}" alt="" loading="lazy" onerror="this.remove()">` : ''; })()}${esc(p.av || (p.bot ? '🤖' : [...String(p.name).trim()][0] || '؟'))}</span>${nmTag(p)}${p.bot ? ' <span class="botx">بوت</span>' : ''}${p.w ? `<span class="wins">🏆 ${p.w}</span>` : ''}${S.teams ? `<span class="tag">فريق ${['أ', 'ب'][p.tm]}</span>` : ''}${p.id === S.me ? ' <em>(أنت)</em>' : ''}${p.h ? '<span class="crown">المضيف</span>' : ''}${amHost && !p.h && p.id !== S.me ? `<button class="kick" data-id="${p.id}" title="طرد">✕</button>` : ''}</li>`
   ).join('') + (canBot ? '<li class="addchip"><button type="button" id="addBot2">+ أضف بوت</button></li>' : '');
   const ab = $('#addBot2'); if (ab) ab.onclick = () => send({ t: 'addbot' });
   if (window.thrAfter) thrAfter(S, thr);
+  if (window.lonAfter) lonAfter(S); // لونك يختلط (lon.js)
   $$('#plist li[data-id]').forEach(li => li.onclick = e => { if (e.target.closest('button')) return; const q = S.players.find(x => x.id === li.dataset.id); if (q && q.cs && q.cs.pid) (window.hcOpen ? hcOpen(q.cs.pid) : openProfile(q.cs.pid)); });
   const isHost = host && host.id === S.me, enough = S.players.length >= S.min;
   $('#specwrap').hidden = !S.specs.length;
@@ -321,6 +331,7 @@ function cardEl(c, tag = 'div') {
   const lab = /^\d$/.test(c.v) ? c.v : SYM[c.v];
   el.className = 'card ' + c.color;
   el.innerHTML = `<span class="tl">${lab}</span><span class="mid"><span>${lab}</span></span><span class="br">${lab}</span>`;
+  if (c.m && window.btScar) btScar(el, c.m); // آثار الورقة (bscar.js)
   return el;
 }
 function backEl() {
@@ -409,11 +420,11 @@ function renderGame() {
     const col = S.teams ? TC[p.tm] : PAL[S.players.indexOf(p) % 4];
     return `<div class="seat${p.id === S.turn && playing ? ' turn' : ''}${p.on ? '' : ' off'}" data-id="${p.id}" style="left:${x}%;top:${y}%">
       ${p.id === S.turn && playing ? '<div class="arrow"><b></b>▼</div>' : ''}${amHost ? `<button class="kick" data-id="${p.id}" title="طرد">✕</button>` : ''}<div class="avatar" style="background:${col};color:${col === '#ffc928' ? '#16130f' : '#fff'}">${face(p)}</div>
-      <div class="nm">${esc(p.name)}</div>${p.w ? `<span class="wins">🏆 ${p.w}</span>` : ''}${S.teams ? `<span class="tm${!spec && p.tm === myTm ? ' mate' : ''}">${spec ? 'فريق ' + ['أ', 'ب'][p.tm] : p.tm === myTm ? 'فريقك' : 'خصم'}</span>` : ''}<div class="backs${S.mates && S.mates[p.id] ? ' open' : ''}">${S.mates && S.mates[p.id] ? [...S.mates[p.id]].sort((x, y) => (x.color > y.color ? 1 : x.color < y.color ? -1 : vrank(x.v) - vrank(y.v))).map(c => `<i class="mc ${c.color}">${/^\d$/.test(c.v) ? c.v : (SYM[c.v] || "★")}</i>`).join('') : '<i></i>'.repeat(Math.min(p.n, 8))}</div><span class="cnt">${p.n}</span></div>`;
+      <div class="nm">${esc(p.name)}</div>${p.w ? `<span class="wins">🏆 ${p.w}</span>` : ''}${S.teams ? `<span class="tm${!spec && p.tm === myTm ? ' mate' : ''}">${spec ? 'فريق ' + ['أ', 'ب'][p.tm] : p.tm === myTm ? 'فريقك' : 'خصم'}</span>` : ''}<div class="backs${S.mates && S.mates[p.id] ? ' open' : ''}">${S.mates && S.mates[p.id] ? [...S.mates[p.id]].sort((x, y) => (x.color > y.color ? 1 : x.color < y.color ? -1 : vrank(x.v) - vrank(y.v))).map(c => `<i class="mc ${c.color}">${/^\d$/.test(c.v) ? c.v : (SYM[c.v] || "★")}</i>`).join('') : (p.bk && window.btBacks ? btBacks(p.bk) : '<i></i>'.repeat(Math.min(p.n, 8)))}</div><span class="cnt">${p.n}</span></div>`;
   }).join('');
 
   // وسط الطاولة
-  const deck = $('#deck'); deck.innerHTML = ''; deck.appendChild(backEl());
+  const deck = $('#deck'); deck.innerHTML = ''; { const b = backEl(); if (S.bkd && window.btScar) btScar(b, S.bkd, 1); deck.appendChild(b); } if (window.btTable) btTable(S.game === 'uno' ? S.btm : null); else if (S.btm && S.btm.length || S.bkd || S.hand.some(c => c.m)) loadGame('_bs').then(() => S && !$('#game').hidden && renderGame()).catch(() => {});
   deck.insertAdjacentHTML('beforeend', `<small>${S.deck}</small>`);
   deck.classList.toggle('can', mine && S.pending === null);
   const disc = $('#discard'); disc.innerHTML = ''; if (S.top) disc.appendChild(cardEl(S.top));
@@ -616,7 +627,7 @@ const NCOL = { 'nc:red': '#ff5a52', 'nc:blue': '#5b9bff', 'nc:green': '#3fd18a',
 // تيم ترتيب: الأدوار والشارة (مشتركة مع me.js وworld.js)
 const TMROLE = { founder: 'المؤسس', dev: 'المطوّر', design: 'المصمم', mod: 'المشرف', creator: 'صانع المحتوى', art: 'الرسّام', team: 'تيم ترتيب' };
 const BXTT = Object.fromEntries([["ابن الحارة", "ولد الديرة", "صاحب الطاولة", "المشجّع", "الضحّاك", "أبو النكت", "الهادي", "المتحمّس", "السريع", "المتأخر دايم", "ملك الضحك", "صاحب الحظ", "الفزعة", "النشمي", "أبو الفزعات", "الطيّب", "الحبّوب", "المرح", "الشقي", "الجديد ع الساحة"], ["الصقر", "الذيب", "الشبح", "القناص", "الداهية", "المخطط", "الثعلب", "الفهد", "النمر", "الصاعقة", "العاصفة", "المحارب", "الفارس", "الحارس", "الخبير", "الحكيم", "المعلّم", "البطل الخفي"], ["كابوس الخصوم", "سيد الطاولة", "ملك الحارة", "أمير الديرة", "الإعصار", "البركان", "العقرب", "التنين الصغير", "صانع الأساطير", "كاسر الأرقام", "الجوكر", "قاهر البوتات"], ["سلطان ترتيب", "ملك الملوك", "الأسطورة الحية", "شيخ اللعّيبة", "إمبراطور الحظ", "حاكم الديرة", "الفارس الذهبي", "صاحب العرش", "النجم الأوحد", "رمز ترتيب"]].flatMap((L, r) => L.map((t, i) => ['tt:bx-' + r + '_t' + i, t]))); // ألقاب الصناديق المولّدة (نفس boxes.js TTL)
-const TTNAME = { ...BXTT, 'tt:bx-xm_snowman': 'رجل الثلج', 'tt:bx-xm_gifts': 'صاحب الهدايا', 'tt:bx-xm_santa': 'بابا نويل ترتيب', 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'tt:slegend': 'أسطوري موسم', 'tt:wkchamp': 'بطل الأسبوع', 'tt:bx-lucky': 'محظوظ', 'tt:bx-hunter': 'صياد الكنوز', 'tt:bx-epic': 'ملحمي', 'tt:bx-legend': 'أسطورة الصناديق', 'tt:bx-myth': 'خرافي', ...Object.fromEntries(Object.entries(TMROLE).map(([k, v]) => ['tt:tm-' + k, v])) };
+const TTNAME = { ...BXTT, 'tt:bx-xm_snowman': 'رجل الثلج', 'tt:bx-xm_gifts': 'صاحب الهدايا', 'tt:bx-xm_santa': 'بابا نويل ترتيب', 'tt:ghais': 'غيص', 'tt:dana': 'راعي الدانة', 'tt:rookie': 'لاعب جديد', 'tt:veteran': 'محارب قديم', 'tt:legend': 'أسطورة الموسم', 'tt:slegend': 'أسطوري موسم', 'tt:wkchamp': 'بطل الأسبوع', 'tt:bx-lucky': 'محظوظ', 'tt:bx-hunter': 'صياد الكنوز', 'tt:bx-epic': 'ملحمي', 'tt:bx-legend': 'أسطورة الصناديق', 'tt:bx-myth': 'خرافي', ...Object.fromEntries(Object.entries(TMROLE).map(([k, v]) => ['tt:tm-' + k, v])) };
 const tmBadge = role => role ? `<i class="tmb" title="تيم ترتيب${TMROLE[role] && role !== 'team' ? ' · ' + TMROLE[role] : ''}"></i>` : '';
 const ncAttr = nc => nc && nc.startsWith('nc:tm-') ? `class="nct nct-${nc.slice(6)}"` : nc && nc.startsWith('nc:bx-') ? `class="nct nct-${nc.slice(3)}"` : nc && NCOL[nc] ? `style="color:${NCOL[nc]}"` : '';
 window.TMROLE = TMROLE; window.TTNAME = TTNAME; window.tmBadge = tmBadge; window.ncAttr = ncAttr;
@@ -664,7 +675,7 @@ function drawMsgs() {
   const box = $('#msgs');
   const ids = S ? S.players.map(p => p.id) : [], CC = ['#c62828', '#7b3fc7', '#1c5fd0', '#1f8f52', '#e07a1f', '#c2185b', '#00838f', '#6b5634'];
   box.innerHTML = chatLog.map(m => { const me = S && m.from === S.me, c = CC[Math.max(0, ids.indexOf(m.from)) % CC.length];
-    return `<div class="msg${me ? ' me' : ''}"><span class="mav" style="background:${me ? '#2fbf6a' : c}">${esc([...String(m.name).trim()][0] || '؟')}</span><div class="mtx">${(() => { const q = S && S.players.find(x => x.id === m.from), nc = q && q.cs && q.cs.nc; return `<b ${nc ? ncAttr(nc) : `style="color:${me ? '#ffc928' : c}"`}>${tmBadge(q && q.cs && q.cs.tb)}${window.auName ? auName(q, esc(m.name)) : esc(m.name)}${window.stTag && q ? stTag(q.st || (q.cs && q.cs.stm)) : ''}</b>`; })()}${(window.hcChat && hcChat(m.text, m.name)) || `<span class="nt">${esc(m.text)}</span>`}</div></div>`; }).join('');
+    return `<div class="msg${me ? ' me' : ''}"><span class="mav" style="background:${(window.lonOf && lonOf(m.from)) || (me ? '#2fbf6a' : c)}">${esc([...String(m.name).trim()][0] || '؟')}</span><div class="mtx">${(() => { const q = S && S.players.find(x => x.id === m.from), nc = q && q.cs && q.cs.nc; return `<b ${nc ? ncAttr(nc) : `style="color:${me ? '#ffc928' : c}"`}>${tmBadge(q && q.cs && q.cs.tb)}${window.auName ? auName(q, esc(m.name)) : esc(m.name)}${window.stTag && q ? stTag(q.st || (q.cs && q.cs.stm)) : ''}</b>`; })()}${(window.hcChat && hcChat(m.text, m.name)) || `<span class="nt">${esc(m.text)}</span>`}</div></div>`; }).join('');
   const cc = $('#chatCount'); if (cc) cc.textContent = S ? `${(S.players || []).length + (S.specs || []).length} بالغرفة` : '';
   box.scrollTop = box.scrollHeight;
 }
