@@ -3,17 +3,8 @@ const CR = { k: -1, sub: '', t0: 0, ac: null, beat: 0, loop: 0, ring: null, sig:
 const chNum = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
 const CHCOL = ['#ffc928', '#ff8fc0', '#7fa6ff', '#5ed38c', '#ffb35c', '#c6a8ff', '#7fdcff', '#ff5a4f', '#f4f1ea', '#9ad1ff'];
 const CHSPD = 26; // درجة بالثانية
-// إيقاع طقاقة بسيط (دُم تك تك دُم تك) بالـ WebAudio
-function chDrum(type) {
-  try {
-    const ac = CR.ac || (CR.ac = new (window.AudioContext || window.webkitAudioContext)()); if (ac.state === 'suspended') { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); }
-    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-    if (type === 'dum') { o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(55, t + .18); g.gain.setValueAtTime(.55, t); g.gain.exponentialRampToValueAtTime(.001, t + .25); }
-    else { o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(260, t + .05); g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .09); }
-    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .3);
-    if (type !== 'dum') { const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * .06, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); n.buffer = b; const gn = ac.createGain(); gn.gain.value = .18; n.connect(gn); gn.connect(ac.destination); n.start(t); }
-  } catch {}
-}
+// إيقاع طقاقة بسيط (دُم تك تك دُم تك)
+function chDrum(type) { try { sfx(type === 'dum' ? 'dum' : 'tak'); } catch {} }
 // الأغنية: مقطع يكمل من وين وقف كل جولة، وصوته واطي. لو ما اشتغل نرجع للطقاقة
 function chSong(on) {
   if (!CR.song) { CR.song = new Audio('sounds/chairs.mp3'); CR.song.loop = true; CR.song.preload = 'auto'; CR.song.volume = 0.3; }

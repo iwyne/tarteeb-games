@@ -11,17 +11,14 @@ const hdTime = ms => { const s = Math.ceil(ms / 1000); return hdN(Math.floor(s /
 function hdAC() { try { const a = HD.ac || (HD.ac = new (window.AudioContext || window.webkitAudioContext)()); if (a.state === 'suspended') { const r = a.resume(); if (r && r.catch) r.catch(() => {}); } return a; } catch { return null; } }
 function hdMuted() { try { return localStorage.getItem('tarteeb-mute') === '1'; } catch { return false; } }
 function hdWhistle(kind, x, z) { // صوت التصفير، أعلى كل ما كان أقرب، ويمين/يسار حسب مكانه
-  const ac = hdAC(); if (!ac || hdMuted()) return;
+  if (hdMuted()) return;
   const dx = x - HD.me.x, dz = z - HD.me.z, d = Math.hypot(dx, dz), vol = Math.max(.04, Math.min(.5, 2.2 / (1 + d * .45)));
   const rel = Math.atan2(dx, dz) - HD.yaw, pan = Math.max(-1, Math.min(1, -Math.sin(rel)));
-  const t = ac.currentTime, g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null;
-  g.gain.setValueAtTime(0, t); (p ? g.connect(p).connect(ac.destination) : g.connect(ac.destination)); if (p) p.pan.value = pan;
-  const tone = (f0, f1, a, b, type = 'sine') => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t + a); o.frequency.exponentialRampToValueAtTime(f1, t + b); const gg = ac.createGain(); gg.gain.setValueAtTime(0, t + a); gg.gain.linearRampToValueAtTime(vol, t + a + .02); gg.gain.linearRampToValueAtTime(0, t + b); o.connect(gg).connect(g); o.start(t + a); o.stop(t + b + .02); };
-  g.gain.linearRampToValueAtTime(1, t + .01);
-  if (kind === 0) { tone(1400, 2600, 0, .22); tone(2600, 1500, .25, .55); }
-  else if (kind === 1) { tone(2200, 2200, 0, .12); tone(2200, 2200, .18, .3); tone(1700, 1700, .36, .6); }
-  else if (kind === 2) { tone(500, 900, 0, .18, 'square'); tone(900, 420, .2, .45, 'square'); }
-  else { tone(1800, 900, 0, .35, 'triangle'); tone(900, 1900, .38, .7, 'triangle'); }
+  const P = (f, gain, o) => sfx.play(f, Object.assign({ gain: vol * 2 * gain, pan }, o));
+  if (kind === 0) P('whistle', 1);
+  else if (kind === 1) { P('whistle', .9, { rate: 1.3, max: .16 }); P('whistle', .9, { rate: 1.3, max: .16, at: .2 }); P('whistle', .9, { rate: 1.05, max: .4, at: .4 }); }
+  else if (kind === 2) P('k/notification-failure-wobble', 1.1);
+  else P('k/move-spring', 1.1);
 }
 const hdSfx = n => { try { sfx(n); } catch {} };
 

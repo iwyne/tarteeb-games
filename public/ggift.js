@@ -10,11 +10,8 @@
   const BOX = `<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="gg-glow" cx="100" cy="110" r="40" fill="#ffc928" opacity="0" style="filter:blur(18px)"/><rect x="30" y="86" width="140" height="100" rx="14" fill="#ffc928" stroke="#16130f" stroke-width="6"/><rect x="30" y="86" width="140" height="22" fill="#e0a800" stroke="#16130f" stroke-width="6"/><rect x="88" y="86" width="24" height="100" fill="#ff4f8b" stroke="#16130f" stroke-width="6"/><g><rect x="20" y="58" width="160" height="34" rx="10" fill="#ffd84f" stroke="#16130f" stroke-width="6"/><rect x="88" y="58" width="24" height="34" fill="#ff4f8b" stroke="#16130f" stroke-width="6"/><path d="M100 58c-14-30-50-34-50-12s36 14 50 12zm0 0c14-30 50-34 50-12s-36 14-50 12z" fill="#ff4f8b" stroke="#16130f" stroke-width="6" stroke-linejoin="round"/></g></svg>`;
 
   // ===== صوت (يحترم كتم الصوت ومستواه بالموقع) =====
-  let AC = null;
-  const vol = () => { try { if (localStorage.getItem('tarteeb-mute') === '1') return 0; const v = parseFloat(localStorage.getItem('tarteeb-vol')); return v >= 0 && v <= 1 ? v : 1; } catch { return 1; } };
-  const ac = () => { if (!vol()) return null; try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume().catch(() => {}); } catch { AC = null; } return AC; };
-  function tone(f, d, type, v, slide) { const c = ac(); if (!c) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d); g.gain.setValueAtTime((v || .2) * vol(), t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d); }
-  function boom() { const c = ac(); if (!c) return; const n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * .6, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.5); n.buffer = b; const g = c.createGain(); g.gain.value = .5 * vol(); n.connect(g).connect(c.destination); n.start(); tone(90, .6, 'sine', .5, 40); }
+  const pl = (f, gain, o) => { try { sfx.play(f, Object.assign({ gain }, o)); } catch {} };
+  const boom = () => pl('k/boom-hit-strong', .9), tada = () => { pl('k/notification-success-fanfare', .7); pl('k/shimmer-medium-bright', .35, { at: .15 }); };
 
   // ===== قصاصات وشرار على canvas =====
   function fx(cv) {
@@ -77,7 +74,7 @@
     const close = () => { T.forEach(clearTimeout); F.rain(false); st.classList.add('gg-out'); setTimeout(() => { F.stop(); st.remove(); }, 380); document.removeEventListener('keydown', key); };
     const key = ev => { if (ev.key === 'Escape') close(); };
     document.addEventListener('keydown', key);
-    const avs = () => { const A = $('.gg-avs'); if (!A || A.childNodes.length) return; names.forEach((nm, i) => { const s = document.createElement('span'); s.className = 'gg-av'; s.style.background = colOf(nm); s.style.setProperty('--fx', (i % 2 ? 1 : -1) * (200 + i * 40) + 'px'); s.style.setProperty('--fy', -(120 + i * 30) + 'px'); s.textContent = [...String(nm)][0] || '?'; s.title = nm; A.appendChild(s); later(i * 130, () => { s.classList.add('gg-in'); tone(500 + i * 90, .1, 'triangle', .08); }); }); if (rest > 0) { const s = document.createElement('span'); s.className = 'gg-av gg-more'; s.dir = 'ltr'; s.textContent = '+' + rest; s.style.setProperty('--fx', '260px'); s.style.setProperty('--fy', '-200px'); A.appendChild(s); later(names.length * 130, () => { s.classList.add('gg-in'); tone(1000, .12, 'triangle', .08); }); } };
+    const avs = () => { const A = $('.gg-avs'); if (!A || A.childNodes.length) return; names.forEach((nm, i) => { const s = document.createElement('span'); s.className = 'gg-av'; s.style.background = colOf(nm); s.style.setProperty('--fx', (i % 2 ? 1 : -1) * (200 + i * 40) + 'px'); s.style.setProperty('--fy', -(120 + i * 30) + 'px'); s.textContent = [...String(nm)][0] || '?'; s.title = nm; A.appendChild(s); later(i * 130, () => { s.classList.add('gg-in'); pl('k/pop-small-in', .5, { rate: 1 + i * .07 }); }); }); if (rest > 0) { const s = document.createElement('span'); s.className = 'gg-av gg-more'; s.dir = 'ltr'; s.textContent = '+' + rest; s.style.setProperty('--fx', '260px'); s.style.setProperty('--fy', '-200px'); A.appendChild(s); later(names.length * 130, () => { s.classList.add('gg-in'); pl('k/pop-medium-in', .6); }); } };
     const reveal = () => { // يطلع كل شي مرة وحدة (لما يضغط تخطّي)
       T.forEach(clearTimeout); T.length = 0; box.classList.add('gg-boom'); card.classList.remove('gg-hide'); st.classList.add('gg-go');
       st.querySelectorAll('.gg-rib,.gg-w,.gg-chip,.gg-amt,.gg-msg,.gg-btns').forEach(x => x.classList.add('gg-in'));
@@ -88,24 +85,24 @@
     $('[data-gg="ok"]').onclick = close;
     $('[data-gg="main"]').onclick = () => { close(); opt.onMain && opt.onMain(); };
     if (RM()) { reveal(); return; }
-    later(150, () => { st.classList.add('gg-go'); tone(200, 1.2, 'sawtooth', .05, 900); });
-    later(450, () => { cls(box, 'gg-drop'); tone(520, .35, 'square', .06, 140); });
-    later(1300, () => { F.burst(F.W / 2, F.H * .44 + 70, 30, 6); tone(120, .2, 'sine', .3); });
-    later(1650, () => { box.classList.remove('gg-drop'); cls(box, 'gg-charge'); for (let i = 0; i < 10; i++) later(i * 105, () => tone(300 + i * 70, .09, 'square', .05)); });
+    later(150, () => { st.classList.add('gg-go'); pl('k/riser-1s-soft', .5); });
+    later(450, () => { cls(box, 'gg-drop'); pl('k/whoosh-medium-soft', .5); });
+    later(1300, () => { F.burst(F.W / 2, F.H * .44 + 70, 30, 6); pl('k/impact-deep-firm', .8); });
+    later(1650, () => { box.classList.remove('gg-drop'); cls(box, 'gg-charge'); pl('k/mechanical-ratchet-heavy', .5); pl('k/mechanical-ratchet-heavy', .5, { at: .5, rate: 1.15 }); });
     later(2800, () => { box.classList.add('gg-boom'); cls($('.gg-flash'), 'gg-on'); cls(st, 'gg-shake'); cls($('.gg-ring'), 'gg-on'); boom(); F.burst(F.W / 2, F.H * .44, 260, 16); F.rain(true); card.classList.remove('gg-hide'); });
-    later(3000, () => { cls($('.gg-rib'), 'gg-in'); tone(660, .3, 'triangle', .15); });
-    st.querySelectorAll('.gg-w').forEach((w, i) => later(3350 + i * 140, () => { w.classList.add('gg-in'); tone(440 + i * 60, .12, 'triangle', .08); }));
+    later(3000, () => { cls($('.gg-rib'), 'gg-in'); pl('k/swish-soft', .6); });
+    st.querySelectorAll('.gg-w').forEach((w, i) => later(3350 + i * 140, () => { w.classList.add('gg-in'); pl('k/pop-small-in', .5, { rate: 1 + i * .06 }); }));
     later(4150, () => cls($('.gg-chip'), 'gg-in'));
     later(4450, () => {
       cls(amt, 'gg-in');
-      const done = () => { counted = true; cls(amt, 'gg-pump'); [0, 90, 180, 300].forEach((t, i) => later(t, () => tone([784, 988, 1175, 1568][i], .5, 'triangle', .15))); F.burst(F.W / 2, F.H * .5, 90, 10); };
+      const done = () => { counted = true; cls(amt, 'gg-pump'); tada(); F.burst(F.W / 2, F.H * .5, 90, 10); };
       if (e.kind !== 'bal') return done();
       const end = +e.amt || 0, t0 = performance.now();
-      const step = now => { if (counted) return; const k = Math.min(1, (now - t0) / 1100); num.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))); if (k < 1) { if (Math.random() < .35) tone(900 + k * 600, .04, 'square', .03); requestAnimationFrame(step); } else done(); };
+      const step = now => { if (counted) return; const k = Math.min(1, (now - t0) / 1100); num.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))); if (k < 1) { if (Math.random() < .35) pl('k/data-tick', .5, { rate: 1 + k * .4 }); requestAnimationFrame(step); } else done(); };
       requestAnimationFrame(step);
     });
     later(5750, avs);
-    if (msgP) later(6700, () => { cls($('.gg-msg'), 'gg-in'); const ch = [...('«' + e.msg + '»')]; let i = 0; const ty = () => { if (typed || !st.isConnected) return; msgP.textContent = ch.slice(0, ++i).join(''); if (i % 3 === 0) tone(1200, .02, 'square', .02); if (i < ch.length) later(38, ty); else typed = true; }; ty(); });
+    if (msgP) later(6700, () => { cls($('.gg-msg'), 'gg-in'); const ch = [...('«' + e.msg + '»')]; let i = 0; const ty = () => { if (typed || !st.isConnected) return; msgP.textContent = ch.slice(0, ++i).join(''); if (i % 3 === 0) pl('k/keyboard-letter-soft', .4); if (i < ch.length) later(38, ty); else typed = true; }; ty(); });
     later(msgP ? 8300 : 6900, () => { cls($('.gg-btns'), 'gg-in'); const s = $('.gg-skip'); if (s) s.remove(); $('[data-gg="main"]').focus(); });
     later(11000, () => F.rain(false));
   };
@@ -123,8 +120,8 @@
     const t = document.createElement('div'); t.className = 'gg-toast'; t.setAttribute('role', 'status');
     t.innerHTML = `<span class="gg-ic">${GIC(30)}</span><div class="gg-tx"><b>${esc(m.by)} أهدى ${esc(m.lbl || m.n + ' لاعبين')}</b><small>${esc(m.what)} لكل واحد</small></div>${(m.names || []).length ? '<button type="button" class="gg-b gg-y">مين؟</button>' : ''}`;
     document.body.appendChild(t);
-    tone(300, .4, 'sawtooth', .06, 1200);
-    setTimeout(() => { [0, 90, 180, 300].forEach((d, i) => setTimeout(() => tone([784, 988, 1175, 1568][i], .5, 'triangle', .12), d)); if (!t.isConnected) return; const r = t.getBoundingClientRect(); topFx().burst(r.left + 40, r.top + r.height / 2, 60, 7); }, 450);
+    pl('k/swish-medium', .6);
+    setTimeout(() => { tada(); if (!t.isConnected) return; const r = t.getBoundingClientRect(); topFx().burst(r.left + 40, r.top + r.height / 2, 60, 7); }, 450);
     const b = t.querySelector('.gg-b'); if (b) b.onclick = () => { whoList(`وصلت لـ${m.n}`, m.names || [], m.n); hide(); };
     let tm = setTimeout(hide, 7000);
     t.onmouseenter = () => clearTimeout(tm); t.onmouseleave = () => { tm = setTimeout(hide, 2500); };
@@ -150,8 +147,8 @@
     $('.gg-b').onclick = close; st.onclick = ev => { if (ev.target === st || ev.target.classList.contains('gg-scene')) close(); };
     names.forEach(x => { const s = document.createElement('span'); s.innerHTML = OK; s.appendChild(document.createTextNode(x)); N.appendChild(s); });
     if (RM()) { st.querySelectorAll('.gg-sum,.gg-stamp,.gg-names span').forEach(x => x.classList.add('gg-in')); cnt.textContent = n; return; }
-    later(200, () => { cls($('.gg-sum'), 'gg-in'); tone(220, .25, 'sine', .2); });
+    later(200, () => { cls($('.gg-sum'), 'gg-in'); pl('k/whoosh-fast-soft', .6); });
     later(750, () => { cls($('.gg-stamp'), 'gg-in'); boom(); cls(st, 'gg-shake'); const b = $('.gg-stamp').getBoundingClientRect(); F.burst(b.left + b.width / 2, b.top + b.height / 2, 120, 10); });
-    later(1050, () => { const S = [...N.children]; S.forEach((s, i) => later(i * 110, () => { s.classList.add('gg-in'); cnt.textContent = Math.round(n * (i + 1) / Math.max(1, S.length)); tone(500 + i * 50, .08, 'triangle', .08); })); later(S.length * 110 + 150, () => { cnt.textContent = n; [0, 90, 180, 300].forEach((t, i) => later(t, () => tone([784, 988, 1175, 1568][i], .5, 'triangle', .15))); F.burst(F.W / 2, F.H * .3, 80, 9); }); });
+    later(1050, () => { const S = [...N.children]; S.forEach((s, i) => later(i * 110, () => { s.classList.add('gg-in'); cnt.textContent = Math.round(n * (i + 1) / Math.max(1, S.length)); pl('k/pop-small-in', .5, { rate: 1 + Math.min(i, 12) * .04 }); })); later(S.length * 110 + 150, () => { cnt.textContent = n; tada(); F.burst(F.W / 2, F.H * .3, 80, 9); }); });
   };
 })();

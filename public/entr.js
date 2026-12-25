@@ -58,11 +58,21 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(55,1,.1,200);
 const fit=()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',fit);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ===== صوت =====
-let AC=null,SND=true;try{SND=localStorage.getItem('tarteeb-enmute')!=='1'}catch{};const ac=()=>AC||(AC=new (window.AudioContext||window.webkitAudioContext)());
-const env=(g,t,a,d,v)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)};
-function tone(f,d,type='sine',v=.2,at=0,f2){if(!SND)return;const c=ac(),t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);env(g,t,.01,d,v);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.05)}
-function noise(d,v=.3,at=0,f1=800,f2=200,q=1){if(!SND)return;const c=ac(),t=c.currentTime+at,b=c.createBuffer(1,c.sampleRate*d,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+d);env(g,t,.02,d,v);s.connect(f).connect(g).connect(c.destination);s.start(t)}
-const boom=(at=0)=>{tone(90,1.2,'sine',.6,at,28);noise(1,.5,at,400,60,.7)};
+let SND=true;try{SND=localStorage.getItem('tarteeb-enmute')!=='1'}catch{};
+const pk=(f,gain,o)=>{if(SND)try{sfx.play(f,Object.assign({gain},o))}catch{}};
+// كل حركة بالدخلات تطلب صوت بطوله واتجاهه، ونختار له أقرب مؤثر من المكتبة
+function tone(f,d,type='sine',v=.2,at=0,f2){const g=Math.min(1,.25+v*2);
+if(f2&&f2>f*1.3)return d>3?pk('k/riser-4s-soft',g*.6,{at,max:d+.4}):d>1.4?pk('k/riser-2s-soft',g*.6,{at,max:d+.4}):d>.6?pk('k/riser-1s-soft',g*.6,{at,max:d+.4}):pk('k/zip-in-soft',g*.6,{at});
+if(f<=160)return d>2?pk('k/bass-rumble-long',g*.7,{at,max:d+.5}):d>.7?pk('k/bass-sub-drop-short',g*.9,{at}):pk('k/impact-deep-soft',g*.9,{at});
+if(f2&&f2<f*.7)return d>.5?pk('k/faller-1s-soft',g*.6,{at}):d<.12?pk('k/digital-glitch-subtle',g*.6,{at}):pk('k/zip-out-medium',g*.6,{at});
+if(d<=.06)return pk('k/data-tick',g*.7,{at,rate:.8+Math.min(1,f/1500)});
+if(f>=2000)return pk('k/shimmer-short-soft',g*.4,{at});
+if(SND)try{sfx.note(f<500?f*2:f,{gain:g*.45,at,max:d+.6})}catch{}}
+function noise(d,v=.3,at=0,f1=800,f2=200){const g=Math.min(1,.3+v),up=f2>f1;
+if(!up&&f1<=500)return d>1.2?pk('k/bass-rumble-short',g*.8,{at}):pk('k/impact-deep-firm',g*.8,{at});
+if(d>1.8)return up?pk('k/riser-2s-soft',g*.6,{at,max:d+.3}):pk('k/faller-2s-soft',g*.6,{at,max:d+.3});
+d>1?pk('k/whoosh-slow-medium',g*.7,{at}):d>.45?pk('k/whoosh-medium-medium',g*.7,{at}):pk('k/whoosh-fast-medium',g*.7,{at})}
+const boom=(at=0)=>pk('k/boom-hit-strong',.95,{at});
 // ===== أدوات =====
 const dot=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.25,'#fffa');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)})();
 function parts(n,size){const g=new T.BufferGeometry(),p=new Float32Array(n*3),c=new Float32Array(n*3);g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(c,3));const m=new T.PointsMaterial({size,map:dot,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending});const o=new T.Points(g,m);o.frustumCulled=false;o.v=new Float32Array(n*3);o.life=new Float32Array(n);o.n=n;return o}
@@ -305,7 +315,7 @@ const FX=[
     function loop(now) { raf = requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; if (cur < 0) return; const t = (now - t0) / 1000, F = FX[cur]; try { F.step(S, RM ? Math.max(t, F.dur - 1.2) : t, dt); } catch (e) { console.error('entr', e); return stop(); }
       if (shake > 0) { cam.position.x += (Math.random() - .5) * shake * .5; cam.position.y += (Math.random() - .5) * shake * .5; shake = Math.max(0, shake - dt * 1.6); }
       R.render(scene, cam); if (t > F.dur + .6) stop(); }
-    ENG = { play(i, name) { return new Promise(res => { fit(); NM.n = name; cur = i; S = {}; clearScene(); hideName(); shake = 0; free = 0; try { ac().resume(); } catch {} FX[i].init(S); t0 = performance.now(); last = t0; done = res; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }); }, stop, snd(v) { SND = v; } };
+    ENG = { play(i, name) { return new Promise(res => { fit(); NM.n = name; cur = i; S = {}; clearScene(); hideName(); shake = 0; free = 0; FX[i].init(S); t0 = performance.now(); last = t0; done = res; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); }); }, stop, snd(v) { SND = v; } };
     return ENG;
   }
   async function next() {

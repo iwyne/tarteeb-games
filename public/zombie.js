@@ -32,10 +32,12 @@ function zdPlay(n, x, z, vol = 1, rate = 1, loop = false) {
 function zdAmb() { if (ZD.ambOn || !ZD.snd.wind || !ZD.snd.amb_main) return; ZD.ambOn = 1; ZD.amb1 = zdPlay('wind', null, null, .22, 1, true); ZD.amb2 = zdPlay('amb_main', null, null, .3, 1, true); }
 function zdAmbStop() { for (const k of ['amb1', 'amb2', 'heart']) { try { ZD[k] && ZD[k].s.stop(); } catch {} ZD[k] = null; } ZD.ambOn = 0; }
 function zdNoise(ac, dur) { const k = 'n' + dur; if (ZD[k]) return ZD[k]; const b = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return ZD[k] = b; }
+const ZKIT = { boom: [['k/boom-hit-strong', 1.6]], nade: [['k/boom-hit-strong', 1.6]], fireworks: [['k/celebration-fireworks', 1]], gas: [['k/appear-burst', 1.3], ['k/bass-rumble-short', .8]], horn: [['k/cinematic-metal-big', 1.1]], buy: [['k/money-register', .8]], pick: [['k/pop-large-bubble', .8]], click: [['k/mechanical-latch-light', .8]], whoosh: [['k/whoosh-fast-medium', .8]], down: [['k/digital-power-down', .9]], up: [['k/notification-success-soft', .8]] };
 function zdSyn(kind, x, z, vol = 1) { // الأسلحة والانفجارات (مولّدة)
   const ac = zdAC(); if (!ac || zdMuted() || ZD.silent) return;
   const d = x == null ? 0 : Math.hypot(x - ZD.me.x, z - ZD.me.z), v = vol * Math.max(.05, Math.min(1, 6 / (4 + d))); if (v < .06) return;
   const t = ac.currentTime, out = ac.createGain(); out.gain.value = v; out.connect(zdOut(ac));
+  if (ZKIT[kind]) { ZKIT[kind].forEach(([f, gain]) => sfx.play(f, { gain, to: out })); return; } // من مكتبة الأصوات
   if (!ZD.rev || ZD.rev.context !== ac) { const n = ac.sampleRate * 1.4, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); } ZD.rev = ac.createConvolver(); ZD.rev.buffer = ir; ZD.revG = ac.createGain(); ZD.revG.gain.value = .32; ZD.rev.connect(ZD.revG); ZD.revG.connect(zdOut(ac)); }
   const GUN = ['pistol', 'shotgun', 'ak', 'sniper', 'mg', 'gold', 'rail', 'laser', 'dragon', 'saw'];
   if (GUN.includes(kind)) { out.connect(ZD.rev); const ck = ac.createBufferSource(); ck.buffer = zdNoise(ac, .1); const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3500; const cg = ac.createGain(); cg.gain.setValueAtTime(kind === 'laser' ? .05 : .55, t); cg.gain.exponentialRampToValueAtTime(.001, t + .02); ck.connect(hp); hp.connect(cg); cg.connect(out); ck.start(t); ck.stop(t + .03); }

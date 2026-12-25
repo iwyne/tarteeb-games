@@ -31,7 +31,7 @@ const hsT = n => `${n / 60 | 0}:${String(n % 60).padStart(2, '0')}`;
 window.net_heist = m => {
   if (m.k === 's') { HTM.p = HTM.s; HTM.s = m; HTM.pat = HTM.at; HTM.at = performance.now(); hsLive(); return; }
   if (m.k === 'say') { HTM.say.push({ ...m, at: Date.now() }); if (HTM.say.length > 5) HTM.say.shift(); hsFeed(); if (m.who) try { sfx('pop'); } catch {} return; }
-  const S2 = { alarm: 'bang', clear: 'win', win: 'win', take: 'coin', dev: 'gclick', whistle: 'whistle', ping: 'tick', car: 'whoosh', out: 'ding', sym: 'ding' };
+  const S2 = { alarm: 'alarm', clear: 'win', win: 'win', take: 'coin', dev: 'gclick', whistle: 'whistle', ping: 'tick', car: 'whoosh', out: 'ding', sym: 'ding' };
   try { sfx(m.k === 'safe' ? (m.ok ? 'win' : 'penalty') : S2[m.k] || 'tick'); } catch {}
   if (m.k === 'alarm') { HTM.shake = performance.now(); try { navigator.vibrate && navigator.vibrate([80, 60, 160]); } catch {} }
   if (m.x != null) HTM.fx.push({ k: m.k, x: m.x, y: m.y, big: m.big, at: performance.now() });
