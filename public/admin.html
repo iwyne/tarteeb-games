@@ -79,7 +79,7 @@ function loginUI(on = true) {
   const go = () => ssend({ k: 'login', who: $('#lw').value, pin: $('#lp').value });
   if ($('#lgo')) { $('#lgo').onclick = go; $('#lp').onkeydown = e => { if (e.key === 'Enter') go(); }; }
 }
-const TABS = [['home', 'نظرة عامة'], ['gal', 'المعرض والتعليقات'], ['mural', 'الجدارية'], ['players', 'اللاعبين والنقاط'], ['rooms', 'الغرف الشغّالة'], ['ann', 'الإعلانات'], ['site', 'البلاغات والأحداث'], ['speed', 'السرعة']];
+const TABS = [['home', 'نظرة عامة'], ['gal', 'المعرض والتعليقات'], ['mural', 'الجدارية'], ['players', 'اللاعبين والنقاط'], ['rooms', 'الغرف الشغّالة'], ['ann', 'الإعلانات'], ['site', 'البلاغات والأحداث'], ['mon', 'المراقبة'], ['speed', 'السرعة']];
 function shell() {
   $('#root').innerHTML = `<div class="app"><aside><h1>ترتيب <i></i> إدارة</h1><nav>${TABS.map(([k, n]) => `<button data-t="${k}">${n}</button>`).join('')}</nav><div class="me"><span>${esc(auth().who)}</span><button id="out">طلوع</button></div></aside><main id="main"></main></div>`;
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => { TAB = b.dataset.t; history.replaceState(0, '', '#' + TAB); render(); });
@@ -99,6 +99,7 @@ async function render(soft) {
     if (TAB === 'gal') { const d = await api('gallery'); if (my !== busy) return; M.innerHTML = galHTML(d); bindCm(); bindArt(); }
     if (TAB === 'mural') { const d = await api('mural'); if (my !== busy) return; M.innerHTML = muralHTML(d); bindMural(); }
     if (TAB === 'players') { M.innerHTML = `<h2>اللاعبين والنقاط</h2><div class="bar"><input id="pq" placeholder="دوّر باسم اللاعب أو رقمه"></div><div class="card" id="pl"><div class="empty">نحمّل…</div></div>`; const q = $('#pq'); let t; q.oninput = () => { clearTimeout(t); t = setTimeout(() => players(q.value), 300); }; players(''); }
+    if (TAB === 'mon') { const d = await api('mon'); if (my !== busy) return; M.innerHTML = monHTML(d); M.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => { MR = +b.dataset.mr; render(); }); M.querySelectorAll('[data-bg]').forEach(b => b.onclick = async () => { await api('bugok', { id: b.dataset.bg }); render(); }); }
     if (TAB === 'speed') { M.innerHTML = '<h2>السرعة</h2><div id="sp"></div>'; speed(); }
     if (TAB === 'site') { const d = await api('site'); if (my !== busy) return; M.innerHTML = siteHTML(d); bindSite(); }
   } catch {}
@@ -242,6 +243,22 @@ function bindAnn() {
   const c = $('#ch'); c.scrollTop = c.scrollHeight; evCard();
   $('#anGo').onclick = () => { const t = $('#an').value.trim(); if (!t || !confirm('يطلع لكل اللي بالموقع، أكيد؟')) return; ssend({ k: 'announce', text: t }); $('#an').value = ''; };
   const sc = () => { const t = $('#cm').value.trim(); if (!t) return; ssend({ k: 'chat', text: t }); $('#cm').value = ''; }; $('#cmGo').onclick = sc; $('#cm').onkeydown = e => { if (e.key === 'Enter') sc(); };
+}
+// ---------- المراقبة: أرقام مجمّعة بدون أسماء (mon.js) ----------
+let MR = 24;
+function monHTML(d) {
+  const L = d.h.filter(x => x.t > Date.now() - MR * 3600e3), sum = g => { const o = {}; L.forEach(x => Object.entries(x[g] || {}).forEach(([k, v]) => { o[k] = (o[k] || 0) + v; })); return o; }, top = k => Math.max(0, ...L.map(x => x[k] || 0));
+  const N = sum('n'), be = Object.entries(sum('be')).sort((a, b) => b[1] - a[1]), se = Object.entries(sum('se')).sort((a, b) => b[1] - a[1]), n = k => N[k] || 0, pc = (a, b) => b ? Math.round(a / b * 100) + '%' : '-';
+  const st = (t, v, c = '') => `<div class="card stat"><small>${t}</small><b ${c ? `style="color:${c}"` : ''}>${v}</b></div>`, bad = 'color:#ff8a8a';
+  const F = [['زوار جدد', n('new')], ['اختاروا المدينة', n('go_city')], ['اختاروا اللعب', n('go_play')], ['خلّصوا الإرشاد', n('coach_ok')], ['تخطوه', n('coach_skip')]], fm = Math.max(1, ...F.map(f => f[1]));
+  const B = MR === 24 ? L.map(x => [new Date(x.t).toLocaleTimeString('ar-SA-u-nu-latn', { hour: 'numeric', timeZone: 'Asia/Riyadh' }), x.p]) : (() => { const o = {}; L.forEach(x => { const k = new Date(x.t + 108e5).toISOString().slice(5, 10); o[k] = Math.max(o[k] || 0, x.p); }); return Object.entries(o); })(), bm = Math.max(1, ...B.map(b => b[1]));
+  const list = (T, E, e) => `<div class="card" style="margin-top:12px"><h3>${T}</h3>${E.length ? `<div class="hb">${E.slice(0, 12).map(([k, v]) => `<div><small>${esc(k)} · ${nn(v)}</small><p><i style="width:${Math.round(v / E[0][1] * 100)}%"></i></p></div>`).join('')}</div>` : `<div class="empty">${e}</div>`}</div>`;
+  return `<h2>المراقبة</h2><div class="bar">${[[24, 'آخر يوم'], [168, 'آخر أسبوع'], [336, 'آخر أسبوعين']].map(([v, t]) => `<button class="b${MR === v ? ' on' : ''}" data-mr="${v}">${t}</button>`).join('')}</div>
+  <div class="kv">${st('أعلى عدد متصلين', nn(top('p')))}${st('أعلى عدد بالمدينة', nn(top('c')))}${st('أعلى عدد غرف', nn(top('r')))}${st('أعلى ذاكرة', nn(top('mem')) + ' MB', top('mem') > 420 ? '#ff8a8a' : '')}${st('أعلى تأخير', nn(top('lag')) + ' ms', top('lag') > 400 ? '#ff8a8a' : '')}${st('دخول المدينة ينجح', pc(n('city_ok'), n('city')))}${st('المدينة ما تحمّلت', nn(n('city_fail')), n('city_fail') ? '#ff8a8a' : '')}${st('ملفات ما تحمّلت', nn(n('js_fail')), n('js_fail') ? '#ff8a8a' : '')}${st('رجعوا بعد انقطاع', pc(n('back'), n('lost')))}${st('أجهزة تقطّع بالمدينة', pc(n('slow'), n('city_ok')))}${st('شراء نجح', nn(n('buy_ok')))}${st('شراء ما كمل', nn(be.reduce((a, x) => a + x[1], 0)))}</div>
+  <div class="card" style="margin-top:12px"><h3>المتصلين</h3>${B.length ? `<div class="bars">${B.map(([k, v]) => `<div><i style="height:${Math.round(v / bm * 100)}%"></i><span>${esc(k)}</span></div>`).join('')}</div>` : '<div class="empty">لسا ما فيه أرقام</div>'}</div>
+  <div class="card" style="margin-top:12px"><h3>اللاعب الجديد</h3><div class="hb">${F.map(([k, v]) => `<div><small>${k} · ${nn(v)}</small><p><i style="width:${Math.round(v / fm * 100)}%"></i></p></div>`).join('')}</div></div>
+  <div class="card" style="margin-top:12px"><h3>بلاغات اللاعبين</h3>${(d.bugs || []).length ? `<div class="list" style="max-height:420px;overflow:auto">${d.bugs.slice(0, 60).map(b => `<div class="li" style="${b.ok ? 'opacity:.5' : ''}"><div class="tx"><b>${esc(b.kn)} · ${esc(b.id)}</b><small>${new Date(b.t).toLocaleString('ar-SA-u-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}${b.n ? ` · ${esc(b.n)} (${esc(b.pid)})` : ''} · ${esc(b.vw)}</small><p style="margin:6px 0 0;white-space:pre-wrap">${esc(b.x)}</p></div><button class="b" data-bg="${esc(b.id)}">${b.ok ? 'رجّعه' : 'انحل'}</button></div>`).join('')}</div>` : '<div class="empty">ما فيه بلاغات</div>'}</div>
+  ${list('ليش الشراء ما كمل', be, 'كل المشتريات كملت')}${list('أخطاء السيرفر', se, 'ما فيه أخطاء')}<p style="color:var(--mut);font-size:.8rem">أرقام مجمّعة بالساعة، تنحفظ 14 يوم. ما فيها أسماء ولا حسابات ولا عناوين.</p>`;
 }
 // ---------- السرعة ----------
 let spT = 0;

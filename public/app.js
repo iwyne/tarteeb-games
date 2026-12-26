@@ -58,14 +58,16 @@ const DEV = (() => { let d = store.get('tarteeb-dev'); if (!d || typeof d !== 's
 function connect() {
   ws = new WebSocket(IN_DISCORD ? `wss://${location.host}/.proxy/ws` : (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
   ws.onopen = () => {
+    if (window._lost) { window._lost = 0; if (window.tev) tev('back', 1); }
     if (activityHello) ws.send(JSON.stringify(activityHello));
     else if (session.code && session.token) ws.send(JSON.stringify({ t: 'join', ...session, dev: DEV, teamTok: window.teamTok && teamTok(), dtok: DC && DC.tok }));
     if (!IN_DISCORD) ws.send(JSON.stringify({ t: 'hi', dev: DEV, dtok: DC && DC.tok, ref: store.get('tarteeb-ref') || undefined })); // ربعك يشوفونك أونلاين
     while (queue.length) ws.send(JSON.stringify(queue.shift()));
   };
-  ws.onmessage = e => { lastRx = Date.now(); const m = JSON.parse(e.data); if (m.t === 'hb') return; msgQ = msgQ.then(() => m.t === 'state' ? Promise.race([loadGame(m.game), new Promise(r => setTimeout(r, 15000))]) : null).then(() => on(m), err => { console.error(err); on(m); }); };
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = e => { lastRx = Date.now(); if (typeof e.data !== 'string') { if (window.worldBin) worldBin(e.data); return; } const m = JSON.parse(e.data); if (m.t === 'hb') return; msgQ = msgQ.then(() => m.t === 'state' ? Promise.race([loadGame(m.game), new Promise(r => setTimeout(r, 15000))]) : null).then(() => on(m), err => { console.error(err); on(m); }); };
   const me = ws;
-  ws.onclose = () => { if (me !== ws) return; if (S) toast('انقطع الاتصال… نرجع نتصل'); clearTimeout(window.__rc); window.__rc = setTimeout(connect, 1500); };
+  ws.onclose = () => { if (me !== ws) return; if (!window._lost) { window._lost = 1; if (window.tev) tev('lost', 1); } if (S) toast('انقطع الاتصال… نرجع نتصل'); clearTimeout(window.__rc); window.__rc = setTimeout(connect, 1500); };
 }
 // نبضة كل 20 ثانية: لو ما وصلنا شي من السيرفر 45 ثانية والصفحة قدامه، الخط ميت بصمت (يصير بالجوال لما يتنقل بين الواي فاي والبيانات) فنفتح اتصال جديد بدل ما يعلّق
 let lastRx = Date.now();

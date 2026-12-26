@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>لحظات ونرجع | ترتيب</title>
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<style>
+@font-face{font-family:Lalezar;src:url(/fonts/lalezar-arabic-400-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Tajawal;font-weight:500;src:url(/fonts/tajawal-arabic-500-normal.woff2) format('woff2');font-display:swap}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:24px;box-sizing:border-box;background:#0e1c36 url(/img/about/night.webp) center/cover;color:#f1eef4;font:500 18px/1.6 Tajawal,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0;background:#0b1730c4}
+body>*{position:relative}
+h1{font:400 clamp(2.6rem,11vw,4.4rem)/1.1 Lalezar,Tajawal,sans-serif;margin:0;color:#e0bd7c}
+p{margin:0;max-width:34ch}
+i{width:150px;height:3px;border-radius:3px;margin-top:14px;background:linear-gradient(90deg,transparent,#e0bd7c,transparent) 0/60% 100% no-repeat #ffffff2b;animation:g 1.4s ease-in-out infinite}
+@keyframes g{from{background-position:-160% 0}to{background-position:260% 0}}
+@media(prefers-reduced-motion:reduce){i{animation:none}}
+</style>
+</head>
+<body data-m="">
+<h1>لحظات ونرجع</h1>
+<p id="m">نجهّز المدينة. الصفحة تفتح لحالها أول ما نخلص.</p>
+<i></i>
+<script>
+var b=document.body.dataset,m=document.getElementById('m');
+if(b.c)m.textContent=b.m||'نحدّث الموقع. رصيدك ومشترياتك محفوظة، والصفحة تفتح لحالها أول ما نخلص.';
+var n=0;(function f(){fetch('/healthz',{cache:'no-store'}).then(function(r){if(r.ok)location.reload();else throw 0}).catch(function(){n++;setTimeout(f,b.c?15000:Math.min(8000,1500+n*500))})})();
+</script>
+</body>
+</html>

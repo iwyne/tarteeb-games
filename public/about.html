@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script src="/err.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ترتيب | مدينة على البحر و42 لعبة جماعية</title>
+<meta name="description" content="ادخل مدينة ترتيب مع ربعك: ثمان جزر، ستة أبطال، تسعة رفقاء، بيت لك، و42 لعبة جماعية. من المتصفح، بدون تحميل.">
+<meta property="og:title" content="ترتيب | مدينة على البحر و42 لعبة جماعية">
+<meta property="og:description" content="ثمان جزر، ستة أبطال، تسعة رفقاء، و42 لعبة تلعبونها سوا. من المتصفح، بدون تحميل.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/icons/og-city.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0e1c36">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="preload" as="image" href="/img/about/hero-v.webp" media="(orientation:portrait)">
+<link rel="preload" as="image" href="/img/about/hero.webp" media="(orientation:landscape)">
+<style>
+@font-face{font-family:Lalezar;src:url(/fonts/lalezar-arabic-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+200C-200F,U+FE70-FEFF}
+@font-face{font-family:Tajawal;font-weight:500;src:url(/fonts/tajawal-arabic-500-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E}
+@font-face{font-family:Tajawal;font-weight:700;src:url(/fonts/tajawal-arabic-700-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E}
+@font-face{font-family:Tajawal;font-weight:700;src:url(/fonts/tajawal-latin-700-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Lalezar;src:url(/fonts/lalezar-latin-400-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Tajawal;font-weight:500;src:url(/fonts/tajawal-latin-500-normal.woff2) format('woff2');font-display:swap;unicode-range:U+0000-00FF,U+2000-206F}
+/* يوم كامل بالمدينة: شروق، ظهر، غروب، ليل */
+:root{--night:#0e1c36;--brass:#e0bd7c;--teal:#1f8a8c;--pearl:#f1eef4;--day:#cfe3ec;--dusk:#6a4a80;--deep:#0b1730;--pad:clamp(20px,6vw,92px)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--deep);color:var(--night);font:500 clamp(17px,1.25vw,20px)/1.75 Tajawal,system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;margin:0;line-height:1.08;text-wrap:balance}
+h2{font-size:clamp(2.7rem,7.4vw,5.6rem)}p{margin:0;text-wrap:pretty}img{display:block;max-width:100%}
+a,button{-webkit-tap-highlight-color:transparent}:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+.go{display:inline-grid;place-items:center;min-height:62px;padding:0 34px;border-radius:18px;background:var(--teal);color:#fff;font:400 1.7rem/1 Lalezar,Tajawal,sans-serif;text-decoration:none;border:0;cursor:pointer;box-shadow:inset 0 -5px 0 #0b5a5e;transition:transform .15s}.go:active{transform:translateY(2px)}
+.go.p{background:var(--pearl);color:var(--night);box-shadow:inset 0 -5px 0 #c9ccd8}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+/* البداية */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:grid;align-content:end;gap:16px;padding:90px var(--pad) clamp(34px,7vh,84px);color:#fff;overflow:hidden;isolation:isolate}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 40%,#0b1730b8 78%,#0b1730e0)}
+.hero h1{font-size:clamp(5.6rem,22vw,15rem);line-height:1;color:#fff;text-shadow:0 6px 40px #0b173080}.hero p{font-size:clamp(1.2rem,2.3vw,1.7rem);font-weight:700;max-width:30ch;line-height:1.55}
+/* المدينة: ظهر */
+.city{background:var(--day);padding:clamp(70px,11vw,150px) 0 0}.city .t{padding:0 var(--pad);display:grid;gap:18px;max-width:900px}.city .t p{max-width:52ch;font-size:1.15em}
+.map{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(10px,1.4vw,20px);padding:clamp(34px,5vw,64px) var(--pad) 0}
+.map figure{margin:0;position:relative;overflow:hidden;border-radius:26px}.map img{width:100%;height:100%;object-fit:cover}
+.map figcaption{position:absolute;inset:auto 0 0;padding:46px 20px 14px;color:#fff;font:400 clamp(1.4rem,2.5vw,2.1rem)/1.1 Lalezar,sans-serif;background:linear-gradient(transparent,#0b1730c2)}
+.map .a{grid-column:span 7;aspect-ratio:16/10}.map .b{grid-column:span 5}.map .c{grid-column:span 5}.map .d{grid-column:span 7;aspect-ratio:16/9}
+.isl{padding:clamp(30px,4vw,54px) var(--pad) clamp(60px,9vw,120px);display:flex;flex-wrap:wrap;gap:4px 26px;font:400 clamp(1.5rem,3.1vw,2.5rem)/1.35 Lalezar,sans-serif;color:#1d5f7d}
+/* الأبطال */
+.her{background:linear-gradient(var(--day),#f0c9ae 34%,#e79f86);padding:clamp(40px,6vw,80px) var(--pad) 0;overflow:hidden}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:end;gap:20px}
+.stage .tx{align-self:center;display:grid;gap:14px;justify-items:start;padding-bottom:50px}.stage h3{font-size:clamp(3.6rem,10vw,8rem);line-height:1}.stage .d{font-size:1.25em;font-weight:700}
+.stage .pic{position:relative;display:grid;place-items:end center;min-height:min(78vh,760px)}.stage .pic::before{content:"";position:absolute;width:min(92%,560px);aspect-ratio:1;border-radius:50%;background:var(--c,#1f7f85);bottom:7%;transition:background .4s}
+.stage .pic img{position:relative;height:min(76vh,740px);width:auto;max-width:100%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 18px 18px #0b173055)}.stage .pic img.in{animation:up .45s cubic-bezier(.2,.8,.3,1)}@keyframes up{from{transform:translateY(26px);opacity:0}}
+.pick{display:flex;flex-wrap:wrap;gap:8px}.pick button{font:400 1.35rem/1 Lalezar,sans-serif;min-height:50px;padding:0 18px;border-radius:15px;border:2px solid #0e1c3633;background:#ffffff59;color:var(--night);cursor:pointer}.pick button[aria-pressed=true]{background:var(--night);color:var(--brass);border-color:var(--night)}
+.fit button{font:700 1rem Tajawal,sans-serif;min-height:44px}
+/* الرفقاء: غروب */
+.pet{background:linear-gradient(#e79f86,#8f5a86 46%,var(--dusk));color:#fff;padding:clamp(70px,10vw,140px) 0 clamp(60px,8vw,110px)}.pet .t{padding:0 var(--pad);display:grid;gap:16px}.pet .t p{max-width:48ch;font-size:1.12em}
+.line{display:flex;gap:clamp(4px,1vw,14px);overflow-x:auto;scroll-snap-type:x proximity;padding:36px var(--pad) 14px;scrollbar-width:none;align-items:end}.line::-webkit-scrollbar{display:none}
+.line figure{margin:0;flex:0 0 clamp(176px,21vw,270px);scroll-snap-align:center;text-align:center}.line img{width:100%;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 16px 12px #1b103055)}.line b{display:block;font:400 1.75rem/1.2 Lalezar,sans-serif;margin-top:12px}.line small{font-size:1rem;opacity:.9}
+/* سوا: ليل */
+.soc{background:linear-gradient(var(--dusk),#25285a 30%,var(--night));color:var(--pearl);padding:clamp(50px,8vw,110px) var(--pad)}
+.soc h2{max-width:12ch}.duo{display:grid;grid-template-columns:1fr 1fr;gap:clamp(26px,5vw,76px) clamp(20px,4vw,60px);margin-top:clamp(34px,5vw,64px)}.duo figure{margin:0}.duo figure:nth-child(even){margin-top:clamp(0px,7vw,110px)}.duo img{border-radius:26px;width:100%;aspect-ratio:16/10;object-fit:cover}.duo b{display:block;font:400 clamp(1.6rem,3vw,2.4rem)/1.15 Lalezar,sans-serif;color:var(--brass);margin:16px 0 4px}.duo figcaption{max-width:42ch}
+/* الألعاب */
+.gm{background:var(--night);color:var(--pearl);padding:clamp(60px,9vw,120px) var(--pad)}.gm h2 span{color:var(--brass)}.gm .t{display:grid;gap:14px;max-width:760px}
+.gm ul{list-style:none;margin:clamp(30px,4vw,54px) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:0 .75em;font:400 clamp(1.55rem,3.5vw,3rem)/1.42 Lalezar,sans-serif;color:#7f93bd}.gm li:nth-child(5n+1){color:var(--pearl)}.gm li:nth-child(7n+3){color:#7fd6cf}.gm li:nth-child(11n+5){color:var(--brass)}
+/* التريلر */
+.trl{background:var(--night);padding:0 var(--pad) clamp(60px,9vw,120px);color:var(--pearl);display:grid;gap:26px}.trl button{position:relative;padding:0;border:0;border-radius:26px;overflow:hidden;cursor:pointer;background:none;display:block;width:100%}.trl button img{width:100%;aspect-ratio:16/9;object-fit:cover}.trl button span{position:absolute;inset:0;display:grid;place-items:center;background:#0b173040}.trl svg{width:clamp(78px,11vw,132px);fill:#fff;filter:drop-shadow(0 6px 18px #0008)}
+/* النهاية */
+.end{position:relative;min-height:88vh;display:grid;place-content:center;justify-items:center;text-align:center;gap:20px;color:#fff;padding:90px var(--pad);isolation:isolate;overflow:hidden}.end img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}.end::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(var(--night),#0b173066 30%,#0b1730b3)}.end p{font-size:1.2em;font-weight:700;max-width:36ch}
+footer{background:var(--deep);color:#a9b5cf;padding:26px var(--pad) max(30px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:6px 26px}footer a{color:inherit;padding:8px 0;text-underline-offset:4px}
+@media(max-width:760px){.map .a,.map .b,.map .c,.map .d{grid-column:1/-1;aspect-ratio:16/11}.stage{grid-template-columns:1fr;gap:0}.stage .tx{order:2;padding:22px 0 54px}.stage .pic{min-height:0;height:440px}.stage .pic img{height:430px}.duo{grid-template-columns:1fr}.duo figure:nth-child(even){margin-top:0}.go{width:100%}.row{width:100%}.end .go{width:auto}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.stage .pic img.in{animation:none}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <picture><source media="(orientation:portrait)" srcset="/img/about/hero-v.webp"><img src="/img/about/hero.webp" alt="مدينة ترتيب وقت الشروق: البرج والجزر والبحر" fetchpriority="high"></picture>
+  <h1>ترتيب</h1>
+  <p>مدينة على البحر تمشي فيها مع ربعك، و42 لعبة تلعبونها سوا. من المتصفح، بدون تحميل.</p>
+  <div class="row"><a class="go" href="/?go=city">ادخل المدينة</a><a class="go p" id="toT" href="#trailer" hidden>شوف التريلر</a></div>
+</section>
+
+<section class="city">
+  <div class="t"><h2>ثمان جزر، وجزيرة ناسينها</h2><p>يوم المدينة 40 دقيقة. تشرق الشمس وتغيب ويطلع القمر، ويمر مطر وضباب، والكل يشوف نفس اللحظة. اركب المركب من المرسى، اصعد البرج، ودوّر على الجواهر الـ12 المخفية.</p></div>
+  <div class="map">
+    <figure class="a"><img src="/img/about/boat.webp" alt="مركب المدينة قدام الشلالات" loading="lazy"><figcaption>المركب يلف حول المدينة</figcaption></figure>
+    <figure class="b"><img src="/img/about/portal.webp" alt="البوابة الكبيرة تحت البرج" loading="lazy"><figcaption>البوابة الكبيرة، منها كل الألعاب</figcaption></figure>
+    <figure class="c"><img src="/img/about/secret.webp" alt="القوس على الجزيرة المنسية بالليل" loading="lazy"><figcaption>الجزيرة المنسية</figcaption></figure>
+    <figure class="d"><img src="/img/about/garden.webp" alt="الحدايق والشلال" loading="lazy"><figcaption>الحدايق</figcaption></figure>
+  </div>
+  <div class="isl" aria-label="جزر المدينة"><span>قلب المدينة</span><span>مرسى الوصول</span><span>السوق</span><span>حي البيوت</span><span>الحدايق</span><span>البوابة والبرج</span><span>المشغل</span><span>المقهى</span></div>
+</section>
+
+<section class="her" id="heroes">
+  <h2>ستة أبطال، وكل واحد له ثلاث لبسات</h2>
+  <div class="stage">
+    <div class="tx"><h3 id="hN"></h3><p class="d" id="hD"></p>
+      <div class="pick" id="hP" role="group" aria-label="الأبطال"></div><div class="pick fit" id="hO" role="group" aria-label="الأزياء"></div>
+      <p>تختار بطلك وتغيّره ببلاش. والأزياء الزيادة بالسوق بالرصيد اللي تجمعه من اللعب، وتجربها على بطلك قبل ما تشتري.</p></div>
+    <div class="pic" id="hB"><img id="hI" src="/img/about/h11.webp" alt="" width="460" height="644"></div>
+  </div>
+</section>
+
+<section class="pet" id="pets">
+  <div class="t"><h2>رفيق يمشي معك</h2><p>تسعة، وكل واحد له طبع. تسميه وتطبطب عليه وتلعب معه، وإذا طولت واقف ينام جنبك.</p></div>
+  <div class="line" id="pL" tabindex="0" aria-label="الرفقاء"></div>
+</section>
+
+<section class="soc">
+  <h2>المدينة أحلى سوا</h2>
+  <div class="duo">
+    <figure><img src="/img/about/ride.webp" alt="لاعبين راكبين المركب سوا" loading="lazy"><figcaption><b>ستة مقاعد بالمركب</b>اقعدوا جنب بعض ولفّوا المدينة لفة كاملة.</figcaption></figure>
+    <figure><img src="/img/about/wish.webp" alt="فوانيس تطير بسماء المدينة" loading="lazy"><figcaption><b>فوانيس الأمنيات</b>تطيّر فانوسك، وكل اللي بالمدينة يشوفه طالع.</figcaption></figure>
+    <figure><img src="/img/about/home.webp" alt="لاعبين داخل بيت أحدهم" loading="lazy"><figcaption><b>بيتك</b>تأثثه على كيفك، وأنت تختار مين يدخل.</figcaption></figure>
+    <figure><img src="/img/about/plaza.webp" alt="لاعبين يرقصون بقلب المدينة بالليل" loading="lazy"><figcaption><b>قلب المدينة</b>ارقصوا، سولفوا، وخذوا صورة جماعية.</figcaption></figure>
+  </div>
+</section>
+
+<section class="gm" id="games">
+  <div class="t"><h2><span>42</span> لعبة تلعبونها سوا</h2><p>واحد يسوي غرفة ويرسل الكود، والباقي يدخلون. وأغلبها فيها بوتات لو ناقصكم أحد.</p></div>
+  <ul id="gL"></ul>
+</section>
+
+<section class="trl" id="trailer" hidden>
+  <h2>التريلر</h2>
+  <button type="button" id="tB" aria-label="شغّل التريلر"><img src="/img/about/team.webp" alt="الأبطال الستة ورفقاؤهم قدام البوابة" loading="lazy"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l13-7.500z"/></svg></span></button>
+</section>
+
+<section class="end">
+  <picture><source media="(orientation:portrait)" srcset="/img/about/night-v.webp"><img class="bg" src="/img/about/night.webp" alt="" loading="lazy"></picture>
+  <h2>الفوانيس مولّعة</h2><p>افتحها من الجوال أو الكمبيوتر أو من داخل ديسكورد، وأرسلها لواحد يجي معك.</p>
+  <div class="row" style="justify-content:center"><a class="go" href="/?go=city">ادخل المدينة</a><button class="go p" type="button" id="sh">أرسلها لربعك</button></div>
+</section>
+<footer><a href="/">الرئيسية</a><a href="/help">المساعدة</a><a href="/new">وش الجديد</a><a href="https://discord.gg/xxVUG2ZdFP" rel="noopener" target="_blank">ديسكورد ترتيب</a><a href="/privacy.html">الخصوصية</a><a href="/terms.html">الشروط</a></footer>
+<script src="/ev.js"></script>
+<script>
+(() => {
+  const $ = i => document.getElementById(i); tev('about');
+  const H = [['نجود', 'الرحّالة. تعرف الطريق قبل الخريطة.', '#1f7f85', ['الرحّالة', 'درع القافلة', 'ليلة السوق']], ['سديم', 'حارسة الليل. هدوؤها يسبق النجوم.', '#4a2f86', ['حارسة الليل', 'مراسم الكسوف', 'ساحرة العصر']], ['راكان', 'ولد الحي. السماعة على رقبته والحي كله يعرفه.', '#c9532f', ['ولد الحي', 'متسابق الليل', 'شتوية الموسم']], ['سلطان', 'شيخ المجلس. يدخل ويهدا المكان.', '#1c3364', ['شيخ المجلس', 'الصقّار', 'بدلة المجلس']], ['دانة', 'غواصة اللؤلؤ. تضحك تحت الموية.', '#f3d9c9', ['غواصة اللؤلؤ', 'بدلة الأعماق', 'عيد البحر']], ['غسق', 'ظل السوق. ما يتكلم إلا وقت الحاجة.', '#7d2436', ['ظل السوق', 'سيّاف الغروب', 'نقابة الظلال']]];
+  let h = 0, o = 1; const im = $('hI');
+  const draw = () => { const x = H[h]; $('hN').textContent = x[0]; $('hD').textContent = x[1]; $('hB').style.setProperty('--c', x[2]); im.src = `/img/about/h${h + 1}${o}.webp`; im.alt = `${x[0]} بلبس ${x[3][o]}`; im.classList.remove('in'); void im.offsetWidth; im.classList.add('in'); [...$('hP').children].forEach((b, i) => b.setAttribute('aria-pressed', i === h)); $('hO').replaceChildren(...x[3].map((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', i === o); b.onclick = () => { o = i; draw(); }; return b; })); };
+  $('hP').replaceChildren(...H.map((x, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = x[0]; b.onclick = () => { h = i; o = 0; draw(); }; return b; })); draw();
+  const P = [[9, 'فنك', 'يسمع نيتك من أذانك.'], [6, 'تنين صغير', 'يحسب نفسه كبير.'], [1, 'قطة الرمل', 'تتبعك بدون ما تعترف.'], [5, 'فانوس تايه', 'ضيّع بيته ولقاك.'], [7, 'بومة', 'تلف راسها قبل ما تجاوب.'], [3, 'غزال الريم', 'خطوته أخف من الكلام.'], [2, 'صقر', 'يشوف قبلك بثلاث حارات.'], [4, 'خروف نعيمي', 'جاي عشان الأكل بس.'], [8, 'شفنين السما', 'يسبح بالهوا كأنه موية.']];
+  $('pL').innerHTML = P.map(([i, n, d]) => `<figure><img src="/img/about/p${i}.webp" alt="${n}" loading="lazy" width="380" height="380"><b>${n}</b><small>${d}</small></figure>`).join('');
+  const G = 'البيت المسكون، بلوت، المندس، أونو، شطرنج، مرسم ترتيب، زومبي الديرة، جاكارو، الغميضة، مليونير الديرة، رسم وخمّن، المافيا، لودو، قصة التيم، كلمة السر، حلبة الملاكمة، برا السالفة، أونو فليب، القنبلة، ساحة القتال، الكراسي الموسيقية، أعلام ودول، مطاردة، إشارة حمرا خضرا، ترتيب ديل، العائلة الترتيب، خلية الحروف، وردل جماعي، الكذابين الترتيب، بينقو، حيوان جماد، سبّاق الكتابة، المزاد، التلفون الترتيب، صدّقني، خمّن المثل، تراتيب، جوابك الترتيب، الأصوات الترتيب، مسابقة الإقصاء، ترتيب قفل، خمّن الرياكشن'.split('، ');
+  $('gL').innerHTML = G.map(g => `<li>${g}</li>`).join('');
+  // التريلر يطلع هنا مع بداية الموسم الثاني (قبلها يكون مفاجأة الحدث). ?t=1 يعرضه لصاحب الموقع
+  const show = () => { $('trailer').hidden = $('toT').hidden = false; const s = document.createElement('script'); s.src = '/trl.js'; document.body.append(s); $('tB').onclick = () => window.trlOpen && trlOpen({}); };
+  if (/[?&]t=1/.test(location.search)) show(); else fetch('/api/s2').then(r => r.json()).then(d => { if (d.at) show(); }).catch(() => {});
+  $('sh').onclick = async () => { const u = location.origin + '/about', b = $('sh'); try { if (navigator.share) return await navigator.share({ title: 'ترتيب', text: 'تعال نلعب بمدينة ترتيب', url: u }); await navigator.clipboard.writeText(u); b.textContent = 'انتسخ الرابط'; setTimeout(() => { b.textContent = 'أرسلها لربعك'; }, 2200); } catch (e) { if (e.name !== 'AbortError') b.textContent = 'انسخ الرابط من فوق'; } };
+})();
+</script>
+</body>
+</html>

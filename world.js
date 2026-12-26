@@ -52,7 +52,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
   const Z = new Map(); // zone → Map(ws → rec)
   let MG = null; // ألعاب الحركة (wgames.js)، تنعرف تحت بعد cast
   const HOMES = {}; // pid → {items, likes, n}
-  const homeGet = async pid => { if (HOMES[pid]) return HOMES[pid]; const v = await ST.get('home:' + pid).catch(() => null); return HOMES[pid] = HOMES[pid] || v || { items: [], likes: [] }; };
+  const homeGet = async pid => { if (HOMES[pid]) return HOMES[pid]; let ok = true; const v = await ST.get('home:' + pid).catch(() => { ok = false; return null; }); if (!ok) return HOMES[pid] || { items: [], likes: [] }; return HOMES[pid] = HOMES[pid] || v || { items: [], likes: [] }; }; // ما نخزّن بيت فاضي لو القراءة فشلت
   const homeSave = pid => ST.put('home:' + pid, HOMES[pid]);
   let nextId = 1; const ROLD = require('./realm').OLD, RL = require('./realm')({ send, PTS, Z, mkRoom, friendsOf, report, chat, cast: (z, o) => cast(z, o) });
   let SOUQ = {}; ST.get('souq').then(v => { if (v) SOUQ = v; }).catch(() => {}); // i → {pid, n, title, t}
@@ -88,7 +88,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     const fromCity = zone === 'plaza' && m.from === 'city';
     const sx = home ? 0 : (Math.random() - .5) * 5, sz = home ? HOME_D / 2 - 1.5 : zone === 'city' ? CITY_H - 6 - Math.random() * 2 : fromCity ? -30 - Math.random() : 26 + Math.random() * 2;
     const gsp = MG.isGame(zone) ? MG.spawn(zone) : zone === 'realm' ? RL.spawn(m.from) : null;
-    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: gsp ? gsp[0] : sx, z: gsp ? gsp[2] : sz, y: gsp ? gsp[1] : 0, ry: fromCity ? 0 : Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, tb: lk.tb || null, ctt: lk.ctt || null, dirty: true, mv: 0, v2: m.v === 2 }; w.pn = u && u.pn && look.pet ? u.pn[look.pet] || null : null;
+    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: gsp ? gsp[0] : sx, z: gsp ? gsp[2] : sz, y: gsp ? gsp[1] : 0, ry: fromCity ? 0 : Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, tb: lk.tb || null, ctt: lk.ctt || null, dirty: true, mv: 0, v2: m.v === 2, bin: m.b === 1 }; w.pn = u && u.pn && look.pet ? u.pn[look.pet] || null : null;
     if (!Z.has(zone)) Z.set(zone, new Map());
     Z.get(zone).set(ws, w);
     const ps = [...Z.get(zone).values()].map(pubRec);
@@ -164,12 +164,18 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     homeSave(o); cast(w.zone, { t: 'wlikes', n: h.likes.length }); send(ws, { t: 'wliked', on: i < 0 });
   }
   // التيك: المواسم اللي تغيّرت بس
-  setInterval(() => {
+  // المتصفح الجديد (w.bin) ياخذها ثنائية: 12 بايت للاعب. القريب منك كل مرة، والبعيد مرة من كل 4، وكل ما زادت الزحمة صغرت الدايرة
+  const pack = L => { const b = Buffer.allocUnsafe(1 + L.length * 12); b[0] = 1; let o = 1; const c = v => Math.max(-32768, Math.min(32767, Math.round(v * 100))); for (const w of L) { b.writeUInt32LE(w.id >>> 0, o); b.writeInt16LE(c(w.x), o + 4); b.writeInt16LE(c(w.z), o + 6); b.writeInt16LE(c(w.y || 0), o + 8); b[o + 10] = Math.round((((w.ry || 0) % 6.283185 + 6.283185) % 6.283185) / 6.283185 * 256) & 255; b[o + 11] = w.a & 255; o += 12; } return b; };
+  let tk = 0;
+  setInterval(() => { tk++;
     for (const [zone, m] of Z) {
-      const ch = []; for (const w of m.values()) if (w.dirty) { w.dirty = false; ch.push([w.id, Math.round(w.x * 100) / 100, Math.round(w.z * 100) / 100, Math.round(w.ry * 100) / 100, w.a, Math.round((w.y || 0) * 100) / 100]); }
-      if (ch.length) cast(zone, { t: 'wp', p: ch });
+      const now = [], late = []; let old = 0; for (const w of m.values()) { if (w.dirty) { w.dirty = false; w.far = true; now.push(w); } if (w.far && tk % 4 === 0) { w.far = false; late.push(w); } if (!w.bin) old++; }
+      if (!now.length && !late.length) continue;
+      if (old && now.length) { const s = JSON.stringify({ t: 'wp', p: now.map(w => [w.id, Math.round(w.x * 100) / 100, Math.round(w.z * 100) / 100, Math.round(w.ry * 100) / 100, w.a, Math.round((w.y || 0) * 100) / 100]) }); for (const [ws, w] of m) if (!w.bin && ws.readyState === 1) ws.send(s); }
+      const R = m.size > 60 ? 16 : m.size > 30 ? 24 : 38, R2 = R * R;
+      for (const [ws, w] of m) { if (!w.bin || ws.readyState !== 1) continue; const L = []; for (const q of now) if (q !== w && (q.x - w.x) ** 2 + (q.z - w.z) ** 2 < R2) L.push(q); for (const q of late) if (q !== w && (q.x - w.x) ** 2 + (q.z - w.z) ** 2 >= R2) L.push(q); if (L.length) ws.send(pack(L)); }
     }
-  }, 100);
+  }, 125);
 
   // ===== API: البيانات الثابتة، شراء الأثاث، حفظ الشكل، أحلى البيوت =====
   async function api(path, m, k) {

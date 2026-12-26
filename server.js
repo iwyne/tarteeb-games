@@ -66,8 +66,8 @@ async function discordAuth(req, res, u) {
 // GET /api/lb?per=week|month|all&g=game  ·  GET /api/u/<pid>  ·  POST /api/me {dev,dtok}  ·  POST /api/buy {dev,dtok,id}  ·  POST /api/equip {dev,dtok,id,kind}
 const STORE = require('./store');
 function apiRoute(req, res) {
-  const json = (c, o) => { res.writeHead(c, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   const u = new URL(req.url, 'http://x'), ip = clientIp(req);
+  const json = (c, o) => { if (MON) MON.api(u.pathname, c, o); res.writeHead(c, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
   if (!apiRate(ip)) return json(429, { err: 'شوي شوي' });
   if (req.method === 'GET' && u.pathname === '/api/tide') return json(200, SEA ? SEA.log() : { L: [] }); // دفتر المد (sea.js)
   if (req.method === 'GET' && u.pathname === '/api/live') return json(200, { list: STREAM ? STREAM.pub() : [], champs: STREAM ? STREAM.champs() : [], ss: STREAM ? STREAM.WHO : [] }); // البث الشغال الحين
@@ -194,7 +194,7 @@ function apiRate(ip) { const now = Date.now(), h = apiHits.get(ip) || { t: now, 
 function sockOf(k) { const S = new Set(); for (const r of rooms.values()) for (const q of r.players.concat(r.specs)) if (q.ws && PTS.keyOf(q) === k) S.add(q.ws); wss.clients.forEach(c => { if ((c.w && c.w.k === k) || c.hk === k) S.add(c); }); return [...S]; }
 // ===== الأصدقاء: قائمة لكل حساب (fr:<k>) فيها pid ربعه. تشوف مين أونلاين ووين، وتدعيه لغرفتك =====
 const FR = new Map();
-async function frGet(k) { if (FR.has(k)) return FR.get(k); const l = await STORE.get('fr:' + k).catch(() => null); const s = new Set(Array.isArray(l) ? l : []); FR.set(k, s); return s; }
+async function frGet(k) { if (FR.has(k)) return FR.get(k); let ok = true; const l = await STORE.get('fr:' + k).catch(() => { ok = false; return null; }); if (FR.has(k)) return FR.get(k); const s = new Set(Array.isArray(l) ? l : []); if (ok) FR.set(k, s); return s; } // ما نخزّن قائمة فاضية لو القراءة فشلت
 function whereIs(k) { // null = أوفلاين، {} = بالموقع، {code,game,...} = بغرفة
   for (const r of rooms.values()) { const q = r.players.concat(r.specs).find(q => q.ws && q.online !== false && PTS.keyOf(q) === k); if (q) return { game: r.game, phase: r.phase, code: !r.teamOnly && r.phase === 'lobby' && r.players.length < maxOf(r) ? r.code : null, rc: r.teamOnly ? null : r.code, n: r.players.length, max: maxOf(r), lock: !!r.opts.lock, pass: !!r.opts.pass }; }
   let on = null; wss.clients.forEach(c => { if (c.readyState === 1 && (c.hk === k || (c.w && c.w.k === k))) on = c.w && c.w.k === k ? { world: true } : (on || {}); }); return on;
@@ -297,6 +297,14 @@ function worldRelook(k) { const u = PTS.user(k); wss.clients.forEach(c => { cons
 // بعد ما يغيّر تجميله: نحدّث الغرف اللي هو فيها
 function refreshLooks(k) { for (const r of rooms.values()) if (r.players.concat(r.specs).some(q => PTS.keyOf(q) === k)) broadcast(r); }
 
+// ما نفتح الأبواب إلا وبيانات اللاعبين كلها محمّلة. MAINTENANCE=1 بـ Render يقفل الموقع بصفحة صيانة بدون ما يلمس البيانات
+let OPEN = !STORE.on; const CLOSED = process.env.MAINTENANCE === '1', BOOT = Date.now();
+// فحص الصحة: أرقام عامة بس، وما فيه أسماء ولا عناوين
+function health(res) {
+  const h = STORE.health(), bad = STORE.on && h.pending > 0 && h.errAt > h.okAt && Date.now() - Math.max(h.okAt, BOOT) > 120e3, st = CLOSED ? 'maintenance' : !OPEN ? 'loading' : bad ? 'degraded' : 'ok';
+  res.writeHead(OPEN && !CLOSED ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify({ state: st, up: Math.round(process.uptime()), players: wss.clients.size, rooms: rooms.size, saving: !STORE.on ? 'files' : bad ? 'failing' : 'ok', pending: h.pending, lag: MON ? MON.lag() : 0, mem: Math.round(process.memoryUsage().rss / 1048576) }));
+}
 const server = http.createServer((req, res) => {
   // HTTPS إجباري (ريندر يحط x-forwarded-proto)، وهيدرات حماية على كل رد
   const xfp = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim(), host = String(req.headers.host || '');
@@ -307,6 +315,12 @@ const server = http.createServer((req, res) => {
   res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), payment=(), usb=(), microphone=(self)');
   res.setHeader('Content-Security-Policy', "frame-ancestors 'self' https://discord.com https://*.discord.com https://*.discordsays.com; object-src 'none'; base-uri 'self'");
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  if (req.url.split('?')[0] === '/healthz') return health(res);
+  if (!OPEN || CLOSED) { // لسا نحمّل بيانات اللاعبين، أو صيانة: الصفحات تعرض الصيانة، والملفات الثابتة عادي
+    const q = req.url.split('?')[0], ext = path.extname(q);
+    if (/^\/(api|auth)\//.test(q)) { res.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Retry-After': '5' }); return res.end(JSON.stringify({ err: 'الموقع يتجهّز، جرّب بعد ثواني', wait: 1 })); }
+    if (!ext || ext === '.html') return fs.readFile(path.join(PUB, 'maint.html'), 'utf8', (e, h) => { res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '10' }); res.end(e ? 'لحظات ونرجع' : h.replace('data-m=""', CLOSED ? `data-m="${String(process.env.MAINT_MSG || '').replace(/[&<>"]/g, '').slice(0, 160)}" data-c="1"` : 'data-m=""')); });
+  }
   if ((req.url.startsWith('/api/token') || req.url.startsWith('/auth/')) && !apiRate(clientIp(req))) { res.writeHead(429); return res.end(); }
   if (req.method === 'POST' && req.url.split('?')[0] === '/api/token') return tokenRoute(req, res);
   if (req.url.startsWith('/gal-x?')) { // تعليقات ولايكات رسمة (للي يفتحها)
@@ -330,6 +344,15 @@ const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': f.endsWith('.tl') ? 'application/octet-stream' : (b[0] === 0xff ? 'image/jpeg' : b[0] === 0x89 ? 'image/png' : 'image/webp'), 'Cache-Control': 'public, max-age=86400' }); return res.end(b);
   }
   if (req.url.startsWith('/fzimg/')) return FZ.http(req, res); // صور فوازير ترتيب
+  if (req.method === 'POST' && req.url === '/api/ev') { // عدّاد التشغيل (mon.js): اسم الحدث بس
+    if (!apiRate(clientIp(req))) { res.writeHead(429); return res.end(); }
+    let b = ''; req.on('data', d => { b += d; if (b.length > 200) req.destroy(); }); return req.on('end', () => { try { MON && MON.ev(String(JSON.parse(b).k)); } catch {} res.writeHead(204); res.end(); });
+  }
+  if (req.method === 'POST' && req.url === '/api/bug') { // بلاغ من صفحة المساعدة
+    const ip = clientIp(req), out = (c, o) => { res.writeHead(c, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); }; if (!apiRate(ip)) return out(429, { err: 'شوي شوي' });
+    let b = ''; req.on('data', d => { b += d; if (b.length > 6000) req.destroy(); });
+    return req.on('end', () => { let m; try { m = JSON.parse(b); } catch { return out(400, {}); } const d = dCheck(m.dtok), dev = String(m.dev || '').slice(0, 40), k = d ? 'd:' + d.id : dev ? 'v:' + dev : null, u = k && PTS.user(k); const o = OPS.bug(m, ip, u ? { pid: PTS.pidOf(k), n: cleanName(u.n) } : null); out(o.err ? 400 : 200, o); });
+  }
   if (req.method === 'POST' && req.url === '/api/err') { // تقرير خطأ من متصفح لاعب (err.js)
     const ip = clientIp(req); if (!apiRate(ip)) { res.writeHead(429); return res.end(); }
     let b = ''; req.on('data', d => { b += d; if (b.length > 8192) req.destroy(); }); req.on('end', () => { try { OPS.report(JSON.parse(b), ip); } catch {} res.writeHead(204); res.end(); }); return;
@@ -350,17 +373,17 @@ const server = http.createServer((req, res) => {
     const o = (req.headers['x-forwarded-proto'] || 'http').split(',')[0] + '://' + req.headers.host;
     if (req.url === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' }); return res.end(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /fz\nDisallow: /api/\nDisallow: /rec.html\nDisallow: /studio.html\nSitemap: ${o}/sitemap.xml\n`); }
     res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
-    return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/new', '/gallery.html', '/rx.html', '/privacy.html', '/terms.html'].map(u => `<url><loc>${o}${u}</loc></url>`).join('')}</urlset>`);
+    return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/about', '/help', '/new', '/gallery.html', '/rx.html', '/privacy.html', '/terms.html'].map(u => `<url><loc>${o}${u}</loc></url>`).join('')}</urlset>`);
   }
   let p = decodeURIComponent(req.url.split('?')[0]);
-  if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; if (p === '/admin') p = '/admin.html'; if (p === '/new') p = '/new.html'; if (p === '/fz') p = '/fz.html'; if (p === '/fz/tv') p = '/fz/tv.html'; // صفحة رفع الرياكشنات
+  if (p === '/') p = '/index.html'; if (p === '/rx') p = '/rx.html'; if (p === '/admin') p = '/admin.html'; if (p === '/new') p = '/new.html'; if (p === '/about') p = '/about.html'; if (p === '/help') p = '/help.html'; if (p === '/fz') p = '/fz.html'; if (p === '/fz/tv') p = '/fz/tv.html'; // صفحة رفع الرياكشنات
   if (/^\/all-\d+\.(css|js)$/.test(p)) return sendBundle(req, res, p.slice(1)); // الملفات المدموجة
   const f = path.normalize(path.join(PUB, p));
   if (f !== PUB && !f.startsWith(PUB + path.sep)) { res.writeHead(403); return res.end(); }
   fs.stat(f, (se, st) => {
     if (se || !st.isFile()) { const nf = path.extname(p) && !/\.html?$/.test(p) ? null : (() => { try { return fs.readFileSync(path.join(PUB, '404.html')); } catch { return null; } })(); res.writeHead(404, nf ? { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' } : {}); return res.end(nf || '404'); } // صفحة ٤٠٤ مرتبة للصفحات، والملفات الناقصة ردّ قصير
     const ext = path.extname(f);
-    const isIndex = p === '/index.html';
+    const isIndex = p === '/index.html' || p === '/about.html'; // about: رابط الصورة كامل عشان تطلع بالمشاركة
     const origin = isIndex ? (req.headers['x-forwarded-proto'] || 'http').split(',')[0] + '://' + req.headers.host : '';
     // ETag: يتغير مع تعديل الملف، فالمتصفح يرجع 304 بدل ما ينزل الملف كامل كل مرة
     const tag = '"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + (isIndex ? '-' + Buffer.from(origin).toString('base64url').slice(-8) : '') + '"';
@@ -369,6 +392,8 @@ const server = http.createServer((req, res) => {
     const longCache = versioned || !p.startsWith('/team/') && (['.woff2', '.png', '.ico', '.mp3', '.mp4', '.webp', '.jpg', '.glb', '.bin'].includes(ext) || /^\/(vendor|haunt|flags|mimic|chess|tut|rxg)\//.test(p));
     const head = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : longCache ? 'public, max-age=604800' : 'no-cache', ETag: isIndex ? tag.slice(0, -1) + '-' + allVer() + '"' : tag, Vary: 'Accept-Encoding' };
     if (req.headers['if-none-match'] === head.ETag) { res.writeHead(304, head); return res.end(); }
+    // CDN_URL بـ Render: الملفات الثقيلة تنزل من استضافة ثانية بدل ما تاكل باقة الموقع. فاضي = كل شي من هنا
+    if (CDN && st.size > 20480 && (CDNX.has(ext) || p.startsWith('/img/about/')) && !/discordsays|discord\.com/.test(String(req.headers.referer || '') + String(req.headers.origin || ''))) { res.writeHead(302, { Location: CDN + encodeURI(p) + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''), 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' }); return res.end(); }
     if (ext === '.mp4') { // المقاطع من القرص على طول، بدون ما ننسخها بالذاكرة لكل واحد (الآيفون يطلبها أجزاء)
       const n = st.size, rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''), has = rg && (rg[1] || rg[2]); head['Accept-Ranges'] = 'bytes';
       const s0 = has ? rg[1] ? +rg[1] : Math.max(0, n - +rg[2]) : 0, e0 = has && rg[1] && rg[2] ? Math.min(+rg[2], n - 1) : n - 1;
@@ -436,8 +461,8 @@ function bunBody(name) {
   const b = bundles(fs.readFileSync(path.join(PUB, 'index.html'), 'utf8').replace(/\r\n/g, '\n')).find(x => x.n === name); if (!b) return null;
   const v = bunVer(b), h = BUN.get(name); if (h && h.v === v) return h;
   const css = name.endsWith('.css');
-  const raw = Buffer.from(b.files.map(f => { const c = minify(fs.readFileSync(path.join(PUB, f)), css ? '.css' : '.js').toString('utf8'); return css ? c : `try{${c}\n}catch(e){setTimeout(()=>{throw e})}`; }).join('\n'));
-  const r = { v, raw, br: zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }), gz: zlib.gzipSync(raw) }; BUN.set(name, r); return r;
+  const mk = () => Buffer.from(b.files.map(f => { const c = minify(fs.readFileSync(path.join(PUB, f)), css ? '.css' : '.js').toString('utf8'); return css ? c : `try{${c}\n}catch(e){setTimeout(()=>{throw e})}`; }).join('\n'));
+  const z = zpack(Buffer.from(v + b.files.join()), 'bun' + (ESB ? 1 : 0), mk, 9), r = { v, get raw() { return z.raw; }, br: z.br, get gz() { return z.gz; } }; BUN.set(name, r); return r;
 }
 function sendBundle(req, res, name) {
   const b = bunBody(name); if (!b) { res.writeHead(404); return res.end(); }
@@ -462,17 +487,18 @@ function allVer() {
 const zlib = require('zlib');
 const ZIP = new Set(['.html', '.css', '.js', '.svg', '.json', '.webmanifest', '.txt', '.glb', '.bin']); // glb: الموديلات المضغوطة بـ meshopt تصغر للنص تقريباً
 const BODY = new Map();
+const CDN = /^https:\/\/[\w.-]+(\/[\w./-]*)?$/.test(process.env.CDN_URL || '') || /^http:\/\/localhost/.test(process.env.CDN_URL || '') ? process.env.CDN_URL.replace(/\/+$/, '') : '', CDNX = new Set(['.mp4', '.mp3', '.bin', '.glb']);
+const zpack = require('./zpack');
 function getBody(f, st, tag, origin, ext, cb) {
   const key = f + tag, hit = BODY.get(key);
   if (hit) return cb(null, hit);
   fs.readFile(f, (e, d) => {
     if (e) return cb(e);
-    if (origin) d = Buffer.from(versionIndex(d.toString('utf8').replace('content="icons/og.png"', `content="${origin}/icons/og.png"`)));
-    else if ((ext === '.js' || ext === '.css') && !/\.min\.|[\\/]vendor[\\/]|discord-sdk/.test(f)) d = minify(d, ext);
-    const body = { raw: d };
+    if (origin) d = Buffer.from(versionIndex(d.toString('utf8').replace(/content="\/?icons\/og-city\.jpg"/, `content="${origin}/icons/og-city.jpg"`)));
+    const mini = !origin && (ext === '.js' || ext === '.css') && !/\.min\.|[\\/]vendor[\\/]|discord-sdk/.test(f);
+    let body = { raw: d };
     if (ZIP.has(ext) && d.length > 1024 && d.length < 12e6) {
-      body.gz = ext === '.glb' ? null : zlib.gzipSync(d, { level: 9 });
-      body.br = zlib.brotliCompressSync(d, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 10, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: d.length } });
+      body = zpack(d, ext + (mini && ESB ? 'm' : ''), () => mini ? minify(d, ext) : d, origin ? 5 : 10); // الصفحة نفسها تتغير، فضغطها خفيف
       for (const k of BODY.keys()) if (k.startsWith(f + '"')) BODY.delete(k); // نسخة قديمة من نفس الملف
       BODY.set(key, body);
     }
@@ -483,10 +509,10 @@ function getBody(f, st, tag, origin, ext, cb) {
 const wss = new WebSocketServer({ server, maxPayload: 3 * 1024 * 1024 }); // أكبر رسالة ١ ميغا (تسجيل الأصوات تحت ٤٠٠ كيلو)
 const rooms = new Map();
 let ASK, DIW = null, BEIT = null, SEA = null, SIT = null, SUN = null, GLASS = null; const bev = (r, k, o) => BEIT && BEIT.ev(r, k, o);
-let PTS = null, WORLD = null, ZARM = null, ZCLIP = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
+let MON = null, PTS = null, WORLD = null, ZARM = null, ZCLIP = null; // نقاط السيرفر (points.js) وعالم ترتيب (world.js)
 const OPS = require('./ops')({ STORE }); // أخطاء اللاعبين + النسخ الاحتياطية (ops.js)
 const SITE = require('./site')({ STORE, pts: () => PTS, send: (w, o) => send(w, o), wss: { get clients() { return wss.clients; } }, log: (w, t) => STAFF && STAFF.log(w, t) }); // فلتر وبلاغات وحدث النقاط والداعمين (site.js)
-let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS, SITE })); // لوحة الإدارة (admin.js)
+let ADMIN = null; const adm = () => ADMIN || (ADMIN = require('./admin')({ STORE, STAFF, PTS, GAMES, WORLD, wss, rooms, OPS, SITE, MON })); // لوحة الإدارة (admin.js)
 let HK = null, STAFF = null, RX = null, FZ = null, STREAM = null, NIGHT = null, CHAL = null, SCHED = null; // مكان التيم (staff.js)، يتجهّز تحت قبل ما نستقبل اتصالات
 const COLORS = ['red', 'yellow', 'green', 'blue'];
 const AR = { red: 'أحمر', yellow: 'أصفر', green: 'أخضر', blue: 'أزرق' };
@@ -1216,7 +1242,7 @@ function unoLoad(r, d) {
   r.turn = mod(r.turn, r.players.length); r.phase = 'play'; r.turnSeq++; if (BEIT) try { BEIT.start(r, after); } catch (e) { console.error('beit', e); }
 }
 const saveKey = p => { const k = PTS.keyOf(p); return k ? 'saves:' + k : null; };
-async function savesOf(p) { const k = saveKey(p); if (!k) return []; const L = await STORE.get(k).catch(() => null); return Array.isArray(L) ? L : []; }
+async function savesOf(p) { const k = saveKey(p); if (!k) return []; const L = await STORE.get(k).catch(() => null); return Array.isArray(L) ? L : []; } // لو فشلت القراءة، store.js يمنع الكتابة على نفس المفتاح
 const saveList = L => L.map(x => ({ sid: x.sid, game: x.game, t: x.t, names: x.ps.map(q => q.bot ? '' : q.name).filter(Boolean), bots: x.ps.filter(q => q.bot).length, n: x.ps.length, info: x.info || '' }));
 function saveInfo(r) { // سطر صغير يوضح وين وصلتوا
   const g = r.g;
@@ -1402,6 +1428,7 @@ WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName,
   friendsOf: k => frGet(k), report: (a, b, why) => { const P = q => ({ id: q.id, name: q.n, ...(String(q.k).startsWith('d:') ? { uid: q.k.slice(2) } : { dev: String(q.k || '').slice(2) }) }); return SITE.report({ code: 'WRLD', game: 'world', players: [], chat: [] }, P(a), P(b), why); },
   mkRoom: game => { if (!GAMES[game] && game !== 'uno') return null; const r = newRoom(newCode(), game); r.pend = true; rooms.set(r.code, r); setTimeout(() => { if (rooms.get(r.code) === r && !r.players.length) rooms.delete(r.code); }, 10 * 60e3); return r.code; } });
 STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer, STORE, hk: () => HK });
+MON = require('./mon')({ STORE, wss, rooms, city: () => { const w = WORLD && WORLD.counts ? WORLD.counts() : {}; return w.realm || 0; } }); // أرقام التشغيل (mon.js)
 HK = require('./hk')({ STORE, PTS, rooms, wss, send, save: saveMsg, toLobby: backLobby, s2: () => PTS.PROG.s2Start().then(n => { if (n) wss.clients.forEach(c => { if (c.readyState === 1 && !c.fz) send(c, { t: 's2', at: PTS.PROG.s2At() }); }); }).catch(e => console.error('s2', e.message)) }); // حدث الموسم
 RX = require('./rx')({ STORE, STAFF }); // رياكشنات «خمّن الرياكشن»
 FZ = require('./fz')({ STORE, STAFF, send, rate }); // فوازير ترتيب (fz.js)
@@ -1429,6 +1456,7 @@ PTS.BX.setHook(e => wss.clients.forEach(c => send(c, { t: 'bxdrop', n: e.n, pid:
 
 const ipSocks = new Map(); // كم اتصال مفتوح من نفس IP (ضد اللي يفتح آلاف الاتصالات)
 wss.on('connection', (ws, req) => {
+  if (!OPEN || CLOSED) { try { ws.close(1013, 'loading'); } catch {} return; } // المتصفح يعيد الاتصال لحاله
   ws.ip = clientIp(req);
   const nIp = (ipSocks.get(ws.ip) || 0) + 1; if (nIp > 40) { ws.close(1008, 'too many'); return; } ipSocks.set(ws.ip, nIp);
   ws.once('close', () => { const k = (ipSocks.get(ws.ip) || 1) - 1; if (k > 0) ipSocks.set(ws.ip, k); else ipSocks.delete(ws.ip); });
@@ -1730,6 +1758,7 @@ wss.on('connection', (ws, req) => {
 
 // نسمح بنبضتين ضايعة (دقيقة كاملة) قبل نقطع، عشان النت الضعيف بالجوال ما يطلّع اللاعب على أول تعليقة
 setInterval(() => wss.clients.forEach(w => { if (w.dead) { w.miss = (w.miss || 0) + 1; if (w.miss >= 2) return w.terminate(); } w.dead = true; try { w.ping(); } catch {} }), 30000);
+if (STORE.on) PTS.ready.then(() => STORE.settled()).then(() => { OPEN = true; console.log('البيانات جاهزة، فتحنا الموقع بعد', Date.now() - BOOT, 'مللي'); });
 server.listen(PORT, () => console.log(`ترتيب شغّال على http://localhost:${PORT}`));
 
 // شبكة أمان: خطأ في لعبة وحدة ما يطيّح السيرفر كامل (ويطلّع كل الغرف)

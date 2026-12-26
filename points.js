@@ -15,9 +15,11 @@ const pidOf = k => crypto.createHash('sha256').update('tarteeb|' + k).digest('ba
 const PID = {}; // pid ← key
 const UN = {}; // يوزر (حروف صغيرة) ← key
 const UN_BAD = new Set(['admin', 'administrator', 'mod', 'mods', 'staff', 'team', 'tarteeb', 'tarteeb_team', 'support', 'system', 'discord', 'owner', 'root', 'bot', 'null', 'undefined', 'everyone', 'here']);
-const ready = ST.load('u:').then(o => { for (const k in o) { const key = k.slice(2); D[key] = Object.assign(o[k], D[key] || {}); }
-  if (!Object.keys(o).length) { try { const old = JSON.parse(require('fs').readFileSync(process.env.POINTS_DATA || require('path').join(__dirname, 'data', 'points.json'), 'utf8')); for (const k in old) { D[k] = Object.assign({ bal: old[k].pts || 0 }, old[k]); ST.put('u:' + k, D[k]); } console.log('points: نقلنا', Object.keys(old).length, 'من points.json'); } catch {} } loaded = true; for (const k in D) { PID[pidOf(k)] = k; if (D[k].un) UN[String(D[k].un).toLowerCase()] = k; } console.log('points loaded', Object.keys(D).length, ST.on ? '(supabase)' : '(files)'); }).catch(e => { loaded = true; console.error('points load', e.message); });
-const save = k => ST.put('u:' + k, D[k]);
+// ما نبدأ إلا وملفات اللاعبين كلها عندنا: لو فشلت القراءة نعيدها، وما نكمّل على فاضي أبد
+const loadU = () => ST.load('u:').catch(e => { console.error('points load', e.message); return new Promise(r => setTimeout(r, 3000)).then(loadU); });
+const ready = loadU().then(o => { for (const k in o) { const key = k.slice(2); D[key] = Object.assign(D[key] || {}, o[k]); } // المحفوظ هو الصح
+  if (!Object.keys(o).length) { try { const old = JSON.parse(require('fs').readFileSync(process.env.POINTS_DATA || require('path').join(__dirname, 'data', 'points.json'), 'utf8')); for (const k in old) { D[k] = Object.assign({ bal: old[k].pts || 0 }, old[k]); ST.put('u:' + k, D[k]); } console.log('points: نقلنا', Object.keys(old).length, 'من points.json'); } catch {} } loaded = true; for (const k in D) { PID[pidOf(k)] = k; if (D[k].un) UN[String(D[k].un).toLowerCase()] = k; } console.log('points loaded', Object.keys(D).length, ST.on ? '(supabase)' : '(files)'); });
+const save = k => { if (loaded) ST.put('u:' + k, D[k]); };
 
 // الأسبوع يبدأ السبت بتوقيت الرياض، والشهر ميلادي بتوقيت الرياض
 const RY = t => new Date(t + 3 * 3600e3);

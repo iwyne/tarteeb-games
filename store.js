@@ -29,11 +29,29 @@ async function flush() {
     } catch (e) { console.error('store flush', e.message); HS.errAt = Date.now(); HS.err = why(e); part.forEach(x => { if (!dirty.has(x.k)) dirty.set(x.k, x.v); }); schedule(15000); return; }
   }
 }
+// ===== القراءة الآمنة =====
+// وقت التشغيل: ما نرجّع «فاضي» لو القاعدة ما ردت، ننتظرها لين ترد (وإلا ينكتب ملف جديد فوق ملف اللاعب القديم).
+// بعد التشغيل: 4 محاولات، ولو فشلت كلها نقفل الكتابة على نفس المفتاح لين ينقرا صح.
+let up = !ON, waiting = null, inflight = 0; const BAD = new Set(), nap = ms => new Promise(r => setTimeout(r, ms));
+const alive = () => up ? Promise.resolve() : waiting || (waiting = (async () => {
+  for (let n = 0; !up; n++) {
+    try { const r = await fetch(`${SB}/rest/v1/kv?select=k&limit=1`, { headers: H(), signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('' + r.status); await r.text(); up = true; if (n) console.log('store: رجعت القاعدة بعد', n, 'محاولة'); }
+    catch (e) { HS.errAt = Date.now(); HS.err = why(e); if (n % 6 === 0) console.error('store wait', why(e)); await nap(Math.min(10000, 700 * 2 ** Math.min(n, 4))); }
+  }
+})());
+async function readPage(prefix, from) {
+  const q = `${SB}/rest/v1/kv?select=k,v&k=like.${encodeURIComponent(prefix.replace(/[%_]/g, m => '\\' + m))}*&order=k`;
+  for (let n = 0; ; n++) {
+    try { const r = await fetch(q, { headers: H({ Range: `${from}-${from + 999}`, 'Range-Unit': 'items' }), signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error('store load ' + r.status + ' ' + (await r.text()).slice(0, 200)); return await r.json(); }
+    catch (e) { HS.errAt = Date.now(); HS.err = why(e); if (n >= 3) throw e; await nap([400, 1200, 3000][n]); }
+  }
+}
+const blocked = k => { if (!BAD.size) return false; for (const p of BAD) if (k.startsWith(p)) return true; return false; };
 function schedule(ms = 2000) { if (!flushT) flushT = setTimeout(() => { flushing = flush(); }, ms); }
 
 module.exports = {
   on: ON,
-  health() { let host = ''; try { host = ON ? new URL(SB).host : ''; } catch { host = 'رابط غلط'; } return { on: ON, host, keyType: !KEY ? '' : KEY.startsWith('sb_secret') ? 'secret' : KEY.startsWith('sb_publishable') ? 'publishable (غلط، لازم secret)' : KEY.startsWith('eyJ') ? 'jwt' : 'غير معروف', pending: dirty.size, ...HS }; },
+  health() { let host = ''; try { host = ON ? new URL(SB).host : ''; } catch { host = 'رابط غلط'; } return { on: ON, host, keyType: !KEY ? '' : KEY.startsWith('sb_secret') ? 'secret' : KEY.startsWith('sb_publishable') ? 'publishable (غلط، لازم secret)' : KEY.startsWith('eyJ') ? 'jwt' : 'غير معروف', pending: dirty.size, locked: BAD.size, ...HS }; },
   // فحص حي: نكتب مفتاح صغير ونقراه
   async probe() {
     const k = 'health:probe', v = Date.now(); if (!ON) return { ok: true, local: true };
@@ -45,17 +63,22 @@ module.exports = {
   // كل المفاتيح اللي تبدأ بـ prefix
   async load(prefix) {
     if (!ON) { const o = {}; for (const k in KV) if (k.startsWith(prefix)) o[k] = KV[k]; return o; }
-    const o = {}; let from = 0;
-    for (;;) {
-      const r = await fetch(`${SB}/rest/v1/kv?select=k,v&k=like.${encodeURIComponent(prefix.replace(/[%_]/g, m => '\\' + m))}*&order=k`, { headers: H({ Range: `${from}-${from + 999}`, 'Range-Unit': 'items' }) });
-      if (!r.ok) throw new Error('store load ' + r.status + ' ' + (await r.text()).slice(0, 200));
-      const rows = await r.json(); rows.forEach(x => { o[x.k] = x.v; });
-      if (rows.length < 1000) break; from += 1000;
-    }
-    return o;
+    inflight++;
+    try {
+      await alive(); const o = {}; let from = 0;
+      for (;;) { const rows = await readPage(prefix, from); rows.forEach(x => { o[x.k] = x.v; }); if (rows.length < 1000) break; from += 1000; }
+      BAD.delete(prefix); return o;
+    } catch (e) { if (prefix) BAD.add(prefix); throw e; }
+    finally { inflight--; }
   },
   async get(k) { if (!ON) return KV[k] == null ? null : KV[k]; const o = await this.load(k); return o[k] == null ? null : o[k]; },
-  put(k, v) { if (!ON) { KV[k] = v; return kvSave(); } dirty.set(k, v); schedule(); },
+  put(k, v) {
+    if (!ON) { KV[k] = v; return kvSave(); }
+    if (blocked(k)) { HS.blocked = (HS.blocked || 0) + 1; return console.error('store: ما كتبنا', k.slice(0, 40), 'لأن قراءته فشلت'); }
+    dirty.set(k, v); schedule();
+  },
+  // جاهز = القاعدة ردت وكل قراءات التشغيل خلصت
+  async settled() { await alive(); while (inflight) await nap(60); },
   async del(k) {
     if (!ON) { delete KV[k]; return kvSave(); }
     dirty.delete(k);

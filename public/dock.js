@@ -15,6 +15,7 @@
     ask: '<path d="M5 5.5h14v10h-7l-4 3.5v-3.5H5Z"/><path d="M10 9a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6 1M12 13.6v.1"/>',
     theme: '<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.8-1 1.4-2-.5-1.2.2-2.5 1.6-2.5h2a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9Z"/><circle cx="7.8" cy="11" r="1.2"/><circle cx="10.5" cy="7.4" r="1.2"/><circle cx="15" cy="7.6" r="1.2"/>',
     atm: '<circle cx="8.5" cy="9" r="3"/><path d="M8.5 3v1.4M3 9h1.4M4.6 5.1l1 1M12.4 5.1l-1 1"/><path d="M9 19.5h8.5a3.2 3.2 0 0 0 .3-6.4 4.6 4.6 0 0 0-8.8 1.1A2.7 2.7 0 0 0 9 19.5Z"/>',
+    help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.8M12 16.6v.1"/>',
     sup: '<path d="M12 20s-7.5-4.4-7.5-10a4.3 4.3 0 0 1 7.5-2.9A4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z"/>',
     dc: '<path d="M7.5 6.5c3-1.3 6-1.3 9 0 1.6 2.4 2.4 5 2.2 8-1.4 1.2-2.8 1.9-4.2 2.3l-.9-1.6M7.5 6.5c-1.6 2.4-2.4 5-2.2 8 1.4 1.2 2.8 1.9 4.2 2.3l.9-1.6M8 15c2.6 1.1 5.4 1.1 8 0"/><circle cx="9.7" cy="11.6" r="1"/><circle cx="14.3" cy="11.6" r="1"/>'
   };
@@ -56,7 +57,7 @@
     const sh = document.createElement('div'); sh.className = 'dk-sheet'; sh.hidden = true; sh.setAttribute('role', 'menu');
     sh.innerHTML = '<div class="dk-grid"></div>';
     const g = sh.querySelector('.dk-grid');
-    [[$('#seaBtn'), 'sea', 'الموسم'], [$('#btBtn'), 'beit', 'البيت'], [$('#dwBtn'), 'dallah', 'الدواوين'], [$('#newsBtn'), 'news', 'وش الجديد'], [$('#askBtn'), 'ask', 'ورشة الأسئلة'], [$('#themeTop'), 'theme', 'الثيمات'], [$('#worldBtn'), 'atm', 'جو الموقع'], [$('#langBtn'), '', ''], [hb.querySelector('[data-support]'), 'sup', 'الدعم'], [hb.querySelector('[data-discord]'), 'dc', 'ديسكورد']]
+    [[$('#seaBtn'), 'sea', 'الموسم'], [$('#btBtn'), 'beit', 'البيت'], [$('#dwBtn'), 'dallah', 'الدواوين'], [$('#newsBtn'), 'news', 'وش الجديد'], [$('#askBtn'), 'ask', 'ورشة الأسئلة'], [$('#themeTop'), 'theme', 'الثيمات'], [$('#worldBtn'), 'atm', 'جو الموقع'], [$('#langBtn'), '', ''], [$('#hlpBtn'), 'help', 'المساعدة'], [hb.querySelector('[data-support]'), 'sup', 'الدعم'], [hb.querySelector('[data-discord]'), 'dc', 'ديسكورد']]
       .forEach(([e, ic, l], i) => { const t = tile(e, ic, l); if (t) { t.style.setProperty('--i', i); g.appendChild(t); } });
     const scrim = document.createElement('div'); scrim.className = 'dk-scrim'; scrim.hidden = true;
     document.body.append(scrim, sh, d); document.body.classList.add('hasdock');

@@ -21,6 +21,17 @@ module.exports = ({ STORE }) => {
   const errList = () => Object.entries(E).map(([id, x]) => ({ id, ...x, users: x.ips.length, ips: undefined })).sort((a, b) => b.last - a.last);
   const errClear = id => { if (id) delete E[id]; else E = {}; eSave(); };
 
+  // ===== بلاغات اللاعبين (صفحة المساعدة) =====
+  let BG = []; STORE.get('ops:bugs').then(j => { if (Array.isArray(j)) BG = j.concat(BG).slice(0, 200); }).catch(() => {});
+  const bHit = new Map(), KIND = { game: 'خلل بلعبة', city: 'خلل بالمدينة', buy: 'مشتريات أو رصيد', login: 'الدخول أو الحساب', other: 'شي ثاني' };
+  function bug(o, ip, who) { // who: { pid, n } لو وافق يرفق حسابه
+    const now = Date.now(), h = (bHit.get(ip) || []).filter(t => now - t < 3600e3); if (h.length >= 5) return { err: 'وصلتنا منك بلاغات كثيرة، جرّب بعد ساعة' };
+    const x = cl(o && o.x, 600).trim(); if (x.length < 8) return { err: 'اكتب لنا أكثر شوي عشان نفهم المشكلة' };
+    h.push(now); bHit.set(ip, h); if (bHit.size > 3000) bHit.clear();
+    const b = { id: 'B' + crypto.randomBytes(3).toString('hex').toUpperCase(), t: now, k: KIND[o.k] ? o.k : 'other', x, ua: cl(o.ua, 160), vw: cl(o.vw, 12), ...(who || {}) }; BG.unshift(b); BG = BG.slice(0, 200); STORE.put('ops:bugs', BG); return { ok: true, id: b.id };
+  }
+  const bugs = () => BG.map(b => ({ ...b, kn: KIND[b.k] })), bugDone = id => { const b = BG.find(q => q.id === id); if (!b) return false; b.ok = b.ok ? 0 : 1; STORE.put('ops:bugs', BG); return true; };
+
   // ===== النسخ الاحتياطية =====
   let BK = []; STORE.get('ops:bk').then(j => { if (Array.isArray(j)) BK = j; }).catch(() => {});
   let running = false;
@@ -47,5 +58,5 @@ module.exports = ({ STORE }) => {
   const due = () => !BK[0] || Date.now() - BK[0].at > 23 * 3600e3;
   setTimeout(() => { if (due()) backup(); }, 10 * 60e3).unref();
   setInterval(() => { if (due()) backup(); }, 3600e3).unref();
-  return { report, errList, errClear, backup, backups: () => BK, getBackup };
+  return { bug, bugs, bugDone, report, errList, errClear, backup, backups: () => BK, getBackup };
 };

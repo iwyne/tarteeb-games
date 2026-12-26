@@ -1,0 +1,19 @@
+/* شاشة أول زيارة (welcome.js) */
+#wel{display:none}.newv #splash{display:none!important}
+.newv #wel{position:fixed;inset:0;z-index:120;display:grid;align-content:end;justify-items:center;text-align:center;gap:12px;padding:max(16px,env(safe-area-inset-top)) 20px max(26px,calc(env(safe-area-inset-bottom) + 14px));background:#0e1c36;color:#f1eef4;font:500 18px/1.5 Tajawal,system-ui,sans-serif;overflow:hidden;transition:opacity .45s}
+.newv #wel.out{opacity:0;pointer-events:none}.newv{overflow:hidden}
+#wel .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;animation:welz 26s ease-out both}@keyframes welz{from{transform:scale(1.07)}}
+#wel::after{content:"";position:absolute;inset:0;background:linear-gradient(#0e1c3659,transparent 22%,transparent 38%,#0b1730d9 72%,#0b1730f5)}
+#wel>*{position:relative;z-index:1}#wel>picture{position:absolute;inset:0;z-index:0}
+#wel h1{font:400 clamp(4.4rem,21vw,7.6rem)/.95 Lalezar,Tajawal,sans-serif;margin:0;color:#e0bd7c;text-shadow:0 4px 26px #0b173099}
+#wel p{margin:0 0 6px;max-width:25ch;font-size:1.22rem;font-weight:700;text-wrap:balance}
+#wel input{width:min(330px,100%);box-sizing:border-box;min-height:50px;border-radius:15px;border:1.5px solid #ffffff3d;background:#0a152acc;color:#fff;text-align:center;font:700 17px Tajawal,sans-serif;padding:0 14px}#wel input::placeholder{color:#a9b5cf}
+#wel button{font:700 1.14rem Tajawal,sans-serif;cursor:pointer;border:0}
+#wel .wc{width:min(330px,100%);min-height:60px;border-radius:17px;background:#1f8a8c;color:#fff;font:400 1.75rem/1 Lalezar,Tajawal,sans-serif;box-shadow:inset 0 -5px 0 #0b5a5e,0 12px 30px #0006}#wel .wc:active{transform:translateY(2px)}
+#wel .wp{width:min(330px,100%);min-height:52px;border-radius:15px;background:#f1eef4;color:#0e1c36}
+#wel a{color:#cfd8ea;font-size:1rem;padding:8px 14px;text-underline-offset:4px}
+#wel .lg{position:absolute!important;top:max(14px,env(safe-area-inset-top));left:16px;min-width:48px;min-height:44px;border-radius:13px;background:#0e1c36b8;color:#fff}
+#wel :focus-visible{outline:3px solid #e0bd7c;outline-offset:3px}
+@media (min-width:800px) and (min-height:560px){.newv #wel{align-content:center;justify-items:start;text-align:start;padding-inline:7vw}#wel::after{background:linear-gradient(to left,#0b1730eb 12%,#0b173099 38%,transparent 66%)}[dir=ltr] #wel::after{background:linear-gradient(to right,#0b1730eb 12%,#0b173099 38%,transparent 66%)}#wel p{max-width:24ch;font-size:1.4rem}#wel .bg{object-position:50% 50%}}
+@media (max-height:560px){#wel h1{font-size:3.4rem}.newv #wel{gap:8px}}
+@media (prefers-reduced-motion:reduce){#wel .bg{animation:none}}

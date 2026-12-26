@@ -1,0 +1,11 @@
+// يجهّز الملفات المضغوطة وقت البناء (postinstall)، عشان أول زائر ما ينتظر. ما يلمس قاعدة البيانات: يشغّل سيرفر محلي مؤقت بدون أي مفاتيح
+const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process'), ROOT = path.join(__dirname, '..'), PUB = path.join(ROOT, 'public'), PORT = 18000 + Math.floor(Math.random() * 9000), W = ms => new Promise(r => setTimeout(r, ms));
+if (!process.env.RENDER && !process.argv.includes('--go')) process.exit(0); // على جهازك ما يشتغل إلا بـ --go
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'warm-')), env = { PATH: process.env.PATH, HOME: process.env.HOME, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, PORT, STORE_DIR: DIR }; let sv; const end = () => { try { sv && sv.kill(); } catch {} try { fs.rmSync(DIR, { recursive: true, force: true }); } catch {} process.exit(0); }; // ما نفشّل البناء أبد
+setTimeout(() => { console.log('warm: خلص الوقت، الباقي ينضغط وقت الطلب'); end(); }, 240e3);
+(async () => {
+  const L = []; (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (/\.(html|css|js|svg|json|webmanifest|txt|glb|bin)$/.test(e.name)) L.push('/' + path.relative(PUB, p).split(path.sep).join('/')); } })(PUB); const rank = p => /^\/[^/]+$/.test(p) ? 0 : /^\/realm\//.test(p) ? 1 : /^\/(vendor|hk|zkit)\//.test(p) ? 2 : 3; L.sort((a, b) => rank(a) - rank(b)); // الأهم أول
+  sv = cp.spawn(process.execPath, ['server.js'], { cwd: ROOT, env, stdio: 'ignore' }); sv.on('exit', end); const U = 'http://127.0.0.1:' + PORT; for (let i = 0; i < 100; i++) { try { await fetch(U + '/healthz'); break; } catch { await W(150); } }
+  const t = Date.now(), get = u => fetch(U + u, { headers: { 'accept-encoding': 'br' } }).then(r => r.arrayBuffer()).catch(() => {}); const h = await fetch(U + '/').then(r => r.text()); for (const m of h.matchAll(/(?:src|href)="(\/all-[^"]+)"/g)) await get(m[1]);
+  for (const f of L) await get(encodeURI(f)); console.log('warm:', L.length, 'ملف جاهز،', Math.round((Date.now() - t) / 1000), 'ثانية'); sv.removeListener('exit', end); end();
+})().catch(e => { console.log('warm', e.message); end(); });

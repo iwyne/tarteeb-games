@@ -8,11 +8,11 @@
 <meta name="theme-color" content="#f3ead8">
 <meta name="description" content="ألعاب ترتيب | ٤٢ لعبة جماعية: أونو، شطرنج، القنبلة، صدّقني، المافيا وغيرها مع ربعك بكود غرفة">
 <meta property="og:type" content="website">
-<meta property="og:title" content="ترتيب | ألعاب">
-<meta property="og:description" content="بلوت، أونو، جوابك الترتيب، شطرنج، القنبلة، صدّقني وغيرها، ٤٢ لعبة. سوّ غرفة وعطّ الكود لربعك.">
-<meta property="og:image" content="icons/og.png">
+<meta property="og:title" content="ترتيب | مدينة على البحر و42 لعبة">
+<meta property="og:description" content="ادخل المدينة مع ربعك، أو سوّ غرفة والعبوا بلوت والمندس وغيرها من 42 لعبة. من المتصفح، بدون تحميل.">
+<meta property="og:image" content="icons/og-city.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<script>try{var w=JSON.parse(localStorage.getItem("tarteeb-world"));if(w&&w!=="classic")document.documentElement.dataset.world=w}catch(e){}try{var t=JSON.parse(localStorage.getItem("tarteeb-theme"))||"sahra";if(t!=="paper")document.documentElement.dataset.theme=t}catch(e){}try{if(JSON.parse(localStorage.getItem("tarteeb-lang"))==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr"}}catch(e){}try{if(sessionStorage.getItem("tarteeb-splash")||/frame_id/.test(location.search))document.documentElement.classList.add("nosplash")}catch(e){}</script>
+<script>try{var w=JSON.parse(localStorage.getItem("tarteeb-world"));if(w&&w!=="classic")document.documentElement.dataset.world=w}catch(e){}try{var t=JSON.parse(localStorage.getItem("tarteeb-theme"))||"sahra";if(t!=="paper")document.documentElement.dataset.theme=t}catch(e){}try{if(JSON.parse(localStorage.getItem("tarteeb-lang"))==="en"){document.documentElement.lang="en";document.documentElement.dir="ltr"}}catch(e){}try{if(sessionStorage.getItem("tarteeb-splash")||/[?&]go=city/.test(location.search)||/frame_id/.test(location.search))document.documentElement.classList.add("nosplash");else if(!["name","skinask","seen","world"].some(function(k){return localStorage.getItem("tarteeb-"+k)})){if(/[?&](room|i)=/.test(location.search)){localStorage.setItem("tarteeb-skinask",'"1"');document.documentElement.classList.add("nosplash")}else document.documentElement.classList.add("newv")}}catch(e){}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -50,8 +50,19 @@
 <link rel="stylesheet" href="screens.css">
 <link rel="stylesheet" href="designs2.css">
 <link rel="stylesheet" href="uno2.css">
+<link rel="stylesheet" href="welcome.css">
 </head>
 <body>
+<div id="wel" role="dialog" aria-label="أهلاً في ترتيب">
+  <picture><source media="(orientation:portrait)" srcset="/img/about/hero-v.webp"><img class="bg" src="/img/about/hero.webp" alt="" decoding="async"></picture>
+  <button class="lg" id="welL" type="button">EN</button>
+  <h1>ترتيب</h1>
+  <p>مدينة على البحر تمشي فيها مع ربعك، و42 لعبة تلعبونها سوا.</p>
+  <input id="welN" maxlength="14" placeholder="اسمك، لو تبي" autocomplete="off" aria-label="اسمك">
+  <button class="wc" type="button">ادخل المدينة</button>
+  <button class="wp" type="button">العب مع ربعك</button>
+  <a href="/about">وش هي ترتيب؟</a>
+</div>
 <div id="splash">
   <button id="spLang" class="splang" type="button">EN</button>
   <div class="sp-cards"><i class="c1">+2</i><i class="c2">7</i><i class="c3">⇄</i><i class="c4">★</i></div>
@@ -77,6 +88,7 @@
     <button id="worldBtn" class="btn sm" type="button" title="جو الموقع">🌍</button>
     <button id="themeTop" class="btn sm themebtn" title="الثيم">🎨</button>
     <button id="install" class="btn sm yellow" hidden>ثبّت التطبيق</button>
+    <a class="btn sm" id="hlpBtn" href="/help">المساعدة</a>
     <a class="btn sm" data-support target="_blank" rel="noopener">الدعم</a>
     <a class="btn sm" data-discord target="_blank" rel="noopener">ديسكورد</a>
   </div>
@@ -107,8 +119,8 @@
     </div>
 
     <button id="wldBanner" class="wldban" type="button" onclick="openWorld()">
-      <span class="wb-img"><picture><source srcset="/img/world-promo.webp" type="image/webp"><img src="/img/world-promo.jpg" alt="" width="880" height="400" loading="lazy" decoding="async"></picture></span>
-      <span class="wb-tx"><em>جديد</em><b>عالم ترتيب</b><span>امشِ بشخصيتك مع ربعك، العب كورة وسباق وغميضة والأرض حمم، وزور المدينة والسوق.</span><i>ادخل العالم</i></span>
+      <span class="wb-img"><picture><source srcset="/img/city-promo.webp" type="image/webp"><img src="/img/city-promo.jpg" alt="" width="880" height="400" loading="lazy" decoding="async"></picture></span>
+      <span class="wb-tx"><em>جديد</em><b>مدينة ترتيب</b><span>ثمان جزر على البحر، ستة أبطال وتسعة رفقاء. امش مع ربعك، وكل الألعاب من بوابة وحدة.</span><i>ادخل المدينة</i></span>
     </button>
 
     <button id="dwBan" class="dwban" type="button" onclick="loadGame('_dw').then(()=>dwOpen())"><span class="dwbs0" aria-hidden="true"></span><em hidden></em><b>حارة الدواوين</b><span>سوّ ديوانية لشلتك، وكل أسبوع ضد ديوانية ثانية</span><i>شوف الحارة</i></button>
@@ -663,7 +675,7 @@
     <a class="btn support" data-support target="_blank" rel="noopener">موقع الدعم</a>
   </div>
   <p class="credit"><span>تم التطوير من قبل</span> <bdi dir="ltr" class="team">TRTB TEAM</bdi></p>
-  <a class="whatsnew" href="/new">وش الجديد؟</a>
+  <a class="whatsnew" href="/new">وش الجديد؟</a> <a class="whatsnew" href="/about">وش هي ترتيب؟</a> <a class="whatsnew" href="/help">المساعدة</a>
 </footer>
 
 <div id="pwrModal" class="overlay" hidden><div class="box pwrbox"><h3></h3><p class="muted"></p><div class="pwrlist"></div><button type="button" class="btn sm pwrx">إلغاء</button></div></div>
@@ -743,5 +755,7 @@
 <script src="worlds.js"></script>
 <script src="ramadan.js" defer></script>
 <script src="pad.js"></script>
+<script src="ev.js"></script>
+<script src="welcome.js"></script>
 </body>
-</html>
+</html>
