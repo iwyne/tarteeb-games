@@ -6,7 +6,7 @@ module.exports = ({ STORE }) => {
   // ===== الأخطاء =====
   let E = {}, eT = null;
   STORE.get('ops:errs').then(j => { if (j && typeof j === 'object') E = j; }).catch(() => {});
-  const eSave = () => { clearTimeout(eT); eT = setTimeout(() => STORE.put('ops:errs', E), 5000); };
+  const eNow = () => { if (eT) { clearTimeout(eT); eT = null; STORE.put('ops:errs', E); } }, eSave = () => { clearTimeout(eT); eT = setTimeout(eNow, 5000); }; if (STORE.onLast) STORE.onLast(eNow);
   const cl = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').slice(0, n);
   function report(o, ip) {
     if (!o || typeof o !== 'object') return;
@@ -38,7 +38,7 @@ module.exports = ({ STORE }) => {
   async function backup(by) {
     if (running) return { err: 'فيه نسخة شغالة' }; running = true;
     try {
-      if (STORE.flushNow) await STORE.flushNow();
+      if (STORE.flushNow && await STORE.flushNow() === false) throw new Error('فيه حفظ متأخر، جرّب بعد شوي');
       const all = await STORE.load(''); delete all['ops:errs'];
       const raw = Buffer.from(JSON.stringify({ at: Date.now(), n: Object.keys(all).length, kv: all })), gz = zlib.gzipSync(raw, { level: 9 });
       const d = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), name = `backups/${d}-${crypto.randomBytes(12).toString('hex')}.json.gz`;

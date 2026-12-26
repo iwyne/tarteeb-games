@@ -8,6 +8,7 @@
     "dev": "node --watch server.js",
     "postinstall": "node tools/warm.js",
     "stress": "node tests/stress.js",
+    "test:save": "node tests/persist.test.js && node tests/deploy.test.js",
     "build:sdk": "esbuild src/discord-entry.js --bundle --format=iife --minify --outfile=public/discord-sdk.js"
   },
   "dependencies": {

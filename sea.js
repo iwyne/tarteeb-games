@@ -45,7 +45,7 @@ module.exports = ({ STORE, PTS, wss, send, sockOf, rate, cleanName, mkRoom, duo,
   const floats = k => { const u = PTS.user(k); return u && u.eq && u.eq.fl === 'fl:turtle' ? 1 : 0; }; // عوامة السلحفاة (هدية الباس)
   const personal = c => { const k = keyOf(c); if (!k) return {}; const u = PTS.user(k), g = {}; if (u) for (const x in u.g || {}) if (u.g[x].p) g[x] = u.g[x].p; const e = (u && u.eq) || {}; return { me: { ...colOf(k), fl: floats(k), pid: PTS.pidOf(k), eq: { rp: e.rp, pm: e.pm } }, g }; };
   let sig = ''; const LOG = () => { const d = day(); return Array.from({ length: KEEP }, (_, i) => [d - KEEP + 1 + i, ...(PK[d - KEEP + 1 + i] || [0, 0])]); };
-  const tick = () => { const s = snap(), g = [s.n, s.m, s.w].join(); if (g === sig) return; sig = g; const j = JSON.stringify(s); wss.clients.forEach(c => { if (on(c) && (c.hk || c.sv) && !c.ctx && !c.w) c.send(j); }); }; setInterval(tick, 3000).unref(); setInterval(() => { if (ok && dirty) { dirty = 0; STORE.put('sea:p', PK); } }, 60000).unref();
+  const tick = () => { const s = snap(), g = [s.n, s.m, s.w].join(); if (g === sig) return; sig = g; const j = JSON.stringify(s); wss.clients.forEach(c => { if (on(c) && (c.hk || c.sv) && !c.ctx && !c.w) c.send(j); }); }; setInterval(tick, 3000).unref(); const pSave = () => { if (ok && dirty) { dirty = 0; STORE.put('sea:p', PK); } }; setInterval(pSave, 60000).unref(); if (STORE.onLast) STORE.onLast(pSave);
   const hi = c => { c.sv = 1; send(c, { ...snap(), ...personal(c) }); }; // sv = فاتح الرئيسية (داخل ديسكورد ما فيه hk)
 
   // ===== باب القاع: 3 أبواب، وكل باب أزواج [{c, k, n, h: أي كف ضاغط}] =====

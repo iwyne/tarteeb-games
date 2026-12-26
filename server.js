@@ -155,7 +155,7 @@ function apiRoute(req, res) {
       STORE.get('favs:' + k).then(f => json(200, { favs: Array.isArray(f) ? f : null })).catch(() => json(200, { favs: null })); return;
     }
     if (u.pathname === '/api/saves' || u.pathname === '/api/saves/del') { // الألعاب المحفوظة بالرئيسية
-      STORE.get('saves:' + k).then(L => { L = Array.isArray(L) ? L : []; if (u.pathname === '/api/saves/del') { L = L.filter(x => x.sid !== String(m.sid || '')); STORE.put('saves:' + k, L); } json(200, { list: saveList(L) }); }).catch(() => json(500, { err: 'صار خطأ' }));
+      serial('saves:' + k, () => STORE.get('saves:' + k).then(L => { L = Array.isArray(L) ? L : []; if (u.pathname === '/api/saves/del') { L = L.filter(x => x.sid !== String(m.sid || '')); STORE.put('saves:' + k, L); } json(200, { list: saveList(L) }); })).catch(() => json(500, { err: 'صار خطأ' }));
       return;
     }
     if (u.pathname.startsWith('/api/g')) { // المعرض: لايك وتعليقات (كل رسمة بالمعرض لها مفتاح جولة + رقم)
@@ -194,6 +194,8 @@ function apiRate(ip) { const now = Date.now(), h = apiHits.get(ip) || { t: now, 
 function sockOf(k) { const S = new Set(); for (const r of rooms.values()) for (const q of r.players.concat(r.specs)) if (q.ws && PTS.keyOf(q) === k) S.add(q.ws); wss.clients.forEach(c => { if ((c.w && c.w.k === k) || c.hk === k) S.add(c); }); return [...S]; }
 // ===== الأصدقاء: قائمة لكل حساب (fr:<k>) فيها pid ربعه. تشوف مين أونلاين ووين، وتدعيه لغرفتك =====
 const FR = new Map();
+// قراءة ثم كتابة على نفس المفتاح: واحد ورا الثاني، عشان ما يمسح طلب تغيير طلب ثاني جاه بنفس اللحظة
+const SQ = new Map(); function serial(k, f) { const q = SQ.get(k), n = q ? q.catch(() => {}).then(f) : Promise.resolve(f()), end = () => { if (SQ.get(k) === n) SQ.delete(k); }; SQ.set(k, n); n.then(end, end); return n; }
 async function frGet(k) { if (FR.has(k)) return FR.get(k); let ok = true; const l = await STORE.get('fr:' + k).catch(() => { ok = false; return null; }); if (FR.has(k)) return FR.get(k); const s = new Set(Array.isArray(l) ? l : []); if (ok) FR.set(k, s); return s; } // ما نخزّن قائمة فاضية لو القراءة فشلت
 function whereIs(k) { // null = أوفلاين، {} = بالموقع، {code,game,...} = بغرفة
   for (const r of rooms.values()) { const q = r.players.concat(r.specs).find(q => q.ws && q.online !== false && PTS.keyOf(q) === k); if (q) return { game: r.game, phase: r.phase, code: !r.teamOnly && r.phase === 'lobby' && r.players.length < maxOf(r) ? r.code : null, rc: r.teamOnly ? null : r.code, n: r.players.length, max: maxOf(r), lock: !!r.opts.lock, pass: !!r.opts.pass }; }
@@ -301,9 +303,10 @@ function refreshLooks(k) { for (const r of rooms.values()) if (r.players.concat(
 let OPEN = !STORE.on; const CLOSED = process.env.MAINTENANCE === '1', BOOT = Date.now();
 // فحص الصحة: أرقام عامة بس، وما فيه أسماء ولا عناوين
 function health(res) {
-  const h = STORE.health(), bad = STORE.on && h.pending > 0 && h.errAt > h.okAt && Date.now() - Math.max(h.okAt, BOOT) > 120e3, st = CLOSED ? 'maintenance' : !OPEN ? 'loading' : bad ? 'degraded' : 'ok';
-  res.writeHead(OPEN && !CLOSED ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-  res.end(JSON.stringify({ state: st, up: Math.round(process.uptime()), players: wss.clients.size, rooms: rooms.size, saving: !STORE.on ? 'files' : bad ? 'failing' : 'ok', pending: h.pending, lag: MON ? MON.lag() : 0, mem: Math.round(process.memoryUsage().rss / 1048576) }));
+  const h = STORE.health(), bad = STORE.on && (h.stuck > 0 || h.locked > 0 || (OPEN && !h.sure) || (h.pending > 0 && h.errAt > h.okAt && Date.now() - Math.max(h.okAt, BOOT) > 120e3)), st = CLOSED ? 'maintenance' : !OPEN ? 'loading' : bad ? 'degraded' : 'ok';
+  // 503 بس والنسخة لسا تتجهز. الصيانة والنسخة اللي سلّمت سليمتين، وإلا Render يعتبر الرفع فاشل أو يعيد تشغيل القديمة
+  res.writeHead(OPEN || CLOSED || ['drain', 'done', 'lost'].includes(h.role) ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify({ state: st, up: Math.round(process.uptime()), players: wss.clients.size, rooms: rooms.size, saving: !STORE.on ? 'files' : bad ? 'failing' : 'ok', pending: h.pending, writer: h.role, turn: h.epoch, locked: h.locked, stuck: h.stuck, foreign: h.foreign, rescued: h.rescued, lag: MON ? MON.lag() : 0, mem: Math.round(process.memoryUsage().rss / 1048576) }));
 }
 const server = http.createServer((req, res) => {
   // HTTPS إجباري (ريندر يحط x-forwarded-proto)، وهيدرات حماية على كل رد
@@ -321,6 +324,8 @@ const server = http.createServer((req, res) => {
     if (/^\/(api|auth)\//.test(q)) { res.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Retry-After': '5' }); return res.end(JSON.stringify({ err: 'الموقع يتجهّز، جرّب بعد ثواني', wait: 1 })); }
     if (!ext || ext === '.html') return fs.readFile(path.join(PUB, 'maint.html'), 'utf8', (e, h) => { res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Retry-After': '10' }); res.end(e ? 'لحظات ونرجع' : h.replace('data-m=""', CLOSED ? `data-m="${String(process.env.MAINT_MSG || '').replace(/[&<>"]/g, '').slice(0, 160)}" data-c="1"` : 'data-m=""')); });
   }
+  // انقطعنا عن القاعدة: نوقف أي شي يغيّر رصيد أو أغراض لين ترجع، عشان ما ينقال للاعب «تم» وهو ما انحفظ
+  if (req.method === 'POST' && !STORE.sure() && req.url.startsWith('/api/') && !/^\/api\/(err|ev|bug|token)\b/.test(req.url)) { res.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Retry-After': '5' }); return res.end(JSON.stringify({ err: 'الحفظ متأخر لحظات، جرّب بعد شوي', wait: 1 })); }
   if ((req.url.startsWith('/api/token') || req.url.startsWith('/auth/')) && !apiRate(clientIp(req))) { res.writeHead(429); return res.end(); }
   if (req.method === 'POST' && req.url.split('?')[0] === '/api/token') return tokenRoute(req, res);
   if (req.url.startsWith('/gal-x?')) { // تعليقات ولايكات رسمة (للي يفتحها)
@@ -1254,7 +1259,8 @@ function saveInfo(r) { // سطر صغير يوضح وين وصلتوا
   if (r.game === 'jackaroo') return `دخلت ${[0, 1].map(t => g.marb[t].concat(g.marb[t + 2]).filter(x => x >= 80).length).join('، ')}`;
   return '';
 }
-async function saveMsg(r, p, ws, m, tmp) { // tmp: حفظ مؤقت بالذاكرة (hk.js) ما يدخل بقائمة المحفوظات
+const saveMsg = (r, p, ws, m, tmp) => serial(saveKey(p) || '-', () => saveMsg1(r, p, ws, m, tmp));
+async function saveMsg1(r, p, ws, m, tmp) { // tmp: حفظ مؤقت بالذاكرة (hk.js) ما يدخل بقائمة المحفوظات
   const err = msg => send(ws, { t: 'err', msg });
   if (r.host !== p.id) return err('السيف للمضيف بس');
   const k = saveKey(p); if (!k) return err('ما قدرنا نعرفك، ادخل من جديد');
@@ -1464,6 +1470,7 @@ wss.on('connection', (ws, req) => {
   ws.on('pong', () => { ws.dead = false; ws.miss = 0; });
   ws.on('message', raw => { try { onMsg(ws, raw); } catch (e) { console.error('message error', e); } });
   function onMsg(ws, raw) {
+    if (!OPEN) return; // نسلّم للنسخة الجديدة: ما نقبل شي جديد
     // حماية من الإغراق: أكثر من ١٠٠ رسالة بالثانية من نفس الاتصال تنتجاهل
     const now = Date.now();
     if (!ws.rl || now - ws.rl.t > 1000) ws.rl = { t: now, n: 0 };
@@ -1758,11 +1765,15 @@ wss.on('connection', (ws, req) => {
 
 // نسمح بنبضتين ضايعة (دقيقة كاملة) قبل نقطع، عشان النت الضعيف بالجوال ما يطلّع اللاعب على أول تعليقة
 setInterval(() => wss.clients.forEach(w => { if (w.dead) { w.miss = (w.miss || 0) + 1; if (w.miss >= 2) return w.terminate(); } w.dead = true; try { w.ping(); } catch {} }), 30000);
-if (STORE.on) PTS.ready.then(() => STORE.settled()).then(() => { OPEN = true; console.log('البيانات جاهزة، فتحنا الموقع بعد', Date.now() - BOOT, 'مللي'); });
+// نسخة جديدة تبي تستلم، أو انقطعنا: نقفل الباب بنفس اللحظة قبل ما ينحفظ آخر شي. المتصفح يعيد الاتصال لحاله ويروح للجديدة
+STORE.onClose(w => { OPEN = false; console.log('قفلنا الموقع:', w); wss.clients.forEach(c => { try { c.close(1013, 'loading'); } catch {} }); });
+STORE.onGone(() => process.exit(1)); // Render يشغّلها من جديد وتقرا البيانات الجديدة
+if (STORE.on) PTS.ready.then(() => { adm(); return STORE.settled(); }).then(() => { if (STORE.health().role !== 'lead') return; OPEN = true; console.log('البيانات جاهزة، فتحنا الموقع بعد', Date.now() - BOOT, 'مللي'); });
 server.listen(PORT, () => console.log(`ترتيب شغّال على http://localhost:${PORT}`));
 
 // شبكة أمان: خطأ في لعبة وحدة ما يطيّح السيرفر كامل (ويطلّع كل الغرف)
 process.on('uncaughtException', e => { console.error('uncaught', e); if (e && (e.code === 'EADDRINUSE' || e.code === 'EACCES')) process.exit(1); });
 process.on('unhandledRejection', e => console.error('unhandled', e));
-// ريندر يرسل SIGTERM قبل ما يطفي السيرفر: نرسل آخر التعديلات للحفظ الدائم
-process.on('SIGTERM', () => { STORE.flushNow().catch(() => {}).finally(() => process.exit(0)); setTimeout(() => process.exit(0), 4000); });
+// ريندر يرسل SIGTERM قبل ما يطفي السيرفر ويعطينا 30 ثانية: نقفل، ونحفظ آخر شي، ونسلّم الكتابة للي بعدنا
+let bye = false; const quit = () => { if (bye) return; bye = true; STORE.drain('إيقاف').catch(() => {}).finally(() => process.exit(0)); setTimeout(() => process.exit(0), 27000); };
+process.on('SIGTERM', quit); process.on('SIGINT', quit);

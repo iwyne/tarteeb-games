@@ -49,8 +49,8 @@ module.exports = ({ PTS, STORE }) => {
     return coins(90, 300);
   }
   // اللاعبين اللي شفناهم (عشان لوحة علي يختار منهم)
-  let SEEN = {}; STORE.get('zb:seen').then(j => { if (j && typeof j === 'object') SEEN = j; }).catch(() => {}); let seenT = 0;
-  function seen(k, n) { const pid = PTS.pidOf(k); if (!pid) return; const me = PTS.pub ? PTS.pub(k) : null; SEEN[pid] = { n: String(n || (me && me.n) || 'لاعب').slice(0, 24), t: Date.now() }; const ks = Object.keys(SEEN); if (ks.length > 400) { ks.sort((a, b) => SEEN[a].t - SEEN[b].t).slice(0, ks.length - 400).forEach(x => delete SEEN[x]); } if (Date.now() - seenT > 60000) { seenT = Date.now(); STORE.put('zb:seen', SEEN); } }
+  let SEEN = {}; STORE.get('zb:seen').then(j => { if (j && typeof j === 'object') SEEN = j; }).catch(() => {}); let seenT = 0, seenD = 0; if (STORE.onLast) STORE.onLast(() => { if (seenD) { seenD = 0; STORE.put('zb:seen', SEEN); } });
+  function seen(k, n) { const pid = PTS.pidOf(k); if (!pid) return; const me = PTS.pub ? PTS.pub(k) : null; SEEN[pid] = { n: String(n || (me && me.n) || 'لاعب').slice(0, 24), t: Date.now() }; seenD = 1; const ks = Object.keys(SEEN); if (ks.length > 400) { ks.sort((a, b) => SEEN[a].t - SEEN[b].t).slice(0, ks.length - 400).forEach(x => delete SEEN[x]); } if (Date.now() - seenT > 60000) { seenT = Date.now(); seenD = 0; STORE.put('zb:seen', SEEN); } }
   // لوحة علي: يعطي أو ياخذ أي شي من أي لاعب (علي بس)
   function admin(k, m) {
     const tp = String(m.pid || ''), tk = tp ? PTS.byPid && PTS.byPid(tp) : k, tu = tk && PTS.user(tk); if (!tu) return { err: 'ما لقيت اللاعب' };

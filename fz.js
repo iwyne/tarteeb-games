@@ -20,7 +20,7 @@ const matches = (txt, q) => { const t = norm(txt); return !!t && [q.a, ...(q.alt
 module.exports = S => {
   let D = { open: false, sub: false, buzz: false, vol: { mus: 80, fx: 90, mute: false }, ph: {}, br: { n: 8, names: [], w: {} }, nn: 30, Q: [], nights: {}, aud: {}, eps: [], seeded: 0 };
   let ready = false, saveT = null;
-  const save = () => { clearTimeout(saveT); saveT = setTimeout(() => S.STORE.put('fz', D), 1500); };
+  const now_ = () => { if (saveT) { clearTimeout(saveT); saveT = null; S.STORE.put('fz', D); } }, save = () => { clearTimeout(saveT); saveT = setTimeout(now_, 1500); }; if (S.STORE.onLast) S.STORE.onLast(now_);
   const seed = () => { // بنك الأسئلة الجاهز يدخل مرة وحدة
     let B = []; try { B = require('./games/fz-bank'); } catch {}
     if ((D.seeded || 0) >= B.length) return;

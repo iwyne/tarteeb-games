@@ -11,7 +11,7 @@ module.exports = ({ STORE, wss, rooms, city = () => 0 }) => {
   STORE.get('ops:mon').then(v => { if (v && typeof v === 'object') for (const k in v) { const a = v[k], b = H[k]; if (!b) H[k] = a; else { for (const x of ['p', 'c', 'r', 'lag', 'mem']) b[x] = Math.max(b[x], a[x] || 0); for (const g of ['n', 'be', 'se']) for (const x in a[g] || {}) b[g][x] = (b[g][x] || 0) + a[g][x]; } } }).catch(() => {});
   setInterval(() => { const n = Date.now(), d = Math.max(0, n - last - 500); last = n; lag = lag * .8 + d * .2; const h = cur(); if (d > h.lag) h.lag = Math.round(d); }, 500).unref();
   setInterval(() => { const h = cur(); h.p = Math.max(h.p, wss.clients.size); h.c = Math.max(h.c, city()); h.r = Math.max(h.r, rooms.size); h.mem = Math.max(h.mem, Math.round(process.memoryUsage().rss / 1048576)); dirty = true; }, 15e3).unref();
-  setInterval(() => { if (dirty) { dirty = false; STORE.put('ops:mon', H); } }, 5 * 60e3).unref();
+  const save = () => { if (dirty) { dirty = false; STORE.put('ops:mon', H); } }; setInterval(save, 5 * 60e3).unref(); if (STORE.onLast) STORE.onLast(save);
   const e0 = console.error; console.error = (...a) => { try { inc(cur().se, String(a[0]).replace(/[\d]+/g, '#').slice(0, 50)); } catch {} e0(...a); }; // عدد أخطاء السيرفر حسب النوع
   return {
     lag: () => Math.round(lag), city: () => city(),

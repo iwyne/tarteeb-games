@@ -11,7 +11,7 @@ let D = { chat: [], notes: [], stats: { total: 0, games: {}, days: {}, hours: Ar
 try { const j = JSON.parse(fs.readFileSync(FILE, 'utf8')); D = { ...D, ...j, stats: { ...D.stats, ...(j.stats || {}) } }; } catch {}
 let saveT = null;
 let STOREx = null; // لو فيه حفظ دائم (سوبابيس) نحفظ فيه بعد، لأن ملفات data/ تنمسح مع كل نشر بريندر
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(D)); } catch (e) { console.error('team save', e.message); } if (STOREx && STOREx.on) STOREx.put('team', D); }, 3000); };
+const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(D)); } catch (e) { console.error('team save', e.message); } if (STOREx && STOREx.on) STOREx.put('team', D); }, 3000); };
 const DKEYS = {}; // مين لعب اليوم (للاعبين المختلفين)، بالذاكرة بس
 
 const riyadh = (t = Date.now()) => new Date(t + 3 * 3600e3); // توقيت الرياض للإحصائيات
@@ -31,7 +31,7 @@ const tries = new Map(); // IP → محاولات غلط (ضد التخمين)
 const GLOB = { n: 0, at: 0 }; // كل المحاولات الغلط من كل الأجهزة: لو كثرت (هجوم من أجهزة كثير) يتقفل الدخول ربع ساعة
 
 module.exports = S => {
-  if (S.STORE) { STOREx = S.STORE; if (STOREx.on) STOREx.get('team').then(j => { if (j && typeof j === 'object') { D = { ...D, ...j, stats: { ...D.stats, ...(j.stats || {}) } }; } }).catch(() => {}); }
+  if (S.STORE) { STOREx = S.STORE; if (STOREx.onLast) STOREx.onLast(() => { if (saveT) { clearTimeout(saveT); saveT = null; if (STOREx.on) STOREx.put('team', D); } }); if (STOREx.on) STOREx.get('team').then(j => { if (j && typeof j === 'object') { D = { ...D, ...j, stats: { ...D.stats, ...(j.stats || {}) } }; } }).catch(() => {}); }
   const subs = new Set(); // اتصالات التيم المفتوحة على اللوحة
   const out = (ws, o) => S.send(ws, { t: 'staff', ...o });
   const toAll = o => subs.forEach(w => w.readyState === 1 ? out(w, o) : subs.delete(w));
