@@ -32,15 +32,17 @@ module.exports = ({ STORE, PTS, rooms, wss, send, save, toLobby, s2 = () => {} }
     const h = r.players.find(q => q.id === r.host && q.online && q.ws), tmp = r.hkS; if (!h) return; r.hkS = 0;
     save(r, h, h.ws, { t: 'gload', force: 1 }, tmp).catch(e => console.error('hk load', e.message));
   }
+  const rdy = c => { if (c && !c.p.hkF) { c.p.hkF = 1; back(c.r); } }; // خلص عنده كل شي، نكمّل جولة الغرفة
   function msg(ws, m) { // من المتصفحات
     if (!E.id || m.id !== E.id) return; const k = keyOf(ws);
     if (m.k === 'in') { if (on()) ST.add(k); return; }
+    if (m.k === 'rdy') return FN.has(k) ? rdy(ws.ctx) : undefined;
     if (m.k !== 'fin' || !ST.has(k)) return;
     if (!FN.has(k)) {
       FN.add(k);
       if (ws.hk && PTS && Date.now() - E.at > 60e3) { const C = PTS.CB(); if (!C[BADGE]) { C[BADGE] = { t: 'طردت أرلكينو', d: 'كان موجود ليلة الاختراق', c: PTS.CBCOL[0] }; STORE.put('meta:cbadges', C); } PTS.grantB(ws.hk, BADGE); }
     }
-    if (ws.ctx) { ws.ctx.p.hkF = 1; back(ws.ctx.r); }
+    const c = ws.ctx; if (m.w) setTimeout(() => rdy(c), 90e3); else rdy(c); // w: يشوف التريلر الحين، ولو طلع بنصه ما تعلق غرفته
   }
   const hi = ws => { if (on() && Date.now() - E.at < LATE && !FN.has(keyOf(ws))) send(ws, { t: 'hk', k: 'go', id: E.id }); };
   // لوحة الأزرار: لازم داخل باسم علي، وبحساب ديسكورد. أول حساب يفتحها ينربط فيها، وغيره ما تطلع له

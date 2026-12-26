@@ -101,7 +101,7 @@ float fb(vec2 p){ float a=.5, s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+v
 vec3 skyBase(vec3 d){ float y=max(d.y,0.); vec3 c=mix(sHor,sZen,pow(clamp(y*1.25,0.,1.),.55)); float s=max(dot(d,sSun),0.); c+=sGlow*(pow(s,6.)*.35+pow(s,60.)*.5)*smoothstep(-.12,.1,sSun.y); return c; }
 vec3 skyFull(vec3 d){ vec3 c=skyBase(d); float s=max(dot(d,sSun),0.); 
   if(d.y>0.){ vec2 st=d.xz/(d.y+.25); vec2 g=floor(st*90.); float r=h21(g); vec2 o=fract(st*90.)-.5; c+=sNight*smoothstep(.986,1.,r)*smoothstep(.35,.0,length(o))*(.6+.4*sin(sTime*2.+r*400.))*vec3(.9,.95,1.2)*smoothstep(0.,.25,d.y);
-    float band=fb(st*1.4+3.)*exp(-pow(st.x*.7+st.y*.35-.2,2.)*2.2); c+=sNight*band*.12*vec3(.55,.6,1.); }
+    float band=fb(st*1.4+3.)*exp(-pow(st.x*.7+st.y*.35-.2,2.)*2.2); c+=sNight*band*.12*vec3(.55,.6,1.)*smoothstep(0.,.22,d.y); }
   c+=vec3(1.,.93,.8)*smoothstep(.99965,.9998,s)*6.*smoothstep(-.03,.02,sSun.y);
   vec3 m=normalize(vec3(-.45,.5,-.74)); float md=dot(d,m); float disc=smoothstep(.9986,.9988,md); float cut=smoothstep(.9984,.9988,dot(d,normalize(m+vec3(.028,.012,0.)))); c+=sNight*(disc*(1.-cut)*vec3(1.5,1.5,1.35)+pow(max(md,0.),220.)*.18);
   if(d.y>.01){ vec2 p=d.xz/(d.y+.12)*1.5+vec2(sTime*.006,sTime*.002); float n=fb(p), k=smoothstep(.78-sCloud*.5,1.02-sCloud*.42,n+fb(p*2.7)*.18); float lit=clamp(fb(p+sSun.xz*.22)-n+.55,0.,1.); vec3 cc=mix(sHor*.75+.04,mix(sHor,vec3(1.),.55)+sGlow*.35,lit); cc=mix(cc,sZen*1.7+.012,sNight*.85); c=mix(c,cc,k*smoothstep(.01,.2,d.y)*.88); }
@@ -141,7 +141,7 @@ export function fallMat() { return new T.ShaderMaterial({ transparent: true, dep
 #include <colorspace_fragment>
 }` }); }
 export function portalMat() { return new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...skyU(), uK: { value: .35 }, uC: { value: new T.Color(0x3fd0c4) } }, vertexShader: 'varying vec2 vP; void main(){ vP=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 vP; uniform float uK; uniform vec3 uC; ${SKY_GLSL}
-void main(){ vec2 p=vP; float r=length(p)/4.6, a=atan(p.y,p.x); float t=sTime*(.25+uK*.5); vec2 q=vec2(a*1.273+log(r+.08)*2.4-t*1.6, r*3.-t*1.2); float s=abs(sin(q.x*2.+fb(q*vec2(.7,1.6)+t)*3.2)); float ray=pow(s,3.); float n=fb(vec2(cos(a),sin(a))*r*3.+t); 
+void main(){ vec2 p=vP; float r=length(p)/4.6, a=atan(p.y,p.x); float t=sTime*(.25+uK*.5); float q=a*1.25+log(r+.08)*2.4-t*1.6; float s=abs(sin(q*2.+fb(vec2(cos(a),sin(a))*(1.1+r*1.6)+vec2(t,-t*1.2))*3.2)); float ray=pow(s,3.); float n=fb(vec2(cos(a),sin(a))*r*3.+t); 
  vec3 c=mix(vec3(.02,.09,.16),uC*.55,n); c+=uC*ray*(.3+uK*.6); c+=vec3(1.,.9,.7)*pow(max(0.,1.-r),5.)*(.35+uK*.8); float edge=smoothstep(1.,.86,r); c+=uC*smoothstep(.72,1.,r)*1.1; gl_FragColor=vec4(c,edge*(.82+uK*.18));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

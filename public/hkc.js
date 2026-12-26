@@ -20,16 +20,26 @@
   function close() { if (F) F.remove(); F = null; window.__hk = null; if (AC) { try { AC.close(); } catch {} AC = null; } document.documentElement.style.overflow = ''; }
   function start(id, trial) {
     if (F) return; if (!trial && store.get('tarteeb-hk') === id) return;
+    if (window.trlClose) trlClose(); const lt = loadGame('_tr'); if (lt) lt.catch(() => {});
     ID = id; let at = 0; try { const o = JSON.parse(sessionStorage.getItem('hk') || '{}'); if (!trial && o.id === id) at = o.at | 0; } catch {}
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch {}
     const inp = document.getElementById('name'), meP = S && (S.players || []).concat(S.specs || []).find(p => p.id === S.me);
     window.__hk = {
       trial: !!trial, at, ac: AC, mute: !(window.sfx && sfx.on ? sfx.on() : true), clone, css, cls: document.body.className, html: [...document.documentElement.attributes].map(a => [a.name, a.value]), y: scrollY,
       you: (meP && meP.name) || (typeof DC !== 'undefined' && DC && DC.n) || (inp && inp.value.trim()) || 'لاعب', fr: S ? S.players.filter(p => p.id !== S.me && !p.bot).map(p => p.name).slice(0, 5) : [], code: S ? S.code : '',
-      stage(i) { if (!trial) try { sessionStorage.setItem('hk', JSON.stringify({ id, at: i })); } catch {} },
+      stage(i) { if (i > 8 && window.trlWarm) trlWarm(); if (!trial) try { sessionStorage.setItem('hk', JSON.stringify({ id, at: i })); } catch {} },
       ready() { if (F) F.style.visibility = 'visible'; document.documentElement.style.overflow = 'hidden'; if (!trial) send({ t: 'hk', k: 'in', id }); },
       title: document.title, setTitle(t) { document.title = t; },
-      done() { const t = window.__hk && window.__hk.title; close(); if (t) document.title = t; if (!trial) { store.set('tarteeb-hk', id); send({ t: 'hk', k: 'fin', id }); toast(typeof S !== 'undefined' && S && S.code ? 'كل شي رجع مثل ما كان. باس الغوص انفتح، تلقاه بملفك' : 'كل شي رجع مثل ما كان'); } else toast('انتهى التجريبي'); if ((trial || window.S2ON) && !(typeof S !== 'undefined' && S && S.code)) window.NWAT = Date.now() + 15e3, setTimeout(() => loadGame('_dv').then(() => diveOpen(trial ? { try: 1 } : {})).catch(() => {}), 500); } // يطلع من القصة على الباس
+      done(mute) { // خلصت القصة: تريلر الموسم الثاني، وبعده الباس
+        const t = window.__hk && window.__hk.title, tr = !!window.trlOpen, room = () => typeof S !== 'undefined' && S && S.code;
+        const end = () => {
+          if (!trial && tr) send({ t: 'hk', k: 'rdy', id });
+          toast(trial ? 'انتهى التجريبي' : room() ? 'كل شي رجع مثل ما كان. باس الغوص انفتح، تلقاه بملفك' : 'كل شي رجع مثل ما كان');
+          if ((trial || window.S2ON) && !room()) { window.NWAT = Date.now() + 15e3; setTimeout(() => loadGame('_dv').then(() => diveOpen(trial ? { try: 1 } : {})).catch(() => {}), 500); }
+        };
+        if (!trial) { store.set('tarteeb-hk', id); send({ t: 'hk', k: 'fin', id, w: tr ? 1 : 0 }); }
+        if (tr) trlOpen({ mute, back: end }); close(); if (t) document.title = t; if (!tr) end(); // التشغيل لازم داخل الضغطة نفسها عشان يطلع الصوت بالآيفون
+      }
     };
     F = document.createElement('iframe'); F.src = 'hk/index.html'; F.title = 'ترتيب'; F.allow = 'autoplay'; F.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647;visibility:hidden;background:#000'; document.body.appendChild(F);
     setTimeout(() => { if (F && F.style.visibility === 'hidden') close(); }, 20000); // ما تحمّل: نتركه يلعب عادي

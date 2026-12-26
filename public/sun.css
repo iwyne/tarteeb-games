@@ -27,3 +27,4 @@
 .enpv.e-ship{background:linear-gradient(#0000,#0009),url(/img/s2/30.webp) center/contain no-repeat,linear-gradient(#5a3f8e,#f08a70)!important}.enpv.e-whale{background:linear-gradient(#0000,#0009),url(/img/s2/40.webp) center/contain no-repeat,linear-gradient(#0f7fb0,#0a1c4a)!important}
 @media(prefers-reduced-motion:reduce){.nf.nf-wave::before,.mett.dna,.s2h em,.s2h .ry,.gl-t{animation:none!important}}
 .lowfx .nf.nf-wave::before,.lowfx .s2h em,.lowfx .s2h .ry{animation:none!important}
+.s2t{display:block;width:100%;min-height:48px;margin:0 0 12px;border:0;border-radius:16px;background:#142a78;color:#fff;font:700 1.05rem Tajawal,sans-serif;cursor:pointer}.s2t:active{transform:scale(.98)}.s2t:focus-visible{outline:3px solid #2cc3cf;outline-offset:2px}

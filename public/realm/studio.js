@@ -44,8 +44,9 @@ export function panel(R, ui, p, a) {
   const pose = v => { act = v; sel = v === 20 ? 3.6 : 0; if (v === 20 && ch && ch.st.acts) { const c = ch.st.act; ch.set(21); ch.set(20); if (c && ch.st.act === c) c.reset(); } else if (ch) ch.set(v); if (pet && [4, 5, 9, 11, 12, 20].includes(v)) pet.happy = 2.4; };
   bar.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a) { pose(+b.dataset.a); chips(); } else if (b.dataset.h != null) { head = !head; chips(); } else if (b.dataset.w != null) vr = 5.5; else if (b.dataset.l != null) { lt = (lt + 1) % 3; S.light(lt); ui.say('الإضاءة: ' + LN[lt]); } R.sound.fx('click-tap-firm', .25); };
   function apply() {
-    const n = AV.build(L), was = ch, cur = apply.n = (apply.n || 0) + 1; n.studio = true; n.fill = 1; n.setLod(0); n.set(act === 20 ? 21 : act); n.root.visible = false; g.add(n.root); busy = true; const lt_ = setTimeout(() => { if (busy && cur === apply.n && !done) chips(); }, 260);
-    n.ready.then(() => { clearTimeout(lt_); if (cur !== apply.n || done) { n.root.removeFromParent(); n.dispose(); return; } busy = false; n.root.visible = true; if (was) { was.root.removeFromParent(); was.dispose(); } if (act === 20) pose(20); n.update(.016); S.hero(L.he - 1); chips(); }); ch = n;
+    const n = AV.build(L), cur = apply.n = (apply.n || 0) + 1; n.studio = true; n.fill = 1; n.setLod(0); n.set(act === 20 ? 21 : act); n.root.visible = false; g.add(n.root); busy = true; const lt_ = setTimeout(() => { if (busy && cur === apply.n && !done) chips(); }, 260);
+    n.ready.then(() => { clearTimeout(lt_); if (cur !== apply.n || done) { n.root.removeFromParent(); n.dispose(); return; } busy = false; n.root.visible = true; const was = apply.on; apply.on = n; if (was) { was.root.removeFromParent(); was.dispose(); } // اللي ظاهر فعلاً، حتى لو ضغطت لبسين ورا بعض بسرعة
+      if (act === 20) pose(20); n.update(.016); S.hero(L.he - 1); chips(); }); ch = n;
     if (petK !== L.pet) { petK = L.pet; if (pet) { pet.g.removeFromParent(); pet.dispose(); pet = null; } if (L.pet) { pet = PET.makeComp(L.pet); pet.show = true; pet.next = 1.5; pet.fold = pet.D.hop ? 1 : 0; pet.g.position.set(-.82, pet.D.fly ? pet.D.y * .75 : -.12, .30); pet.g.rotation.y = .35; S.sc.add(pet.g); } }
   }
   R.alt = { scene: S.sc, cam, update(dt, t) {

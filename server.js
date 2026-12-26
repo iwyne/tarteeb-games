@@ -369,19 +369,20 @@ const server = http.createServer((req, res) => {
     const longCache = versioned || !p.startsWith('/team/') && (['.woff2', '.png', '.ico', '.mp3', '.mp4', '.webp', '.jpg', '.glb', '.bin'].includes(ext) || /^\/(vendor|haunt|flags|mimic|chess|tut|rxg)\//.test(p));
     const head = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : longCache ? 'public, max-age=604800' : 'no-cache', ETag: isIndex ? tag.slice(0, -1) + '-' + allVer() + '"' : tag, Vary: 'Accept-Encoding' };
     if (req.headers['if-none-match'] === head.ETag) { res.writeHead(304, head); return res.end(); }
+    if (ext === '.mp4') { // المقاطع من القرص على طول، بدون ما ننسخها بالذاكرة لكل واحد (الآيفون يطلبها أجزاء)
+      const n = st.size, rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''), has = rg && (rg[1] || rg[2]); head['Accept-Ranges'] = 'bytes';
+      const s0 = has ? rg[1] ? +rg[1] : Math.max(0, n - +rg[2]) : 0, e0 = has && rg[1] && rg[2] ? Math.min(+rg[2], n - 1) : n - 1;
+      if (has && (s0 >= n || s0 > e0)) { res.writeHead(416, { 'Content-Range': `bytes */${n}` }); return res.end(); }
+      if (has) head['Content-Range'] = `bytes ${s0}-${e0}/${n}`; head['Content-Length'] = e0 - s0 + 1; res.writeHead(has ? 206 : 200, head);
+      if (req.method === 'HEAD') return res.end();
+      const rs = fs.createReadStream(f, { start: s0, end: e0 }); rs.on('error', () => res.destroy()); res.on('close', () => rs.destroy()); return rs.pipe(res);
+    }
     getBody(f, st, head.ETag, origin, ext, (e, body) => {
       if (e) { res.writeHead(404); return res.end('404'); }
       const ae = req.headers['accept-encoding'] || '';
       let out = body.raw;
       if (body.br && /\bbr\b/.test(ae)) { out = body.br; head['Content-Encoding'] = 'br'; }
       else if (body.gz && /\bgzip\b/.test(ae)) { out = body.gz; head['Content-Encoding'] = 'gzip'; }
-      // المقاطع: تقديم جزئي (Range) عشان الآيفون يشغّلها
-      const rg = ext === '.mp4' && /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
-      if (rg) { const b = body.raw, s0 = rg[1] ? +rg[1] : Math.max(0, b.length - +rg[2]), e0 = rg[1] && rg[2] ? Math.min(+rg[2], b.length - 1) : b.length - 1;
-        delete head['Content-Encoding']; head['Accept-Ranges'] = 'bytes';
-        if (s0 >= b.length || s0 > e0) { res.writeHead(416, { 'Content-Range': `bytes */${b.length}` }); return res.end(); }
-        head['Content-Range'] = `bytes ${s0}-${e0}/${b.length}`; head['Content-Length'] = e0 - s0 + 1; res.writeHead(206, head); return res.end(req.method === 'HEAD' ? undefined : b.slice(s0, e0 + 1)); }
-      if (ext === '.mp4') head['Accept-Ranges'] = 'bytes';
       head['Content-Length'] = out.length;
       res.writeHead(200, head);
       res.end(req.method === 'HEAD' ? undefined : out);
