@@ -368,7 +368,7 @@ function tmAura() {
   m.rotation.x = -Math.PI / 2; m.position.y = .05; m.renderOrder = 2; m.onBeforeRender = () => { m.rotation.z = performance.now() / 1600; const k = 1 + Math.sin(performance.now() / 500) * .05; m.scale.set(k, k, 1); };
   return m;
 }
-function removePlayer(id) { const o = W.P.get(id); if (!o) return; W.scene.remove(o.g); if (o.pet) W.scene.remove(o.pet.g); o.tag.remove(); W.P.delete(id); }
+function removePlayer(id) { const o = W.P.get(id); if (!o) return; o.g.traverse(q => { if (q.isSkinnedMesh) q.skeleton.dispose(); }); W.scene.remove(o.g); if (o.pet) W.scene.remove(o.pet.g); o.tag.remove(); W.P.delete(id); }
 function buildCityScene() {
   const sc = W.scene = new T.Scene(); W.colliders = []; W.boxes = []; W.portals = []; W.fireLights = []; W.waters = []; W.jet = null; W.board = null;
   const night = isNight(); sky(sc, night);
@@ -744,7 +744,7 @@ export async function open(zone = 'plaza') {
   go(zone);
 }
 export function close() {
-  W.open = false; cancelAnimationFrame(W.raf); if (W.ui) W.ui.style.display = 'none'; document.body.classList.remove('wopen');
+  const rb = window.realmBack; if (rb) setTimeout(rb, 0); W.open = false; cancelAnimationFrame(W.raf); if (W.ui) W.ui.style.display = 'none'; document.body.classList.remove('wopen');
   try { send({ t: 'wleave' }); } catch {}
   for (const id of [...W.P.keys()]) removePlayer(id);
 }

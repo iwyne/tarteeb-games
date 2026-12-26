@@ -80,7 +80,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function send(o) { if (window.PEEK && ['create', 'join', 'quick'].includes(o.t)) return PEEK(o); ws && ws.readyState === 1 ? ws.send(JSON.stringify(o)) : queue.push(o); }
 
 function on(m) {
-  if (/^w(st|add|del|p|say|lk|home|likes|liked|err|g|go|gb|gt|goal|caught|souq|pgo)$/.test(m.t)) { if (window.worldNet) worldNet(m); return; } // عالم ترتيب (world.js)
+  if (/^w(st|add|del|p|say|lk|home|likes|liked|err|g|go|gb|gt|goal|caught|souq|pgo|q|inv|sync|blk|pos|hst|hpv|hsl|fx)$/.test(m.t)) { if (window.worldNet) worldNet(m); return; } // عالم ترتيب (world.js)
   if (m.t === 'joined') {
     if (IN_DISCORD) return;
     session = { code: m.code, token: m.token, name: m.name };
@@ -655,7 +655,7 @@ function frPop(m) {
 }
 function openProfile(pid) { meApi().then(() => window.meProfile(pid)); }
 function openBoard() { meApi().then(() => window.meBoard()); }
-function openWorld(z) { import('./world.js').then(M => M.open(z)).catch(e => { console.error(e); toast('ما قدرنا نفتح العالم'); }); }
+function openWorld(z) { if (!/[?&]oldworld/.test(location.search)) return import('./realm/main.js').then(M => M.open(z || 'realm')).catch(e => { console.error(e); import('./world.js').then(M => M.open(z)).catch(() => toast('ما قدرنا نفتح العالم')); }); import('./world.js').then(M => M.open(z)).catch(e => { console.error(e); toast('ما قدرنا نفتح العالم'); }); }
 function openSeason() { meApi().then(() => window.progOpen('season')); }
 // جدول البطولة باللوبي
 function renderTour(isHost) {

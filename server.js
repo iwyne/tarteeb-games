@@ -89,7 +89,7 @@ function apiRoute(req, res) {
   if (req.method === 'GET' && u.pathname === '/api/daily') return json(200, PTS.PROG.daily()); // تحدي اليوم (نفسه للكل)
   if (req.method === 'GET' && u.pathname === '/api/shop') return json(200, { items: Object.entries(PTS.SHOP).map(([id, x]) => ({ id, ...x })), badges: PTS.BADGES.map(b => ({ id: b[0], t: b[1], d: b[2] })) });
   if (req.method === 'GET' && u.pathname === '/api/team') return json(200, { list: PTS.teamList(), roles: PTS.TEAM_ROLES, items: PTS.TEAM_ITEMS, cb: PTS.CB(), cbcol: PTS.CBCOL });
-  if (req.method !== 'POST' || !['/api/dive', '/api/beit', '/api/pl', '/api/diw', '/api/ask', '/api/recap', '/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift', '/api/chal', '/api/sched', '/api/night', '/api/bx', '/api/bxs'].includes(u.pathname)) return json(404, {});
+  if (req.method !== 'POST' || !['/api/dive', '/api/beit', '/api/pl', '/api/diw', '/api/ask', '/api/recap', '/api/me', '/api/login-day', '/api/team/grant', '/api/team/revoke', '/api/team/edit', '/api/buy', '/api/equip', '/api/prog', '/api/mkt/sell', '/api/mkt/buy', '/api/mkt/cancel', '/api/world/me', '/api/world/realm', '/api/world/shop', '/api/world/fronts', '/api/world/buy', '/api/world/daily', '/api/world/pet', '/api/world/souq/buy', '/api/world/souq/title', '/api/mkroom', '/api/glike', '/api/gcmt', '/api/gcdel', '/api/saves', '/api/saves/del', '/api/favs', '/api/friends', '/api/uname', '/api/zb', '/api/gift', '/api/chal', '/api/sched', '/api/night', '/api/bx', '/api/bxs'].includes(u.pathname)) return json(404, {});
   let b = ''; req.on('data', d => { b += d; if (b.length > 4096) req.destroy(); });
   req.on('end', () => {
     let m; try { m = JSON.parse(b); } catch { return json(400, {}); }
@@ -366,7 +366,7 @@ const server = http.createServer((req, res) => {
     const tag = '"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + (isIndex ? '-' + Buffer.from(origin).toString('base64url').slice(-8) : '') + '"';
     // صور الفريق بدون كاش طويل عشان لو تغيّرت تبان فوراً (ETag يكفي)
     const versioned = /[?&]v=/.test(req.url) && (ext === '.js' || ext === '.css'); // ملف بنسخة (?v=) ما يتغير أبد
-    const longCache = versioned || !p.startsWith('/team/') && (['.woff2', '.png', '.ico', '.mp3', '.mp4', '.webp', '.jpg', '.glb'].includes(ext) || /^\/(vendor|haunt|flags|mimic|chess|tut|rxg)\//.test(p));
+    const longCache = versioned || !p.startsWith('/team/') && (['.woff2', '.png', '.ico', '.mp3', '.mp4', '.webp', '.jpg', '.glb', '.bin'].includes(ext) || /^\/(vendor|haunt|flags|mimic|chess|tut|rxg)\//.test(p));
     const head = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': versioned ? 'public, max-age=31536000, immutable' : longCache ? 'public, max-age=604800' : 'no-cache', ETag: isIndex ? tag.slice(0, -1) + '-' + allVer() + '"' : tag, Vary: 'Accept-Encoding' };
     if (req.headers['if-none-match'] === head.ETag) { res.writeHead(304, head); return res.end(); }
     getBody(f, st, head.ETag, origin, ext, (e, body) => {
@@ -459,7 +459,7 @@ function allVer() {
 }
 // كاش بالذاكرة للملفات النصية مضغوطة (br + gzip)، يقلل حجم التحميل تقريباً للربع
 const zlib = require('zlib');
-const ZIP = new Set(['.html', '.css', '.js', '.svg', '.json', '.webmanifest', '.txt', '.glb']); // glb: الموديلات المضغوطة بـ meshopt تصغر للنص تقريباً
+const ZIP = new Set(['.html', '.css', '.js', '.svg', '.json', '.webmanifest', '.txt', '.glb', '.bin']); // glb: الموديلات المضغوطة بـ meshopt تصغر للنص تقريباً
 const BODY = new Map();
 function getBody(f, st, tag, origin, ext, cb) {
   const key = f + tag, hit = BODY.get(key);
@@ -1397,6 +1397,8 @@ WORLD = require('./world')({ send, PTS, ST: STORE, dCheck, cleanName,
   // إعلان لكل اللي بالموقع (فعالية الأسبوع)
   all: msg => { wss.clients.forEach(c => send(c, msg)); if (msg.t === 'announce') dcHook(msg.text); },
   // بوابات الساحة: غرفة فاضية، وأول واحد يدخل يصير الأونر (مثل /api/mkroom)
+  chat: (w, x) => { const P = w.cp || (w.cp = { id: w.id, name: w.n, ...(String(w.k).startsWith('d:') ? { uid: w.k.slice(2) } : { dev: String(w.k || '').slice(2) }) }), t = SITE.filt(x), b = SITE.chatBlock(P, t); return b ? { err: b } : { x: t }; },
+  friendsOf: k => frGet(k), report: (a, b, why) => { const P = q => ({ id: q.id, name: q.n, ...(String(q.k).startsWith('d:') ? { uid: q.k.slice(2) } : { dev: String(q.k || '').slice(2) }) }); return SITE.report({ code: 'WRLD', game: 'world', players: [], chat: [] }, P(a), P(b), why); },
   mkRoom: game => { if (!GAMES[game] && game !== 'uno') return null; const r = newRoom(newCode(), game); r.pend = true; rooms.set(r.code, r); setTimeout(() => { if (rooms.get(r.code) === r && !r.players.length) rooms.delete(r.code); }, 10 * 60e3); return r.code; } });
 STAFF = require('./staff')({ rooms, wss, send, rate, closeRoom, kick: kickPlayer, STORE, hk: () => HK });
 HK = require('./hk')({ STORE, PTS, rooms, wss, send, save: saveMsg, toLobby: backLobby, s2: () => PTS.PROG.s2Start().then(n => { if (n) wss.clients.forEach(c => { if (c.readyState === 1 && !c.fz) send(c, { t: 's2', at: PTS.PROG.s2At() }); }); }).catch(e => console.error('s2', e.message)) }); // حدث الموسم
@@ -1458,7 +1460,7 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'staff') return STAFF && STAFF.handle(ws, m);
     if (m.t === 'hk') return HK && HK.msg(ws, m);
     if (m.t === 'fz') return FZ && FZ.handle(ws, m);
-    if (WORLD && /^w(join|mv|say|look|home|like|leave|gm|port)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
+    if (WORLD && /^w(join|mv|say|look|home|like|leave|gm|port|q|gate|tour|sync|blk|rep)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
     if (m.t === 'join') return join(ws, m);
     if (m.t === 'live') { // وضع البث: حميد وعلي (لازم توكن مكان التيم)
       if (!STREAM || !rate(ws, 'lv', 120)) return;

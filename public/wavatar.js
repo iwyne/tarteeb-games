@@ -9,30 +9,45 @@ import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 export const SKIN = ['#f6dcc8', '#ecc3a3', '#dba57c', '#c68b5e', '#a8734f', '#8a5a3a', '#6b4129', '#4e2e1c'];
 export const EYEC = ['#4a2a14', '#1b1512', '#2f6b3a', '#2a5bd7', '#8a7a3a', '#8a8f96'];
 export const HAIRC = ['#1b1512', '#3a2416', '#6b4423', '#a8743a', '#d9b26a', '#b8462e', '#d8d4cc', '#3d5bd6', '#d14a8a', '#1f9d55'];
-export const OCOL = ['#f4f1ea', '#1a1a1f', '#6b4a2e', '#c9b48a', '#2a5bd7', '#1f9d55', '#e8362d', '#ffc928', '#8a4fd6', '#ff8a1f', '#5fd0c0', '#ff7aa8'];
-export const O2 = ['#2b2b33', '#2a1c12', '#4a5a7a', '#c9b48a', '#1f3a2a', '#7a1f2a', '#f4f1ea', '#6a6a6a', '#2a5bd7', '#e8362d'];
-export const SHOEC = ['#3a2a22', '#f4f1ea', '#1a1a1f', '#e8362d', '#2a5bd7', '#c9a25a', '#1f9d55', '#ff8a1f'];
-export const HDC = ['#1a1a1f', '#f4f1ea', '#e8362d', '#2a5bd7', '#1f9d55', '#ffc928', '#8a4fd6', '#ff7aa8', '#6b4a2e', '#5fd0c0'];
+export const OCOL = ['#f4f1ea', '#1a1a1f', '#6b4a2e', '#c9b48a', '#2a5bd7', '#1f9d55', '#e8362d', '#ffc928', '#8a4fd6', '#ff8a1f', '#5fd0c0', '#ff7aa8', '#1c6a70', '#342a6b', '#141f3c', '#e0604a', '#26242b', '#7a1522', '#8fa3b8', '#39594a'];
+export const O2 = ['#2b2b33', '#2a1c12', '#4a5a7a', '#c9b48a', '#1f3a2a', '#7a1f2a', '#f4f1ea', '#6a6a6a', '#2a5bd7', '#e8362d', '#efe6d2', '#b9b0dc', '#6d0f1c', '#e9e2d6', '#3e5a86'];
+export const SHOEC = ['#3a2a22', '#f4f1ea', '#1a1a1f', '#e8362d', '#2a5bd7', '#c9a25a', '#1f9d55', '#ff8a1f', '#5a3620', '#e8b93c', '#4a3f7a'];
+export const HDC = ['#1a1a1f', '#f4f1ea', '#e8362d', '#2a5bd7', '#1f9d55', '#ffc928', '#8a4fd6', '#ff7aa8', '#6b4a2e', '#5fd0c0', '#3a4236', '#6d0f1c', '#3b5a8a', '#2b2024'];
+export const TRIM = ['#d1a04a', '#c3c8d2', '#c98a6a', '#2f9aa0', '#e9dcc2', '#8b6cf0', '#c93a4a', '#2a2a30'];
+export const LIPS = ['', '#b5524e', '#8f2438', '#d9747a', '#6b3a3a'];
 export const OPTS = {
   g: ['ولد', 'بنت'], ey: ['عادية', 'مبسوط', 'نعسان'], br: ['عادية', 'حادة', 'عريضة'], mo: ['ابتسامة', 'ضحكة', 'مستغرب'],
-  hr: ['قصير', 'كيرلي', 'طويل', 'كعكة', 'مشوّك', 'بدون', 'طويل ناعم'], bd: ['بدون', 'سكسوكة', 'كاملة', 'شنب'],
-  ok: ['ثوب', 'ثوب + بشت', 'ثوب + فروة', 'عباية', 'هودي', 'تيشيرت', 'جاكيت', 'رياضي', 'زي القائدة', 'بشت التيم'], lw: ['بنطلون', 'شورت'], sh: ['نعال', 'جزمة رياضية', 'بوت', 'بوت طويل'],
-  hd: ['شماغ أحمر', 'غترة بيضاء', 'شيلة', 'كاب', 'طاقية شتوية', 'تاج', 'سماعات', 'بدون', 'كاب ضابط', 'تاج الكريستال', 'خوذة الغواص'], gl: ['بدون', 'طبية', 'شمسية'], bg: ['بدون', 'شنطة ظهر'], pet: ['بدون', 'قطة', 'صقر', 'غزال', 'خروف']
+  hr: ['قصير', 'كيرلي', 'طويل', 'كعكة', 'مشوّك', 'بدون', 'طويل ناعم', 'ظفيرة نجود', 'قصة راكان', 'كعكتين دانة', 'ذيل غسق'], bd: ['بدون', 'سكسوكة', 'كاملة', 'شنب', 'خفيفة'],
+  ok: ['ثوب', 'ثوب + بشت', 'ثوب + فروة', 'عباية', 'هودي', 'تيشيرت', 'جاكيت', 'رياضي', 'زي القائدة', 'بشت التيم', 'معطف نجود', 'رداء سديم', 'بومبر راكان', 'حلة سلطان', 'جاكيت دانة', 'معطف غسق'], lw: ['بنطلون', 'شورت', 'ضيّق نجود', 'كارقو راكان', 'شورت دانة', 'بنطلون غسق'], sh: ['نعال', 'جزمة رياضية', 'بوت', 'بوت طويل', 'بوت نجود', 'خف سديم', 'سنيكر راكان', 'حذاء سلطان', 'بوت دانة', 'بوت غسق'],
+  hd: ['شماغ أحمر', 'غترة بيضاء', 'شيلة', 'كاب', 'طاقية شتوية', 'تاج', 'سماعات', 'بدون', 'كاب ضابط', 'تاج الكريستال', 'خوذة الغواص', 'هلال سديم', 'نظارة غوص دانة', 'إكليل غسق'], fc: ['وجه 1', 'وجه 2', 'وجه 3', 'وجه 4', 'وجه 5', 'وجه 6'], id: ['عادية', 'رحّالة', 'هادية', 'رايقة', 'ملكية', 'مرحة', 'غامضة'], gl: ['بدون', 'طبية', 'شمسية'], bg: ['بدون', 'شنطة ظهر'], pet: ['بدون', 'قطة', 'صقر', 'غزال', 'خروف', 'فانوس تايه', 'تنين صغير', 'بومة', 'سمكة هوا', 'فنك'], bk: ['بدون', 'رداء المدينة', 'أجنحة لؤلؤ', 'أجنحة الليل', 'جعبة الخرائط'], hl: ['بدون', 'هالة نحاس', 'نجوم مرتبة', 'تاج البرج'], ht: ['قصير', 'متوسط', 'طويل'], bw: ['نحيف', 'متوسط', 'عريض']
 };
-export const LIM = { pet: 5, g: 2, sk: SKIN.length, ey: 3, ec: EYEC.length, br: 3, mo: 3, hr: 7, hc: HAIRC.length, bd: 4, ok: 10, oc: OCOL.length, o2: O2.length, lw: 2, sh: 4, sc: SHOEC.length, hd: 11, hdc: HDC.length, gl: 3, bg: 2, bgc: HDC.length };
-export const DEF = { pet: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
+export const LIM = { he: 7, of: 3, fc: 6, id: 7, tc: TRIM.length, lp: LIPS.length, bk: 5, hl: 4, ht: 3, bw: 3, pet: 10, g: 2, sk: SKIN.length, ey: 3, ec: EYEC.length, br: 3, mo: 3, hr: 11, hc: HAIRC.length, bd: 5, ok: 16, oc: OCOL.length, o2: O2.length, lw: 6, sh: 10, sc: SHOEC.length, hd: 14, hdc: HDC.length, gl: 3, bg: 2, bgc: HDC.length };
+export const DEF = { he: 0, of: 0, fc: 0, id: 0, tc: 0, lp: 0, bk: 0, hl: 0, ht: 1, bw: 1, pet: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
 // اللي يحتاج غرض من الباس (نفس أسماء prog.js)
 export const NEED = { 'ok:1': 'av:bisht', 'hd:5': 'av:crown', 'hd:0': 'av:shmagh-red', 'gl:2': 'av:shades', 'ok:8': 'av:officer', 'hd:8': 'av:officer', 'ok:9': 'av:tm-bisht', 'hd:9': 'av:tm-crown', 'hd:10': 'av:helmet' };
 // وش يفتح كل غرض (يطلع تحت القفل)
 export const HOW = { 'av:officer': 'ينفتح لما توصل رانك ماسي بأي لعبة', 'av:tm-bisht': 'لتيم ترتيب بس', 'av:tm-crown': 'لتيم ترتيب بس' };
+// الأبطال الستة: طقم كامل جاهز، وكل قطعة فيه تنلبس لحالها بعد
+export const HEROES = [
+  { n: 'نجود', t: 'الرحّالة', d: 'تعرف الطريق قبل الخريطة.', l: { g: 1, fc: 0, sk: 3, ec: 4, ey: 0, br: 0, mo: 0, lp: 1, hr: 7, hc: 1, ok: 10, oc: 12, o2: 10, tc: 0, lw: 2, sh: 4, sc: 8, bgc: 8, hd: 7, id: 1, ht: 1, bw: 1 } },
+  { n: 'سديم', t: 'حارسة الليل', d: 'هدوؤها يسبق النجوم.', l: { g: 1, fc: 5, sk: 1, ec: 3, ey: 0, br: 1, mo: 0, lp: 3, hr: 6, hc: 6, ok: 11, oc: 13, o2: 11, tc: 0, lw: 2, sh: 5, sc: 10, hd: 11, id: 2, ht: 2, bw: 0 } },
+  { n: 'راكان', t: 'ولد الحي', d: 'السماعة على رقبته والحي كله يعرفه.', l: { g: 0, fc: 0, sk: 3, ec: 0, ey: 1, br: 0, mo: 1, bd: 4, hr: 8, hc: 0, ok: 12, oc: 15, o2: 6, tc: 3, lw: 3, sh: 6, sc: 1, bgc: 10, hd: 7, id: 3, ht: 1, bw: 1 } },
+  { n: 'سلطان', t: 'شيخ المجلس', d: 'يدخل ويهدا المكان.', l: { g: 0, fc: 1, sk: 4, ec: 1, ey: 0, br: 2, mo: 0, bd: 2, hr: 0, hc: 0, ok: 13, oc: 14, o2: 6, tc: 0, sh: 7, sc: 2, bgc: 11, hd: 1, id: 4, ht: 2, bw: 2 } },
+  { n: 'دانة', t: 'غواصة اللؤلؤ', d: 'تضحك تحت الموية.', l: { g: 1, fc: 2, sk: 2, ec: 2, ey: 1, br: 1, mo: 1, lp: 3, hr: 9, hc: 5, ok: 14, oc: 15, o2: 10, tc: 3, lw: 4, sh: 8, sc: 9, bgc: 12, hd: 12, id: 5, ht: 0, bw: 1 } },
+  { n: 'غسق', t: 'ظل السوق', d: 'ما يتكلم إلا وقت الحاجة.', l: { g: 0, fc: 5, sk: 1, ec: 5, ey: 0, br: 1, mo: 0, hr: 10, hc: 0, ok: 15, oc: 16, o2: 12, tc: 1, lw: 5, sh: 9, sc: 2, bgc: 13, hd: 7, id: 6, ht: 2, bw: 0 } }
+];
+// العالم القديم ما يعرف القطع الجديدة: يلبس أقرب شي لها
+const OLDW = l => ({ ...l, ok: l.ok > 9 ? [6, 3, 6, 1, 4, 8][l.ok - 10] : l.ok, lw: l.lw > 1 ? (l.lw === 4 ? 1 : 0) : l.lw, sh: l.sh > 3 ? [3, 0, 1, 2, 2, 3][l.sh - 4] : l.sh, hr: l.hr > 6 ? [2, 4, 3, 2][l.hr - 7] : l.hr, hd: l.hd > 10 ? 7 : l.hd, bd: l.bd > 3 ? 1 : l.bd });
 // الشكل القديم (قبل بليندر) يتحوّل للجديد
 function migrate(l) {
   if (!l || l.v === 2) return l;
   if (!Object.keys(l).length) return l;
   const m = (a, v) => a[+v] != null ? a[+v] : undefined;
-  return { v: 2, g: l.g, sk: m([0, 2, 3, 4, 6, 7], l.sk), ey: m([0, 1, 0, 2], l.ey), mo: l.mo, hr: l.hr, hc: m([0, 2, 2, 4, 5, 6, 7, 8], l.hc), bd: l.bd, ok: m([0, 2, 1, 3, 4, 6, 7], l.ok), oc: m([0, 2, 1, 4, 5, 6, 7, 8], l.oc), hd: m([0, 1, 1, 2, 3, 4, 5, 7], l.hd), gl: l.gl, bg: l.bg, lw: l.ok === 6 ? 1 : 0, sh: l.ok === 4 || l.ok === 6 ? 1 : 0 };
+  return { v: 2, he: l.he, of: l.of, g: l.g, sk: m([0, 2, 3, 4, 6, 7], l.sk), ey: m([0, 1, 0, 2], l.ey), mo: l.mo, hr: l.hr, hc: m([0, 2, 2, 4, 5, 6, 7, 8], l.hc), bd: l.bd, ok: m([0, 2, 1, 3, 4, 6, 7], l.ok), oc: m([0, 2, 1, 4, 5, 6, 7, 8], l.oc), hd: m([0, 1, 1, 2, 3, 4, 5, 7], l.hd), gl: l.gl, bg: l.bg, lw: l.ok === 6 ? 1 : 0, sh: l.ok === 4 || l.ok === 6 ? 1 : 0 };
 }
 export const clean = l0 => { const l = migrate(l0 && typeof l0 === 'object' ? l0 : {}) || {}, o = { v: 2 }; for (const k in LIM) { const v = +l[k]; o[k] = Number.isInteger(v) && v >= 0 && v < LIM[k] ? v : DEF[k]; } return o; };
+// كل لاعب له بطل من الستة: اللي ما اختار، يتحدد له الأقرب لشكله القديم (والشكل القديم يبقى محفوظ بنفس الخانات)
+export const heroOf = l => l.he || (l.g ? (l.ok === 3 || l.ok === 11 || l.hd === 2 ? 2 : [4, 5, 7, 14].includes(l.ok) ? 5 : 1) : [15, 8].includes(l.ok) || l.hd === 13 ? 6 : l.ok < 3 || l.ok === 9 || l.ok === 13 ? 4 : 3);
 export function fromName(s) {
   let h = 7; for (const c of String(s || 'x')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const r = n => { const v = h % n; h = (Math.imul(h, 1103515245) + 12345) >>> 0; return v; };
@@ -99,7 +114,8 @@ function merge(list) { // list: [[flat,...] لكل مجموعة لون]
 // ---------- خامات ----------
 const grad = (() => { const d = new Uint8Array([95, 175, 255]); const t = new T.DataTexture(d, 3, 1, T.RedFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })();
 const MC = {};
-const M = (c, map) => { const k = c + (map ? 'm' : ''); return MC[k] || (MC[k] = new T.MeshToonMaterial({ color: new T.Color(c), gradientMap: grad, side: T.DoubleSide, map: map || null })); };
+let PBR = false; export const setPBR = v => { PBR = v; }; // المدينة الجديدة: خامات تستقبل نور المدينة بدل رسم الكرتون
+const M = (c, map) => { if (PBR) { const k = 'p' + c + (map ? 'm' : ''); return MC[k] || (MC[k] = new T.MeshStandardMaterial({ color: new T.Color(c), roughness: .74, side: T.DoubleSide, map: map || null })); } const k = c + (map ? 'm' : ''); return MC[k] || (MC[k] = new T.MeshToonMaterial({ color: new T.Color(c), gradientMap: grad, side: T.DoubleSide, map: map || null })); };
 // خامة التيم: لون يتموّج بين الوردي والبنفسجي والسماوي والنعناعي حسب زاوية الشوف والوقت (مثل الكريستال)
 const IRI_T = { value: 0 }; let IRI_M = null, IRI_RAF = 0;
 const IRI = () => {
@@ -125,12 +141,14 @@ const redMap = () => RED || (RED = (() => { const c = document.createElement('ca
 
 // ---------- تركيب الشكل ----------
 const FACE = /^(eyes_|brow_|mouth_|glasses_)/;
-export function partsOf(L) {
+export function partsOf(L0) {
+  const L = OLDW(L0);
   const P = ['b_base', 'headm', 'eyes_' + L.ey, 'brow_' + L.br, 'mouth_' + L.mo], k = L.ok;
   if (k === 9) P.push('thobe', 'thobe_collar', 'bisht', 'bisht_trim@tm');
   else if (k <= 3) { if (k === 3) P.push('abaya'); else { P.push('thobe', 'thobe_collar'); if (k === 1) P.push('bisht', 'bisht_trim'); if (k === 2) P.push('farwa', 'farwa_fur'); } }
   else if (k === 8) P.push('officer_jacket', 'officer_gold', 'officer_tie', 'cape', 'cape_in', 'sword', 'gloves', 'pants');
   else { P.push(['hoodie', 'tshirt', 'jacket', 'jersey'][k - 4]); if (k === 4) P.push('hoodie_hood'); if (k === 5 || k === 7) P.push('b_farm'); P.push(L.lw ? 'shorts' : 'pants'); if (L.lw) P.push('b_shin'); }
+  if (PBR && (k <= 3 || k === 9)) P.push('b_farm'); // بدون الحدود السودا يبان المعصم فاضي
   P.push(k === 8 ? 'boots_tall' : ['sandals', 'sneakers', 'boots', 'boots_tall'][L.sh]); if (L.sh === 0 && k !== 8) P.push('b_feet');
   const hd = L.hd;
   if (hd > 2 && hd !== 10 && L.hr !== 5) P.push(L.hr === 6 ? 'hair_5' : 'hair_' + ((hd === 3 || hd === 4) && (L.hr === 1 || L.hr === 4) ? 0 : L.hr));
@@ -170,7 +188,8 @@ function geoFor(L) {
   GEO.set(key, e); return e;
 }
 function cloneBones(o) { const b = o.clone(false); b.children.length = 0; for (const c of o.children) if (c.isBone) b.add(cloneBones(c)); return b; }
-const CLIP = ['Idle', 'Walk', 'Jog', 'Run', 'Dance', 'Wave', 'Sit', 'Chair'];  // 6 قعدة على الأرض، 7 على كرسي/مرجيحة/جمل  // زي القائدة: التحية عسكرية (Salute)
+let EXT = null; export const setExt = f => { EXT = f; }; export const tpl = () => TPL; // إضافات المدينة الجديدة (realm/acc.js)
+export const CLIP = ['Idle', 'Walk', 'Jog', 'Run', 'Dance', 'Wave', 'Sit', 'Chair'];  // 6 قعدة على الأرض، 7 على كرسي/مرجيحة/جمل  // زي القائدة: التحية عسكرية (Salute)
 const SCALE = 1.2; // نفس طول الشخصيات القديمة تقريباً
 
 // خوذة الغواص (هدية الباس): تنركب على عظمة الراس، والشباك قدامه مفتوح يبان منه الوجه
@@ -194,11 +213,11 @@ export function build(L0) {
   const tick = dt => {
     if (!st.mx) return;
     if (CAM && ++st.n % 10 === 0) { // LOD كل عشر فريمات
-      const d = CAM.position.distanceTo(root.getWorldPosition(tmp)); st.lod = d > LODS[1] ? 2 : d > LODS[0] ? 1 : 0; st.ink.visible = st.lod === 0;
+      const d = CAM.position.distanceTo(root.getWorldPosition(tmp)); st.lod = d > LODS[1] ? 2 : d > LODS[0] ? 1 : 0; st.ink.visible = !PBR && st.lod === 0;
     }
     st.acc += dt; const every = st.lod === 2 ? 4 : st.lod === 1 ? 2 : 1;
     if (st.n % every) return; st.mx.update(st.acc); st.acc = 0;
-    if (st.girl) st.girl();
+    if (st.girl) st.girl(); if (st.ext) st.ext(dt);
   };
   const make = () => {
     const e = geoFor(L), rg = new T.Group(), rb = cloneBones(TPL.rig.children.find(c => c.isBone) || TPL.rig.getObjectByName('root'));
@@ -206,10 +225,11 @@ export function build(L0) {
     const skel = new T.Skeleton(TPL.bones.map(n => byName[n]), TPL.inv);
     const mats = e.cs.map((c, i) => c === 'iri' ? IRI() : c === 'shmagh' ? M(L.hd === 0 ? '#ffffff' : '#ffffff', L.hd === 0 ? redMap() : null) : M(colorOf(c, L, e.fixed[i])));
     const m = new T.SkinnedMesh(e.geo, mats); m.frustumCulled = false; m.castShadow = true; rg.add(m); m.bind(skel, new T.Matrix4());
-    const ink = new T.SkinnedMesh(e.ink, INK); ink.frustumCulled = false; rg.add(ink); ink.bind(skel, new T.Matrix4());
-    rg.scale.setScalar(SCALE); root.add(rg); st.ink = ink; ch.head = byName.head;
+    const ink = new T.SkinnedMesh(e.ink, INK); ink.frustumCulled = false; rg.add(ink); ink.bind(skel, new T.Matrix4()); ink.visible = !PBR;
+    { const h = [.92, 1, 1.08][L.ht], w = [.93, 1, 1.09][L.bw]; rg.scale.set(SCALE * h * w, SCALE * h, SCALE * h * w); } root.add(rg); st.ink = ink; ch.head = byName.head;
     st.mx = new T.AnimationMixer(rg); if (L.hd === 10) helmet(byName.head, rg);
     if (L.g) { const c = byName.chest, h = byName.head; st.girl = () => { c.scale.set(.9, 1, .93); h.scale.setScalar(1.03); }; }
+    if (EXT) st.ext = EXT(byName, rg, L, ch);
     play(st.a); st.mx.update(Math.random() * 2); if (st.girl) st.girl();
   };
   if (TPL) make(); else load().then(make).catch(e => console.warn('avatar', e));
