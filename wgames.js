@@ -29,8 +29,8 @@ module.exports = ({ Z, cast, send, PTS, all = () => {} }) => {
     return { t: 'wg', z: g.z, k: g.k, n: NAME[g.z], ph: g.ph, left: g.at ? Math.max(0, g.at - now()) : 0, el: g.t0 ? now() - g.t0 : 0, ids: g.ids, role: g.role, team: g.team, sc: g.sc, out: g.out, fin: g.fin, sub: g.sub || '', res: g.res, practice: g.practice, laps: g.laps || {}, ev: evLive(g.z),
       fall: Object.entries(g.fall).map(([i, t]) => [+i, Math.max(0, t - now())]) };
   }
-  const bc = g => cast(g.z, pub(g));
-  function pay(w, n) { const u = w && w.k && PTS.user(w.k); if (!u || !n) return 0; u.bal = (u.bal || 0) + n; PTS.saveUser(w.k); return n; }
+  const bc = g => PTS.after(() => cast(g.z, pub(g)));
+  function pay(w, n) { const u = w && w.k && PTS.user(w.k); if (!u || !n || !PTS.live()) return 0; u.bal = (u.bal || 0) + n; PTS.saveUser(w.k); return n; }
 
   // ===== المراحل =====
   function start(g) { // انتظار → عد تنازلي
@@ -58,7 +58,8 @@ module.exports = ({ Z, cast, send, PTS, all = () => {} }) => {
     if (g.k === 'hide') { g.sub = 'hide'; g.subAt = now() + HIDE_T; }
     bc(g);
   }
-  function end(g, winners, why) {
+  const end = (...a) => PTS.tx(() => end1(...a)); // الجوايز تنعرض بعد ما تنحفظ
+  function end1(g, winners, why) {
     g.ph = 'end'; g.at = now() + 8000; const res = [];
     const ws = winners || [];
     const ev = evLive(g.z), mul = ev ? 3 : 1, ranked = g.k === 'race' || g.k === 'camel';
@@ -127,7 +128,7 @@ module.exports = ({ Z, cast, send, PTS, all = () => {} }) => {
     const wk = Math.floor(start / (7 * 864e5)); return { z: EVZ[wk % EVZ.length], start, end: start + 45 * 60e3 };
   }
   const evLive = z => { const e = evNext(); return now() >= e.start && now() < e.end && e.z === z; };
-  function title(w) { const u = w && w.k && PTS.user(w.k); if (!u) return false; const rw = u.rw = u.rw || []; if (!rw.includes('tt:wkchamp')) rw.push('tt:wkchamp'); u.wkc = (u.wkc || 0) + 1; PTS.saveUser(w.k); return true; }
+  function title(w) { const u = w && w.k && PTS.user(w.k); if (!u || !PTS.live()) return false; const rw = u.rw = u.rw || []; if (!rw.includes('tt:wkchamp')) rw.push('tt:wkchamp'); u.wkc = (u.wkc || 0) + 1; PTS.saveUser(w.k); return true; }
   let evSaid = {};
   setInterval(() => { // تنبيه قبل بعشر دقايق ووقت البداية
     const e = evNext(), t = now(), key = e.z + e.start;

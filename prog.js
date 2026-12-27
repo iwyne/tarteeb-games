@@ -90,7 +90,7 @@ module.exports = ({ D, save, keyOf, pidOf, week, month, dayN, ST, GN, games, gra
   const season = () => { if (!S2AT) return 1; const m = month(), e = s2End(); return m < e ? 2 : 3 + Math.floor((m - e) / 2); };
   const seasonEnd = s => { const m = s < 2 ? S1 + 2 : s2End() + (s - 2) * 2; return Date.UTC(Math.floor(m / 12), m % 12, 1) - 3 * 3600e3; }; // أول الشهر ١٢ بالليل بالرياض
   const s2Load = (async () => { for (let i = 0; i < 6; i++) { try { const v = await ST.get('season:s2'); if (v && v.at && !S2AT) S2AT = v.at; return; } catch (e) { console.error('season s2', e.message); await new Promise(r => setTimeout(r, 2000)); } } })();
-  async function s2Start() { await s2Load; if (S2AT) return false; S2AT = Date.now(); await ST.put('season:s2', { at: S2AT }); seasonRoll().catch(e => console.error('season', e.message)); return true; }
+  async function s2Start() { await s2Load; if (S2AT) return false; S2AT = Date.now(); ST.put('season:s2', { at: S2AT }); await new Promise(y => ST.hold(['season:s2'], y)); /* ما نعلن الموسم إلا وهو محفوظ */ seasonRoll().catch(e => console.error('season', e.message)); return true; }
 
   // سجل الرانك بالموسم الحالي (لو الموسم تغيّر نسوي إعادة جزئية)
   function rec(u, g) {

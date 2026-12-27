@@ -62,12 +62,12 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
   const view = u => { const q = u ? Q(u) : { r: [], p: {}, ok: [], wp: {}, wok: [], f: [], s: {}, a: {} }, row = (T, ok, p) => k => ({ k, n: T[k][0], need: T[k][1], p: Math.min(T[k][1], Math.floor(p[k] || 0)), ok: ok.includes(k) }); return { relics: q.r, relicN: L.relics.length, relicPay: RELIC, relicAll: RELIC_ALL, daily: questsOf(day()).map(row(QUESTS, q.ok, q.p)), dailyPay: DAILY, dailyAll: DAILY_ALL, week: weekOf(week()).map(row(WEEK, q.wok, q.wp)), weekPay: WPAY, weekAll: WALL, finds: q.f, findPay: FIND, ach: ACH.map(a => ({ ...a, v: Math.floor(q.s[a.k] || 0), g: q.a[a.k] || 0 })), achPay: APAY, box: !!u && u.dly === q.d }; };
   // حدث واحد يحرّك كل شي: مهمة اليوم، ومهمة الأسبوع، والإنجاز. وكل مكافأة تنصرف مرة وحدة
   function hit(ws, w, k, n = 1) {
-    const u = w.k && PTS.user(w.k); if (!u) return; const q = Q(u), out = [], one = (T, list, p, ok, pay1, payAll, tag) => {
+    const u = w.k && PTS.user(w.k); if (!u || (PTS.live && !PTS.live())) return; const q = Q(u), out = [], one = (T, list, p, ok, pay1, payAll, tag) => {
       if (!T[k] || !list.includes(k) || ok.includes(k)) return; p[k] = (p[k] || 0) + n; if (p[k] < T[k][1]) return; ok.push(k); const all = ok.length === 3; out.push({ g: tag, n: T[k][0], got: pay1 + (all ? payAll : 0), all }); };
     one(QUESTS, questsOf(q.d), q.p, q.ok, DAILY, DAILY_ALL, 'day'); one(WEEK, weekOf(q.w), q.wp, q.wok, WPAY, WALL, 'week');
     q.s[k] = (q.s[k] || 0) + n; const A = ACH.find(a => a.k === k); if (A) { let g = q.a[k] || 0; while (g < 3 && q.s[k] >= A.t[g]) { out.push({ g: 'ach', n: A.n, tier: g + 1, got: APAY[g] }); g++; } q.a[k] = g; }
     const got = out.reduce((a, b) => a + b.got, 0); if (got) pay(u, got); PTS.saveUser(w.k);
-    const d = out.find(o => o.g === 'day'); send(ws, { t: 'wq', k: 'day', q: view(u), n: d ? d.n : '', got: d ? d.got : 0, all: !!(d && d.all), ev: out, bal: u.bal || 0 });
+    const d = out.find(o => o.g === 'day'), msg = { t: 'wq', k: 'day', q: view(u), n: d ? d.n : '', got: d ? d.got : 0, all: !!(d && d.all), ev: out, bal: u.bal || 0 }; if (got && PTS.hold) PTS.hold(w.k, () => send(ws, msg)); else send(ws, msg); // المكافأة تنقال بعد ما تنحفظ
   }
   const bump = hit;
   function shop(u, k, id) {

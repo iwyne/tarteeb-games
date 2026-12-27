@@ -5,11 +5,11 @@ module.exports = ({ PTS, STORE, GAMES, rooms, send, sockOf, frGet, mkRoom }) => 
   const AMTS = [50, 100, 250, 500], DAY_MAX = 3, WAIT_MS = 10 * 60e3, START_MS = 10 * 60e3;
   const NO = ['art'];
   let ST = { list: [], day: {} }; // list: {id, a, b, an, bn, g, amt, st:'wait'|'go'|'play', at, code, base}
-  const ready = STORE.get('meta:chal').then(v => {
+  const ready = Promise.all([STORE.get('meta:chal'), PTS.ready]).then(([v]) => STORE.tx(() => { // ننتظر الحسابات، وإلا يضيع الرصيد المرجّع
     // بعد ما يرجع السيرفر: أي تحدي ما خلص نرجّع فلوسه
     if (v && Array.isArray(v.list)) { v.list.forEach(c => { PTS.balGive(c.a, c.amt); if (c.st !== 'wait') PTS.balGive(c.b, c.amt); }); ST.day = v.day || {}; }
     save();
-  }).catch(() => {});
+  })).catch(e => console.error('chal', e.message));
   const save = () => { try { Promise.resolve(STORE.put('meta:chal', { list: ST.list.map(c => ({ ...c })), day: ST.day })).catch(() => {}); } catch {} };
   const dkey = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
   const used = k => { const d = dkey(); if (ST.day.d !== d) ST.day = { d }; return ST.day[k] || 0; };
@@ -19,11 +19,12 @@ module.exports = ({ PTS, STORE, GAMES, rooms, send, sockOf, frGet, mkRoom }) => 
   const card = (c, me) => { const other = me === c.a ? c.b : c.a; return { id: c.id, n: me === c.a ? c.bn : c.an, g: c.g, amt: c.amt, st: c.st, mine: me === c.a, at: c.at, code: c.code || null, h2h: PTS.h2hOf(me, other) }; };
 
   function drop(c) { ST.list = ST.list.filter(x => x !== c); save(); }
-  function refund(c, why) {
+  const refund = (c, why) => STORE.tx(() => refund1(c, why)), settle = (c, win) => STORE.tx(() => settle1(c, win)); // الرصيد والتحدي ينحفظون سوا، والإشعار بعد التأكيد
+  function refund1(c, why) {
     PTS.balGive(c.a, c.amt); if (c.st !== 'wait') PTS.balGive(c.b, c.amt);
     drop(c); [c.a, c.b].forEach(k => notify(k, { t: 'chalres', id: c.id, draw: true, why, amt: c.amt, n: k === c.a ? c.bn : c.an }));
   }
-  function settle(c, win) {
+  function settle1(c, win) {
     const lose = win === c.a ? c.b : c.a;
     PTS.balGive(win, c.amt * 2); PTS.h2h(win, lose, true); PTS.h2h(lose, win, false); drop(c);
     notify(win, { t: 'chalres', id: c.id, win: true, amt: c.amt * 2, n: win === c.a ? c.bn : c.an, h2h: PTS.h2hOf(win, lose) });
@@ -93,7 +94,7 @@ module.exports = ({ PTS, STORE, GAMES, rooms, send, sockOf, frGet, mkRoom }) => 
     const now = Date.now();
     for (const c of [...ST.list]) {
       const r = c.code && rooms.get(c.code);
-      if (c.st === 'wait' && now - c.at > WAIT_MS) { PTS.balGive(c.a, c.amt); drop(c); notify(c.a, { t: 'chalno', id: c.id, n: c.bn, back: c.amt, late: true }); }
+      if (c.st === 'wait' && now - c.at > WAIT_MS) STORE.tx(() => { PTS.balGive(c.a, c.amt); drop(c); notify(c.a, { t: 'chalno', id: c.id, n: c.bn, back: c.amt, late: true }); });
       else if (c.st === 'go' && (!r || now - c.at > START_MS)) refund(c, 'ما بدت اللعبة');
       else if (c.st === 'play' && !r) refund(c, 'انقفلت الغرفة');
       else if (c.st === 'play' && r) after(r);

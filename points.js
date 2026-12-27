@@ -216,6 +216,11 @@ module.exports = ({ send }) => {
     search(q, n = 40) { q = String(q || '').trim().toLowerCase(); const L = []; for (const k in D) { const u = D[k]; if (q && !String(u.n || '').toLowerCase().includes(q) && pidOf(k) !== q) continue; L.push({ pid: pidOf(k), n: u.n || '؟', bal: u.bal || 0, pts: u.pts || 0, lvl: lvl(u.pts || 0).lvl, dc: k.startsWith('d:'), at: u.at || 0 }); } return L.sort((a, b) => b.pts - a.pts).slice(0, n); },
     count: () => Object.keys(D).length,
     saveUser: k => D[k] && save(k),
+    // العمليات المؤكدة (store.js): live = الحفظ شغّال، tx = كل اللي داخلها ينحفظ سوا ورسايلها تنتظر، hold = رسالة بعد ما ينحفظ حساب
+    live: () => ST.sure(), tx: ST.tx, after: ST.after, hold: (k, f, slow) => ST.hold(['u:' + k], f, slow),
+    // جواب العملية اللي ينحفظ مع رقمها (guard.js). الملف الشخصي ما ينحفظ معه، يرجع بنسخته الحالية
+    txKeep(b) { let o; try { o = JSON.parse(b); } catch { return { ok: true, dup: 1 }; } const me = !!o.me; delete o.me; if (JSON.stringify(o).length > 6000) o = { ok: true }; o.dup = 1; if (me) o._me = 1; return o; },
+    txBack(k, v) { const o = { ...(v && typeof v === 'object' ? v : { ok: true, dup: 1 }) }; if (o._me && k) o.me = pub(k, true); delete o._me; return o; },
     byPid: pid => PID[pid] || null,
     byUn: un => UN[String(un || '').trim().replace(/^@/, '').toLowerCase()] || null,
     unOf: k => (D[k] && D[k].un) || '',
@@ -357,7 +362,7 @@ module.exports = ({ send }) => {
       for (const x of rows) {
         const { p, k, u } = x; save(k);
         const after = rankOf(k, 'week'), L = lvl(u.pts);
-        if (p.online && p.ws) send(p.ws, { t: 'pts', pod, won: x.won, add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), lp: x.lw || 0, lpt: x.lw ? lvVal(u, 'week', 'p') : 0, pk: pk.get(k), ...(ex.get(k) || {}) });
+        const msg = { t: 'pts', pod, won: x.won, add: x.add, items: x.items, pts: u.pts, bal: u.bal, ...L, up: L.lvl > x.l0, rank: after, rankUp: after && (!x.before || after < x.before) && after <= 10, badges: x.nb, pid: pidOf(k), lp: x.lw || 0, lpt: x.lw ? lvVal(u, 'week', 'p') : 0, pk: pk.get(k), ...(ex.get(k) || {}) }; ST.hold(['u:' + k], () => { if (p.online && p.ws) send(p.ws, msg); }); // «كسبت كذا» توصل بعد ما تنحفظ
       }
     },
     // ===== سهرة ترتيب: البطل ياخذ 100 نقطة (رصيد وترتيب) وشارة تطلع جنب اسمه 7 أيام =====
@@ -376,7 +381,7 @@ module.exports = ({ send }) => {
     h2hOf(k, ok) { const u = D[k]; return (u && u.h2h && u.h2h[ok]) || { w: 0, l: 0 }; },
     sameNet(a, b) { const x = D[a], y = D[b]; return !!(x && y && Array.isArray(x.ih) && Array.isArray(y.ih) && x.ih.some(h => y.ih.includes(h))); },
     // ===== الإهداء =====
-    seenIp(k, h) { const u = D[k]; if (!u || !h) return; const L = u.ih = Array.isArray(u.ih) ? u.ih : []; if (L[0] === h) return; u.ih = [h, ...L.filter(x => x !== h)].slice(0, 4); save(k); },
+    seenIp(k, h) { const u = D[k]; if (!u || !h) return; const L = u.ih = Array.isArray(u.ih) ? u.ih : []; if (L[0] === h || !ST.sure()) return; u.ih = [h, ...L.filter(x => x !== h)].slice(0, 4); save(k); },
     giftInfo(k) { const u = D[k]; if (!u) return { err: 'العب جولة أول' }; const g = gday(u); return { ok: giftOk(u), why: giftWhy(u), left: Math.max(0, G_MAX - g.n), sent: g.s, sentMax: G_SENT, bal: u.bal || 0, amts: G_AMT, msgs: G_MSG }; },
     gift(fk, tk, o) {
       const f = D[fk], t = D[tk]; if (!f || !t) return { err: 'ما لقينا اللاعب' }; if (fk === tk) return { err: 'ما تقدر تهدي نفسك' };

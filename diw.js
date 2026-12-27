@@ -41,7 +41,7 @@ module.exports = ({ STORE, PTS, STAFF, sockOf, note, dirty, invite, relook, now 
     if (S.mo !== mo) { for (const d of all()) d.mp = 0; S.mo = mo; ch = true; }
     if (ch) save();
   }
-  setInterval(() => { try { roll(); } catch (e) { console.error('diw roll', e); } }, 60e3).unref();
+  setInterval(() => { try { if (STORE.sure()) STORE.tx(roll); } catch (e) { console.error('diw roll', e); } }, 60e3).unref();
 
   // نقاط الجولة (من points.js)
   function add(k, v) { if (!ok) { if (Q.length < 500) Q.push([k, v]); return; } roll(); const d = of(k); if (!d || !(v > 0)) return; d.mem[k].w += v; d.wp += v; d.mp += v; d.pts += v; save(); }

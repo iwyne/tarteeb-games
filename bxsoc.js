@@ -63,7 +63,8 @@ module.exports = ({ PTS, frGet, sockOf, send, roomOfKey, refreshLooks }) => {
     }
     return { err: 'غلط' };
   }
-  function run(T) { // التبادل نفسه: نتأكد من كل شي مرة ثانية
+  const run = T => PTS.live() ? PTS.tx(() => run1(T)) : close(T, 'الحفظ متأخر لحظات، التبادل ما تم. ما راح منكم شي');
+  function run1(T) { // التبادل نفسه: نتأكد من كل شي مرة ثانية
     const A = D(T.a), B = D(T.b), sa = T.s[T.a], sb = T.s[T.b];
     const own = (u, L) => L.every(id => u.bx && u.bx[id] > 0);
     if (!A || !B || !own(A, sa.it) || !own(B, sb.it) || (A.bal || 0) < sa.bal || (B.bal || 0) < sb.bal) return close(T, 'تغيّر شي بالخزنة، التبادل ما تم');
@@ -83,7 +84,8 @@ module.exports = ({ PTS, frGet, sockOf, send, roomOfKey, refreshLooks }) => {
   const roomSocks = r => r.players.concat(r.specs).filter(q => q.ws && q.online !== false).map(q => q.ws);
   const tbView = T => ({ code: T.code, box: T.box, t: BX.BOXES[T.box].t, need: T.need, got: [...T.pay.values()].reduce((a, b) => a + b, 0), end: T.end, by: nm(T.by), pay: [...T.pay].map(([k, v]) => ({ pid: pid(k), n: nm(k), a: (D(k) || {}).a || '', v })) });
   const tbPush = (T, ev, x) => { const r = T.room; if (r) roomSocks(r).forEach(w => send(w, { t: 'bxtm', ev, s: tbView(T), ...x })); };
-  function refund(T, why) {
+  const refund = (T, why) => PTS.tx(() => refund1(T, why));
+  function refund1(T, why) {
     clearTimeout(T.tm); TB.delete(T.code);
     for (const [k, v] of T.pay) { const u = D(k); if (!u) continue; u.bal = (u.bal || 0) + v; if (u.bxtp) delete u.bxtp[T.id]; save(k); }
     tbPush(T, 'end', { why });
@@ -96,7 +98,7 @@ module.exports = ({ PTS, frGet, sockOf, send, roomOfKey, refreshLooks }) => {
   }
   async function team(k, m) {
     const op = String(m.op || ''), u = D(k); if (!u) return { err: 'العب جولة أول' };
-    fix(k);
+    if (PTS.live()) fix(k);
     const r = roomOfKey(k); if (!r) return { err: 'لازم تكون بغرفة' }; if (r.teamOnly) return { err: 'مو بهالغرفة' };
     let T = TB.get(r.code);
     if (op === 'view') return { ok: true, s: T ? tbView(T) : null };

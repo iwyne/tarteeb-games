@@ -74,7 +74,7 @@ module.exports = ({ PTS, STORE }) => {
     if (String(m.op) === 'adm') { if (!ali) return { err: 'هذي لعلي بس' }; return admin(k, m); }
     const u = PTS.user(k); if (!u) return { err: 'العب جولة وحدة عشان يصير لك حساب' };
     seen(k);
-    const z = zb(u); syncPass(u, z); const op = String(m.op || 'get'); let out = null;
+    const z = zb(u), had = () => JSON.stringify([z.cr, z.ch, z.w, z.clan, z.clv]), z0 = had(); syncPass(u, z); const op = String(m.op || 'get'); let out = null;
     if (op === 'sel') {
       if (m.s != null) { const K = Z.SKINS[m.s]; if (!K || !(m.s === 'std' || (z.sk || {})[m.s] || (K.team && staff))) return { err: 'السكن مقفل' }; z.sel.s = String(m.s); }
       if (m.c != null) { const C = Z.CHARS[m.c]; if (!C || !(z.ch[m.c] || (C.team && staff))) return { err: 'الشخصية مقفلة' }; z.sel.c = String(m.c); }
@@ -94,7 +94,7 @@ module.exports = ({ PTS, STORE }) => {
     } else if (op === 'clanLeave') { const c = clanOf(z); if (c) { const pid = PTS.pidOf(k); c.mem = c.mem.filter(x => x.p !== pid); if (!c.mem.length) delete CL[c.id]; else if (c.own === pid) c.own = c.mem[0].p; saveCL(); } z.clan = '';
     } else if (op === 'chalx') { z.inbox = (z.inbox || []).filter(e => e.id !== String(m.id)); PTS.saveUser(k);
     } else if (op === 'buy') { // شراء شخصية أو سلاح بالجماجم
-      const id = String(m.id || ''); if (m.kind === 's') { const K = Z.SKINS[id]; if (!K || K.rare || K.team || !K.price) return { err: 'ما ينباع' }; z.sk = z.sk || {}; if (z.sk[id]) return { err: 'عندك إياه' }; if (z.c < K.price) return { err: 'جماجمك ما تكفي' }; z.c -= K.price; z.sk[id] = 1; return Object.assign(Object.assign(view(u, staff, k), { ali }), { ok: 1 }); }
+      const id = String(m.id || ''); if (m.kind === 's') { const K = Z.SKINS[id]; if (!K || K.rare || K.team || !K.price) return { err: 'ما ينباع' }; z.sk = z.sk || {}; if (z.sk[id]) return { err: 'عندك إياه' }; if (z.c < K.price) return { err: 'جماجمك ما تكفي' }; z.c -= K.price; z.sk[id] = 1; PTS.saveUser(k); return Object.assign(Object.assign(view(u, staff, k), { ali }), { ok: 1 }); }
       const C = Z.CHARS[id], W = Z.WEAPX[id], x = m.kind === 'w' ? W : C;
       if (!x || x.pass || !x.price) return { err: 'ما ينباع' }; if (m.kind === 'w' ? z.w[id] : z.ch[id]) return { err: 'عندك إياه' };
       if (z.c < x.price) return { err: 'جماجمك ما تكفي' }; z.c -= x.price; if (m.kind === 'w') z.w[id] = 1; else z.ch[id] = 1;
@@ -107,7 +107,7 @@ module.exports = ({ PTS, STORE }) => {
     } else if (op === 'open') {
       const kind = m.kind === 'g' ? 'g' : 'w'; if (!(z.cr[kind] > 0)) return { err: 'ما عندك صناديق' }; z.cr[kind]--; out = open(z, kind);
     }
-    if (op !== 'get') PTS.saveUser(k);
+    if (op !== 'get') PTS.saveUser(k); else { view(u, staff, k); if (had() !== z0) PTS.saveUser(k); } // صناديق مستوى العشيرة تنعطى وقت العرض، فلازم تنحفظ
     return Object.assign(Object.assign(view(u, staff, k), { ali }), out ? { got: out } : {});
   }
   // بداية الجولة: وش اختار اللاعب ومستوياته

@@ -39,10 +39,10 @@ module.exports = ({ STORE }) => {
     if (running) return { err: 'فيه نسخة شغالة' }; running = true;
     try {
       if (STORE.flushNow && await STORE.flushNow() === false) throw new Error('فيه حفظ متأخر، جرّب بعد شوي');
-      const all = await STORE.load(''); delete all['ops:errs'];
+      const all = await STORE.load(''); delete all['ops:errs']; for (const k in all) if (k.startsWith('rid:') || k === 'health:probe') delete all[k];
       const raw = Buffer.from(JSON.stringify({ at: Date.now(), n: Object.keys(all).length, kv: all })), gz = zlib.gzipSync(raw, { level: 9 });
       const d = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), name = `backups/${d}-${crypto.randomBytes(12).toString('hex')}.json.gz`;
-      await STORE.putFile(name, gz, 'application/gzip');
+      await STORE.putFile(name, STORE.seal(gz), 'application/octet-stream'); // مشفّرة دايم
       BK.unshift({ name, at: Date.now(), keys: Object.keys(all).length, size: gz.length, raw: raw.length, by: by || 'تلقائي' });
       const old = BK.slice(14); BK = BK.slice(0, 14); if (old.length && STORE.delFiles) STORE.delFiles(old.map(x => x.name));
       STORE.put('ops:bk', BK); return { ok: true, ...BK[0] };
@@ -51,8 +51,8 @@ module.exports = ({ STORE }) => {
   }
   async function getBackup(name) { // للمقدم بس (من لوحة الإدارة)، ما نعطي رابط مباشر
     const b = BK.find(x => x.name === name); if (!b) return null;
-    const url = STORE.fileUrl(name); if (url) { const r = await fetch(url); if (!r.ok) return null; return Buffer.from(await r.arrayBuffer()); }
-    return STORE.getFileLocal(name);
+    const url = STORE.fileUrl(name); if (url) { const r = await fetch(url); if (!r.ok) return null; const f = Buffer.from(await r.arrayBuffer()); return STORE.unseal(f) || f; } // القديمة ما كانت مشفّرة
+    const f = STORE.getFileLocal(name); return f && (STORE.unseal(f) || f);
   }
   // أول نسخة بعد ١٠ دقايق من التشغيل لو آخر وحدة أقدم من يوم، وبعدها نفحص كل ساعة
   const due = () => !BK[0] || Date.now() - BK[0].at > 23 * 3600e3;

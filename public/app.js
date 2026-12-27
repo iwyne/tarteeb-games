@@ -154,6 +154,7 @@ function on(m) {
     showReact(m.from, m.e, m.c);
   } else if (m.t === 'tourchamp') {
     toast(`${m.name} بطل البطولة!`); try { sfx('win'); } catch {}
+  } else if (m.t === 'sv') { if (window.svNet) svNet(m.ok); // حالة الحفظ (save.js)
   } else if (m.t === 'pts') {
     showPts(m);
   } else if (m.t === 'state') {

@@ -13,7 +13,7 @@ module.exports = ({ send, PTS, Z, cast, TL, mkRoom, blocked }) => {
   const H = i => TL.ISLE[i].h, loc = (id, x, z) => { const I = TL.ISLE[id], f = S.face(id), dx = x - I.x, dz = z - I.z, c = Math.cos(f), s = Math.sin(f); return [dx * c - dz * s, dx * s + dz * c]; };
   const get = k => A[k] || (A[k] = { k, ph: 'idle', at: 0, ids: [], d: {} });
   const pub = g => ({ k: g.k, ph: g.ph, left: g.at ? Math.max(0, g.at - now()) : 0, t0: g.t0 || 0, ids: g.ids, d: g.d, res: g.res || null });
-  const bc = g => cast('realm', { t: 'we', k: 'act', a: pub(g) });
+  const bc = g => PTS.after(() => cast('realm', { t: 'we', k: 'act', a: pub(g) }));
   const mem = g => g.ids.map(rec).filter(Boolean);
   const near = (g, o) => { const c = S.place('a_' + g.k), s = JSON.stringify(o); for (const [ws, w] of realm()) if ((g.ids.includes(w.id) || w.watch === g.k || Math.hypot(w.x - c.x, w.z - c.z) < 60) && ws.readyState === 1) ws.send(s); };
   const tp = (id, isle, x, z, ry, y) => { const r = rec(id); if (!r) return; const p = S.at(isle, x, z); TL.put(r[0], r[1], p[0], y == null ? H(isle) : y, p[1], ry == null ? S.face(isle) : ry); };
@@ -28,7 +28,8 @@ module.exports = ({ send, PTS, Z, cast, TL, mkRoom, blocked }) => {
   const busy = k => A[k] && A[k].ph !== 'idle' && A[k].ph !== 'end';
   function quit(ws, w, back) { const k = w.act; if (!k) return; w.act = null; w.kart = 0; const g = get(k); g.ids = g.ids.filter(i => i !== w.id); if (back && ws.readyState === 1 && (k === 'kart' || k === 'race')) { const p = S.PL['a_' + k]; tp(w.id, p[0], p[1], p[2]); } if (!g.ids.length) idle(g); else { if (k === 'hide' && g.d.role && g.d.role[w.id] === 's' && g.ph === 'play') return end(g, g.ids, 'اللي يدوّر طلع'); bc(g); } }
   function idle(g) { for (const [, w] of mem(g)) { w.act = null; w.kart = 0; } Object.assign(g, { ph: 'idle', at: 0, ids: [], d: {}, res: null, t0: 0 }); bc(g); }
-  function end(g, win, why, x = {}) { // win: أرقام الفايزين مرتبين
+  const end = (...a) => PTS.tx(() => end1(...a)); // الرصيد اللي بالنتيجة ينعرض بعد ما ينحفظ
+  function end1(g, win, why, x = {}) { // win: أرقام الفايزين مرتبين
     if (g.ph !== 'play') return; const L = []; for (const [ws, w] of mem(g)) { const p = win.indexOf(w.id), c = TL.earn(w, p >= 0 ? (g.k === 'race' || g.k === 'kart' ? Math.max(JOINED, WIN - p * 3) : WIN) : JOINED); L.push({ id: w.id, n: w.n, p, c, ...(g.d.t && g.d.t[w.id] ? { ms: g.d.t[w.id] } : {}) }); }
     g.ph = 'end'; g.at = now() + 7000; g.res = { why, list: L.concat(x.bots || []).sort((a, b) => (a.p < 0) - (b.p < 0) || a.p - b.p), ok: x.ok == null ? win.length > 0 : x.ok }; bc(g);
     for (const [ws, w] of mem(g)) { if (x.ok === false && (g.k === 'boss' || g.k === 'coop')) continue; if ((g.k === 'race' || g.k === 'kart') && win.indexOf(w.id) < 0) continue; TL.ev(ws, w, g.k); }

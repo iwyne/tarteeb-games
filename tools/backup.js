@@ -4,9 +4,10 @@
 //   node tools/backup.js restore <ملف.json.gz> <مفتاح> [--yes]  يرجّع مفتاح واحد. بدون --yes يعرض الفرق بس
 //   node tools/backup.js restore <ملف.json.gz> ALL --yes --i-am-sure   يرجّع كل شي. اقفل الموقع بـ MAINTENANCE=1 قبلها
 // الاسترجاع يحتاج SUPABASE_URL و SUPABASE_KEY بنفس نافذة الأوامر، وما ينحفظون بأي مكان. ما يحذف شي: يكتب فوق المفاتيح اللي بالنسخة بس
+// النسخة اللي تنزّلها من لوحة الإدارة مفكوكة جاهزة. واللي تاخذها من Supabase Storage مباشرة مشفّرة: حط SESSION_SECRET بنفس النافذة
 const fs = require('fs'), zlib = require('zlib'), crypto = require('crypto'); const [, , op, file, arg, ...fl] = process.argv, die = m => { console.log(m); process.exit(1); };
 if (!op || !file) die('اكتب: node tools/backup.js check <ملف.json.gz>');
-let B; try { B = JSON.parse(zlib.gunzipSync(fs.readFileSync(file))); } catch (e) { die('النسخة خربانة أو مو ملف نسخة: ' + e.message); }
+let B; try { const f = fs.readFileSync(file); B = JSON.parse(zlib.gunzipSync(require('../seal').unseal(f) || f)); } catch (e) { die('النسخة خربانة أو مو ملف نسخة: ' + e.message); }
 const kv = B.kv || {}, SIDE = Object.keys(kv).filter(k => k.startsWith('sys:rescue:')), K = Object.keys(kv).filter(k => !k.startsWith('sys:')), pid = k => crypto.createHash('sha256').update('tarteeb|' + k).digest('base64url').slice(0, 10), U = K.filter(k => k.startsWith('u:'));
 if (op === 'check') {
   const bad = U.filter(k => !kv[k] || typeof kv[k] !== 'object' || !Number.isFinite(+(kv[k].bal || 0))), n = p => K.filter(k => k.startsWith(p)).length;

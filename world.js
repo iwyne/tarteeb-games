@@ -72,7 +72,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
   const CITY_H = 46; // نفس public/wcity.js
   const zoneOf = z => z === 'plaza' || z === 'realm' || z === 'city' || (MG && MG.isGame(z)) || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
   const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, x: w.x, z: w.z, y: w.y || 0, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt, tb: w.tb, ctt: w.ctt, pn: w.pn || undefined });
-  const cast = (zone, o, except) => { const m = Z.get(zone); if (!m) return; const s = JSON.stringify(o); for (const ws of m.keys()) if (ws !== except && ws.readyState === 1) ws.send(s); };
+  const cast = (zone, o, except) => { if (!Z.get(zone)) return; const s = JSON.stringify(o); PTS.after(() => { const m = Z.get(zone); if (m) for (const ws of m.keys()) if (ws !== except && ws.readyState === 1) ws.send(s); }); }; // من داخل عملية: بعد ما تنحفظ
   MG = require('./wgames')({ Z, cast, send, PTS, all });
   function leave(ws) {
     const w = ws.w; if (!w) return; const m = Z.get(w.zone); if (w.zone === 'realm') AC.leave(ws, w);

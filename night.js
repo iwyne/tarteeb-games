@@ -104,7 +104,10 @@ module.exports = ({ GAMES, META, PTS, STREAM, rooms, send, cast, setGame, startG
     try { logAll(r, R); } catch (e) { console.error('night log', e); }
     if (!c || c.bot) return;
     const hum = humans(r).length;
-    if (hum >= 2 && !(r.noPts && r.noPts.has(c.id))) { const k = PTS.keyOf(c); if (k) { PTS.nightChamp(k, c.name); N.champ.prize = true; } }
+    if (hum >= 2 && !(r.noPts && r.noPts.has(c.id))) { const k = PTS.keyOf(c); if (k) { PTS.nightChamp(k, c.name); return PTS.hold(k, () => { if (N.champ) N.champ.prize = true; crown(r, c); if (r.night === N) after(r); }, () => {}); } } // الجائزة والإعلان بعد ما تنحفظ
+    crown(r, c);
+  }
+  function crown(r, c) {
     try { if (STREAM && r.live) STREAM.champ(r, c, 'night'); } catch (e) { console.error('night live', e); }
     cast(r, { t: 'nightchamp', n: c.name });
   }

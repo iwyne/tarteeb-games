@@ -11,7 +11,7 @@ let D = { chat: [], notes: [], stats: { total: 0, games: {}, days: {}, hours: Ar
 try { const j = JSON.parse(fs.readFileSync(FILE, 'utf8')); D = { ...D, ...j, stats: { ...D.stats, ...(j.stats || {}) } }; } catch {}
 let saveT = null;
 let STOREx = null; // لو فيه حفظ دائم (سوبابيس) نحفظ فيه بعد، لأن ملفات data/ تنمسح مع كل نشر بريندر
-const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(D)); } catch (e) { console.error('team save', e.message); } if (STOREx && STOREx.on) STOREx.put('team', D); }, 3000); };
+const save = now => { clearTimeout(saveT); if (now && STOREx) { saveT = null; STOREx.put('team', D); return; } saveT = setTimeout(() => { saveT = null; try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(D)); } catch (e) { console.error('team save', e.message); } if (STOREx && STOREx.on) STOREx.put('team', D); }, 3000); };
 const DKEYS = {}; // مين لعب اليوم (للاعبين المختلفين)، بالذاكرة بس
 
 const riyadh = (t = Date.now()) => new Date(t + 3 * 3600e3); // توقيت الرياض للإحصائيات
@@ -94,18 +94,18 @@ module.exports = S => {
     if (k === 'hk') { const h = S.hk && S.hk(); if (h) h.staff(ws, who, m, o => out(ws, o)); return; }
     if (k === 'chat') {
       const text = clean(m.text, 500); if (!text || !S.rate(ws, 'stc', 400)) return;
-      const msg = { who, text, at: Date.now() }; D.chat.push(msg); if (D.chat.length > 300) D.chat.splice(0, D.chat.length - 300); save();
+      const msg = { who, text, at: Date.now() }; D.chat.push(msg); if (D.chat.length > 300) D.chat.splice(0, D.chat.length - 300); save(1);
       return toAll({ k: 'chat', msg });
     }
     if (k === 'note') {
       if (m.op === 'add') { const text = clean(m.text, 400); if (!text) return; D.notes.unshift({ id: crypto.randomBytes(5).toString('hex'), text, who, at: Date.now(), done: false }); D.notes = D.notes.slice(0, 200); }
       else { const n = D.notes.find(x => x.id === m.id); if (!n) return; if (m.op === 'done') { n.done = !n.done; n.by = who; } else if (m.op === 'del') D.notes = D.notes.filter(x => x !== n); }
-      save(); return toAll({ k: 'notes', notes: D.notes });
+      save(1); return toAll({ k: 'notes', notes: D.notes });
     }
     if (k === 'announce') {
       const text = clean(m.text, 200); if (!text || !S.rate(ws, 'stan', 5000)) return;
       S.wss.clients.forEach(w => S.send(w, { t: 'announce', text, from: who }));
-      const msg = { who, text: '📢 إعلان: ' + text, at: Date.now() }; D.chat.push(msg); save(); toAll({ k: 'chat', msg });
+      const msg = { who, text: '📢 إعلان: ' + text, at: Date.now() }; D.chat.push(msg); save(1); toAll({ k: 'chat', msg });
       return out(ws, { k: 'done', msg: 'وصل الإعلان لكل اللي بالموقع' });
     }
     const r = S.rooms.get(String(m.code || '').toUpperCase());

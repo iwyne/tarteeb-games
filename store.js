@@ -7,7 +7,8 @@
 // 2) كل دفعة تنكتب كاملة داخل sys:lead بشرط إن خانة t ما تغيّرت. لو نسخة ثانية استلمت، الشرط يفشل بالقاعدة نفسها وما ينكتب شي.
 // 3) بعدها ينتقل كل سجل لمكانه، وبرضه بشرط t السابقة. ولو طاح السيرفر بالنص، اللي يستلم بعده يكمّل آخر دفعة.
 // 4) دفعة وحدة كل مرة، والإعادة ترسل نفس الدفعة المجمّدة بالضبط، فما ترجع نسخة قديمة فوق أحدث منها.
-const fs = require('fs'), path = require('path'), crypto = require('crypto');
+// 5) «انحفظ» ما تنقال إلا بعد ما القاعدة تأكد الدفعة (confirm). نجاح القراءة ما يثبت إن الكتابة شغالة، فكل وحدة لها فحصها.
+const fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib'), { seal, unseal } = require('./seal'), CTX = new (require('async_hooks').AsyncLocalStorage)();
 const SB = String(process.env.SUPABASE_URL || '').trim().replace(/^['"]|['"]$/g, '').replace(/\/(rest\/v1)?\/*$/, ''), KEY = String(process.env.SUPABASE_KEY || '').trim().replace(/^['"]|['"]$/g, ''), BUCKET = process.env.SUPABASE_BUCKET || 'gallery';
 const ON = !!(SB && KEY);
 const DIR = process.env.STORE_DIR || path.join(__dirname, 'data');
@@ -17,27 +18,32 @@ const H = (x = {}) => Object.assign(KEY.startsWith('sb_') ? { apikey: KEY } : { 
 
 let KV = {}; // نسخة الملفات بالذاكرة (لما ما فيه سوبابيس)
 if (!ON) { try { KV = JSON.parse(fs.readFileSync(KVF, 'utf8')) || {}; } catch {} }
-let kvT = null; const kvNow = () => { clearTimeout(kvT); kvT = null; try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(KVF, JSON.stringify(KV)); } catch (e) { console.error('store save', e.message); } }, kvSave = () => { clearTimeout(kvT); kvT = setTimeout(kvNow, 1500); };
+let kvT = null; const kvNow = () => { clearTimeout(kvT); kvT = null; try { fs.mkdirSync(DIR, { recursive: true }); const f = KVF + '.tmp'; fs.writeFileSync(f, JSON.stringify(KV)); fs.renameSync(f, KVF); return true; } catch (e) { console.error('store save', e.message); return false; } }, kvSave = () => { clearTimeout(kvT); kvT = setTimeout(kvNow, 1500); };
 
 const num = (k, d) => +process.env[k] || d;
 const FLUSH = num('STORE_FLUSH_MS', 2000), TICK = num('STORE_TICK_MS', 5000), TAKE = num('STORE_TAKE_MS', 30000), NET = num('STORE_NET_MS', 20000), MAXB = 3e6;
+const SLOW = num('STORE_SLOW_MS', 6000), FRESH = num('STORE_FRESH_MS', 10000), BEAT = num('STORE_BEAT_MS', 60000), HOLD = num('STORE_HOLD_MS', 8000); // دفعة تعلق أكثر من SLOW = الكتابة متعطلة · FRESH: عمر آخر كتابة ناجحة نثق فيه · BEAT: كتابة فاضية نتأكد فيها لو الموقع هادي
 const LEAD = 'sys:lead', WANT = 'sys:want', RESCUE = 'sys:rescue:', ME = crypto.randomBytes(6).toString('hex'), DEL = Symbol('del');
 const nap = ms => new Promise(r => setTimeout(r, ms)), mono = () => performance.now(), ms = t => t == null ? null : Date.parse(t), enc = encodeURIComponent;
 // سبب الخطأ الحقيقي (fetch failed لحاله ما يفيد): ENOTFOUND = الرابط غلط أو المشروع انحذف، ECONNREFUSED/TIMEOUT = المشروع موقف
-const why = e => { const c = e && e.cause; return (String(e && e.message || e) + (c ? ' (' + (c.code || c.message || c) + ')' : '')).slice(0, 160); };
+// ورسالة القاعدة نفسها ممكن فيها صف اللاعب كامل (Failing row contains...)، فناخذ الرقم والسبب بس، وأي نص طويل يشبه مفتاح ينشال
+const safe = t => String(t).replace(/[\w-]{16,}/g, '***'), why = e => { const c = e && e.cause; return (safe(e && e.message || e) + (c ? ' (' + safe(c.code || c.message || c) + ')' : '')).slice(0, 160); };
+const pgErr = t => { try { const o = JSON.parse(t); return [o.code, String(o.message || '').split('\n')[0]].filter(Boolean).join(' '); } catch { return t ? `رد مو JSON (${t.length} حرف)` : ''; } };
+// اسم السجل باللوق: نوعه وبصمة. مفتاح الزاير (u:v:...) هو نفسه دخوله، فما ينكتب مكشوف بأي مكان
+const tag = k => (/^[a-z]+:/.exec(k) || [''])[0] + '#' + crypto.createHash('sha256').update(k).digest('hex').slice(0, 8);
 // نص المحفوظ: القاعدة ترفض نص إيموجي مقطوع أو حرف صفر، وحرف واحد منها كان يوقف حفظ الكل
 const clean = s => /[\ud800-\udfff\0]/.test(s) ? s.replace(/\0/g, '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '') : s;
 const pack = v => JSON.parse(JSON.stringify(v === undefined ? null : v, (_, x) => typeof x === 'string' ? clean(x) : x));
 const copy = v => v == null ? v : JSON.parse(JSON.stringify(v));
 
 // صحة الحفظ للوحة الأدمن و/healthz
-const HS = { okAt: 0, errAt: 0, err: '', writes: 0, commits: 0, foreign: 0, refused: 0, rescued: 0, stuck: 0 };
+const HS = { okAt: 0, errAt: 0, err: '', writes: 0, commits: 0, foreign: 0, refused: 0, rescued: 0, stuck: 0, dumped: 0 };
 const oops = (w, e) => { HS.errAt = Date.now(); HS.err = why(e); console.error('store', w, why(e)); };
 
 // ===== طلبات القاعدة =====
 async function rest(qs, o = {}) {
   const r = await fetch(`${SB}/rest/v1/kv${qs}`, { ...o, headers: H(o.headers), signal: AbortSignal.timeout(NET) }), t = await r.text();
-  if (!r.ok) { const e = new Error('store ' + r.status + ' ' + t.slice(0, 200)); e.status = r.status; throw e; }
+  if (!r.ok) { const e = new Error('store ' + r.status + ' ' + pgErr(t).slice(0, 160)); e.status = r.status; throw e; }
   return t ? JSON.parse(t) : [];
 }
 const J = { 'Content-Type': 'application/json' }, REP = { ...J, Prefer: 'return=representation' };
@@ -60,6 +66,42 @@ let role = ON ? 'wait' : 'solo', L = null, sureAt = 0, opened = !ON, inflight = 
 const dirty = new Map(), ver = new Map(), BAD = new Set(), reading = new Map(), stuck = new Map(), closers = [], lasts = [];
 let frozen = null, flushT = null, pumping = null, hurry = 0; // hurry: فيه من ينتظر، لا تتأنى بين الدفعات
 const writing = () => role === 'lead' || role === 'drain';
+
+// ===== التأكيد: متى نقول للاعب «تم» =====
+// كل كتابة لها رقم (seq). done فيها آخر رقم أكدته القاعدة لكل مفتاح، وwaiters اللي ينتظرون التأكيد.
+let seq = 0, failing = 0, busyAt = 0, wroteAt = -1e9, wroteOn = 0; const lastQ = new Map(), done = new Map(), waiters = new Set(), pokers = new Set();
+const grp = new Map(), sgrp = new Map(); // المفاتيح اللي تغيّرت بنفس العملية (رصيد المشتري والبائع والسوق): يا تنحفظ كلها يا ولا وحدة
+function tie(a, b) { if (a === b) return; let A = grp.get(a) || new Set([a]), B = grp.get(b) || new Set([b]); if (A === B) return; if (A.size < B.size) [A, B] = [B, A]; for (const k of B) A.add(k); for (const k of A) grp.set(k, A); }
+function look(w) { // هل اللي ينتظره انحفظ؟
+  let left = false; for (const [k, q] of w.keys) if ((done.get(k) || 0) < q) { if (stuck.has(k) && !dirty.has(k)) return w.end(false); left = true; }
+  if (!left) return w.end(true); if (ON && !writing()) w.end(false);
+}
+const lookAll = () => { for (const w of [...waiters]) look(w); };
+const durable = rows => { for (const r of rows) if (r.q > (done.get(r[0]) || 0)) done.set(r[0], r.q); lookAll(); };
+let wake = null, triedAt = 0; const nudge = () => { if (wake && mono() - triedAt > Math.min(1000, TICK)) wake(); }; // القاعدة ردت أو فيه من ينتظر: نعيد الدفعة الحين بدل ما نكمل الانتظار
+let soloP = null; const solo = () => soloP || (soloP = new Promise(y => setImmediate(() => { soloP = null; y(kvNow()); })));
+// true = القاعدة أكدت · false = ما انحفظت (مرفوضة أو سلّمنا) · null = لسا ما ندري، والدفعة باقية وتنعاد لحالها
+function confirm(keys, max = 0) {
+  if (!ON) return solo();
+  return new Promise(y => { const w = { keys, end(v) { if (!waiters.delete(w)) return; clearTimeout(w.t); y(v); } }; waiters.add(w); if (max) w.t = setTimeout(() => w.end(null), max); look(w); if (waiters.has(w)) soon(); });
+}
+const soon = () => { if (pumping || !writing()) return; clearTimeout(flushT); flushT = setTimeout(() => { flushT = null; pump(); }, 0); };
+const wrote = () => { failing = 0; wroteAt = mono(); wroteOn = Date.now(); for (const f of [...pokers]) f(true); }, broke = () => { if (!failing) failing = mono() || 1; for (const f of [...pokers]) f(false); };
+
+// ===== العملية: كل اللي يتغيّر داخلها مربوط ببعض، وكل رسالة تطلع منها تنتظر التأكيد =====
+const begin = (o = {}) => ({ keys: new Map(), q: [], open: true, bad: false, p: null, ...o, prev: o.ws ? o.ws.txp : null });
+function finish(c) { // يرجّع وعد: true انحفظت، false لا
+  if (c.p) return c.p; c.open = false; const go = () => { const Q = c.q; c.q = []; for (const f of Q) try { f(); } catch (e) { console.error('store tx', e.message); } };
+  if (!c.keys.size && !c.bad && !c.prev) { go(); return c.p = Promise.resolve(true); }
+  c.p = (async () => {
+    const t = c.slow ? setTimeout(() => { try { c.slow(); } catch {} }, HOLD) : null; if (c.prev) await c.prev;
+    const ok = !c.bad && (!c.keys.size || await confirm(c.keys)); clearTimeout(t); if (ok) go(); else { c.q = []; if (c.fail) try { c.fail(); } catch {} } return ok;
+  })();
+  if (c.ws) { const p = c.p; c.ws.txp = p; p.then(() => { if (c.ws.txp === p) c.ws.txp = null; }); }
+  return c.p;
+}
+const inTx = () => { const c = CTX.getStore(); return c && c.open ? c : null; };
+function tx(f, o) { if (inTx()) return f(); const c = begin(o); let r; try { r = CTX.run(c, f); } catch (e) { finish(c); throw e; } if (r && typeof r.then === 'function') r.then(() => finish(c), () => finish(c)); else finish(c); return r; }
 
 // ===== الاستلام =====
 async function take() {
@@ -110,8 +152,10 @@ async function tick() {
     const m0 = mono(), R = await rest(`?select=k,t,h:v->h&k=in.(${LEAD},${WANT})`), l = R.find(x => x.k === LEAD), w = R.find(x => x.k === WANT);
     if (role === 'lead' || role === 'drain') {
       if (!l || !l.h || l.h.id !== ME) return lost('نسخة ثانية استلمت');
-      sureAt = m0; const wt = w ? w.t : ''; if (base === undefined) base = wt; // طلب قديم من قبل ما نستلم ما نحسبه
+      sureAt = m0; nudge(); const wt = w ? w.t : ''; if (base === undefined) base = wt; // طلب قديم من قبل ما نستلم ما نحسبه
       else if (wt !== base) { base = wt; if (w.h && w.h.id !== ME) { if (w.h.probe) alive(); else drain('نسخة جديدة'); } }
+      if (!failing) unstick(BEAT);
+      if (role === 'lead' && mono() - wroteAt > BEAT && !pumping) alive(); // الموقع هادي: نتأكد إن القاعدة تقبل الكتابة قبل ما أحد يشتري
     }
   } catch (e) { oops('tick', e); } finally { ticking = false; }
 }
@@ -122,23 +166,27 @@ function kick(d = FLUSH) { if (!flushT && !pumping && writing()) flushT = setTim
 function pump() {
   return pumping || (pumping = (async () => {
     let n = 0;
-    while (writing() && (frozen || dirty.size || pokeAt > -1e9)) { try { await step(); n = 0; if (!hurry && role === 'lead') break; } catch (e) { oops('flush', e); if (bisect(e)) continue; await nap(Math.min(15000, 500 * 2 ** Math.min(n++, 5))); } }
-  })().finally(() => { pumping = null; if (dirty.size || frozen) kick(); }));
+    while (writing() && (frozen || dirty.size || pokeAt > -1e9)) { try { await step(); n = 0; if (!hurry && !waiters.size && role === 'lead') break; } catch (e) { busyAt = 0; oops('flush', e); if (bisect(e)) continue; broke(); triedAt = mono(); await Promise.race([nap(Math.min(8000, 500 * 2 ** Math.min(n++, 4))), new Promise(y => wake = y)]); wake = null; } }
+  })().finally(() => { pumping = null; if (dirty.size || frozen || pokeAt > -1e9) kick(waiters.size || pokeAt > -1e9 ? 0 : FLUSH); }));
 }
 // نقرا t للسجلات اللي بنكتبها وما قد قريناها
 async function learn(ks) { for (let i = 0; i < ks.length; i += 60) { const p = ks.slice(i, i + 60), R = new Map((await rest(`?select=k,t&k=in.(${list(p)})`)).map(x => [x.k, x.t])); for (const k of p) if (!ver.has(k)) ver.set(k, R.get(k) || null); } }
 async function step() {
+  busyAt = mono();
   if (!frozen) {
     for (;;) { const u = [...dirty.keys()].filter(k => !ver.has(k)); if (!u.length) break; await learn(u); }
     // من هنا لين تتجمّد الدفعة ما فيه انتظار: كل اللي تغيّر سوا (الرصيد والغرض والسوق) يدخل بنفس الدفعة
-    const rows = []; let size = 0;
-    for (const [k, v] of dirty) {
-      let p; try { p = v === DEL ? null : pack(v); } catch (e) { dirty.delete(k); hold(k, v, e); continue; }
-      const z = v === DEL ? 60 : JSON.stringify(p).length; if (rows.length && size + z > MAXB) break;
-      dirty.delete(k); size += z; rows.push(v === DEL ? [k, ver.get(k), null, 1] : [k, ver.get(k), p]);
+    const rows = [], G = []; let size = 0;
+    for (const k0 of [...dirty.keys()]) {
+      if (!dirty.has(k0)) continue; const set = grp.get(k0), ks = set ? [...set].filter(k => dirty.has(k)) : [k0], R = []; let z = 0, err = null;
+      for (const k of ks) { const v = dirty.get(k); let p; try { p = v === DEL ? null : pack(v); } catch (e) { err = e; break; } z += v === DEL ? 60 : JSON.stringify(p).length; const r = v === DEL ? [k, ver.get(k), null, 1] : [k, ver.get(k), p]; r.q = lastQ.get(k) || 0; R.push(r); }
+      if (!err && rows.length && size + z > MAXB) break; // المجموعة ما تنقسم بين دفعتين
+      if (set) for (const k of set) if (grp.get(k) === set) grp.delete(k);
+      if (err) { hold(ks.map(k => [k, dirty.get(k)]), err); continue; }
+      ks.forEach(k => dirty.delete(k)); size += z; rows.push(...R); G.push(R);
     }
-    if (!rows.length && pokeAt === -1e9) return;
-    pokeAt = -1e9; frozen = { V: nextV(ms(L.t), ...rows.map(r => ms(r[1]))), s: L.h.s + 1, rows };
+    if (!rows.length && pokeAt === -1e9) { busyAt = 0; return; }
+    pokeAt = -1e9; frozen = { V: nextV(ms(L.t), ...rows.map(r => ms(r[1]))), s: L.h.s + 1, rows, g: G };
   }
   const F = frozen;
   if (!F.ok) {
@@ -149,10 +197,10 @@ async function step() {
       if (!r || !r.h || r.h.id !== ME) return lost('نسخة ثانية استلمت');
       if (r.h.s !== F.s) { L = { h: L.h, t: r.t }; throw new Error('retry'); } L = { h: r.h, t: r.t };
     }
-    F.ok = true; sureAt = m0; HS.okAt = Date.now(); HS.commits++; HS.writes += F.rows.length;
+    F.ok = true; sureAt = m0; HS.okAt = Date.now(); HS.commits++; HS.writes += F.rows.length; durable(F.rows);
   }
   await many(F.rows, async r => { if (!r.ok) { await settle(r, F.V, TAG, true); r.ok = true; } });
-  frozen = null; HS.okAt = Date.now();
+  frozen = null; busyAt = 0; HS.okAt = Date.now(); wrote();
 }
 // ينقل سجل من الدفعة لمكانه
 async function settle(row, V, g, live) {
@@ -166,20 +214,36 @@ async function settle(row, V, g, live) {
     if (!d && same(c.t, V, g)) { ver.set(k, c.t); return; } // وصل من محاولة سابقة
     if (p != null && ms(c.t) === ms(p) && us(c.t) === us(p)) { p = c.t; continue; }
     // أحد كتب عليه برا النظام (نسخة قديمة من الموقع، أو تعديل يدوي): ما نضيّع اللي كتبه، ينحفظ على جنب
-    HS.foreign++; console.error('store: كتابة غريبة على', k.slice(0, 40));
+    HS.foreign++; console.error('store: كتابة غريبة على', tag(k));
     if (!live) { await rescue('replay', [[k, was, v]]); ver.set(k, c.t); return; }
     await rescue('foreign', [[k, c.t, c.v]]); p = c.t;
   }
-  throw new Error('store: ما استقر ' + k.slice(0, 40));
+  throw new Error('store: ما استقر ' + tag(k));
 }
 // القاعدة رفضت المحتوى نفسه: نعزل السجل الخربان وما نوقف حفظ الباقين
 function bisect(e) {
   const F = frozen; if (!F || F.ok || ![400, 413, 422].includes(e.status)) return false;
-  const back = rs => rs.forEach(([k, , v, d]) => { if (!dirty.has(k)) dirty.set(k, d ? DEL : v); }); frozen = null;
-  if (F.rows.length > 1) { const h = F.rows.length >> 1; frozen = { V: nextV(), s: F.s, rows: F.rows.slice(0, h) }; back(F.rows.slice(h)); return true; }
-  if (F.rows.length) { const [k, , v, d] = F.rows[0]; if (!dirty.has(k)) hold(k, d ? DEL : v, e); } return true;
+  const back = R => { R.forEach(([k, , v, d]) => { if (!dirty.has(k)) dirty.set(k, d ? DEL : v); }); R.forEach(r => tie(R[0][0], r[0])); }; frozen = null;
+  if (F.g.length > 1) { const h = F.g.length >> 1, A = F.g.slice(0, h); frozen = { V: nextV(), s: F.s, rows: A.flat(), g: A }; F.g.slice(h).forEach(back); return true; }
+  if (F.rows.length) { if (F.rows.some(r => dirty.has(r[0]))) back(F.rows); else hold(F.rows.map(([k, , v, d]) => [k, d ? DEL : v]), e); } return true;
 }
-function hold(k, v, e) { stuck.set(k, v); HS.stuck = stuck.size; console.error('store: القاعدة رفضت', k.slice(0, 40), why(e)); }
+// مرفوض: يبقى عندنا مع كل اللي تغيّر معه، ويرجع يحاول مع أول تغيير بعده. وصاحبه ما ينقال له «تم» ولا يشتري لين ينحل
+function hold(L, e) { unT = mono(); const ks = L.map(x => x[0]); for (const [k, v] of L) { dirty.delete(k); stuck.set(k, v); sgrp.set(k, ks); console.error('store: القاعدة رفضت', tag(k), why(e)); } HS.stuck = stuck.size; lookAll(); }
+// كل دقيقة، ولما صاحب الحساب يجرّب: نعيد المرفوض مع مجموعته. لو انصلحت القاعدة يكمل لحاله، ولو لا يرجع ينعزل
+let unT = -1e9; function unstick(gap) { if (!stuck.size || !writing() || mono() - unT < gap) return; unT = mono(); for (const k of [...stuck.keys()]) free1(k); HS.stuck = stuck.size; kick(0); }
+function free1(k) { for (const x of sgrp.get(k) || [k]) { if (!stuck.has(x)) continue; if (!dirty.has(x)) dirty.set(x, stuck.get(x)); stuck.delete(x); sgrp.delete(x); tie(k, x); } }
+// آخر حل: السيرفر بيطفي وفيه شي ما انحفظ. ينكتب مشفّر باللوق وبملف، وينقرا بـ tools/unsaved.js. ما يضيع شي بسكات
+function dump(w) {
+  if (!ON) return 0; const M = new Map(); if (frozen && !frozen.ok) for (const [k, p, v] of frozen.rows) M.set(k, { k, p, v }); for (const S of [stuck, dirty]) for (const [k, v] of S) { try { M.set(k, { k, p: ver.get(k) || null, v: v === DEL ? null : pack(v), ...(v === DEL ? { del: 1 } : {}) }); } catch { M.set(k, { k, bad: 1 }); } }
+  if (!M.size) return 0; HS.dumped = M.size;
+  try {
+    const id = Date.now().toString(36), b = seal(zlib.gzipSync(JSON.stringify({ why: w, at: Date.now(), e: L ? L.h.e : 0, rows: [...M.values()] }))).toString('base64url');
+    console.error(`store: بنطفي وفيه ${M.size} سجل ما انحفظ (${w}). محفوظ مشفّر تحت، رقمه ${id}. ينقرا بـ tools/unsaved.js`);
+    try { fs.mkdirSync(DIR, { recursive: true }); fs.writeFileSync(path.join(DIR, `unsaved-${id}.txt`), `store-unsaved ${id} 1/1 ${b}\n`); } catch {}
+    const N = Math.ceil(b.length / 6000); if (N <= 400) for (let i = 0; i < N; i++) console.error(`store-unsaved ${id} ${i + 1}/${N} ${b.slice(i * 6000, i * 6000 + 6000)}`); else console.error('store-unsaved', id, 'كبير على اللوق:', [...M.keys()].map(k => tag(k)).join(' ').slice(0, 8000));
+  } catch (e) { console.error('store dump', e.message, [...M.keys()].map(k => tag(k)).join(' ').slice(0, 8000)); }
+  return M.size;
+}
 async function rescue(w, rows) { await rest('', { method: 'POST', headers: { ...J, Prefer: 'return=minimal' }, body: JSON.stringify([{ k: RESCUE + Date.now() + '-' + crypto.randomBytes(3).toString('hex'), v: { why: w, e: L ? L.h.e : 0, at: Date.now(), rows: rows.map(([k, p, v]) => ({ k, p, v })) }, t: at(nextV()) }]) }); HS.rescued += rows.length; }
 
 // ===== التسليم =====
@@ -189,13 +253,13 @@ function drain(w) {
   if (role !== 'lead') return draining || Promise.resolve(role === 'done');
   role = 'drain'; console.log('store: نقفل ونسلّم:', w); early(w);
   return draining = (async () => {
-    last(); await nap(300); last(); // اللي كان بنص طلب يكمّل
+    last(); await nap(300); last(); unstick(-1); // اللي كان بنص طلب يكمّل، والمرفوض ياخذ فرصة أخيرة
     while (role === 'drain') {
       clearTimeout(flushT); flushT = null; await pump(); if (role !== 'drain') break; if (dirty.size) continue;
       try {
         const t = await cas(LEAD, L.t, { h: { ...L.h, done: 1, at: Date.now() }, j: null }, nextV(ms(L.t)));
         if (!t) { const r = (await rest(`?select=t,h:v->h&k=eq.${LEAD}`))[0]; if (!r || !r.h || r.h.id !== ME) { if (r && r.h && r.h.e > L.h.e) break; lost('نسخة ثانية استلمت'); break; } if (!r.h.done) { L.t = r.t; continue; } }
-        role = 'done'; console.log('store: سلّمنا'); watch();
+        role = 'done'; console.log('store: سلّمنا'); watch(); lookAll(); if (stuck.size) dump('مرفوض');
         if (dirty.size) { const R = [...dirty].map(([k, v]) => [k, ver.get(k) || null, v === DEL ? null : pack(v)]); dirty.clear(); await rescue('late', R).catch(e => { HS.refused += R.length; oops('late', e); }); } // تغيّر وإحنا نسلّم: على جنب
         return true;
       } catch (e) { oops('drain', e); await nap(700); }
@@ -207,10 +271,10 @@ function drain(w) {
 async function lost(w) {
   if (role === 'lost' || role === 'done') return; const was = role; role = 'lost'; console.error('store: وقفنا الكتابة:', w); if (was === 'lead') { early(w); last0(); }
   const rows = []; if (frozen && !frozen.ok) for (const [k, p, v] of frozen.rows) if (!dirty.has(k)) rows.push([k, p, v]); frozen = null;
-  for (const [k, v] of dirty) { try { rows.push([k, ver.get(k) || null, v === DEL ? null : pack(v)]); } catch {} } dirty.clear();
+  for (const [k, v] of dirty) { try { rows.push([k, ver.get(k) || null, v === DEL ? null : pack(v)]); } catch {} } dirty.clear(); lookAll(); for (const f of [...pokers]) f(false);
   watch(); if (!rows.length) return;
   for (let n = 0; n < 40; n++) { try { await rescue('lost', rows); console.error('store: حفظنا على جنب', rows.length); return; } catch (e) { if (n % 6 === 0) oops('rescue', e); await nap(Math.min(15000, 700 * 2 ** Math.min(n, 5))); } }
-  HS.refused += rows.length; console.error('store: ما قدرنا نحفظ على جنب', rows.map(r => r[0].slice(0, 40)).join(' '));
+  HS.refused += rows.length; for (const [k, , v] of rows) if (!dirty.has(k)) dirty.set(k, v); dump('ما قدرنا نحفظ على جنب'); dirty.clear();
 }
 const last0 = () => { const r = role; role = 'drain'; last(); role = r; }; // آخر المؤجّل يدخل مع اللي ينحفظ على جنب
 // بعد التسليم: لو النسخة الجديدة ما كملت (فشل النشر) نعيد تشغيل نفسنا عشان نستلم من جديد ببيانات جديدة
@@ -258,18 +322,30 @@ async function read(prefix, exact) {
   catch (e) { if (prefix) BAD.add(prefix); throw e; }
   finally { inflight--; const n = reading.get(prefix) - 1; if (n) reading.set(prefix, n); else reading.delete(prefix); }
 }
-function write(k, v) {
-  if (!writing()) { HS.refused++; if (role !== 'wait') console.error('store: وصل بعد التسليم', k.slice(0, 40)); return; }
-  if (clean(k) !== k) { HS.refused++; return; } // مفتاح فيه حرف ما تقبله القاعدة
-  if (blocked(k)) { HS.refused++; return console.error('store: ما كتبنا', k.slice(0, 40), 'لأن قراءته ما كملت'); }
-  if (stuck.delete(k)) HS.stuck = stuck.size; dirty.set(k, v); kick();
+function write(k, v) { // يرجّع رقم الكتابة، أو 0 لو ما انقبلت. والعملية اللي طلبتها تفشل بصوت، مو بسكات
+  const c = inTx(), no = m => { HS.refused++; if (c) c.bad = true; if (m) console.error('store:', m, tag(k)); return 0; };
+  if (!writing()) return no(role !== 'wait' && 'وصل بعد التسليم');
+  if (clean(k) !== k) return no('مفتاح غلط'); // مفتاح فيه حرف ما تقبله القاعدة
+  if (blocked(k)) return no('ما كتبنا لأن قراءته ما كملت');
+  if (stuck.has(k)) { free1(k); HS.stuck = stuck.size; }
+  const q = ++seq; lastQ.set(k, q); dirty.set(k, v); if (c) { for (const x of c.keys.keys()) if (x !== k && dirty.has(x)) { tie(x, k); break; } c.keys.set(k, q); } kick(); return q;
 }
+const solow = (k, f) => { const c = inTx(); f(); kvSave(); if (c) c.keys.set(k, 0); return 1; };
 
 module.exports = {
   on: ON,
-  health() { let host = ''; try { host = ON ? new URL(SB).host : ''; } catch { host = 'رابط غلط'; } return { on: ON, host, keyType: !KEY ? '' : KEY.startsWith('sb_secret') ? 'secret' : KEY.startsWith('sb_publishable') ? 'publishable (غلط، لازم secret)' : KEY.startsWith('eyJ') ? 'jwt' : 'غير معروف', role, epoch: L ? L.h.e : 0, sure: this.sure(), pending: dirty.size + (frozen ? frozen.rows.length : 0), locked: BAD.size, ...HS }; },
-  // متأكدين إن الكتابة لنا؟ لو انقطعنا عن القاعدة نوقف الشراء قبل ما يقدر غيرنا يستلم
-  sure: () => !ON || (role === 'lead' && mono() - sureAt < Math.max(TICK * 1.5, TAKE * .6)),
+  health() { let host = ''; try { host = ON ? new URL(SB).host : ''; } catch { host = 'رابط غلط'; } return { on: ON, host, keyType: !KEY ? '' : KEY.startsWith('sb_secret') ? 'secret' : KEY.startsWith('sb_publishable') ? 'publishable (غلط، لازم secret)' : KEY.startsWith('eyJ') ? 'jwt' : 'غير معروف', role, epoch: L ? L.h.e : 0, sure: this.sure(), failing: failing ? Math.round((mono() - failing) / 1000) || 1 : 0, wrote: wroteOn ? Math.round((Date.now() - wroteOn) / 1000) : -1, waiting: waiters.size, pending: dirty.size + (frozen ? frozen.rows.length : 0), locked: BAD.size, ...HS }; },
+  // نقدر نقبل عملية جديدة؟ الكتابة لنا (قراءة sys:lead)، والقاعدة تقبل الكتابة: ما فيه دفعة فاشلة، ولا دفعة معلّقة
+  sure: () => !ON || (role === 'lead' && !failing && !(busyAt && mono() - busyAt > SLOW) && mono() - sureAt < Math.max(TICK * 1.5, TAKE * .6)),
+  // قبل ما نلمس رصيد أحد: لو ما كتبنا شي من مدة، نكتب دفعة فاضية ونشوف تنقبل ولا لا
+  ready(max = SLOW) { if (!this.sure()) return Promise.resolve(false); if (!ON || mono() - wroteAt < FRESH) return Promise.resolve(true); return new Promise(y => { const f = v => { pokers.delete(f); clearTimeout(t); y(v && this.sure()); }, t = setTimeout(() => f(false), max); pokers.add(f); pokeAt = mono(); soon(); }); },
+  nudge, unstick, begin, finish, tx, tag, seal, unseal, run: (c, f) => CTX.run(c, f), dump,
+  after(f) { const c = inTx(); if (c) c.q.push(f); else f(); }, // رسالة من داخل عملية: تطلع بعد التأكيد
+  inTx: () => !!inTx(),
+  // f بعد ما تنحفظ هالمفاتيح. slow لو تأخر التأكيد
+  hold(ks, f, slow) { const c = inTx(); if (c) return void c.q.push(f); const K = new Map(ks.map(k => [k, lastQ.get(k) || 0])); const t = slow ? setTimeout(slow, HOLD) : null; confirm(K).then(ok => { clearTimeout(t); if (ok) f(); else if (slow) slow(); }).catch(e => console.error('store hold', e.message)); },
+  confirm: (ks, max = HOLD) => confirm(new Map(ks.map(k => [k, lastQ.get(k) || 0])), max),
+  held: k => stuck.has(k), unsaved: k => ON && (lastQ.get(k) || 0) > (done.get(k) || 0),
   onClose(f) { closers.push(f); }, // f(السبب): وقّف استقبال اللاعبين الحين
   onLast(f) { lasts.push(f); }, // f(): اكتب كل اللي مأجله
   onGone(f) { onGone = f; },
@@ -284,8 +360,15 @@ module.exports = {
   // كل المفاتيح اللي تبدأ بـ prefix
   async load(prefix) { if (!ON) { const o = {}; for (const k in KV) if (k.startsWith(prefix)) o[k] = KV[k]; return o; } return read(prefix, false); },
   async get(k) { if (!ON) return KV[k] == null ? null : KV[k]; const o = await read(k, true); return o[k] == null ? null : o[k]; },
-  put(k, v) { if (!ON) { KV[k] = v; return kvSave(); } write(k, v); },
-  del(k) { if (!ON) { delete KV[k]; return kvSave(); } write(k, DEL); },
+  put(k, v) { return ON ? write(k, v) : solow(k, () => { KV[k] = v; }); }, // رقم الكتابة، أو 0 لو انرفضت
+  del(k) { return ON ? write(k, DEL) : solow(k, () => { delete KV[k]; }); },
+  // قراءة سجل واحد مرة وحدة: لو فشلت ترمي الخطأ وما تقفل الكتابة على المفتاح (لسجلات rid بس)
+  async peek(k) { if (!ON) return KV[k] == null ? null : KV[k]; if (dirty.has(k)) return dirty.get(k); await led; const r = await one(k); if (r) ver.set(k, r.t); else if (!ver.has(k)) ver.set(k, null); return r ? r.v : null; },
+  // سجل نعرف إنه جديد: ما نقرا القاعدة قبل ما نكتبه. forget: ينشال من ذاكرتنا بس. purge: يمسح القديم من نوع واحد
+  fresh(k) { if (ON && !ver.has(k)) ver.set(k, null); },
+  forget(k) { if (!dirty.has(k) && !stuck.has(k) && !(frozen && frozen.rows.some(r => r[0] === k))) { ver.delete(k); done.delete(k); lastQ.delete(k); } },
+  // أجوبة العمليات القديمة بس
+  async purge(prefix, before) { if (!/^rid:$/.test(prefix)) throw new Error('purge'); if (!ON) { for (const k in KV) if (k.startsWith(prefix) && !(KV[k] && KV[k].t > before)) delete KV[k]; return kvSave(); } if (role === 'lead') await rest(`?k=like.${enc(prefix)}*&t=lt.${enc(new Date(before).toISOString())}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); },
   // جاهز = استلمنا الكتابة وكل قراءات التشغيل خلصت
   async settled() { await led; while (inflight) await nap(60); opened = true; },
   // ينتظر لين ينحفظ كل اللي قبله. true = انحفظ

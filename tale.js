@@ -25,25 +25,25 @@ module.exports = ({ send, PTS, Z, cast, owns }) => {
   }
   const coins = (u, n) => { u.bal = (u.bal || 0) + n; };
   function earn(w, n) { // رصيد الأنشطة له سقف باليوم، فما يصير مزرعة
-    const u = user(w); if (!u || !n) return 0; const s = st(u), g = Math.max(0, Math.min(n, CAP - (s.cap || 0))); if (g) { s.cap = (s.cap || 0) + g; coins(u, g); PTS.saveUser(w.k); } return g;
+    const u = user(w); if (!u || !n || !PTS.live()) return 0; const s = st(u), g = Math.max(0, Math.min(n, CAP - (s.cap || 0))); if (g) { s.cap = (s.cap || 0) + g; coins(u, g); PTS.saveUser(w.k); } return g;
   }
 
   // ---------- التقدم ----------
   function advance(ws, w, id, x = {}) { // خلصت خطوة
-    const u = user(w), s = st(u), a = s.a[id], q = T.QM[id]; if (!a) return; const was = q.steps[a.s]; if (was.fx) { const un = { bridge: 'bridge', warp: 'heart', awake: 'awake' }[was.fx]; if (un && !s.un.includes(un)) s.un.push(un); }
+    const u = user(w), s = st(u), a = s.a[id], q = T.QM[id]; if (!a || !PTS.live()) return; const was = q.steps[a.s]; if (was.fx) { const un = { bridge: 'bridge', warp: 'heart', awake: 'awake' }[was.fx]; if (un && !s.un.includes(un)) s.un.push(un); }
     a.s++; delete a.v; delete a.n; delete a.t; const done = a.s >= q.steps.length; let rw = null; if (done) { delete s.a[id]; if (!s.d.includes(id)) { s.d.push(id); coins(u, q.rw.c); rw = { c: q.rw.c, it: q.rw.it.filter(i => grant(u, i)) }; s.rel[q.by] = (s.rel[q.by] || 0) + 4; } } else if (q.steps[a.s].sec) a.t = Date.now();
-    PTS.saveUser(w.k); push(ws, w, { ev: { q: id, s: a.s, was: a.s - 1, done, rw, fx: was.fx || null, ...x } }); if (!done) arrive(ws, w);
+    PTS.saveUser(w.k); const x1 = { ev: { q: id, s: a.s, was: a.s - 1, done, rw, fx: was.fx || null, ...x } }; if (rw) PTS.hold(w.k, () => push(ws, w, x1)); else push(ws, w, x1); if (!done) arrive(ws, w); // جايزة المهمة تنقال بعد ما تنحفظ
   }
   const steps = (u, k) => { const s = st(u), o = []; for (const id in s.a) { const c = T.QM[id] && T.QM[id].steps[s.a[id].s]; if (c && c.k === k) o.push([id, c, s.a[id]]); } return o; };
   const at = (w, p) => { if (S.PL[p]) return S.near(w, p); const q = T.SPOT[p]; if (!q) return false; const c = S.at(q[0], q[1], q[2]); return Math.hypot(w.x - c[0], w.z - c[1]) < q[3] && Math.abs((w.y || 0) - ISLE[q[0]].h) < 4.5; };
   function visit(ws, w, use) { // أماكن تنزار أو تنفحص. use = المكان اللي ضغط عليه
-    const u = user(w); if (!u) return; for (const [id, c, a] of steps(u, 'set')) { const v = a.v || []; for (const p of c.at) { if (v.includes(p) || !!c.use !== !!use || (use && p !== use) || !at(w, p)) continue; a.v = [...v, p]; if (a.v.length >= c.at.length) advance(ws, w, id, { p }); else { PTS.saveUser(w.k); push(ws, w, { ev: { q: id, s: a.s, p, n: a.v.length, of: c.at.length } }); } return true; } }
+    const u = user(w); if (!u || !PTS.live()) return; for (const [id, c, a] of steps(u, 'set')) { const v = a.v || []; for (const p of c.at) { if (v.includes(p) || !!c.use !== !!use || (use && p !== use) || !at(w, p)) continue; a.v = [...v, p]; if (a.v.length >= c.at.length) advance(ws, w, id, { p }); else { PTS.saveUser(w.k); push(ws, w, { ev: { q: id, s: a.s, p, n: a.v.length, of: c.at.length } }); } return true; } }
   }
   function arrive(ws, w) { const u = user(w); if (!u || w.zone !== 'realm') return; if (!u.tq || !Object.keys(u.tq.a || {}).length) return; visit(ws, w); for (const [id, c] of steps(u, 'go')) if (at(w, c.at)) advance(ws, w, id); }
   // حدث من نشاط: صيد، سباق، غميضة... يحرّك المهام ولوح النقابة
   function ev(ws, w, k, n = 1) {
-    const u = user(w); if (!u) return; const s = st(u); for (const [id, c, a] of steps(u, 'ev')) if (c.ev === k) { a.n = (a.n || 0) + n; if (a.n >= c.n) advance(ws, w, id); else { PTS.saveUser(w.k); push(ws, w, { ev: { q: id, s: a.s, n: a.n, of: c.n } }); } }
-    if (board().includes(k) && !s.bok.includes(k)) { s.bp[k] = (s.bp[k] || 0) + n; let b = null; if (s.bp[k] >= T.BOARD[k][1]) { s.bok.push(k); const all = s.bok.length === 3; coins(u, BPAY + (all ? BALL : 0)); b = { k, c: BPAY + (all ? BALL : 0), all }; } PTS.saveUser(w.k); push(ws, w, b ? { bd: b } : {}); }
+    const u = user(w); if (!u || !PTS.live()) return; const s = st(u); for (const [id, c, a] of steps(u, 'ev')) if (c.ev === k) { a.n = (a.n || 0) + n; if (a.n >= c.n) advance(ws, w, id); else { PTS.saveUser(w.k); push(ws, w, { ev: { q: id, s: a.s, n: a.n, of: c.n } }); } }
+    if (board().includes(k) && !s.bok.includes(k)) { s.bp[k] = (s.bp[k] || 0) + n; let b = null; if (s.bp[k] >= T.BOARD[k][1]) { s.bok.push(k); const all = s.bok.length === 3; coins(u, BPAY + (all ? BALL : 0)); b = { k, c: BPAY + (all ? BALL : 0), all }; } PTS.saveUser(w.k); if (b) PTS.hold(w.k, () => push(ws, w, { bd: b })); else push(ws, w); }
   }
   // ---------- الكلام ----------
   const pos = id => S.pose(id, Date.now(), HOLD[id]);

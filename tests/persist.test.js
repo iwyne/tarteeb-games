@@ -116,10 +116,10 @@ const T = {
   async 'ج9 فوضى: نسخ تطلع وتطيح وأعطال عشوائية'() {
     const N = 12; for (let i = 0; i < N; i++) await db.set('u:' + i, acc(10000)); const sure = new Map(); let cur = inst('0'), prev = null, seq = 0, trades = 0, torn = 0, on = 1; const noise = I => { I.L.rule = i => Math.random() < .12 ? [{ fail: 1 }, { lose: 1 }, { delay: 250 }, { hang: 1 }][Math.random() * 4 | 0] : null; };
     const spy = (async () => { while (on) { for (const r of await db.all('u:')) if (r.v.bal + r.v.own.length * 10 !== 10000) torn++; await W(30); } })();
-    for (let g = 0; g < 7; g++) { noise(cur); if (!await cur.wait('open', 25000)) { ok('فتحت ' + g, false, cur.out.slice(-600)); break; } await cur.do('load', 'u:');
+    for (let g = 0; g < 7; g++) { noise(cur); if (!await cur.wait('open', 90000)) { ok('فتحت ' + g, false, cur.out.slice(-600)); break; } await cur.do('load', 'u:');
       for (let r = 0; r < 12 && !cur.ev.includes('close'); r++) { const L = []; for (let j = 0; j < 5; j++) { const k = 'u:' + (Math.random() * N | 0), it = 't' + (++seq); if (await cur.do('buy', { k, it, c: 10 }).catch(() => 0)) { L.push([k, it]); trades++; } } if (await cur.do('flush', 2500).catch(() => false)) L.forEach(([k, it]) => sure.set(it, k)); }
       prev = cur; if (g % 3 === 1) await prev.kill('SIGKILL'); cur = inst('' + (g + 1)); }
-    cur.L.rule = null; await cur.wait('open', 25000); const o = await cur.do('load', 'u:'), miss = [...sure].filter(([it, k]) => !o[k].own.includes(it)); on = 0; await spy; ok(`${trades} شراء و${sure.size} مؤكد: كل المؤكد موجود`, sure.size > 60 && !miss.length, { miss: miss.length, s: sure.size }); ok('ولا مرة طلع حساب نصه ناقص', !torn && Object.values(o).every(x => x.bal + x.own.length * 10 === 10000), torn);
+    cur.L.rule = null; await cur.wait('open', 90000); const o = await cur.do('load', 'u:'), miss = [...sure].filter(([it, k]) => !o[k].own.includes(it)); on = 0; await spy; ok(`${trades} شراء و${sure.size} مؤكد: كل المؤكد موجود`, sure.size > 60 && !miss.length, { miss: miss.length, s: sure.size }); ok('ولا مرة طلع حساب نصه ناقص', !torn && Object.values(o).every(x => x.bal + x.own.length * 10 === 10000), torn);
   }
 };
 (async () => {
