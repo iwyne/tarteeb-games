@@ -4,8 +4,8 @@
 const crypto = require('crypto');
 
 // الشكل (نفس public/wavatar.js): الحدود، واللي يحتاج غرض من الباس
-const AVLIM = { he: 7, of: 3, fc: 6, id: 7, tc: 8, lp: 5, bk: 5, hl: 4, ht: 3, bw: 3, pet: 10, g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 11, hc: 10, bd: 5, ok: 16, oc: 20, o2: 15, lw: 6, sh: 10, sc: 11, hd: 14, hdc: 14, gl: 3, bg: 2, bgc: 14 };
-const AVDEF = { he: 0, of: 0, fc: 0, id: 0, tc: 0, lp: 0, bk: 0, hl: 0, ht: 1, bw: 1, pet: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
+const AVLIM = { he: 7, of: 4, fc: 6, id: 7, tc: 8, lp: 5, bk: 6, hl: 4, ht: 3, bw: 3, pet: 11, pa: 4, g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 11, hc: 10, bd: 5, ok: 16, oc: 20, o2: 15, lw: 6, sh: 10, sc: 11, hd: 14, hdc: 14, gl: 3, bg: 2, bgc: 14 };
+const AVDEF = { he: 0, of: 0, fc: 0, id: 0, tc: 0, lp: 0, bk: 0, hl: 0, ht: 1, bw: 1, pet: 0, pa: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
 // الحيوانات الأليفة: تنشرى بالرصيد (u.pets)
 const PETS = { 1: ['pet:cat', 250], 2: ['pet:falcon', 600], 3: ['pet:gazelle', 400], 4: ['pet:sheep', 250] };
 const SOUQ_N = 24, SOUQ_PRICE = 800; // دكاكين سوق المدينة (نفس public/wcity.js)
@@ -33,6 +33,8 @@ const FURN = [
   ['r_lamp', 'فانوس واقف', 160, 'r:lamp'], ['r_tree', 'شجرة بنفسجية', 300, 'r:tree'], ['r_olive', 'شجيرة بحوض', 0, 'r:olive'], ['r_table', 'طاولة رخام', 220, 'r:table'], ['r_stool', 'كرسي مبطن', 90, 'r:stool'],
   ['r_screen', 'مشربية', 260, 'r:screen'], ['r_rug', 'سجادة نجوم', 180, 'r:rug'], ['r_col', 'عمود رخام', 140, 'r:col'], ['r_pool', 'بركة صغيرة', 800, 'r:pool'], ['r_tablet', 'لوح لعبتك', 0, 'r:tablet'], ['r_bloom', 'حوض ورد', 0, 'r:bloom']
 ].map(([id, n, c, f, deco]) => ({ id, n, c, f, deco: deco || null }));
+// تذكارات القصة: ما تنباع، وما تنحط بالبيت إلا للي كسبها (ex)
+FURN.push(...[['h_lantern', 'فانوس جد راشد'], ['h_gear', 'ساعة التروس'], ['h_books', 'كتب بلا اسم'], ['h_heart', 'قطعة من القلب'], ['h_tank', 'حوض الهامور'], ['h_boat', 'مركب سالم'], ['h_dallah', 'دلة أم خالد'], ['h_tree', 'شجرة الحكايات'], ['h_trophy', 'كأس الساحة'], ['h_paint', 'لوحة مها'], ['h_chair', 'كرسي سعود']].map(([id, n]) => ({ id, n, c: 0, f: 'r:' + id, deco: null, ex: 1 })));
 const FMAP = Object.fromEntries(FURN.map(x => [x.id, x]));
 const HOME_W = 16, HOME_D = 12, HOME_MAX = 90, HOME_T = 13.4; // البيت ١٦×١٢ متر + تراس قدامه (المدينة الجديدة)، حد ٩٠ غرض
 const PLAZA_R = 34; // نص قطر الساحة
@@ -54,13 +56,16 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
   const HOMES = {}; // pid → {items, likes, n}
   const homeGet = async pid => { if (HOMES[pid]) return HOMES[pid]; let ok = true; const v = await ST.get('home:' + pid).catch(() => { ok = false; return null; }); if (!ok) return HOMES[pid] || { items: [], likes: [] }; return HOMES[pid] = HOMES[pid] || v || { items: [], likes: [] }; }; // ما نخزّن بيت فاضي لو القراءة فشلت
   const homeSave = pid => ST.put('home:' + pid, HOMES[pid]);
-  let nextId = 1; const ROLD = require('./realm').OLD, RL = require('./realm')({ send, PTS, Z, mkRoom, friendsOf, report, chat, cast: (z, o) => cast(z, o) });
+  let nextId = 1; const ROLD = require('./realm').OLD, RL = require('./realm')({ send, PTS, Z, mkRoom, friendsOf, report, chat, cast: (z, o) => cast(z, o), extra: () => X });
+  // الضفة الجديدة: القصة والمهام (tale.js) والأنشطة والربع (acts.js)
+  const TL = require('./tale')({ send, PTS, Z, cast: (z, o) => cast(z, o), owns: RL.owns }); TL.WATER = -2.6; TL.chat = chat;
+  const AC = require('./acts')({ send, PTS, Z, cast: (z, o) => cast(z, o), TL, mkRoom, blocked: RL.blocked }), X = { TL, AC };
   let SOUQ = {}; ST.get('souq').then(v => { if (v) SOUQ = v; }).catch(() => {}); // i → {pid, n, title, t}
   const DECO = () => process.env.WORLD_DECO || decoNow();
   const ownsAv = (u, id) => !!u && ((u.sp && u.sp.got || []).includes(id) || (u.rw || []).includes(id) || (!!u.team && /^av:tm-/.test(id)));
   function cleanAv(l, u) {
     const o = { v: 2 }; l = avMigrate(l && typeof l === 'object' ? l : {});
-    for (const k in AVLIM) { let v = +l[k]; if (!(Number.isInteger(v) && v >= 0 && v < AVLIM[k])) v = AVDEF[k]; const n = AVNEED[k + ':' + v]; if (n && !ownsAv(u, n)) v = AVDEF[k]; if (k === 'pet' && v && !(u && (PETS[v] ? (u.pets || []).includes(PETS[v][0]) : RL.owns(u, 'pet:' + v)))) v = 0; if ((k === 'bk' || k === 'hl') && v && !RL.owns(u, k + ':' + v)) v = 0; o[k] = v; }
+    for (const k in AVLIM) { let v = +l[k]; if (!(Number.isInteger(v) && v >= 0 && v < AVLIM[k])) v = AVDEF[k]; const n = AVNEED[k + ':' + v]; if (n && !ownsAv(u, n)) v = AVDEF[k]; if (k === 'pet' && v && !(u && (PETS[v] ? (u.pets || []).includes(PETS[v][0]) : RL.owns(u, 'pet:' + v)))) v = 0; if ((k === 'bk' || k === 'hl' || k === 'pa') && v && !RL.owns(u, k + ':' + v)) v = 0; o[k] = v; }
     if (!o.he) { o.he = heroOf(o); o.of = 0; } if (o.of && !RL.owns(u, `of:${o.he}-${o.of}`)) o.of = 0; // لبس ما تملكه يرجع للأصلي
     return o;
   }
@@ -70,7 +75,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
   const cast = (zone, o, except) => { const m = Z.get(zone); if (!m) return; const s = JSON.stringify(o); for (const ws of m.keys()) if (ws !== except && ws.readyState === 1) ws.send(s); };
   MG = require('./wgames')({ Z, cast, send, PTS, all });
   function leave(ws) {
-    const w = ws.w; if (!w) return; const m = Z.get(w.zone);
+    const w = ws.w; if (!w) return; const m = Z.get(w.zone); if (w.zone === 'realm') AC.leave(ws, w);
     if (m) { m.delete(ws); if (!m.size) Z.delete(w.zone); }
     cast(w.zone, { t: 'wdel', id: w.id }); ws.w = null; if (MG && MG.isGame(w.zone)) MG.leave(w.zone);
   }
@@ -112,7 +117,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     if (m.t === 'wmv') { // الحركة: ١٥ بالثانية كحد، والسرعة ما تتعدى ٩ م/ث
       if (now - w.mv < 55) return; const dt = Math.min(1, (now - (w.mv || now)) / 1000) || .1; w.mv = now;
       let x = +m.x, z = +m.z; if (!isFinite(x) || !isFinite(z)) return;
-      if (w.zone === 'realm') { const q = RL.move(w, m, dt); if (!q) return; w.x = q[0]; w.y = q[1]; w.z = q[2]; if (q[3]) send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z }); w.ry = +m.ry || 0; w.a = Number.isInteger(+m.a) && +m.a >= 0 && +m.a < 14 ? +m.a : 0; if (w.a > 10 && !RL.owns(w.k && PTS.user(w.k), 'em:' + w.a)) w.a = 0; w.dirty = true; RL.track(ws, w); return; }
+      if (w.zone === 'realm') { const q = RL.move(w, m, dt); if (!q) return; w.x = q[0]; w.y = q[1]; w.z = q[2]; if (q[3]) send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z }); w.ry = +m.ry || 0; w.a = RL.code(w, +m.a); w.dirty = true; RL.track(ws, w); return; }
       const d = Math.hypot(x - w.x, z - w.z), max = (w.zone === 'm:camel' ? 12.5 : 9) * dt + .6; // الجمل أسرع if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; }
       if (w.zone === 'plaza') { const r = Math.hypot(x, z); if (r > PLAZA_R) { x *= PLAZA_R / r; z *= PLAZA_R / r; } }
       else if (w.zone === 'city') { const L = CITY_H - 1.3; x = Math.max(-L, Math.min(L, x)); z = Math.max(-L, Math.min(L, z)); }
@@ -127,6 +132,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     if (m.t === 'wleave') return leave(ws);
     if (m.t === 'wgm') return MG.msg(ws, w, m);
     if (/^w(q|gate|tour|sync|blk|rep)$/.test(m.t)) return RL.msg(ws, w, m);
+    if (m.t === 'we') { if (m.op === 'st' && w.zone !== 'realm') return TL.push(ws, w); if (w.zone !== 'realm' && !/^p/.test(m.op || '')) return; return TL.msg(ws, w, m) || AC.msg(ws, w, m); }
     if (m.t === 'wport') { // بوابة لعبة بالساحة: اللي واقفين عندها يدخلون غرفة وحدة سوا
       const i = PORTALS.indexOf(String(m.g)); if (i < 0 || w.zone !== 'plaza' || !mkRoom || now - (w.port || 0) < 4000) return; w.port = now;
       const a = (i / PORTALS.length) * Math.PI * 2 + Math.PI / 2 + .22, px = Math.cos(a) * 22, pz = Math.sin(a) * 22, near = rec => Math.hypot(rec.x - px, rec.z - pz) < 4.2;
@@ -143,7 +149,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     const zMax = w.v2 ? HOME_T : HOME_D / 2 - .5, num = v => (Number.isFinite(+v) ? +v : 0), h = await homeGet(w.pid), u = PTS.user(w.k); if (!u) return send(ws, { t: 'werr', x: 'العب جولة أول عشان يصير لك بيت' });
     if (m.op === 'add') {
       const f = FMAP[m.f]; if (!f) return;
-      if (f.c && !(u.furn || []).includes(f.id)) return send(ws, { t: 'werr', x: 'اشترِ الغرض أول' });
+      if (f.ex && !(u.furn || []).includes(f.id)) return send(ws, { t: 'werr', x: 'هذا تذكار من القصة، تكسبه من مهمته' }); if (f.c && !(u.furn || []).includes(f.id)) return send(ws, { t: 'werr', x: 'اشترِ الغرض أول' });
       if (f.deco && f.deco !== DECO() && !(u.furn || []).includes(f.id)) return send(ws, { t: 'werr', x: 'هذا الغرض بموسمه بس' });
       if (h.items.length >= HOME_MAX) return send(ws, { t: 'werr', x: 'البيت مليان' });
       const x = Math.max(-HOME_W / 2 + .5, Math.min(HOME_W / 2 - .5, +m.x || 0)), z = Math.max(-HOME_D / 2 + .5, Math.min(zMax, num(m.z)));
@@ -154,7 +160,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
       const K = { w: 'hw', f: 'hf', s: 'hs', l: 'hl2' }[m.k], v = +m.v; if (!K || !Number.isInteger(v) || v < 0 || v > 3) return; if (v && !RL.owns(u, K + ':' + v)) return send(ws, { t: 'werr', x: 'اشترِه من السوق أول' }); (h.st = h.st || {})[m.k] = v; homeSave(w.pid); return cast(w.zone, { t: 'whst', st: h.st }); }
     else if (m.op === 'pv') { h.pv = [0, 1, 2].includes(+m.v) ? +m.v : 0; homeSave(w.pid); return send(ws, { t: 'whpv', pv: h.pv }); }
     else if (m.op === 'save') { const i = m.s | 0; if (i < 0 || i > 2) return; h.sl = h.sl || []; h.sl[i] = h.items.map(q => ({ ...q })); homeSave(w.pid); return send(ws, { t: 'whsl', sl: h.sl.map(s => s ? s.length : 0) }); }
-    else if (m.op === 'load') { const s = h.sl && h.sl[m.s | 0]; if (!s) return; h.items = s.filter(q => { const f = FMAP[q.f]; return f && (!f.c || (u.furn || []).includes(f.id)); }).map(q => ({ ...q })); }
+    else if (m.op === 'load') { const s = h.sl && h.sl[m.s | 0]; if (!s) return; h.items = s.filter(q => { const f = FMAP[q.f]; return f && ((!f.c && !f.ex) || (u.furn || []).includes(f.id)); }).map(q => ({ ...q })); }
     else return;
     homeSave(w.pid); cast(w.zone, { t: 'whome', items: h.items });
   }

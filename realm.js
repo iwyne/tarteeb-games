@@ -31,8 +31,13 @@ const ITEMS = [
   ['hw:1', 'جدار فيروزي', 'home', 300, 0, 'بلاط فيروزي لنص الجدار.'], ['hw:2', 'جدار ليلي', 'home', 450, 1, 'أزرق غامق بنجوم نحاس.'], ['hw:3', 'رخام لؤلؤي', 'home', 800, 2, 'رخام من نفس حجر البرج.'],
   ['hf:1', 'أرضية نجوم', 'home', 300, 0, 'نفس نجوم ساحة المدينة.'], ['hf:2', 'رخام', 'home', 500, 1, 'أرضية رخام تلمع.'], ['hf:3', 'عشب داخلي', 'home', 400, 1, 'حديقة داخل البيت.'],
   ['hs:1', 'واجهة المشربية', 'home', 400, 0, 'شبابيك خشب بارزة وبرج صغير.'], ['hs:2', 'واجهة القرميد', 'home', 400, 0, 'سقف فيروزي مايل.'], ['hs:3', 'واجهة القلعة', 'home', 900, 2, 'شرفات وبرج بقبة.'],
-  ['hl2:1', 'إضاءة دافية', 'home', 0, 0, ''], ['hl2:2', 'إضاءة قمر', 'home', 200, 0, 'نور أزرق هادي.'], ['hl2:3', 'إضاءة حفلة', 'home', 350, 1, 'ألوان تتبدل.']
-].map(([id, n, c, p, r, d]) => ({ id, n, c, p, r, d }));
+  ['hl2:1', 'إضاءة دافية', 'home', 0, 0, ''], ['hl2:2', 'إضاءة قمر', 'home', 200, 0, 'نور أزرق هادي.'], ['hl2:3', 'إضاءة حفلة', 'home', 350, 1, 'ألوان تتبدل.'],
+  ['pa:1', 'طوق ورد', 'life', 120, 0, 'طوق ورد يلبسه رفيقك.'],
+  // من القصة: ما تنشرى بالرصيد أبد (ex)
+  ...[[1, 'درع النبض'], [2, 'عباية النبض'], [3, 'سترة النبض'], [4, 'بدلة النبض'], [5, 'بدلة النبض البحرية'], [6, 'معطف النبض']].map(([h, n]) => [`of:${h}-3`, n, 'of', 1, 3, 'فيروزي عميق وذهب، من ليلة ما صحى قلب ترتيب.', 1]),
+  ['bk:5', 'عباية الغريب', 'wear', 1, 3, 'نفس قماش عبايته. ما أحد يدري من وين.', 1], ['em:31', 'خطوة ترتيب', 'life', 1, 2, 'رقصة جماعية: اللي حولك ينضمون لها بنفس الإيقاع.', 1], ['em:32', 'عرضة أبو سعود', 'life', 1, 2, 'علّمك إياها بدر.', 1],
+  ['pet:10', 'شفنين القلب', 'life', 1, 3, 'طلع من نور القلب، وقرر يمشي معك.', 1], ['pa:2', 'جرس حصة', 'life', 1, 1, 'جرس صغير لرفيقك، من ملاذ الرفقاء.', 1], ['pa:3', 'وشاح الريح', 'life', 1, 2, 'قصاصة من قماش ليان.', 1]
+].map(([id, n, c, p, r, d, ex]) => ({ id, n, c, p, r, d, ex: ex || 0 }));
 const IM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 const PETNAME = { 1: 'pet:cat', 2: 'pet:falcon', 3: 'pet:gazelle', 4: 'pet:sheep' }; // الأسماء القديمة بـ u.pets
 const RELIC = 30, RELIC_ALL = 300, DAILY = 20, DAILY_ALL = 30, ORDER_WIN = 25, PUZ = [2, 0, 3, 1, 4]; // ترتيب القناديل من الصغير للكبير
@@ -50,7 +55,7 @@ const day = (t = Date.now()) => new Date(t + 3 * 3600e3).toISOString().slice(0, 
 function questsOf(d) { let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const K = ['walk', 'sit', 'dance', 'wave', 'visit', 'tower', 'puzzle'], o = []; while (o.length < 3) { const i = h % K.length; o.push(K.splice(i, 1)[0]); h = (Math.imul(h, 1103515245) + 12345) >>> 0; h ^= h >>> 9; h >>>= 0; } return o; }
 const isle = (x, z) => { for (const i of L.isles) if (Math.hypot(x - i.x, z - i.z) < i.r) return i; return null; };
 
-module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, chat = null }) => {
+module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, chat = null, extra = () => null }) => {
   const owns = (u, id) => { const it = IM[id]; if (it && !it.p) return true; if (!u) return false; if (id.startsWith('pet:') && (u.pets || []).includes(PETNAME[id.slice(4)])) return true; return (u.wi || []).includes(id); };
   const Q = u => { const q = u.wq || (u.wq = { r: [] }), d = day(), k = week(); if (q.d !== d) { q.d = d; q.p = {}; q.v = []; q.ok = []; q.pz = 0; } if (q.w !== k) { q.w = k; q.wp = {}; q.wok = []; } q.f = q.f || []; q.s = q.s || {}; q.a = q.a || {}; if ((q.s.relic || 0) < q.r.length) q.s.relic = q.r.length; return q; };
   const pay = (u, n) => { u.bal = (u.bal || 0) + n; };
@@ -66,7 +71,7 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
   }
   const bump = hit;
   function shop(u, k, id) {
-    if (!u) return { err: 'العب جولة أول عشان يصير لك حساب' }; const it = IM[id]; if (!it) return { err: 'ما لقيناه' }; if (owns(u, id)) return { err: 'عندك هذا' };
+    if (!u) return { err: 'العب جولة أول عشان يصير لك حساب' }; const it = IM[id]; if (!it) return { err: 'ما لقيناه' }; if (it.ex) return { err: 'هذا ما ينباع، تكسبه من قصة المدينة' }; if (owns(u, id)) return { err: 'عندك هذا' };
     if ((u.bal || 0) < it.p) return { err: 'رصيدك ما يكفي' };
     u.bal -= it.p; if (id.startsWith('pet:') && PETNAME[id.slice(4)]) (u.pets = u.pets || []).push(PETNAME[id.slice(4)]); else (u.wi = u.wi || []).push(id); PTS.saveUser(k); return { ok: true, id, bal: u.bal };
   }
@@ -77,12 +82,14 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
   }
   // الحركة: السرعة والحدود (السيرفر ما يصدق أي مكان)
   function move(w, m, dt) {
-    let x = +m.x, z = +m.z, y = +m.y; if (![x, y, z].every(isFinite)) return null; const d = Math.hypot(x - w.x, z - w.z), max = L.speed * 1.25 * dt + .7; let bad = false; if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; bad = d > max + 3; }
-    if (!bad && (m.a === 1 || m.a === 2 || m.a === 3)) w.wd = (w.wd || 0) + Math.min(d, max); const r = Math.hypot(x, z); if (r > L.bound) { x *= L.bound / r; z *= L.bound / r; } const up = 9 * dt + 1; y = Math.max(L.water - 2, Math.min(40, Math.min(y, (w.y || 0) + up))); return [x, y, z, bad];
+    let x = +m.x, z = +m.z, y = +m.y; if (![x, y, z].every(isFinite)) return null; const d = Math.hypot(x - w.x, z - w.z), kart = !!w.kart, max = (kart ? 18.5 : L.speed) * 1.25 * dt + .7; let bad = false; if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; bad = d > max + 3; }
+    if (!bad && (m.a === 1 || m.a === 2 || m.a === 3)) w.wd = (w.wd || 0) + Math.min(d, max); const X = extra(); if (X && w.act) { const c = X.AC.clampAct(w, x, z); if (c) { bad = bad || Math.hypot(c[0] - x, c[1] - z) > 1.2; x = c[0]; z = c[1]; } } { const i = L.isles.find(q => q.lock && Math.hypot(x - q.x, z - q.z) < q.r); if (i && X && X.TL.locked(w.k && PTS.user(w.k), i.id)) return [w.x, w.y, w.z, true]; } const r = Math.hypot(x, z); if (r > L.bound) { x *= L.bound / r; z *= L.bound / r; } const up = 9 * dt + 1; y = Math.max(L.water - 2, Math.min(40, Math.min(y, (w.y || 0) + up))); return [x, y, z, bad];
   }
+  // رقم الحركة: المملوكة لازم تكون عنده (أو جنب أحد يسويها، لو هي جماعية)
+  function code(w, a) { if (!Number.isInteger(a) || a < 0 || a > 46 || (a > 13 && a < 22)) return 0; const u = w.k && PTS.user(w.k); if ((a > 10 && a < 14) || a === 31 || a === 32) { if (owns(u, 'em:' + a)) return a; if (a > 30) for (const o of (Z.get('realm') || new Map()).values()) if (o !== w && o.a === a && Math.hypot(o.x - w.x, o.z - w.z) < 9) return a; return 0; } return a; }
   // يتشيك كل حركة: وصلت حي؟ قاعد جنب أحد؟
   function track(ws, w) {
-    const now = Date.now(); if (now - (w.trk || 0) < 900) return; w.trk = now; const i = isle(w.x, w.z), u = w.k && PTS.user(w.k); if (!u) return;
+    const now = Date.now(); if (now - (w.trk || 0) < 900) return; w.trk = now; const i = isle(w.x, w.z), u = w.k && PTS.user(w.k); if (!u) return; { const X = extra(); if (X && u.tq) X.TL.arrive(ws, w); }
     if (i && i.id !== w.isle) { w.isle = i.id; const q = Q(u); if (!q.v.includes(i.id)) { q.v.push(i.id); bump(ws, w, 'walk'); } } if ((w.wd || 0) >= 150) { const d = Math.floor(w.wd); w.wd = 0; bump(ws, w, 'dist', d); }
     // لفة المركب: قاعد، وبعيد عن الجزر، ولف أكثر من ثلاث أرباع الطريق
     if (w.a === 7 && Math.hypot(w.x, w.z) > 80) { const an = Math.atan2(w.z, w.x); if (w.ba != null) { const d = Math.atan2(Math.sin(an - w.ba), Math.cos(an - w.ba)); w.bs = (w.bs || 0) + Math.min(.4, Math.abs(d)); } w.ba = an; if (w.bs > 5) { w.bs = 0; bump(ws, w, 'boat'); } } else { w.ba = null; w.bs = 0; }
@@ -100,7 +107,7 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
     if (m.t === 'wq') {
       if (m.op === 'view') return send(ws, { t: 'wq', k: 'view', q: view(u), bal: u ? u.bal || 0 : 0 });
       if (w.zone !== 'realm' && !['pn', 'pet', 'pc', 'pp'].includes(m.op)) return;
-      if (m.op === 'go') { const i = L.isles.find(q => q.id === m.i); if (!i || i.hidden || now - (w.goT || 0) < 2500) return; w.goT = now; const a = Math.atan2(-i.z, -i.x) + (Math.random() - .5) * .16, r = i.r - 6.4, y = i.h; w.x = i.id === 'heart' ? 0 + (Math.random() - .5) * 4 : i.x + Math.cos(a) * r; w.z = i.id === 'heart' ? 17 : i.z + Math.sin(a) * r; w.y = y; w.dirty = true; return send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z, ry: Math.atan2(i.x - w.x, i.z - w.z) }); }
+      if (m.op === 'go') { const i = L.isles.find(q => q.id === m.i); if (!i || i.hidden || w.act || now - (w.goT || 0) < 2500) return; const X = extra(); if (X && X.TL.locked(u, i.id)) return send(ws, { t: 'werr', x: 'الطريق له لسا مقفل، كمّل قصة المدينة' }); w.goT = now; if (i.e) { const p = X.TL.S.at(i.id, (Math.random() - .5) * 2.4, i.id === 'core' ? 16.4 : i.r - 4.6); w.x = p[0]; w.z = p[1]; w.y = i.h; w.dirty = true; return send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z, ry: X.TL.S.face(i.id) + Math.PI }); } const a = Math.atan2(-i.z, -i.x) + (Math.random() - .5) * .16, r = i.r - 6.4, y = i.h; w.x = i.id === 'heart' ? 0 + (Math.random() - .5) * 4 : i.x + Math.cos(a) * r; w.z = i.id === 'heart' ? 17 : i.z + Math.sin(a) * r; w.y = y; w.dirty = true; return send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z, ry: Math.atan2(i.x - w.x, i.z - w.z) }); }
       if (m.op === 'relic') { const i = m.i | 0, R = L.relics[i]; if (!R || Math.hypot(w.x - R[0], w.z - R[1]) > 3.4 || Math.abs(w.y - R[2]) > 3) return; if (!u) return send(ws, { t: 'werr', x: 'العب جولة أول عشان تنحفظ لك' }); const q = Q(u); if (q.r.includes(i)) return; q.r.push(i); let got = RELIC; const all = q.r.length === L.relics.length; if (all) got += RELIC_ALL; pay(u, got); hit(ws, w, 'relic', 0); PTS.saveUser(w.k); return send(ws, { t: 'wq', k: 'relic', i, got, all, q: view(u), bal: u.bal }); }
       if (m.op === 'find') { const f = L.finds.find(q => q.id === m.i); if (!f || Math.hypot(w.x - f.x, w.z - f.z) > 5.5 || Math.abs(w.y - f.h) > 3) return; if (!u) return send(ws, { t: 'werr', x: 'العب جولة أول عشان تنحفظ لك' }); const q = Q(u); if (q.f.includes(f.id)) return; q.f.push(f.id); pay(u, FIND); send(ws, { t: 'wq', k: 'find', i: f.id, n: f.n, got: FIND, q: view(u), bal: u.bal }); return hit(ws, w, 'find'); }
       if (m.op === 'bell') { const f = L.finds[0]; if (Math.hypot(w.x - f.x, w.z - f.z) > 5 || now - bellT < 3500) return; bellT = now; return cast('realm', { t: 'wfx', k: 'bell' }); }
@@ -122,10 +129,10 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
     if (m.t === 'wrep') { const f = find(w.zone, +m.id); if (!f || now - (w.rpT || 0) < 15000 || !report) return; w.rpT = now; report(w, f[1], String(m.why || '').slice(0, 80)); return send(ws, { t: 'werr', x: 'وصل بلاغك للتيم' }); }
   }
   // اللي قاعد أو يرقص ما يرسل حركة جديدة، فنتشيك عليه كل ثانية
-  const iv = setInterval(() => { for (const [s, w] of Z.get('realm') || []) if (w.a >= 4 && w.a <= 7) track(s, w); }, 1000); if (iv.unref) iv.unref();
+  const iv = setInterval(() => { for (const [s, w] of Z.get('realm') || []) { if (w.a >= 4 && w.a <= 7) track(s, w); else { const X = extra(), u = X && w.k && PTS.user(w.k); if (u && u.tq) X.TL.arrive(s, w); } } }, 1000); if (iv.unref) iv.unref();
   const mine = u => ({ own: u ? ITEMS.filter(i => owns(u, i.id)).map(i => i.id) : ITEMS.filter(i => !i.p).map(i => i.id), blk: u ? u.wb || [] : [], pn: u ? u.pn || {} : {} });
   const canVisit = async (h, owner, k, pid) => { if (!h || !h.pv || pid === owner) return true; if (h.pv === 2) return false; const ok = PTS.byPid(owner); const S = ok && friendsOf ? await friendsOf(ok).catch(() => null) : null; return !!(S && [...S].includes(pid)); };
-  return { L, ITEMS, IM, owns, shop, view, spawn, move, track, msg, mine, canVisit, bump, blocked, isle, questsOf, weekOf, week, PUZ, ACH };
+  return { code, L, ITEMS, IM, owns, shop, view, spawn, move, track, msg, mine, canVisit, bump, blocked, isle, questsOf, weekOf, week, PUZ, ACH };
 };
 module.exports.ITEMS = ITEMS;
 module.exports.OLDP = () => process.env.OLD_PETS === '1'; // يرجّع مجسمات الرفقاء القديمة لو احتجنا، بدون أي تعديل بالبيانات

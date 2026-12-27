@@ -115,14 +115,14 @@ export function skyMesh() {
 }
 // ---------- الموية ----------
 export function waterMesh(isles, y, low) {
-  const list = isles.slice(0, 16), u = { ...skyU(), uI: { value: Array.from({ length: 16 }, (_, i) => list[i] ? new T.Vector3(list[i].x, list[i].z, list[i].r) : new T.Vector3(999, 999, 1)) }, uFogC: { value: new T.Color() }, uFog: { value: new T.Vector2(90, 420) }, uRef: { value: null }, uRefOn: { value: 0 }, uRM: { value: new T.Matrix4() }, uRain: U.wet };
+  const list = isles.slice(0, 24), u = { ...skyU(), uI: { value: Array.from({ length: 24 }, (_, i) => list[i] ? new T.Vector3(list[i].x, list[i].z, list[i].r) : new T.Vector3(999, 999, 1)) }, uFogC: { value: new T.Color() }, uFog: { value: new T.Vector2(90, 420) }, uRef: { value: null }, uRefOn: { value: 0 }, uRM: { value: new T.Matrix4() }, uRain: U.wet };
   const m = new T.Mesh(new T.RingGeometry(.1, 620, 96, 24), new T.ShaderMaterial({ uniforms: u, transparent: false,
     vertexShader: 'varying vec3 vW; varying vec4 vR; uniform mat4 uRM; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vR=uRM*w; gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `precision highp float; varying vec3 vW; varying vec4 vR; uniform vec3 uI[16], uFogC; uniform vec2 uFog; uniform sampler2D uRef; uniform float uRefOn, uRain; ${SKY_GLSL}
+    fragmentShader: `precision highp float; varying vec3 vW; varying vec4 vR; uniform vec3 uI[24], uFogC; uniform vec2 uFog; uniform sampler2D uRef; uniform float uRefOn, uRain; ${SKY_GLSL}
     float hgt(vec2 p){ return vn(p*.55+sTime*vec2(.25,.12))*.6+vn(p*1.3-sTime*vec2(.2,.35))*.3+vn(p*3.1+sTime*vec2(.5,-.3))*.14; }
     void main(){ vec3 V=vW-cameraPosition; float D=length(V); V/=D; vec2 p=vW.xz; float e=.12, far=1./(1.+D*.022); float h=hgt(p); vec3 N=normalize(vec3((h-hgt(p+vec2(e,0.)))/e*.34*far,1.,(h-hgt(p+vec2(0.,e)))/e*.34*far));
       ${low ? '' : 'if(uRain>.05){ vec2 q=p*1.6; vec2 c=floor(q); float t=fract(sTime*.9+h21(c)); float d=length(fract(q)-.5); N.xz+=sin((d-t*.5)*42.)*smoothstep(.06,.0,abs(d-t*.5))*(1.-t)*uRain*.35*far; N=normalize(N);} '}
-      float dI=1e3; for(int i=0;i<16;i++){ dI=min(dI,length(p-uI[i].xy)-uI[i].z); }
+      float dI=1e3; for(int i=0;i<24;i++){ dI=min(dI,length(p-uI[i].xy)-uI[i].z); }
       vec3 R=reflect(V,N); R.y=abs(R.y); vec3 sky=${low ? 'skyBase(R)' : 'skyFull(R)'}; 
       if(uRefOn>.5){ vec2 uv=vR.xy/vR.w+N.xz*.045; vec4 rf=texture2D(uRef,clamp(uv,.002,.998)); sky=mix(sky,rf.rgb,rf.a); }
       float F=.03+.97*pow(1.-max(dot(-V,N),0.),5.); float day=1.-sNight; vec3 deep=mix(vec3(.006,.02,.05),vec3(.012,.13,.19),day), shal=mix(vec3(.01,.06,.09),vec3(.06,.42,.42),day);

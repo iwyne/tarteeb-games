@@ -1496,7 +1496,7 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'staff') return STAFF && STAFF.handle(ws, m);
     if (m.t === 'hk') return HK && HK.msg(ws, m);
     if (m.t === 'fz') return FZ && FZ.handle(ws, m);
-    if (WORLD && /^w(join|mv|say|look|home|like|leave|gm|port|q|gate|tour|sync|blk|rep)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
+    if (WORLD && /^w(e|join|mv|say|look|home|like|leave|gm|port|q|gate|tour|sync|blk|rep)$/.test(m.t)) return WORLD.act(ws, m); // عالم ترتيب
     if (m.t === 'join') return join(ws, m);
     if (m.t === 'live') { // وضع البث: حميد وعلي (لازم توكن مكان التيم)
       if (!STREAM || !rate(ws, 'lv', 120)) return;

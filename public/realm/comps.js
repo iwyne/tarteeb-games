@@ -14,6 +14,7 @@ export const PETS = {
   6: { n: 'تنين صغير', d: 'يحسب نفسه كبير.', fly: 2, off: [.80, -.45], y: 1.05, tail: 2.0, amp: .28, cur: .8, zz: 22, acts: ['look', 'spin', 'puff', 'call'], land: ['sit', 'puff', 'spread', 'look', 'bat', 'stretch'], stride: 1.9, lie: .58, love: 'thump', play: 'pounce' },
   7: { n: 'بومة', d: 'تلف راسها قبل ما تجاوب.', hop: 1, off: [.72, -.55], cur: .9, lid: .04, zz: 18, acts: ['swivel', 'tilt', 'flutter', 'look', 'preen', 'spread'], love: 'puff', play: 'flutter' },
   8: { n: 'شفنين السما', d: 'يسبح بالهوا كأنه موية.', fly: 4, off: [.85, -.4], y: 1.35, cur: .7, zz: 32, acts: ['loop', 'look', 'spin', 'glide'], love: 'roll', play: 'loop' },
+  10: { n: 'شفنين القلب', d: 'طلع من نور القلب، وقرر يمشي معك.', fly: 4, off: [.85, -.4], y: 1.35, cur: .85, zz: 36, acts: ['loop', 'look', 'spin', 'glide'], love: 'roll', play: 'loop' },
   9: { n: 'فنك', d: 'يسمع نيتك من أذانك.', tail: 2.2, amp: .26, cur: 1, zz: 24, acts: ['sit', 'ear', 'pounce', 'look', 'stretch', 'dig', 'tilt'], stride: 2.0, off: [.75, -.7], lie: .68, love: 'wiggle', play: 'pounce' }
 };
 const DUR = { sit: 9, groom: 5, graze: 6, stretch: 2.8, swivel: 3.4, spin: 1.8, loop: 1.7, pounce: 1.5, shake: 1.1, call: 1.4, wave: 2.8, bat: 3, dig: 2.6, pronk: 2.2, chew: 5, preen: 3.8, spread: 3, dance: 3.6, love: 3.2, greet: 2.6, sleep: 1e9, flutter: 1.7, glide: 3, puff: 2.2, peek: 2.6 };

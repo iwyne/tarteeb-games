@@ -3,6 +3,8 @@ import * as T from '../vendor/three.module.min.js';
 import * as AV from './hero.js';
 import { mats, waterMesh, U } from './mats.js';
 import { buildCity, Ground } from './city.js';
+import { buildEast } from './east.js';
+import { live } from './east-live.js';
 import { Sky } from './sky.js';
 import * as ACC from './acc.js';
 import * as PET from './pets.js';
@@ -63,7 +65,11 @@ function makeCity() {
   if (R.city) return R.city; const sc = new T.Scene(), C = buildCity(sc, R.M, R.L, { games: R.games(), face: R.face, U }); const w = R.city = world(sc, R.L, R.L.isles); Object.assign(w, { C, lamps: C.K.lamps, ground: new Ground(C.K, R.L, C.pond), tick: C.tick, circles: C.K.circles }); sc.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.dyn && o.name.includes('|')) o.updateMatrixWorld(); });
   // الجواهر المخفية
   const g = new T.OctahedronGeometry(.26), m = new T.MeshStandardMaterial({ color: 0xff8fc0, emissive: 0xff4f9a, emissiveIntensity: .8, roughness: .08, metalness: .1 }); w.relics = R.L.relics.map(([x, z, h], i) => { const o = new T.Mesh(g, m); o.scale.y = 1.5; o.position.set(x, h + 1.1, z); sc.add(o); return o; }); w.tick.push((t, dt) => w.relics.forEach((o, i) => { if (o.visible) { o.rotation.y += dt * 1.6; o.position.y = R.L.relics[i][2] + 1.1 + Math.sin(t * 2 + i) * .12; } }));
-  w.play = play(R, w); return w;
+  w.play = play(R, w); east(w); return w;
+}
+// الضفة الجديدة تنبني على دفعات بعد ما تفتح المدينة، فالدخلة الأولى ما تطول
+function east(w) {
+  const E = w.east = buildEast(w.scene, R.M, R.L, { sign: R.sign, U }, w.C); w.eastP = E.run().then(() => { w.ground.add(E.K); w.lamps = [...w.lamps, ...E.K.lamps]; const s = w.sky; for (const k of ['pool', 'halo']) if (s[k]) { s[k].removeFromParent(); s[k].geometry.dispose(); s[k] = null; } s.lamps(w.lamps, [R.mob ? 3 : 5, 2, 0][R.q]); w.live = live(R, w, E); if (R.zone === 'realm') w.live.enter(); if (R.sound.srcs) R.sound.srcs = null; if (R.zone === 'realm') spots(); return E; }).catch(e => { console.error('east', e); tev('city_fail'); });
 }
 
 // ---------- اللاعبين ----------
@@ -84,7 +90,7 @@ function old(zone) { close(); window.realmBack = () => { window.realmBack = null
 async function state(m) {
   if (m.now) R.off = m.now - Date.now(); if (R.scoping) R.scoping(); R.vx = R.vz = 0; R.dip = 0;
   clearTimeout(R.jt); for (const id of [...R.P.keys()]) delP(id); const prev = R.zone; R.zone = m.zone; R.me = m.you; R.sock = typeof ws !== 'undefined' ? ws : null; R.pid = m.pid || R.pid; R.bal = m.bal; R.home = m.home; R.sit = null; R.emote = 0; R.vy = 0; R.near = null; R.camHook = null; R.freeze = false; R.deco = m.deco;
-  try { if (m.zone === 'realm') { R.world = makeCity(); } else { if (R.homeW) R.homeW.dispose(); const sc = new T.Scene(); const w = world(sc, R.L, [{ x: 0, z: 1, r: 13 }]); R.homeW = R.world = Object.assign(w, buildHome(R, sc, w)); } } catch (e) { console.error('realm', e); tev('city_fail'); return R.ui.load('ما قدرنا نبني المكان', 'جرّب مرة ثانية، ولو تكررت بلّغنا من المساعدة.', true); }
+  try { if (R.city && R.city.live && prev === 'realm') R.city.live.leave(); if (m.zone === 'realm') { R.world = makeCity(); if (R.city.live) setTimeout(() => R.city.live.enter(), 0); } else { if (R.homeW) R.homeW.dispose(); const sc = new T.Scene(); const w = world(sc, R.L, [{ x: 0, z: 1, r: 13 }]); R.homeW = R.world = Object.assign(w, buildHome(R, sc, w)); } } catch (e) { console.error('realm', e); tev('city_fail'); return R.ui.load('ما قدرنا نبني المكان', 'جرّب مرة ثانية، ولو تكررت بلّغنا من المساعدة.', true); }
   applyQ(); m.ps.forEach(addP); const me = R.me_(); me.y = me.g.position.y; R.safe = [me.g.position.x, me.y, me.g.position.z]; R.yaw = me.g.rotation.y; R.pitch = .16; R.dist = R.want; R.ui.bal(); R.ui.zone(); R.sound.zone(m.zone); if (R.ui.onZone) R.ui.onZone(m);
   spots(); send({ t: 'wq', op: 'view' }); await R.ren.compileAsync(R.world.scene, R.cam).catch(() => {}); if (!R.open) return;
   if (m.zone === 'realm') { fronts(); if (!prev || prev === 'x') cinema(); tev('city_ok'); } R.ui.load(null);
@@ -104,7 +110,7 @@ function spots() {
   add('gate', L.gate.x, 1.6, L.gate.z + 2.6, 6.2, 'البوابة الكبيرة', 'اختر لعبة', () => R.ui.open('gate')); add('studio', C.podium.x, C.podium.y, C.podium.z, 3.4, 'منصة المشغل', 'غيّر شكلك', () => R.ui.open('studio')); add('fount', 0, 0, 0, 7, 'بركة الحظ', 'هدية اليوم', daily);
   for (const s of C.stores) add('st' + s.id, s.x, s.y, s.z, 3, { wear: 'متجر الأجنحة والأردية', gear: 'متجر الهالات', home: 'متجر البيوت', life: 'متجر الرفقاء والحركات' }[s.id], 'تسوّق', () => R.ui.open('market', s.id)); for (const s of C.shops) add('sh' + s.i, s.x, s.y, s.z, 1.7, () => { const o = R.souq && R.souq.shops[s.i]; return o ? o.title || 'دكان ' + o.n : 'دكان للبيع'; }, () => R.souq && R.souq.shops[s.i] ? 'شوفه' : 'اشترِه', () => R.ui.open('stall', s.i));
   C.houses.forEach((h, i) => add('ho' + i, h.x, h.y, h.z, 1.9, () => R.fronts && R.fronts[i] ? 'بيت ' + R.fronts[i].n : 'بيت فاضي', () => R.fronts && R.fronts[i] ? 'زره' : '', () => { const f = R.fronts && R.fronts[i]; if (f) R.go('h:' + f.pid); })); add('mine', C.myHome.x, C.myHome.y, C.myHome.z, 2.6, 'بيتك', 'ادخل', () => R.goHome());
-  add('old', C.old.x, C.old.y, C.old.z, 2.6, 'القوس المنسي', 'ارجع للساحة القديمة', () => R.go('plaza')); C.order.forEach(o => add('lm' + o.i, o.x, o.h, o.z, 2, 'رتّب القناديل من الصغير للكبير', 'ولّعه', () => send({ t: 'wq', op: 'lamp', i: o.i }))); R.city.play.spots(S); C.K.seats.forEach((s, i) => S.push({ id: 'se' + i, x: s.x, y: s.y - .5, z: s.z, r: s.swing ? 1.5 : 1.15, n: '', b: 'اقعد', seat: s, f: () => sitOn(s), low: 1 }));
+  add('old', C.old.x, C.old.y, C.old.z, 2.6, 'القوس المنسي', 'ارجع للساحة القديمة', () => R.go('plaza')); C.order.forEach(o => add('lm' + o.i, o.x, o.h, o.z, 2, 'رتّب القناديل من الصغير للكبير', 'ولّعه', () => send({ t: 'wq', op: 'lamp', i: o.i }))); R.city.play.spots(S); if (R.city.live) R.city.live.spots(S); C.K.seats.forEach((s, i) => S.push({ id: 'se' + i, x: s.x, y: s.y - .5, z: s.z, r: s.swing ? 1.5 : 1.15, n: '', b: 'اقعد', seat: s, f: () => sitOn(s), low: 1 }));
 }
 // التنقل السريع: الشاشة تغمق، السيرفر ينقلك، وتفتح
 R.travel = id => { if (R.zone !== 'realm') return R.go('realm'); R.ui.fade(true); R.sound.at('portal2', null, .45); setTimeout(() => send({ t: 'wq', op: 'go', i: id }), 260); };
@@ -117,7 +123,7 @@ R.step = step; R.near_ = nearest; R.sitHere = sitOn; R.requal = applyQ;
 function stand() { const me = R.me_(), s = R.sit; if (!s) return; R.sit = null; const x = s.x + Math.sin(s.ry) * .75, z = s.z + Math.cos(s.ry) * .75, g = R.world.ground.at(x, z, s.y + .4); me.y = g == null ? s.y - .5 : g; me.g.position.set(g == null ? s.x : x, me.y, g == null ? s.z : z); }
 
 // ---------- الحركة ----------
-R.doEmote = a => { R.sit && stand(); R.emote = a; R.emoteT = performance.now() + (a === 6 || a === 13 ? 6e5 : a === 4 ? 12000 : a === 10 ? 2300 : 4200); };
+R.doEmote = a => { R.sit && stand(); R.emote = a; R.emoteT = performance.now() + (a === 6 || a === 13 ? 6e5 : a === 4 ? 12000 : a === 31 || a === 32 ? 24000 : a === 10 ? 2300 : a > 41 && a < 45 ? 2400 : a === 45 ? 6e5 : 4200); };
 let stepT = 0;
 function step(dt) {
   const me = R.me_(); if (!me || !R.world.ground || R.still) return; const k = R.keys, G = R.world.ground, p = me.g.position; let ix = (k.d || k.arrowright || k['ي'] ? 1 : 0) - (k.a || k.arrowleft || k['ش'] ? 1 : 0), iz = (k.s || k.arrowdown || k['س'] ? 1 : 0) - (k.w || k.arrowup || k['ص'] ? 1 : 0); if (R.stick.on) { ix = R.stick.x; iz = R.stick.y; } if (R.freeze || R.cine) { ix = iz = 0; R.jump = false; }
@@ -169,16 +175,16 @@ function input(cv) {
   const up = e => { if (!pts.delete(e.pointerId)) return; if (e.pointerId === d && moved < 9 && e.type === 'pointerup') tap(e); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   const zoom = v => { if (R.fp) { if (v > .2) { R.toggleCam(false); R.want = 3; } return; } R.want = cl(R.want + v, 1.6, 13); if (R.want <= 1.7 && v < 0) { R.want = 5; R.toggleCam(true); } };
   cv.addEventListener('wheel', e => { e.preventDefault(); if (R.onZoom) R.onZoom(e.deltaY * .003); else zoom(e.deltaY * .006); }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('keydown', e => { if (!R.open) return; if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { if (e.key === 'Escape') e.target.blur(); return; } if (R.cine) return endCine(); const k = e.key.toLowerCase(); if (R.onKey && R.onKey(k, e)) return e.preventDefault(); R.keys[k] = 1; if (e.repeat) return; if (k === ' ') { R.jump = true; e.preventDefault(); } else if (k === 'e' || k === 'ث') use(); else if (k === 'v' || k === 'ر') R.toggleCam(); else if (k === 'm' || k === 'ة') R.ui.toggle('map'); else if (k === 'escape') R.ui.back(); else if (k === 'enter') { R.ui.chat(); e.preventDefault(); } else if (k.startsWith('arrow')) e.preventDefault(); });
+  addEventListener('keydown', e => { if (!R.open) return; if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { if (e.key === 'Escape') e.target.blur(); return; } if (R.cine) return endCine(); const k = e.key.toLowerCase(); if (R.dlg) { e.preventDefault(); if (k === 'escape') R.city.live.story.stop(); else if (['e', 'ث', ' ', 'enter'].includes(k) && !e.repeat && R.city.live.story.next) R.city.live.story.next(); return; } if (R.acts && R.acts.mine && (k === 'f' || k === 'ب') && !e.repeat) return R.acts.fire(); if (R.acts && R.acts.fsh && k === ' ') { e.preventDefault(); return R.acts.pull(); } if (R.onKey && R.onKey(k, e)) return e.preventDefault(); R.keys[k] = 1; if (e.repeat) return; if (k === ' ') { R.jump = true; e.preventDefault(); } else if (k === 'e' || k === 'ث') use(); else if (k === 'v' || k === 'ر') R.toggleCam(); else if (k === 'm' || k === 'ة') R.ui.toggle('map'); else if (k === 'escape') R.ui.back(); else if (k === 'enter') { R.ui.chat(); e.preventDefault(); } else if (k.startsWith('arrow')) e.preventDefault(); });
   addEventListener('keyup', e => { R.keys[e.key.toLowerCase()] = 0; }); addEventListener('blur', () => { R.keys = {}; R.stick.on = false; });
 }
-const use = R.use = () => { if (R.sit) return R.sit.off ? R.sit.off() : stand(); if (R.near) R.near.f(); };
+const use = R.use = () => { if (R.sit) return R.sit.off ? R.sit.off() : stand(); if (R.near) { const m = R.me_(); if (m && m.ch.gesture && m.anim === 0) m.ch.gesture(40, 1.1); R.near.f(); } };
 function tap(e) { // لمست لاعب؟ أو الأرض وأنت بنظر العين (يقفل الماوس)
   if (R.onTap && R.onTap(e)) return; let b = null; { const o = R.me_(), g = o && o.pet && o.pet.g; if (g && g.visible && !R.fp) { wp.copy(g.position); wp.y += .3; const ds = wp.distanceTo(R.cam.position); wp.project(R.cam); if (wp.z < 1 && Math.hypot(e.clientX - (wp.x + 1) / 2 * innerWidth, e.clientY - (1 - wp.y) / 2 * innerHeight) < Math.max(24, innerHeight / ds * .32)) { if (o.pet.act !== 'love') PET.act(o.pet, 'greet'); return R.ui.open('comp'); } } }
   { let q = null; for (const o of R.P.values()) { if (o.id === R.me || !o.pet || !o.pet.g.visible) continue; const me = R.me_(); if (!me || o.pet.g.position.distanceToSquared(me.g.position) > 30) continue; wp.copy(o.pet.g.position); wp.y += .3; const ds = wp.distanceTo(R.cam.position); wp.project(R.cam); if (wp.z > 1) continue; const d = Math.hypot(e.clientX - (wp.x + 1) / 2 * innerWidth, e.clientY - (1 - wp.y) / 2 * innerHeight); if (d < Math.max(22, innerHeight / ds * .24) && (!q || d < q.d)) q = { o, d }; } if (q) return void send({ t: 'wq', op: 'pet', id: q.o.id }); } for (const o of R.P.values()) { if (o.id === R.me) continue; wp.set(o.g.position.x, o.g.position.y + 1.1, o.g.position.z); const ds = wp.distanceTo(R.cam.position); wp.project(R.cam); if (wp.z > 1) continue; const sx = (wp.x + 1) / 2 * innerWidth, sy = (1 - wp.y) / 2 * innerHeight, h = innerHeight / ds * 1.05, d = Math.hypot((e.clientX - sx) * 1.8, e.clientY - sy); if (d < Math.max(26, h) && (!b || ds < b.ds)) b = { o, ds }; } if (b) return R.ui.open('player', b.o); if (R.fp && !R.mob && R.ren.domElement.requestPointerLock) { try { const q = R.ren.domElement.requestPointerLock(); q && q.catch && q.catch(() => {}); } catch {} }
 }
 // لو انقطع النت ورجع (اتصال جديد) ندخل المكان من جديد
-function nearest() { const me = R.me_(); if (!me) return; { const s = typeof ws !== 'undefined' && ws; if (s && s.readyState === 1 && s !== R.sock) { const old = R.sock; R.sock = s; if (old) { R.ui.say('رجع النت، ندخلك من جديد'); return R.go(R.zone); } } } const p = me.g.position; let b = null; if (!R.sit && !R.freeze) for (const s of R.spots) { if (Math.abs(s.y - me.y) > 1.6) continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d > s.r) continue; const sc = d / s.r + (s.low ? .35 : 0); if (!b || sc < b.sc) b = { s, sc }; } const n = b && b.s; if (n !== R.near || R.sit !== R.sitWas) { R.near = n; R.sitWas = R.sit; R.ui.prompt(); } else if ((n && n.dyn) || (R.sit && R.sit.n)) R.ui.prompt(true);
+function nearest() { const me = R.me_(); if (!me) return; { const s = typeof ws !== 'undefined' && ws; if (s && s.readyState === 1 && s !== R.sock) { const old = R.sock; R.sock = s; if (old) { R.ui.say('رجع النت، ندخلك من جديد'); return R.go(R.zone); } } } const p = me.g.position; let b = null; if (!R.sit && !R.freeze) for (const s of R.spots) { if (Math.abs(s.y - me.y) > 1.6 || (s.on && !s.on())) continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d > s.r) continue; const sc = d / s.r + (s.low ? .35 : 0); if (!b || sc < b.sc) b = { s, sc }; } const n = b && b.s; if (n !== R.near || R.sit !== R.sitWas) { R.near = n; R.sitWas = R.sit; R.ui.prompt(); } else if ((n && n.dyn) || (R.sit && R.sit.n)) R.ui.prompt(true);
   if (R.zone === 'realm' && R.q_) { R.L.relics.forEach((r, i) => { const o = R.city.relics[i]; if (o.visible && Math.hypot(r[0] - p.x, r[1] - p.z) < 1.7 && Math.abs(r[2] - me.y) < 2 && performance.now() - (o.userData.t || 0) > 1500) { o.userData.t = performance.now(); send({ t: 'wq', op: 'relic', i }); } }); const i = R.L.isles.find(q => Math.hypot(p.x - q.x, p.z - q.z) < q.r); if (i && i.id !== R.isle) { const f = R.isle; R.isle = i.id; if (f != null || !R.cine) R.ui.place(i.n); R.ui.zone(); } }
   const po = R.zone === 'realm' && R.city.C.portal.material.uniforms.uK; if (po) R.gk = R.near && R.near.id === 'gate' ? 1 : .3; }
 
@@ -198,6 +204,7 @@ function net(m) {
   if (t === 'wpgo') { close(); try { pickGame(m.g); } catch {} const c = document.getElementById('code'), j = document.getElementById('join'); if (c && j) { c.value = m.code; j.click(); } return; }
   if (t === 'wfx') { if (m.k === 'pet') { const o = R.P.get(m.id); if (o && o.pet) { PET.touch(o.pet); R.ui.hearts(o.pet.g.position); R.sound.pet(o.pet.kind, o.pet.g.position); } } else if (m.k === 'pc' || m.k === 'pp') { const o = R.P.get(m.id); if (o && o.pet) { if (m.k === 'pc') { PET.call(o.pet); R.sound.pet(o.pet.kind, o.pet.g.position); } else PET.act(o.pet, 'play'); } } else if (m.k === 'pn') { const o = R.P.get(m.id); if (o) { o.pn = m.n; R.ui.ptag(o); } } else if (R.zone === 'realm' && R.city.play) R.city.play.fx(m); return; }
   if (t === 'wq') return quest(m); if (t === 'werr') { if (m.deny) { R.ui.load(null); if (!R.zone) R.go('realm'); } return R.ui.say(m.x); }
+  if (t === 'we') { if (R.city && R.city.live) R.city.live.net(m); return; }
   if (R.ui.net(m)) return; if (R.world && R.world.net) R.world.net(m);
 }
 function quest(m) {
@@ -214,7 +221,7 @@ function quest(m) {
 let last = 0, nt = 0, fr = 0;
 function loop(n) {
   if (!R.open) return; R.raf = requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000 || .016), t = n / 1000; last = n; const w = R.world; if (!w || !R.me_() || document.hidden) return; fr++; if (R.alt) { remote(0); R.alt.update(dt, t); R.ren.render(R.alt.scene, R.alt.cam); R.sound.tick(dt); return watch(); }
-  const py = w.play; if (py) py.pre(dt, t); step(dt); remote(dt); PET.tick(dt, R.ren.domElement.height * .5 / Math.tan(R.cam.fov * Math.PI / 360)); camera(dt, t); for (const f of w.tick) f(t, dt); if ((nt -= dt) < 0) { nt = .12; nearest(); R.ui.slow(); } if (R.coach && !R.cine) R.coach.tick(dt); if (R.zone === 'realm') { const u = w.C.portal.material.uniforms.uK; u.value += ((R.gk || .3) - u.value) * Math.min(1, dt * 2.4); }
+  const py = w.play; if (py) py.pre(dt, t); if (w.live) w.live.pre(dt); step(dt); remote(dt); PET.tick(dt, R.ren.domElement.height * .5 / Math.tan(R.cam.fov * Math.PI / 360)); camera(dt, t); for (const f of w.tick) f(t, dt); if (w.live) w.live.tick(t, dt); if ((nt -= dt) < 0) { nt = .12; nearest(); R.ui.slow(); } if (R.coach && !R.cine) R.coach.tick(dt); if (R.zone === 'realm') { const u = w.C.portal.material.uniforms.uK; u.value += ((R.gk || .3) - u.value) * Math.min(1, dt * 2.4); }
   w.sky.update(dt, t, R.cine ? R.cam.position.clone().setY(2).lerp(new T.Vector3(0, 2, 0), .5) : R.me_().g.position); if (py) py.post(dt, t); const u = w.water.material.uniforms; u.uFogC.value.copy(w.scene.fog.color); u.uFog.value.set(w.scene.fog.near, w.scene.fog.far); if (R.q === 1 && fr % 3 === 0) R.ren.shadowMap.needsUpdate = true; reflect(w); R.ren.render(w.scene, R.cam); R.ui.tags(dt); R.sound.tick(dt); watch();
 }
 export async function open(zone = 'realm') {
@@ -223,6 +230,6 @@ export async function open(zone = 'realm') {
   if (!R.open) return; R.fp = !!LS.get('tarteeb-rfp', false); R.ui.cam(); R.want = 6.4; window.worldNet = net; window.worldBin = bin; cancelAnimationFrame(R.raf); last = performance.now(); fw.t = last; fw.n = 0; R.raf = requestAnimationFrame(loop); R.go(zone === 'plaza' ? 'realm' : zone);
 }
 export function close() {
-  if (!R.open) return; R.open = false; cancelAnimationFrame(R.raf); clearTimeout(R.jt); if (R.editing) R.editing.end(); if (R.scoping) R.scoping(); R.ui.close(); R.ui.hide(); R.sound.stop(); document.body.classList.remove('wopen'); if (document.pointerLockElement) document.exitPointerLock(); try { send({ t: 'wleave' }); } catch {} for (const id of [...R.P.keys()]) delP(id); if (R.homeW) { R.homeW.dispose(); R.homeW = null; } R.keys = {}; R.cine = null; R.zone = ''; R.isle = null;
+  if (!R.open) return; if (R.city && R.city.live) R.city.live.leave(); R.open = false; cancelAnimationFrame(R.raf); clearTimeout(R.jt); if (R.editing) R.editing.end(); if (R.scoping) R.scoping(); R.ui.close(); R.ui.hide(); R.sound.stop(); document.body.classList.remove('wopen'); if (document.pointerLockElement) document.exitPointerLock(); try { send({ t: 'wleave' }); } catch {} for (const id of [...R.P.keys()]) delP(id); if (R.homeW) { R.homeW.dispose(); R.homeW = null; } R.keys = {}; R.cine = null; R.zone = ''; R.isle = null;
 }
 R.exit = close; R.retry = () => { close(); setTimeout(() => open(), 80); }; export const _R = R;

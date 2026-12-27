@@ -6,11 +6,12 @@ import { buildPlaces } from './places.js';
 const TAU = Math.PI * 2, PI = Math.PI;
 export const isleAng = (a, b) => Math.atan2(b.z - a.z, b.x - a.x);
 
-export function buildCity(sc, M, L, opt) {
+export function buildCity(sc, M, L0, opt) {
+  const L = { ...L0, isles: L0.isles.filter(i => !i.e) }; // الضفة الجديدة بملف east.js
   const K = new Kit(sc, M), I = Object.fromEntries(L.isles.map(i => [i.id, i])), R = rng(2026), out = { K, I, tick: [] };
   const gaps = Object.fromEntries(L.isles.map(i => [i.id, []]));
   for (const [a, b, w] of L.bridges) { gaps[a].push([isleAng(I[a], I[b]), w]); gaps[b].push([isleAng(I[b], I[a]), w]); }
-  gaps.secret.push([Math.atan2(-34.2 + 47, -50.6 + 47), 3]); gaps.studio.push([Math.atan2(-17.5, 6.5), 3]); if (L.pier) gaps.arrive.push([L.pier.a, L.pier.w]);
+  { const e = L0.isles.find(i => i.id === 'hakaya'); if (e) gaps.homes.push([isleAng(I.homes, e), 7]); } gaps.secret.push([Math.atan2(-34.2 + 47, -50.6 + 47), 3]); gaps.studio.push([Math.atan2(-17.5, 6.5), 3]); if (L.pier) gaps.arrive.push([L.pier.a, L.pier.w]);
 
   // ---------- الجزر ----------
   for (const s of L.isles) {
@@ -165,7 +166,7 @@ export function buildCity(sc, M, L, opt) {
   }
   // برك
   { const wm = new T.MeshStandardMaterial({ color: 0x1d6f7c, roughness: .05, metalness: .15, transparent: true, opacity: .86 }); wm.onBeforeCompile = q => { q.uniforms.uTime = opt.U.time; q.vertexShader = 'varying vec2 vWp;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(position,1.)).xz;'); q.fragmentShader = 'uniform float uTime; varying vec2 vWp;\n' + q.fragmentShader.replace('#include <normal_fragment_maps>', 'vec2 rp=vec2(sin(vWp.x*4.+uTime*1.7+sin(vWp.y*3.+uTime)),cos(vWp.y*4.3-uTime*1.4+sin(vWp.x*2.6-uTime))); normal=normalize(normal+(viewMatrix*vec4(rp.x*.05,0.,rp.y*.05,0.)).xyz);'); };
-    for (const [q, r] of [[out.pool, out.pool.r], [out.pond, out.pond.r]]) { const m = new T.Mesh(new T.CircleGeometry(r, 48).rotateX(-PI / 2), wm); m.position.set(q.x, q.y + (r > 5 ? .1 : 0), q.z); m.receiveShadow = true; m.renderOrder = 1; sc.add(m); }
+    for (const [q, r] of [[out.pool, out.pool.r], [out.pond, out.pond.r]]) { const m = new T.Mesh(new T.CircleGeometry(r, 48).rotateX(-PI / 2), wm); m.position.set(q.x, q.y + (r > 5 ? .1 : 0), q.z); m.receiveShadow = true; m.renderOrder = 1; sc.add(m); } out.wm = wm;
     K.group = 'garden'; const g = I.garden; K.at(g.x, g.h, g.z); for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 3.4 + (i % 4) * .8; K.add(new T.CircleGeometry(.36, 14, .3, TAU - .6).rotateX(-PI / 2), 'cloth', Math.cos(a) * r, .19, Math.sin(a) * r, { ry: i, c: 0x4f8f56, noao: 1, s: .8 + (i % 3) * .25 }); if (i % 3 === 0) K.bloom(Math.cos(a) * r, Math.sin(a) * r, .1, 3, 0xffc4dc, .22, .34); } }
   // شلالات من حواف الجزر العالية
   { const fm = fallMat(); for (const [id, a, w] of [['homes', .9, 4], ['homes', -.75, 3], ['garden', -.2, 4], ['garden', -1.9, 3], ['tower', -.35, 5], ['tower', PI + .35, 5], ['studio', 2.6, 3.4]]) { const s = I[id], r = s.r + 1.35, H = s.h - L.water + .1, g = new T.PlaneGeometry(w, H, 6, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = Math.max(0, .5 - p.getY(i) / H); p.setZ(i, Math.pow(t, .6) * .9 + Math.cos(p.getX(i) / w * PI) * .35); } const m = new T.Mesh(g, fm); m.position.set(s.x + Math.cos(a) * r, s.h - H / 2 - .1, s.z + Math.sin(a) * r); m.rotation.y = -a + PI / 2; m.renderOrder = 2; sc.add(m); (out.falls = out.falls || []).push({ x: m.position.x, y: L.water + 1, z: m.position.z }); K.group = id; K.at(s.x, s.h, s.z); K.box('stone', w + .5, .55, 1, Math.cos(a) * (s.r + .95), -.7, Math.sin(a) * (s.r + .95), { ry: -a + PI / 2 }); } }
@@ -177,12 +178,16 @@ export function buildCity(sc, M, L, opt) {
 
 // ---------- الأرض تحتك والتصادم ----------
 export class Ground {
-  constructor(K, L, pond) { this.F = K.floors; this.L = L; this.pond = pond; this.cell = new Map(); const put = (o, r) => { for (let x = Math.floor((o.x - r) / 8); x <= Math.floor((o.x + r) / 8); x++) for (let z = Math.floor((o.z - r) / 8); z <= Math.floor((o.z + r) / 8); z++) { const k = x + ',' + z; if (!this.cell.has(k)) this.cell.set(k, []); this.cell.get(k).push(o); } }; K.circles.forEach(c => put(c, c.r + .5)); K.obbs.forEach(c => put(c, Math.hypot(c.hw, c.hd) + .5)); }
+  constructor(K, L, pond) { this.F = []; this.L = L; this.pond = pond; this.cell = new Map(); this.fc = new Map(); this.add(K); }
+  // الأراضي مفهرسة بمربعات 12 متر، والأراضي المتحركة (off) تنضاف وتنشال بدون إعادة بناء
+  add(K) { for (const f of K.floors) { this.F.push(f); const b = f.t === 'disc' ? [f.x - f.r, f.x + f.r, f.z - f.r, f.z + f.r] : f.t === 'obb' ? (q => [f.x - q, f.x + q, f.z - q, f.z + q])(Math.hypot(f.hw, f.hd)) : f.t === 'br' ? (() => { const X = [], Z = []; for (const a of [f.s0, f.s1]) for (const q of [-f.w, f.w]) { X.push(f.x + a * f.c - q * f.s); Z.push(f.z + a * f.s + q * f.c); } return [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)]; })() : [f.x - 16, f.x + 16, f.z - 16, f.z + 16]; for (let x = Math.floor((b[0] - .3) / 12); x <= Math.floor((b[1] + .3) / 12); x++) for (let z = Math.floor((b[2] - .3) / 12); z <= Math.floor((b[3] + .3) / 12); z++) { const k = x + ',' + z; if (!this.fc.has(k)) this.fc.set(k, []); this.fc.get(k).push(f); } }
+    const put = (o, r) => { for (let x = Math.floor((o.x - r) / 8); x <= Math.floor((o.x + r) / 8); x++) for (let z = Math.floor((o.z - r) / 8); z <= Math.floor((o.z + r) / 8); z++) { const k = x + ',' + z; if (!this.cell.has(k)) this.cell.set(k, []); this.cell.get(k).push(o); } }; K.circles.forEach(c => put(c, c.r + .5)); K.obbs.forEach(c => put(c, Math.hypot(c.hw, c.hd) + .5)); }
   at(x, z, y) { // أعلى أرض تحت y+.6، أو null لو موية
-    let b = null; const lim = y + .62;
-    for (const f of this.F) { let h = null;
+    let b = null; const lim = y + .62, FL = this.fc.get(Math.floor(x / 12) + ',' + Math.floor(z / 12)); if (!FL && !this.dyn) return null;
+    if (this.dyn) for (const f of this.dyn) if (Math.hypot(x - f.x, z - f.z) < f.r && f.h <= lim && (b == null || f.h > b)) b = f.h;
+    if (FL) for (const f of FL) { let h = null; if (f.off) continue;
       if (f.t === 'disc') { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + .05) h = f.h; }
-      else if (f.t === 'br') { const dx = x - f.x, dz = z - f.z, a = dx * f.c + dz * f.s, q = -dx * f.s + dz * f.c; if (a > f.s0 && a < f.s1 && Math.abs(q) < f.w) { const t = (a - f.s0) / (f.s1 - f.s0); h = f.ha + (f.hb - f.ha) * t + Math.sin(t * Math.PI) * f.rise; } }
+      else if (f.t === 'br') { const dx = x - f.x, dz = z - f.z, a = dx * f.c + dz * f.s, q = -dx * f.s + dz * f.c; if (a > f.s0 && a < f.s1 && Math.abs(q) < f.w) { const t = (a - f.s0) / (f.s1 - f.s0); if (f.t0 != null && (t < f.t0 || t > f.t1)) continue; h = f.ha + (f.hb - f.ha) * t + Math.sin(t * Math.PI) * f.rise; } }
       else if (f.t === 'obb') { const dx = x - f.x, dz = z - f.z, a = dx * f.c - dz * f.s, q = dx * f.s + dz * f.c; if (Math.abs(a) < f.hw && Math.abs(q) < f.hd) h = f.h; }
       else if (f.t === 'spiral') h = this.spiral(x - f.x, z - f.z, lim - f.b, f.b);
       if (h != null && h <= lim && (b == null || h > b)) b = h; }

@@ -1,0 +1,20 @@
+// يفحص حركات الأبطال بدون شاشة: كل رقم له حركة، ما فيه قفزات مكسورة، القدم على الأرض وما تزحلق
+import fs from 'fs'; import path from 'path'; import { pathToFileURL, fileURLToPath } from 'url';
+const R = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public'), imp = f => import(pathToFileURL(path.join(R, f)));
+const T = await imp('vendor/three.module.min.js'), M = await imp('realm/moves.js'), { GLTFLoader } = await imp('vendor/GLTFLoader.js').catch(() => ({})), { MeshoptDecoder } = await imp('vendor/meshopt_decoder.module.js');
+let ok = 0, bad = 0; const t = (n, c, x = '') => { c ? ok++ : bad++; if (!c) console.log('BAD', n, x); else console.log('OK  ', n, x); };
+const buf = f => { const b = fs.readFileSync(path.join(R, f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+const LIB = M.readMoves(buf('realm/moves.bin')); await MeshoptDecoder.ready;
+const G = new GLTFLoader(); G.setMeshoptDecoder(MeshoptDecoder); const anims = (await new Promise((a, b) => G.parse(buf('haunt/anims.glb'), '', a, b))).animations;
+const SK = {}; for (let i = 0; i < 6; i++) { const b = buf(`realm/ch/k${i}h.bin`), n = new DataView(b).getUint32(0, true); SK['k' + i] = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))).sk; }
+const C = M.clipsFor(SK, anims, LIB), rig = i => { const by = {}, B = SK['k' + i].map(j => { const b = new T.Bone(); b.name = j.n; b.position.fromArray(j.t); b.quaternion.fromArray(j.r); return by[j.n] = b; }); const root = new T.Group(); SK['k' + i].forEach((j, k) => (j.p >= 0 ? B[j.p] : root).add(B[k])); root.updateMatrixWorld(true); return { root, by, mx: new T.AnimationMixer(root), h: Math.min(by.ball_l.getWorldPosition(new T.Vector3()).y) }; };
+const N = ['نجود', 'سديم', 'راكان', 'سلطان', 'دانة', 'غسق'], v = new T.Vector3(), codes = [...Array(14).keys()].concat([20, 21], [...Array(25).keys()].map(i => i + 22));
+t('مكتبة الحركات كاملة', Object.keys(LIB).length >= 70, Object.keys(LIB).length + ' حركة');
+for (let i = 0; i < 6; i++) {
+  const g = rig(i), L = { he: i + 1, id: i + 1, g: [1, 1, 0, 0, 1, 0][i] }, miss = [], nan = [], jump = []; const run = (clip, n, f) => { const a = g.mx.clipAction(clip); g.mx.stopAllAction(); a.reset().play(); for (let k = 0; k <= n; k++) { a.time = Math.min(clip.duration - 1e-4, k / n * clip.duration); g.mx.update(0); g.root.updateMatrixWorld(true); f(k); } a.stop(); };
+  for (const c of [...codes, 'AirUp', 'AirMid', 'Fall', 'Land', 'TurnL', 'TurnR', 'WalkB', 'StrL', 'StrR', 'Fid', 'Brisk']) { const q = C.pick(c, L); if (!q) { miss.push(c); continue; } const n = Math.max(8, Math.ceil(q.duration * 24)); let p = null; run(q, n, k => { const e = g.by.lowerarm_r.getWorldQuaternion(new T.Quaternion()), o = g.by.pelvis.getWorldPosition(new T.Vector3()); if (![e.x, o.x, o.y].every(Number.isFinite)) nan.push(c); if (p && k && e.angleTo(p) > (c === 20 || c === 12 ? 9 : 1.9)) jump.push(c); p = e; }); }
+  t(`${N[i]}: كل الحركات موجودة`, !miss.length, miss.join()); t(`${N[i]}: أرقام سليمة`, !nan.length, [...new Set(nan)].join()); t(`${N[i]}: ما فيه كسر مفاجئ بالذراع`, !jump.length, [...new Set(jump)].join());
+  let lo = 9, hi = -9; run(C.pick(0, L), 40, () => { const y = Math.min(g.by.ball_l.getWorldPosition(v).y, g.by.ball_r.getWorldPosition(v).y) - g.h; lo = Math.min(lo, y); hi = Math.max(hi, y); }); t(`${N[i]}: واقف على الأرض`, lo > -.025 && hi < .03, `${(lo * 100).toFixed(1)} إلى ${(hi * 100).toFixed(1)} سم`);
+  for (const [c, nm] of [[1, 'مشي'], ['Brisk', 'مشي سريع'], [3, 'جري']]) { const q = C.pick(c, L), n = 60, P = []; run(q, n, () => P.push(['ball_l', 'ball_r'].map(b => g.by[b].getWorldPosition(new T.Vector3())))); const dt = q.duration / n; let s = 0, w = 0; const mn = Math.min(...P.flat().map(p => p.y)); for (let k = 1; k <= n; k++) for (const j of [0, 1]) if (P[k][j].y < mn + .018 && P[k - 1][j].y < mn + .018) { s += Math.abs((P[k - 1][j].z - P[k][j].z) / dt - q.userData.sp); w++; } const e = w ? s / w / q.userData.sp : 1; t(`${N[i]}: القدم ما تزحلق (${nm})`, e < .30, `${q.userData.sp.toFixed(2)} م/ث، فرق ${(e * 100).toFixed(0)}%`); }
+}
+console.log(`\n${ok} من ${ok + bad} نجحت`); process.exit(bad ? 1 : 0);
