@@ -177,6 +177,8 @@ export function buildCity(sc, M, L0, opt) {
 }
 
 // ---------- الأرض تحتك والتصادم ----------
+// نفق داخل مصطبة: 1 = جوا النفق، [س،ع] = لمس جداره فيرجع له، 0 = بعيد عنه
+function tunnel(cuts, x, z, r) { let b = null, bd = 1.3; for (const [ax, az, bx, bz, w] of cuts) { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz), e = d - (w - r); if (e <= 0) return 1; if (e < bd) { bd = e; b = [px + (x - px) / d * (w - r), pz + (z - pz) / d * (w - r)]; } } return b || 0; }
 export class Ground {
   constructor(K, L, pond) { this.F = []; this.L = L; this.pond = pond; this.cell = new Map(); this.fc = new Map(); this.add(K); }
   // الأراضي مفهرسة بمربعات 12 متر، والأراضي المتحركة (off) تنضاف وتنشال بدون إعادة بناء
@@ -186,7 +188,7 @@ export class Ground {
     let b = null; const lim = y + .62, FL = this.fc.get(Math.floor(x / 12) + ',' + Math.floor(z / 12)); if (!FL && !this.dyn) return null;
     if (this.dyn) for (const f of this.dyn) if (Math.hypot(x - f.x, z - f.z) < f.r && f.h <= lim && (b == null || f.h > b)) b = f.h;
     if (FL) for (const f of FL) { let h = null; if (f.off) continue;
-      if (f.t === 'disc') { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + .05) h = f.h; }
+      if (f.t === 'disc') { const d = Math.hypot(x - f.x, z - f.z); if (d < f.r + .05) h = f.h; if (h != null && f.sec && d > f.sec.r) { const a = ((Math.atan2(z - f.z, x - f.x) - f.sec.a) % TAU + TAU) % TAU; if (a < f.sec.w) h = null; } if (h != null && f.hole) { const q = Math.hypot(x - f.hole.x, z - f.hole.z); if (q > f.hole.r0 && q < f.hole.r1) h = null; } }
       else if (f.t === 'br') { const dx = x - f.x, dz = z - f.z, a = dx * f.c + dz * f.s, q = -dx * f.s + dz * f.c; if (a > f.s0 && a < f.s1 && Math.abs(q) < f.w) { const t = (a - f.s0) / (f.s1 - f.s0); if (f.t0 != null && (t < f.t0 || t > f.t1)) continue; h = f.ha + (f.hb - f.ha) * t + Math.sin(t * Math.PI) * f.rise; } }
       else if (f.t === 'obb') { const dx = x - f.x, dz = z - f.z, a = dx * f.c - dz * f.s, q = dx * f.s + dz * f.c; if (Math.abs(a) < f.hw && Math.abs(q) < f.hd) h = f.h; }
       else if (f.t === 'spiral') h = this.spiral(x - f.x, z - f.z, lim - f.b, f.b);
@@ -196,11 +198,11 @@ export class Ground {
   spiral(x, z, lim, base) { const w = this.L.tower, d = Math.hypot(x, z); if (d > w.r0 + w.w + .3) return null; let a = Math.atan2(z, x) - w.a0; a = ((a % TAU) + TAU) % TAU; let best = null; for (let k = 0; k < 5; k++) { const h = (a / TAU + k) * w.turn; if (h > w.top || h > lim) break; const r = w.r0 - w.k * h * 1.6; if (d > r - .2 && d < r + w.w - .3) best = base + h; } return best; }
   // جدار البرج يمنعك تدخل جواه وأنت على الدرج
   push(x, z, y, r = .36) {
-    const w = this.L.tower, dx0 = x - w.x, dz0 = z - w.z, d0 = Math.hypot(dx0, dz0), hh = y - 1.6; if (d0 < 14 && hh > -.5 && hh < w.top - .4) { const m = w.r0 - w.k * Math.max(0, hh) * 1.6 + r; if (d0 < m && d0 > .01) { x = w.x + dx0 / d0 * m; z = w.z + dz0 / d0 * m; } }
+    const w = this.L.tower, dx0 = x - w.x, dz0 = z - w.z, d0 = Math.hypot(dx0, dz0), hh = y - (w.b == null ? 1.6 : w.b); if (d0 < 14 && hh > -.5 && hh < w.top - .4) { const m = w.r0 - w.k * Math.max(0, hh) * 1.6 + r; if (d0 < m && d0 > .01) { x = w.x + dx0 / d0 * m; z = w.z + dz0 / d0 * m; } }
     const L = this.cell.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)); if (L) for (const c of L) { if (y >= c.top - .3 || y < c.y0) continue;
-      if (c.r != null) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), m = c.r + r; if (d < m && d > 1e-4) { x = c.x + dx / d * m; z = c.z + dz / d * m; } }
+      if (c.r != null) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), m = c.r + r; if (c.cut && d < m) { const q = tunnel(c.cut, x, z, r); if (q === 1) continue; if (q) { x = q[0]; z = q[1]; continue; } } if (d < m && d > 1e-4) { x = c.x + dx / d * m; z = c.z + dz / d * m; } }
       else { const dx = x - c.x, dz = z - c.z, a = dx * c.c - dz * c.s, q = dx * c.s + dz * c.c, W = c.hw + r, D = c.hd + r; if (Math.abs(a) < W && Math.abs(q) < D) { let A = a, Q = q; if (W - Math.abs(a) < D - Math.abs(q)) A = Math.sign(a || 1) * W; else Q = Math.sign(q || 1) * D; x = c.x + A * c.c + Q * c.s; z = c.z - A * c.s + Q * c.c; } } }
     return [x, z];
   }
-  solid(x, y, z) { const w = this.L.tower, hh = y - 1.6, d0 = Math.hypot(x - w.x, z - w.z); if (hh > 0 && hh < w.top && d0 < w.r0 - w.k * hh * 1.6 + .2) return true; const L = this.cell.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)); if (!L) return false; for (const c of L) { if (y > c.top || y < c.y0 || c.top - c.y0 < 2 || c.thin) continue; if (c.r != null) { if (c.r > .5 && Math.hypot(x - c.x, z - c.z) < c.r + .15) return true; } else { const dx = x - c.x, dz = z - c.z; if (Math.abs(dx * c.c - dz * c.s) < c.hw + .2 && Math.abs(dx * c.s + dz * c.c) < c.hd + .2) return true; } } return false; }
+  solid(x, y, z) { const w = this.L.tower, hh = y - (w.b == null ? 1.6 : w.b), d0 = Math.hypot(x - w.x, z - w.z); if (hh > 0 && hh < w.top && d0 < w.r0 - w.k * hh * 1.6 + .2) return true; const L = this.cell.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)); if (!L) return false; for (const c of L) { if (y > c.top || y < c.y0 || c.top - c.y0 < 2 || c.thin) continue; if (c.r != null) { if (c.r > .5 && Math.hypot(x - c.x, z - c.z) < c.r + .15 && !(c.cut && y < c.top - 5 && tunnel(c.cut, x, z, .1) === 1)) return true; } else { const dx = x - c.x, dz = z - c.z; if (Math.abs(dx * c.c - dz * c.s) < c.hw + .2 && Math.abs(dx * c.s + dz * c.c) < c.hd + .2) return true; } } return false; }
 }

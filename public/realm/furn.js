@@ -4,9 +4,10 @@ import { Kit } from './kit.js';
 import { mats, U } from './mats.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
+import { FURN4, LIVE4, R4 } from './furn4.js';
 const TAU = Math.PI * 2, PI = Math.PI, GL = {}, TPL = {};
 const SIZE = { sofa: 2.2, arm: 1, tv: 1.1, shelf: 1.6, books: .8, chess: .7, chest: 1.1, clock: .8, bed: 2.2, cab: 1.3, mirror: 1, bust: .6, heater: 1.2, crate: .8, barrel: .7, tbl: 1.6, chair: .6, lamp: .4 };
-export const R0 = { r_fount: 1.3, r_canopy: 1.5, r_divan: 1.3, r_arch: .5, r_star: .8, r_lamp: .3, r_tree: .55, r_olive: .4, r_table: .7, r_stool: .35, r_screen: .5, r_rug: 0, r_col: .35, r_pool: 1.5, r_tablet: .5, r_bloom: .6, h_lantern: .3, h_gear: .5, h_books: .35, h_heart: .5, h_tank: .75, h_boat: .4, h_dallah: .4, h_tree: .5, h_trophy: .35, h_paint: .5, h_chair: .35, rug: 0, books: .4, chess: .4, dallah: .3 };
+export const R0 = { r_fount: 1.3, r_canopy: 1.5, r_divan: 1.3, r_arch: .5, r_star: .8, r_lamp: .3, r_tree: .55, r_olive: .4, r_table: .7, r_stool: .35, r_screen: .5, r_rug: 0, r_col: .35, r_pool: 1.5, r_tablet: .5, r_bloom: .6, h_lantern: .3, h_gear: .5, h_books: .35, h_heart: .5, h_tank: .75, h_boat: .4, h_dallah: .4, h_tree: .5, h_trophy: .35, h_paint: .5, h_chair: .35, rug: 0, books: .4, chess: .4, dallah: .3, ...R4 };
 const kit = f => { const g = new T.Group(), K = new Kit(g, mats()); K.group = 'f'; K.at(0, 0, 0); f(K, g); K.plant(); K.flush(); g.userData.lamps = K.lamps; return g; };
 const NEW = {
   fount: K => { K.lathe('marble', [[1.15, 0], [1.2, .4], [1.05, .5], [.95, .42], [.95, .2], [0, .2]], 0, 0, 0, { seg: 8 }); K.lathe('marble', [[.3, .2], [.14, .5], [.1, .9], [.5, 1.05], [.46, 1.12], [0, 1.02]], 0, 0, 0, { seg: 20 }); K.cyl('glass', .94, .94, .04, 0, .36, 0, { seg: 24, c: 0x7fe0e8 }); K.lathe('brass', [[.08, 1.02], [.05, 1.3], [.12, 1.36], [.01, 1.5]], 0, 0, 0, { seg: 10 }); },
@@ -37,6 +38,7 @@ const NEW = {
   h_chair: K => { for (const [x, z] of [[-.22, -.2], [.22, -.2], [-.22, .22], [.22, .22]]) K.cyl('wood', .025, .03, z < 0 ? 1.05 : .46, x, 0, z, { seg: 7 }); K.box('wood', .54, .05, .52, 0, .44, .01); K.box('cloth', .48, .07, .46, 0, .48, .01, { c: 0x1f7f85 }); for (let i = 0; i < 4; i++) K.box('wood', .04, .42, .025, -.15 + i * .1, .56, -.2); K.box('wood', .54, .1, .04, 0, .96, -.2); K.box('cloth', .26, .02, .2, .02, .56, .05, { c: 0xf4f1ea, ry: .3 }); },
   tablet: (K, g) => { K.box('marble', .8, .2, .5, 0, 0, 0); K.box('marble', 1, 1.6, .12, 0, .24, 0); K.box('brass', 1.04, .05, .15, 0, 1.84, 0); }
 };
+Object.assign(NEW, FURN4);
 const cl = (K, c) => K, OLD = {
   rug: K => { K.box('cloth', 3, .02, 2, 0, .005, 0, { c: 0x8a1c1c }); for (let i = 0; i < 7; i++) K.box('cloth', .24, .024, .24, -1.2 + i * .4, .006, 0, { c: i % 2 ? 0xf2ead8 : 0xe0bd7c, ry: PI / 4 }); for (const z of [-.85, .85]) K.box('cloth', 3, .024, .1, 0, .006, z, { c: 0x16130f }); }, cush: K => { K.box('cloth', 2.2, .35, .8, 0, 0, 0, { c: 0x8a1c1c }); K.box('cloth', 2.2, .6, .25, 0, .25, -.3, { c: 0x5e1420 }); K.box('cloth', 2.22, .08, .27, 0, .55, -.3, { c: 0xe0bd7c }); },
   palm: K => { K.lathe('stone', [[.24, 0], [.34, .5], [.26, .5], [0, .42]], 0, 0, 0, { seg: 10 }); K.at(0, .4, 0); K.palm(0, 0, 2.2); }, dallah: K => { K.cyl('brass', .45, .42, .04, 0, 0, 0, { seg: 24 }); K.lathe('brass', [[.12, .04], [.17, .16], [.07, .3], [.1, .38], [.01, .5]], 0, 0, 0, { seg: 14 }); K.cyl('brass', .012, .035, .26, .16, .2, 0, { rz: -.8, seg: 6 }); for (let i = 0; i < 4; i++) K.cyl('cloth', .05, .035, .06, Math.cos(i * 1.2 + .8) * .31, .04, Math.sin(i * 1.2 + .8) * .31, { seg: 8 }); },
@@ -45,6 +47,6 @@ const cl = (K, c) => K, OLD = {
 };
 export async function furn(R, id) {
   const f = R.meta.furn.find(x => x.id === id); if (!f) return new T.Group(); const [k, n] = f.f.split(':');
-  if (n) { const F = k === 'r' ? NEW[n] : OLD[n]; if (!F) return new T.Group(); if (!TPL[id]) TPL[id] = kit(F); const g = TPL[id].clone(true); g.userData = { ...TPL[id].userData }; if (n === 'tablet') { const rec = R.LS.get('tarteeb-rrec', [])[0] || 'uno', m = new T.Mesh(new T.PlaneGeometry(.88, 1.46), new T.MeshStandardMaterial({ map: R.face(rec), roughness: .4 })); m.position.set(0, 1.04, .065); g.add(m); } return g; }
+  if (n) { const F = k === 'r' ? NEW[n] : OLD[n]; if (!F) return new T.Group(); if (!TPL[id]) TPL[id] = kit(F); const g = TPL[id].clone(true); g.userData = { ...TPL[id].userData }; if (n === 'tablet') { const rec = R.LS.get('tarteeb-rrec', [])[0] || 'uno', m = new T.Mesh(new T.PlaneGeometry(.88, 1.46), new T.MeshStandardMaterial({ map: R.face(rec), roughness: .4 })); m.position.set(0, 1.04, .065); g.add(m); } if (LIVE4[n]) LIVE4[n](g); return g; }
   const s = await (GL[f.f] || (GL[f.f] = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/haunt/props/' + f.f + '.glb').then(g => { const o = g.scene, B = new T.Box3().setFromObject(o), z = B.getSize(new T.Vector3()), k = (SIZE[id] || 1) / Math.max(z.x, z.z), w = new T.Group(); o.scale.multiplyScalar(k); o.updateMatrixWorld(true); const b = new T.Box3().setFromObject(o); o.position.y -= b.min.y; o.position.x -= (b.min.x + b.max.x) / 2; o.position.z -= (b.min.z + b.max.z) / 2; o.traverse(m => { if (m.isMesh) { m.castShadow = m.receiveShadow = true; } }); w.add(o); return w; }))); return s.clone(true);
 }

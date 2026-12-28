@@ -2,7 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import { rng, leafMat } from './mats.js';
 const TAU = Math.PI * 2, V = new T.Vector3(), Nn = new T.Vector3();
-const TILE = { stone: 4, marble: 5, spire: 5, plaster: 5, star: 5, pave: 6, roof: 3, wood: 2, rock: 9, grass: 7 };
+export const TILE = { stone: 4, marble: 5, spire: 5, plaster: 5, star: 5, pave: 6, roof: 3, wood: 2, rock: 9, grass: 7 };
 const C1 = new T.Color();
 
 export class Kit {
@@ -31,7 +31,7 @@ export class Kit {
       const [gr, mat] = key.split('|'); let n = 0; for (const g of L) n += g.attributes.position.count;
       const A = { position: 3, normal: 3, uv: 2, color: 3 }, geo = new T.BufferGeometry();
       for (const a in A) { const d = new Float32Array(n * A[a]); let o = 0; for (const g of L) { d.set(g.attributes[a].array, o); o += g.attributes[a].array.length; } geo.setAttribute(a, new T.BufferAttribute(d, A[a])); }
-      L.forEach(g => g.dispose()); geo.computeBoundingSphere(); const me = new T.Mesh(geo, this.M[mat]); me.name = key; me.castShadow = !/glow|lamp|grass|pave|star/.test(mat); me.receiveShadow = true; me.matrixAutoUpdate = false; this.sc.add(me); this.meshes.push(me);
+      L.forEach(g => g.dispose()); geo.computeBoundingSphere(); const me = new T.Mesh(geo, this.M[mat]); me.name = key; me.castShadow = !/glow|lamp|grass|pave|star|turf|earth/.test(mat); me.receiveShadow = true; me.matrixAutoUpdate = false; this.sc.add(me); this.meshes.push(me);
     }
     this.m.clear();
   }
@@ -112,7 +112,7 @@ export class Kit {
     for (const kind in this.leaves) {
       const cells = new Map(); for (const l of this.leaves[kind]) { const k = Math.round(l[0] / 48) + ',' + Math.round(l[2] / 48); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(l); }
       const g = new T.PlaneGeometry(1, 1), n = g.attributes.normal, mat = leafMat(kind); g.setAttribute('color', new T.BufferAttribute(new Float32Array(12).fill(1), 3)); const m = new T.Matrix4(), q = new T.Quaternion(), z1 = new T.Vector3(0, 0, 1), roll = new T.Quaternion();
-      for (const L of cells.values()) { const im = new T.InstancedMesh(g, mat, L.length); L.forEach((l, i) => { q.setFromUnitVectors(z1, Nn.set(l[3], l[4], l[5]).normalize()); roll.setFromAxisAngle(z1, i * 2.4); q.multiply(roll); im.setMatrixAt(i, m.compose(V.set(l[0], l[1], l[2]), q, new T.Vector3(l[6], l[6], l[6]))); im.setColorAt(i, l[7]); }); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'leaf|' + kind; this.sc.add(im); this.meshes.push(im); }
+      for (const L0 of cells.values()) { const L = L0.map((l, i) => [(i * .618034) % 1, l]).sort((a, b) => a[0] - b[0]).map(q => q[1]), im = new T.InstancedMesh(g, mat, L.length); L.forEach((l, i) => { q.setFromUnitVectors(z1, Nn.set(l[3], l[4], l[5]).normalize()); roll.setFromAxisAngle(z1, i * 2.4); q.multiply(roll); im.setMatrixAt(i, m.compose(V.set(l[0], l[1], l[2]), q, new T.Vector3(l[6], l[6], l[6]))); im.setColorAt(i, l[7]); }); im.castShadow = true; im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'leaf|' + kind; this.sc.add(im); this.meshes.push(im); }
     }
   }
 }

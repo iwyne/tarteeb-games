@@ -1464,7 +1464,7 @@ PTS.setRefHook(refDone);
 const SOC = require('./bxsoc')({ PTS, frGet, sockOf, send, roomOfKey, refreshLooks });
 PTS.BX.setHook(e => wss.clients.forEach(c => send(c, { t: 'bxdrop', n: e.n, pid: e.pid, id: e.id, it: e.t, r: e.r, b: e.b, sn: e.sn, left: e.left })));
 
-const WSAVE = { we: /^(talk|acc|adv|use|seq|work|fc|fp|ft|fh|h5|rps|sit|rite)$/, wq: /^(relic|find|wish|pn|lamp)$/ }, wSave = m => /^w(look|home|like|blk)$/.test(m.t) || !!(WSAVE[m.t] && WSAVE[m.t].test(String(m.op || '')));
+const WSAVE = { we: /^(talk|acc|adv|use|seq|work|fc|fp|ft|fh|h5|rps|sit|rite)$/, wq: /^(relic|find|wish|pn|lamp)$/, w4: /^(find|post|dial|gem|crown|tap|top|guard|blade|shard|solve)$/ }, wSave = m => /^w(look|home|like|blk)$/.test(m.t) || !!(WSAVE[m.t] && WSAVE[m.t].test(String(m.op || '')));
 // حالة الحفظ للمتصفحات: شريط يوضح إن الشراء موقف والنقاط تنتظر. نرسلها لما تتغير بس
 let svOk = true; if (STORE.on) setInterval(() => { const o = !OPEN || STORE.sure(); if (o === svOk) return; svOk = o; console.log(o ? 'رجع الحفظ' : 'الحفظ متعطل: وقفنا الشراء وأي تغيير'); wss.clients.forEach(c => send(c, { t: 'sv', ok: o ? 1 : 0 })); }, 1000).unref();
 const ipSocks = new Map(); // كم اتصال مفتوح من نفس IP (ضد اللي يفتح آلاف الاتصالات)
@@ -1507,7 +1507,7 @@ wss.on('connection', (ws, req) => {
       return STORE.tx(() => STAFF.handle(ws, m), { ws, slow: () => send(ws, { t: 'err', msg: 'لسا ما تأكد الحفظ، لا تعيدها' }), fail: () => send(ws, { t: 'err', msg: 'ما انحفظت' }) }); }
     if (m.t === 'hk') return HK && HK.msg(ws, m);
     if (m.t === 'fz') return FZ && FZ.handle(ws, m);
-    if (WORLD && /^w(e|join|mv|say|look|home|like|leave|gm|port|q|gate|tour|sync|blk|rep)$/.test(m.t)) { // عالم ترتيب. اللي يغيّر رصيد أو أغراض: يوقف لو الحفظ متعطل، ورده ينتظر التأكيد
+    if (WORLD && /^w(4|e|join|mv|say|look|home|like|leave|gm|port|q|gate|tour|sync|blk|rep)$/.test(m.t)) { // عالم ترتيب. اللي يغيّر رصيد أو أغراض: يوقف لو الحفظ متعطل، ورده ينتظر التأكيد
       if (!wSave(m)) return WORLD.act(ws, m); if (!STORE.sure()) return send(ws, { t: 'werr', x: GUARD.BUSY.err });
       return STORE.tx(() => WORLD.act(ws, m), { ws, slow: () => send(ws, { t: 'werr', x: GUARD.PEND.err }), fail: () => send(ws, { t: 'werr', x: 'ما انحفظت الحركة، حدّث الصفحة' }) });
     }

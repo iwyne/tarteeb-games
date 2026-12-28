@@ -1,6 +1,6 @@
 // ===== المدينة الجديدة (السيرفر): الكتالوج والشراء، الأنشطة، اللغز، الدعوات، البيوت =====
 // كل شي له قيمة ينحسب هنا: السعر، والملكية، والمكافآت، والمكان اللي أنت واقف فيه. المتصفح يعرض بس.
-const L = require('./public/realm/layout.json');
+const L = require('./public/realm/layout.json'), W4 = require('./public/realm/w4.js');
 
 // الكتالوج: id, الاسم, القسم, السعر, الندرة (0 عادي، 1 نادر، 2 فخم، 3 أسطوري), الوصف
 const ITEMS = [
@@ -38,6 +38,10 @@ const ITEMS = [
   ['bk:5', 'عباية الغريب', 'wear', 1, 3, 'نفس قماش عبايته. ما أحد يدري من وين.', 1], ['em:31', 'خطوة ترتيب', 'life', 1, 2, 'رقصة جماعية: اللي حولك ينضمون لها بنفس الإيقاع.', 1], ['em:32', 'عرضة أبو سعود', 'life', 1, 2, 'علّمك إياها بدر.', 1],
   ['pet:10', 'شفنين القلب', 'life', 1, 3, 'طلع من نور القلب، وقرر يمشي معك.', 1], ['pa:2', 'جرس حصة', 'life', 1, 1, 'جرس صغير لرفيقك، من ملاذ الرفقاء.', 1], ['pa:3', 'وشاح الريح', 'life', 1, 2, 'قصاصة من قماش ليان.', 1]
 ].map(([id, n, c, p, r, d, ex]) => ({ id, n, c, p, r, d, ex: ex || 0 }));
+// بضاعة العوالم الأربعة (public/realm/w4.js): w = العالم اللي تنباع فيه. وقرمز تنكسب بالاكتشافات وما تنباع
+ITEMS.push(...W4.GOODS.filter(g => !g.id.startsWith('f:')).map(g => ({ id: g.id, n: g.n, c: { of: 'of', bk: 'wear', hl: 'gear', tr: 'gear', pa: 'life' }[g.id.slice(0, 2)], p: g.p, r: g.r, d: g.d, ex: 0, w: g.w })), { id: 'he:7', n: 'قرمز، ناسجة الجسور', c: 'hero', p: 1, r: 3, d: 'بطلة عالم الظل. تنفتح لما تلقى اكتشافات عالمها الخمسة.', ex: 1 },
+  ...[['royal', 'بطلة عالم التاج. تنفتح لما ترجّع تاجها وتعدي اختبار العرش.'], ['dawn', 'بطل عالم الفجر. ينفتح لما تخلص تدريباته واختبار السيف.'], ['dusk', 'بطل عالم الشفق. ينفتح لما تجمع الشظايا السبع وتحل لغز الشرفة.']].map(([r, d]) => { const H = W4.HERO[r]; return { id: H.id, n: `${H.n}، ${H.t}`, c: 'hero', p: 1, r: 3, d, ex: 1 }; }),
+  { id: 'of:7-4', n: 'قرمز، ليل القرمز', c: 'of', p: 0, r: 3, d: 'شعر أسود بأطراف قرمزية، ونفس ردائها الأصلي. مجاني مع قرمز.', ex: 1 }, { id: 'of:9-1', n: 'آزر، خوذة الفارس', c: 'of', p: 0, r: 3, d: 'نفس درعه وخوذته فوق راسه. مجاني مع آزر.', ex: 1 });
 const IM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 const PETNAME = { 1: 'pet:cat', 2: 'pet:falcon', 3: 'pet:gazelle', 4: 'pet:sheep' }; // الأسماء القديمة بـ u.pets
 const RELIC = 30, RELIC_ALL = 300, DAILY = 20, DAILY_ALL = 30, ORDER_WIN = 25, PUZ = [2, 0, 3, 1, 4]; // ترتيب القناديل من الصغير للكبير
@@ -71,7 +75,7 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
   }
   const bump = hit;
   function shop(u, k, id) {
-    if (!u) return { err: 'العب جولة أول عشان يصير لك حساب' }; const it = IM[id]; if (!it) return { err: 'ما لقيناه' }; if (it.ex) return { err: 'هذا ما ينباع، تكسبه من قصة المدينة' }; if (owns(u, id)) return { err: 'عندك هذا' };
+    if (!u) return { err: 'العب جولة أول عشان يصير لك حساب' }; const it = IM[id]; if (!it) return { err: 'ما لقيناه' }; if (id === 'he:7') return { err: 'قرمز ما تنباع. لقّ اكتشافات عالم الظل الخمسة وتنفتح لك' }; if (id.startsWith('he:')) return { err: 'أبطال العوالم ما ينباعون. كل واحد له طريق بعالمه وينفتح ببلاش' }; if (it.ex) return { err: 'هذا ما ينباع، تكسبه من قصة المدينة' }; if (owns(u, id)) return { err: 'عندك هذا' }; if (id.startsWith('of:7-') && !owns(u, 'he:7')) return { err: 'افتح قرمز أول: لقّ اكتشافات عالم الظل الخمسة' };
     if ((u.bal || 0) < it.p) return { err: 'رصيدك ما يكفي' };
     u.bal -= it.p; if (id.startsWith('pet:') && PETNAME[id.slice(4)]) (u.pets = u.pets || []).push(PETNAME[id.slice(4)]); else (u.wi = u.wi || []).push(id); PTS.saveUser(k); return { ok: true, id, bal: u.bal };
   }

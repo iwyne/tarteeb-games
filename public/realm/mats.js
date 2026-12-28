@@ -12,10 +12,10 @@ function noiseTile(n, per, seed) {
     for (let x = 0; x < n; x++) { const fx = x * f, ix = fx | 0, tx = fx - ix, sx = tx * tx * (3 - 2 * tx), c = ix % per, d = (ix + 1) % per; const p = G[a + c] + (G[a + d] - G[a + c]) * sx, q = G[b + c] + (G[b + d] - G[b + c]) * sx; o[y * n + x] = p + (q - p) * sy; } }
   return o;
 }
-function fbm(n, per, oct, seed) { const o = new Float32Array(n * n); let a = .5, t = 0; for (let k = 0; k < oct; k++) { const m = noiseTile(n, per << k, seed + k * 13); for (let i = 0; i < o.length; i++) o[i] += m[i] * a; t += a; a *= .5; } for (let i = 0; i < o.length; i++) o[i] /= t; return o; }
+export function fbm(n, per, oct, seed) { const o = new Float32Array(n * n); let a = .5, t = 0; for (let k = 0; k < oct; k++) { const m = noiseTile(n, per << k, seed + k * 13); for (let i = 0; i < o.length; i++) o[i] += m[i] * a; t += a; a *= .5; } for (let i = 0; i < o.length; i++) o[i] /= t; return o; }
 
 // من ارتفاع + لون → خامة لون + نتوء + خشونة
-function make(n, fn, { bump = 2, rep = 1 } = {}) {
+export function make(n, fn, { bump = 2, rep = 1 } = {}) {
   const H = new Float32Array(n * n), C = new Uint8ClampedArray(n * n * 4), R = new Uint8ClampedArray(n * n * 4), out = [0, 0, 0, 0, 0];
   for (let y = 0, i = 0; y < n; y++) for (let x = 0; x < n; x++, i++) { fn(x / n, y / n, i, out); H[i] = out[0]; C[i * 4] = out[1]; C[i * 4 + 1] = out[2]; C[i * 4 + 2] = out[3]; C[i * 4 + 3] = 255; const g = out[4] * 255; R[i * 4] = 255; R[i * 4 + 1] = g; R[i * 4 + 2] = 0; R[i * 4 + 3] = 255; }
   const NM = new Uint8ClampedArray(n * n * 4);
@@ -26,7 +26,7 @@ function make(n, fn, { bump = 2, rep = 1 } = {}) {
 const hex = h => [h >> 16 & 255, h >> 8 & 255, h & 255];
 const mixc = (o, a, b, t) => { o[1] = a[0] + (b[0] - a[0]) * t; o[2] = a[1] + (b[1] - a[1]) * t; o[3] = a[2] + (b[2] - a[2]) * t; };
 
-export const U = { night: { value: 0 }, time: { value: 0 }, wet: { value: 0 }, wind: { value: 1 }, sunDir: { value: new T.Vector3(0, 1, 0) } };
+export const U = { night: { value: 0 }, lit: { value: 0 }, time: { value: 0 }, wet: { value: 0 }, wind: { value: 1 }, sunDir: { value: new T.Vector3(0, 1, 0) } };
 let LIB = null;
 export function mats(low) {
   if (LIB) return LIB;

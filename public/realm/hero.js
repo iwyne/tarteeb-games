@@ -24,7 +24,7 @@ function parse(buf) {
   return H;
 }
 export const file = f => { let p = FILES.get(f); if (p) { FILES.delete(f); FILES.set(f, p); return p; } p = fetch(DIR + f + '.bin?v=' + VER).then(r => { if (!r.ok) throw new Error('ch ' + f); return r.arrayBuffer(); }).then(b => (p.h = parse(b))); p.catch(() => FILES.delete(f)); FILES.set(f, p); if (FILES.size > 90) FILES.delete(FILES.keys().next().value); return p; };
-const VER = 2;
+const VER = 4;
 export function load() {
   return READY || (READY = (async () => {
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const [m, km, a, nm, mv] = await Promise.all([OLD() ? fetch(DIR + 'meta.json?v=' + VER).then(r => r.json()) : {}, fetch(DIR + 'heroes.json?v=' + VER).then(r => r.json()), L.loadAsync('/haunt/anims.glb'), fetch(DIR + 'npc.json?v=' + VER).then(r => r.json()).catch(() => ({})), fetch(DIR.replace('ch/', '') + 'moves.bin?v=' + VER).then(r => r.arrayBuffer())]); NM = nm;
@@ -38,7 +38,7 @@ function bones(id, sk) { if (SK[id]) return; SK[id] = sk; const M = []; sk.forEa
 const RG = ['torso', 'uarm', 'farm', 'hand', 'thigh', 'shin', 'foot'];
 function plan(L) {
   if (L.npc) { const k = 'n_' + L.npc; return { list: [[k, 'head'], [k, 'm']], lift: (NM[L.npc] || {}).lift || 0 }; }
-  if (L.he) { const i = L.he - 1, k = 'k' + i, o = KM[i].o[L.of], F = o.f == null ? L.of : o.f, B = L.bk === 5 ? 1 : L.bk; return { list: [[k + 'h', 'head'], [k + 'h', 'eyes'], [k + 'h', 'lash'], [k + 'h', 'teeth'], [`${k}_${F}`, 'm'], ...(B ? [] : [[`${k}_${F}`, 'b']]), ...(B === 1 || B === 4 ? [[`${k}b${B}`, 'm', L.bk === 5 ? { night: 1 } : null]] : [])], lift: o.lift || 0 }; }
+  if (L.he) { const i = L.he - 1, k = 'k' + i, o = KM[i].o[L.of], F = o.f == null ? L.of : o.f, B = L.bk === 5 ? 1 : L.bk; return { list: [[k + 'h', 'head', i === 8 && L.of === 1 ? { below: 1.47 } : null], ...(i === 8 && L.of === 1 ? [] : [[k + 'h', 'eyes'], [k + 'h', 'lash'], [k + 'h', 'teeth']]), [`${k}_${F}`, 'm'], ...(B && B !== 6 || i > 5 ? [] : [[`${k}_${F}`, 'b']]), ...((B === 1 || B === 4) && i < 6 ? [[`${k}b${B}`, 'm', L.bk === 5 ? { night: 1 } : null]] : [])], lift: o.lift || 0 }; }
   const m = META[L.g], F = [], hide = new Set(), add = (k, o) => { if (!m[k]) return; F.push([L.g + '_' + k, 'm', o]); for (const h of m[k].hide || []) hide.add(h); };
   const sk = m['ok' + L.ok] && m['ok' + L.ok].skirt, sh = 'sh' + (L.ok === 8 ? 3 : L.sh), tall = m[sh] && m[sh].tall; add('ok' + L.ok); if (!sk) add('lw' + (L.ok === 8 ? 0 : L.lw), tall ? { above: .385 } : null); add(sh);
   const hd = L.hd, hat = hd === 3 || hd === 4 || hd === 8; if (hd > 2 && hd !== 10 && L.hr !== 5) add('hr' + L.hr, hat ? { hat: 1 } : null); if (hd !== 7) add('hd' + (hd === 1 ? 0 : hd), hd === 1 ? { white: 1 } : null); if (hd === 12 || hd === 10) { /* القناع فوق النظارة */ } else if (L.gl) add('gl' + L.gl);
@@ -47,7 +47,7 @@ function plan(L) {
 }
 const hex = c => { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 function palette(L) {
-  if (L.npc) return NM[L.npc].pal.map(hex);
+  if (L.npc) { const q = NM[L.npc].pal.slice(); if (L.pal) for (const k in L.pal) q[k] = L.pal[k]; return q.map(hex); } // pal: نفس المجسم بألوان ثانية (باعة العوالم)
   if (L.he) return KM[L.he - 1].o[L.of].pal.map(hex);
   const s = hex(SKIN[L.sk]), lp = LIPS[L.lp] ? hex(LIPS[L.lp]) : null, mx = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   return [[255, 255, 255], s, hex(HAIRC[L.hc]), hex((L.ok === 3 || L.ok === 8) && L.oc === 0 ? '#1d1c22' : OCOL[L.oc]), hex(L.ok === 9 ? '#1b1830' : L.ok === 8 && L.o2 === 0 ? '#3f4630' : O2[L.o2]), hex(TRIM[L.tc]), hex(SHOEC[L.sc]), hex(L.hd === 0 ? '#b5121f' : L.hd === 1 ? '#f7f5ef' : L.hd === 10 && !L.hdc ? '#c86f3a' : HDC[L.hdc]), hex(HDC[L.bgc]), hex(EYEC[L.ec]), lp ? mx(s, lp, .62) : s];
@@ -60,24 +60,24 @@ const NIGHT = { 3: [21, 18, 34], 4: [36, 30, 58], 5: [84, 224, 210], 6: [14, 12,
 // ---------- الهندسة المدموجة ----------
 const GEO = new Map(), GK = ['g', 'fc', 'br', 'ok', 'lw', 'sh', 'hd', 'hr', 'bd', 'gl', 'bg', 'bk', 'sk', 'ec', 'hc', 'oc', 'o2', 'sc', 'hdc', 'bgc', 'tc', 'lp'];
 async function geoFor(L, lod) {
-  const key = lod + '|' + (L.npc ? 'n' + L.npc : L.he ? ['k', L.he, L.of, L.bk === 1 || L.bk === 4 || L.bk === 5 ? L.bk : L.bk ? 9 : 0].join() : GK.map(k => L[k]).join(',')); let e = GEO.get(key); if (e) { e.ref++; return e; }
+  const key = lod + '|' + (L.npc ? 'n' + L.npc + (L.pal ? JSON.stringify(L.pal) : '') : L.he ? ['k', L.he, L.of, L.bk === 1 || L.bk === 4 || L.bk === 5 ? L.bk : L.bk ? 9 : 0].join() : GK.map(k => L[k]).join(',')); let e = GEO.get(key); if (e) { e.ref++; return e; }
   const pl = plan(L), S = await Promise.all(pl.list.map(async ([f, k, o]) => [(await file(f)).parts[k], o, k])).then(q => q.filter(x => x[0])); if (L.he) bones(skid(L), (await file(skid(L) + 'h')).sk); else if (L.npc) bones(skid(L), (await file('n_' + L.npc)).sk);
   e = GEO.get(key); if (e) { e.ref++; return e; }
   const pal = palette(L), fc = L.fc && !L.he ? 'f' + L.fc : null, use = [], tmp = [0, 0, 0]; let nv = 0, ni = 0;
   for (const [p, o] of S) { // نختار مستوى التفاصيل ونرمي النقاط اللي ما تنستخدم
-    let I = p.I[lod]; if (o && o.above) { const J = []; for (let i = 0; i < I.length; i += 3) if (p.P[I[i] * 3 + 1] > o.above || p.P[I[i + 1] * 3 + 1] > o.above || p.P[I[i + 2] * 3 + 1] > o.above) J.push(I[i], I[i + 1], I[i + 2]); I = J; }
+    let I = p.I[lod]; if (o && o.above) { const J = []; for (let i = 0; i < I.length; i += 3) if (p.P[I[i] * 3 + 1] > o.above || p.P[I[i + 1] * 3 + 1] > o.above || p.P[I[i + 2] * 3 + 1] > o.above) J.push(I[i], I[i + 1], I[i + 2]); I = J; } if (o && o.below) { const J = []; for (let i = 0; i < I.length; i += 3) if (p.P[I[i] * 3 + 1] < o.below) J.push(I[i], I[i + 1], I[i + 2]); I = J; }
     let mp = null, or = null, n = p.n; if (lod || I.length !== p.I[lod].length) { mp = new Int32Array(p.n).fill(-1); or = []; for (let i = 0; i < I.length; i++) if (mp[I[i]] < 0) { mp[I[i]] = or.length; or.push(I[i]); } n = or.length; } use.push([p, o, I, mp, or, n, nv]); nv += n; ni += I.length;
   }
-  const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), A = new Uint8Array(nv * 4), B = new Uint8Array(nv * 4), J = new Uint8Array(nv * 4), K = new Uint8Array(nv * 4), UQ = L.he || L.npc ? new Uint16Array(nv * 2) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let ii = 0; const face = [];
+  const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), A = new Uint8Array(nv * 4), B = new Uint8Array(nv * 4), J = new Uint8Array(nv * 4), K = new Uint8Array(nv * 4), UQ = L.he || L.npc ? new Uint16Array(nv * 2) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let ii = 0; const face = []; const mul = L.he === 8 ? .87 : 1, lft = L.he === 10 ? [13, 10, 24] : [0, 0, 0]; // قماش أليورا الأبيض ما يحترق بالضو، وأسود نيرون ما يضيع بالليل
   use.forEach(([p, o, Ix, mp, or, n, b], pi) => {
     const D = fc && p.X[fc], src = D ? p.P.slice() : p.P; if (D) for (let i = 0; i < D.I.length; i++) for (let j = 0; j < 3; j++) src[D.I[i] * 3 + j] += D.D[i * 3 + j];
     for (let v = 0; v < n; v++) {
       const s = or ? or[v] : v, d = b + v; let x = src[s * 3], y = src[s * 3 + 1], z = src[s * 3 + 2]; if (o && o.hat) { tmp[0] = x; tmp[1] = y; tmp[2] = z; squash(L.g, x, y, z, tmp); [x, y, z] = tmp; } P[d * 3] = x; P[d * 3 + 1] = y; P[d * 3 + 2] = z;
-      N[d * 4] = p.N[s * 3]; N[d * 4 + 1] = p.N[s * 3 + 1]; N[d * 4 + 2] = p.N[s * 3 + 2]; const sl = p.M[s * 6], cl = o && o.night ? NIGHT[sl] || pal[sl] : pal[sl]; for (let j = 0; j < 3; j++) C[d * 4 + j] = Math.min(255, cl[j] * p.C[s * 3 + j] * 1.5 / 255); C[d * 4 + 3] = p.M[s * 6 + 5];
+      N[d * 4] = p.N[s * 3]; N[d * 4 + 1] = p.N[s * 3 + 1]; N[d * 4 + 2] = p.N[s * 3 + 2]; const sl = p.M[s * 6], cl = o && o.night ? NIGHT[sl] || pal[sl] : pal[sl]; for (let j = 0; j < 3; j++) C[d * 4 + j] = Math.min(255, cl[j] * p.C[s * 3 + j] * 1.5 / 255 * mul + lft[j]); C[d * 4 + 3] = p.M[s * 6 + 5];
       A[d * 4] = o && o.white && p.M[s * 6 + 1] === 15 ? 2 : p.M[s * 6 + 1]; A[d * 4 + 1] = p.M[s * 6 + 2]; A[d * 4 + 2] = p.M[s * 6 + 3]; A[d * 4 + 3] = p.M[s * 6 + 4]; B[d * 4] = p.U[s * 2]; B[d * 4 + 1] = p.U[s * 2 + 1]; B[d * 4 + 2] = sl; B[d * 4 + 3] = x > 0 ? 1 : 0; for (let j = 0; j < 4; j++) { J[d * 4 + j] = p.J[s * 4 + j]; K[d * 4 + j] = p.W[s * 4 + j]; } if (UQ && p.Q) { UQ[d * 2] = p.Q[s * 2]; UQ[d * 2 + 1] = p.Q[s * 2 + 1]; }
     }
     for (let i = 0; i < Ix.length; i++) I[ii++] = b + (mp ? mp[Ix[i]] : Ix[i]);
-    if (!lod && (p.X.blink || p.X.smile)) face.push([b, p.X]);
+    if (!lod && !mp && (p.X.blink || p.X.smile)) face.push([b, p.X]);
   });
   const g = new T.BufferGeometry(), at = (n, a, s, no) => g.setAttribute(n, new T.BufferAttribute(a, s, no)); at('position', P, 3); at('normal', N, 4, true); at('color', C, 4, true); at('aM', A, 4); at('aS', B, 4); at('skinIndex', J, 4); at('skinWeight', K, 4, true); if (UQ) at('aQ', UQ, 2, true); g.setIndex(new T.BufferAttribute(I, 1)); g.boundingSphere = new T.Sphere(V3(0, .95, 0), 1.5);
   let fn = 0; for (const [b, X] of face) for (const k in X) if (k.length > 2) for (const i of X[k].I) fn = Math.max(fn, b + i + 1); e = { g, key, ref: 1, face, fn, base: fn ? P.slice(0, fn * 3) : null, lift: pl.lift, tris: ni / 3 }; GEO.set(key, e); return e;
@@ -100,7 +100,7 @@ let WH = null; const WHITE = () => WH || (WH = new T.DataTexture(new Uint8Array(
 const FTX = new Map(); let FHQ = false; export const setFaceHQ = v => { FHQ = v; };
 export function faceTex(i, hq) { const n = hq === 2, k = i + (hq || FHQ ? '' : 's'); let t = FTX.get(k); if (t) return t; t = new T.TextureLoader().load(DIR + (n ? i + 'f' : 'k' + i + (hq || FHQ ? 'f' : 'fs')) + '.webp?v=' + VER, q => { q.ok = 1; const w = q.wait || []; q.wait = null; w.forEach(f => f()); }); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; t.wrapS = T.RepeatWrapping; FTX.set(k, t); return t; }
 // لين توصل صورة الوجه: لون بشرته نفسه، بدل وجه أسود
-const TONE = {}, SKT = ['#d6a077', '#f0cdb8', '#bb8259', '#b5805b', '#f2cbae', '#e6c6b2'];
+const TONE = {}, SKT = ['#d6a077', '#f0cdb8', '#bb8259', '#b5805b', '#f2cbae', '#e6c6b2', '#f2d6cd', '#f8ded6', '#eecdbc', '#efd6cc'];
 function faceOn(u, L, t) { if (t.ok) { u.value = t; return; } const c = L.npc ? palette(L)[1] : hex(SKT[L.he - 1]), k = c.join(); if (!TONE[k]) { TONE[k] = new T.DataTexture(new Uint8Array([...c, 255]), 1, 1); TONE[k].colorSpace = T.SRGBColorSpace; TONE[k].needsUpdate = true; } u.value = TONE[k]; (t.wait || (t.wait = [])).push(() => { u.value = t; }); }
 export function material() {
   const m = new T.MeshStandardMaterial({ color: 0xffffff, side: T.DoubleSide, roughness: 1, metalness: 0 }), u = { uT: TIME, uSw: { value: V3() }, uGz: { value: new T.Vector2() }, uHi: { value: 1.55 }, uLid: { value: 0 }, uLc: { value: new T.Vector3(-1, 0, 0) }, uFace: { value: WHITE() } }; m.userData.u = u; m.vertexColors = false;
@@ -151,7 +151,7 @@ export function material() {
       #endif
         if(D==1){ float w=dot(normal,dd); reflectedLight.directDiffuse+=alb*vec3(1.,.42,.28)*dl*.10*smoothstep(-.55,.05,w)*(1.-smoothstep(.05,.6,w)); reflectedLight.indirectDiffuse*=vec3(1.10,.985,.93); reflectedLight.indirectDiffuse+=alb*vec3(1.,.55,.42)*amb*fre*.10; }
         if(aH>0.){ vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); float vx=dFdx(vU.y),vy=dFdy(vU.y); vec3 tg=dx*vy-dy*vx; tg=cross(normal,cross(tg,normal)); vec3 tt=dx*vx+dy*vy; tt-=normal*dot(tt,normal); tt=length(tt)>1e-9?normalize(tt+normal*(hB-.5)*.45):vec3(0.,1.,0.); vec3 H1=normalize(dd+Vv); float th=dot(tt,H1), s1=pow(max(0.,sqrt(1.-th*th)),90.), th2=dot(normalize(tt+normal*.16),H1), s2=pow(max(0.,sqrt(1.-th2*th2)),22.); float vis=smoothstep(-.15,.45,dot(normal,dd)); reflectedLight.directSpecular*=.35; reflectedLight.directSpecular+=dl*vis*(s1*.085+s2*(alb*.55+.012)*.42); vec3 up=normalize(vec3(.1,1.,.35)+Vv); float t3=dot(tt,up); reflectedLight.indirectSpecular=reflectedLight.indirectSpecular*.45+amb*pow(max(0.,sqrt(1.-t3*t3)),26.)*(alb*.6+.02)*.35; }
-        if(sheen>0.) reflectedLight.indirectDiffuse+=(alb*.7+.06)*amb*fre*sheen; if(D!=8) reflectedLight.indirectDiffuse+=alb*amb*pow(1.-ndv,5.)*.10; if(D==29){ reflectedLight.directDiffuse*=.22; reflectedLight.directSpecular*=.10; reflectedLight.indirectSpecular*=.4; } if(uHi>1.) reflectedLight.indirectDiffuse+=alb*(amb*.30+vec3(.018,.020,.028))*(.35+.65*ndv); reflectedLight.indirectDiffuse*=uHi; }`);
+        if(sheen>0.) reflectedLight.indirectDiffuse+=(alb*.7+.06)*amb*fre*sheen; if(D!=8) reflectedLight.indirectDiffuse+=alb*amb*pow(1.-ndv,5.)*.10; if(D==29){ reflectedLight.directDiffuse*=.22; reflectedLight.directSpecular*=.10; reflectedLight.indirectSpecular*=.4; } if(D==8) reflectedLight.directSpecular=min(reflectedLight.directSpecular*.35,vec3(.10)); if(uHi>1.) reflectedLight.indirectDiffuse+=alb*(amb*.30+vec3(.018,.020,.028))*(.35+.65*ndv); reflectedLight.indirectDiffuse*=uHi; }`);
   };
   return m;
 }
@@ -164,10 +164,10 @@ function skeleton(g) {
 export function anchor(by, name, g) { const j = SK[g].find(q => q.n === name), inv = new T.Matrix4().fromArray(j.b), p = V3().setFromMatrixPosition(inv.clone().invert()), o = new T.Group(), m = inv.clone().multiply(new T.Matrix4().makeTranslation(p.x, p.y, p.z)); m.decompose(o.position, o.quaternion, o.scale); by[name].add(o); return o; }
 let EXT = null; export const setExt = f => { EXT = f; }; export const CLIP = CODES; export const tpl = () => (META ? { META, SK, CLIPS } : null);
 const tv = V3(), tw = V3(), tq = new T.Quaternion(), tq2 = new T.Quaternion(), te = new T.Euler(), tm = new T.Matrix4();
-const FACE = [[.10, 'warm'], [.12, 'cool'], [.16, 'joy'], [.08, 'warm'], [.18, 'joy'], [.04, 'cool']]; // ابتسامة كل بطل وتعبيره وقت الظهور
+const FACE = [[.10, 'warm'], [.12, 'cool'], [.16, 'joy'], [.08, 'warm'], [.18, 'joy'], [.04, 'cool'], [.08, 'warm'], [.10, 'warm'], [0, 'cool'], [.03, 'cool']]; // ابتسامة كل بطل وتعبيره وقت الظهور
 const TB = ['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head']; // العظام اللي نلفها فوق الحركة، ترجع لأصلها كل فريم
 export function build(L0) {
-  const L = clean(L0); if (L0.npc) { Object.assign(L, { npc: L0.npc, he: 0, id: 0, g: (NM && NM[L0.npc] || {}).g || 0, ht: 1, bw: 1, hd: 7, ok: 0, ey: 0, mo: 0, br: 0, hl: 0, bk: 0, pet: 0, fc: 0 }); } else if (OLD()) L.he = 0; else { L.he = heroOf(L); L.g = [1, 1, 0, 0, 1, 0][L.he - 1]; L.id = L.he; L.ey = L.mo = L.br = 0; } const root = new T.Group(), rg = new T.Group(); root.add(rg);
+  const L = clean(L0); if (L0.npc) { Object.assign(L, { npc: L0.npc, pal: L0.pal || null, he: 0, id: 0, g: (NM && NM[L0.npc] || {}).g || 0, ht: 1, bw: 1, hd: 7, ok: 0, ey: 0, mo: 0, br: 0, hl: 0, bk: 0, pet: 0, fc: 0 }); } else if (OLD()) L.he = 0; else { L.he = heroOf(L); L.g = [1, 1, 0, 0, 1, 0, 1, 1, 0, 0][L.he - 1]; L.id = L.he; L.ey = L.mo = L.br = 0; } const root = new T.Group(), rg = new T.Group(); root.add(rg);
   const st = { a: 0, lod: -1, want: 0, e: null, mesh: null, mx: null, acts: {}, act: null, n: 0, acc: 0, dead: false, t: Math.random() * 20, bl: 1 + Math.random() * 3, sac: 0, gx: 0, gy: 0, tgx: 0, tgy: 0, hy: 0, hp: 0, sw: V3(), sv: V3(), last: null, sp: 0, ry: 0, turn: 0, W: {}, land: 0, ex: { smile: 0, open: 0, brow: 0, frown: 0, blink: 0 }, air: 0 };
   const ch = { root, look: L, head: null, by: null, ready: null, target: null, talk: 0, mood: null, st, get tris() { return st.e ? st.e.tris : 0; }, set(a) { const was = st.a; st.a = a; st.dir = 0; st.idle = 0; if (!st.mx) return; if (was === 8 && a !== 8 && st.airT > .16) { st.land = 1; if (a === 0) { play('Land'); return; } } if (was === 5 && a > 0 && a < 4 && st.act && st.act.time < 4) layer(CLIPS.pick(5, L), 1.3); play(a); }, gesture(a, s) { if (st.mx) layer(CLIPS.pick(a, L), s || 0); }, update: tick, dispose() { st.dead = true; if (st.e) drop(st.e); st.e = null; if (st.mx) st.mx.stopAllAction(); if (st.mesh) { st.mesh.skeleton.dispose(); st.mesh.material.dispose(); } }, setLod(n) { st.force = n; } };
   const sc = (L.he ? 1 : [.955, 1, 1.05][L.ht]) * SCALE * (L.g ? 1.03 : 1.04), bw = L.he ? 1 : [.95, 1, 1.05][L.bw]; rg.scale.set(sc * bw, sc, sc * bw);
@@ -203,7 +203,7 @@ export function build(L0) {
   }
   function turn(b, x, y, z = 0) { b.parent.updateWorldMatrix(true, false); rg.getWorldQuaternion(tq); b.parent.getWorldQuaternion(tq2); const r = tq2.invert().multiply(tq); te.set(x, y, z, 'YXZ'); const d = new T.Quaternion().setFromEuler(te); b.quaternion.premultiply(r.clone().multiply(d).multiply(r.clone().invert())); }
   function facial(dt) {
-    const e = st.e, X = st.ex; if (!e || !e.fn) return; if (e.own && e.own !== ch && e.ref > 1 && !ch.studio && !e.own.st.dead) return; e.own = ch; st.t += dt; st.bl -= dt; const b0 = L.he ? [.17, .18, .16, .20, .11, .24][L.he - 1] : L.npc ? .14 : [0, .12, .38][L.ey] || 0; let bl = b0; if (st.bl < .22) { const q = st.bl / .22; bl = Math.max(b0, q > .55 ? (1 - q) / .45 : q / .55); if (st.bl <= 0) st.bl = Math.random() < .16 ? .34 : 1.8 + Math.random() * 4.2; }
+    const e = st.e, X = st.ex; if (!e || !e.fn) return; if (e.own && e.own !== ch && e.ref > 1 && !ch.studio && !e.own.st.dead) return; e.own = ch; st.t += dt; st.bl -= dt; const b0 = L.he ? [.17, .18, .16, .20, .11, .24, .16, .15, .16, .24][L.he - 1] : L.npc ? .14 : [0, .12, .38][L.ey] || 0; let bl = b0; if (st.bl < .22) { const q = st.bl / .22; bl = Math.max(b0, q > .55 ? (1 - q) / .45 : q / .55); if (st.bl <= 0) st.bl = Math.random() < .16 ? .34 : 1.8 + Math.random() * 4.2; }
     st.sac -= dt; if (st.sac <= 0) { st.sac = .5 + Math.random() * 2.4; st.tgx = (Math.random() - .5) * .20; st.tgy = (Math.random() - .5) * .09; } let gx = st.tgx, gy = st.tgy; if (ch.target && st.lk && (st.lk[0] || st.lk[1])) { gx = Math.max(-.40, Math.min(.40, (st.lk[0] - st.hy) * .75)) + st.tgx * .3; gy = Math.max(-.20, Math.min(.20, -(st.lk[1] - st.hp) * .7)) + st.tgy * .3; } const k = 1 - Math.exp(-dt * 22); st.gx += (gx - st.gx) * k; st.gy += (gy - st.gy) * k; const u = st.mesh.material.userData.u; u.uGz.value.set(st.gx, st.gy); u.uLid.value = bl;
     const md = ch.mood || (st.a === 4 || st.a === 11 || st.a === 12 ? 'joy' : st.a === 5 ? 'warm' : st.a > 19 && L.he ? FACE[L.he - 1][1] : null), T0 = L.he ? { smile: FACE[L.he - 1][0], open: 0, brow: 0, frown: 0 } : { smile: [.30, .75, .10][L.mo] + (L.ey === 1 ? .15 : 0), open: [0, .12, .20][L.mo], brow: [0, .15, .85][L.mo], frown: L.br === 1 ? .35 : 0 }; if (md === 'joy') { T0.smile = 1; T0.open = .38 + .14 * Math.sin(st.t * 7); T0.brow = .5; T0.frown = 0; } else if (md === 'warm') { T0.smile = .85; T0.brow = .4; } else if (md === 'cool') { T0.frown = .6; T0.smile = .22; }
     if (ch.talk > 0) { ch.talk -= dt; T0.open = .18 + .30 * Math.abs(Math.sin(st.t * 11.3) * Math.sin(st.t * 6.1 + 1)); T0.brow += .25 * Math.sin(st.t * 2.3); } const kk = 1 - Math.exp(-dt * 9); let ch_ = Math.abs(X.blink - bl) > .01; X.blink = bl; for (const n in T0) { const d = T0[n] - X[n]; if (Math.abs(d) > .004) { X[n] += d * kk; ch_ = true; } } if (!ch_ && st.fg === e) return; st.fg = e;
@@ -219,6 +219,6 @@ export function build(L0) {
   }
   ch.ready = load().then(() => { if (!st.mesh) return want(st.force != null ? st.force : CAM && CAM.position.distanceTo(root.getWorldPosition(tv)) > LODS[1] ? 2 : 0); }).catch(e => console.warn('hero', e.message)); return ch;
 }
-const EYE = [1.657, 1.717, 1.703, 1.716, 1.564, 1.773]; export const eyeH = L => L.he ? EYE[L.he - 1] * (L.g ? 1.03 : 1.04) + .025 : [1.6, 1.74, 1.88][L.ht == null ? 1 : L.ht]; // ارتفاع العين لكل بطل
+const EYE = [1.657, 1.717, 1.703, 1.716, 1.564, 1.773, 1.655, 1.662, 1.728, 1.730]; export const eyeH = L => L.he ? EYE[L.he - 1] * (L.g ? 1.03 : 1.04) + .025 : [1.6, 1.74, 1.88][L.ht == null ? 1 : L.ht]; // ارتفاع العين لكل بطل
 export const preload = async L => { await load(); const l = clean(L); if (!OLD()) l.he = heroOf(l); await Promise.all(plan(l).list.map(([f]) => file(f))); };
 export const stats = () => { let t = 0, v = 0; for (const e of GEO.values()) { t += e.tris * e.ref; v += e.g.attributes.position.count; } return { geos: GEO.size, tris: t, verts: v, files: FILES.size }; };

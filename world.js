@@ -4,8 +4,8 @@
 const crypto = require('crypto');
 
 // الشكل (نفس public/wavatar.js): الحدود، واللي يحتاج غرض من الباس
-const AVLIM = { he: 7, of: 4, fc: 6, id: 7, tc: 8, lp: 5, bk: 6, hl: 4, ht: 3, bw: 3, pet: 11, pa: 4, g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 11, hc: 10, bd: 5, ok: 16, oc: 20, o2: 15, lw: 6, sh: 10, sc: 11, hd: 14, hdc: 14, gl: 3, bg: 2, bgc: 14 };
-const AVDEF = { he: 0, of: 0, fc: 0, id: 0, tc: 0, lp: 0, bk: 0, hl: 0, ht: 1, bw: 1, pet: 0, pa: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
+const AVLIM = { he: 11, of: 6, fc: 6, id: 7, tc: 8, lp: 5, bk: 10, hl: 8, tr: 5, ht: 3, bw: 3, pet: 11, pa: 8, g: 2, sk: 8, ey: 3, ec: 6, br: 3, mo: 3, hr: 11, hc: 10, bd: 5, ok: 16, oc: 20, o2: 15, lw: 6, sh: 10, sc: 11, hd: 14, hdc: 14, gl: 3, bg: 2, bgc: 14 };
+const AVDEF = { he: 0, of: 0, fc: 0, id: 0, tc: 0, lp: 0, bk: 0, hl: 0, tr: 0, ht: 1, bw: 1, pet: 0, pa: 0, g: 0, sk: 3, ey: 0, ec: 0, br: 0, mo: 0, hr: 0, hc: 0, bd: 0, ok: 0, oc: 0, o2: 0, lw: 0, sh: 0, sc: 0, hd: 1, hdc: 0, gl: 0, bg: 0, bgc: 0 };
 // الحيوانات الأليفة: تنشرى بالرصيد (u.pets)
 const PETS = { 1: ['pet:cat', 250], 2: ['pet:falcon', 600], 3: ['pet:gazelle', 400], 4: ['pet:sheep', 250] };
 const SOUQ_N = 24, SOUQ_PRICE = 800; // دكاكين سوق المدينة (نفس public/wcity.js)
@@ -35,6 +35,8 @@ const FURN = [
 ].map(([id, n, c, f, deco]) => ({ id, n, c, f, deco: deco || null }));
 // تذكارات القصة: ما تنباع، وما تنحط بالبيت إلا للي كسبها (ex)
 FURN.push(...[['h_lantern', 'فانوس جد راشد'], ['h_gear', 'ساعة التروس'], ['h_books', 'كتب بلا اسم'], ['h_heart', 'قطعة من القلب'], ['h_tank', 'حوض الهامور'], ['h_boat', 'مركب سالم'], ['h_dallah', 'دلة أم خالد'], ['h_tree', 'شجرة الحكايات'], ['h_trophy', 'كأس الساحة'], ['h_paint', 'لوحة مها'], ['h_chair', 'كرسي سعود']].map(([id, n]) => ({ id, n, c: 0, f: 'r:' + id, deco: null, ex: 1 })));
+// أثاث العوالم الأربعة: ينشرى من محله بعالمه (w)
+FURN.push(...require('./public/realm/w4.js').GOODS.filter(g => g.id.startsWith('f:')).map(g => ({ id: g.id.slice(2), n: g.n, c: g.p, f: 'r:' + g.id.slice(2), deco: null, w: g.w, d: g.d, r: g.r })));
 const FMAP = Object.fromEntries(FURN.map(x => [x.id, x]));
 const HOME_W = 16, HOME_D = 12, HOME_MAX = 90, HOME_T = 13.4; // البيت ١٦×١٢ متر + تراس قدامه (المدينة الجديدة)، حد ٩٠ غرض
 const PLAZA_R = 34; // نص قطر الساحة
@@ -60,17 +62,18 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
   // الضفة الجديدة: القصة والمهام (tale.js) والأنشطة والربع (acts.js)
   const TL = require('./tale')({ send, PTS, Z, cast: (z, o) => cast(z, o), owns: RL.owns }); TL.WATER = -2.6; TL.chat = chat;
   const AC = require('./acts')({ send, PTS, Z, cast: (z, o) => cast(z, o), TL, mkRoom, blocked: RL.blocked }), X = { TL, AC };
+  const R4 = require('./realms')({ send, PTS, Z, cast: (z, o) => cast(z, o), RL }); // العوالم الأربعة
   let SOUQ = {}; ST.get('souq').then(v => { if (v) SOUQ = v; }).catch(() => {}); // i → {pid, n, title, t}
   const DECO = () => process.env.WORLD_DECO || decoNow();
   const ownsAv = (u, id) => !!u && ((u.sp && u.sp.got || []).includes(id) || (u.rw || []).includes(id) || (!!u.team && /^av:tm-/.test(id)));
   function cleanAv(l, u) {
     const o = { v: 2 }; l = avMigrate(l && typeof l === 'object' ? l : {});
-    for (const k in AVLIM) { let v = +l[k]; if (!(Number.isInteger(v) && v >= 0 && v < AVLIM[k])) v = AVDEF[k]; const n = AVNEED[k + ':' + v]; if (n && !ownsAv(u, n)) v = AVDEF[k]; if (k === 'pet' && v && !(u && (PETS[v] ? (u.pets || []).includes(PETS[v][0]) : RL.owns(u, 'pet:' + v)))) v = 0; if ((k === 'bk' || k === 'hl' || k === 'pa') && v && !RL.owns(u, k + ':' + v)) v = 0; o[k] = v; }
+    for (const k in AVLIM) { let v = +l[k]; if (!(Number.isInteger(v) && v >= 0 && v < AVLIM[k])) v = AVDEF[k]; const n = AVNEED[k + ':' + v]; if (n && !ownsAv(u, n)) v = AVDEF[k]; if (k === 'pet' && v && !(u && (PETS[v] ? (u.pets || []).includes(PETS[v][0]) : RL.owns(u, 'pet:' + v)))) v = 0; if ((k === 'bk' || k === 'hl' || k === 'pa' || k === 'tr') && v && !RL.owns(u, k + ':' + v)) v = 0; if (k === 'he' && v > 6 && !RL.owns(u, 'he:' + v)) v = 0; o[k] = v; }
     if (!o.he) { o.he = heroOf(o); o.of = 0; } if (o.of && !RL.owns(u, `of:${o.he}-${o.of}`)) o.of = 0; // لبس ما تملكه يرجع للأصلي
     return o;
   }
   const CITY_H = 46; // نفس public/wcity.js
-  const zoneOf = z => z === 'plaza' || z === 'realm' || z === 'city' || (MG && MG.isGame(z)) || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
+  const zoneOf = z => z === 'plaza' || z === 'realm' || z === 'realms' || z === 'city' || (MG && MG.isGame(z)) || /^h:[\w-]{6,12}$/.test(z || '') ? z : 'plaza';
   const pubRec = w => ({ id: w.id, n: w.n, pid: w.pid, look: w.look, x: w.x, z: w.z, y: w.y || 0, ry: w.ry, a: w.a, rk: w.rk, tt: w.tt, tb: w.tb, ctt: w.ctt, pn: w.pn || undefined });
   const cast = (zone, o, except) => { if (!Z.get(zone)) return; const s = JSON.stringify(o); PTS.after(() => { const m = Z.get(zone); if (m) for (const ws of m.keys()) if (ws !== except && ws.readyState === 1) ws.send(s); }); }; // من داخل عملية: بعد ما تنحفظ
   MG = require('./wgames')({ Z, cast, send, PTS, all });
@@ -92,8 +95,8 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     const home = zone.startsWith('h:') ? zone.slice(2) : null;
     const fromCity = zone === 'plaza' && m.from === 'city';
     const sx = home ? 0 : (Math.random() - .5) * 5, sz = home ? HOME_D / 2 - 1.5 : zone === 'city' ? CITY_H - 6 - Math.random() * 2 : fromCity ? -30 - Math.random() : 26 + Math.random() * 2;
-    const gsp = MG.isGame(zone) ? MG.spawn(zone) : zone === 'realm' ? RL.spawn(m.from) : null;
-    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: gsp ? gsp[0] : sx, z: gsp ? gsp[2] : sz, y: gsp ? gsp[1] : 0, ry: fromCity ? 0 : Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, tb: lk.tb || null, ctt: lk.ctt || null, dirty: true, mv: 0, v2: m.v === 2, bin: m.b === 1 }; w.pn = u && u.pn && look.pet ? u.pn[look.pet] || null : null;
+    const gsp = MG.isGame(zone) ? MG.spawn(zone) : zone === 'realm' ? RL.spawn(m.from) : zone === 'realms' ? R4.spawn() : null;
+    const w = ws.w = { id: nextId++, k, pid, zone, n: cleanName(m.name || (u && u.n) || 'زائر'), look, x: gsp ? gsp[0] : sx, z: gsp ? gsp[2] : sz, y: gsp ? gsp[1] : 0, ry: fromCity ? 0 : zone === 'realms' ? gsp[3] : Math.PI, a: 0, t: 0, rk: lk.rk || null, tt: lk.tt || null, tb: lk.tb || null, ctt: lk.ctt || null, dirty: true, mv: 0, v2: m.v === 2, bin: m.b === 1 }; w.pn = u && u.pn && look.pet ? u.pn[look.pet] || null : null;
     if (!Z.has(zone)) Z.set(zone, new Map());
     Z.get(zone).set(ws, w);
     const ps = [...Z.get(zone).values()].map(pubRec);
@@ -117,6 +120,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     if (m.t === 'wmv') { // الحركة: ١٥ بالثانية كحد، والسرعة ما تتعدى ٩ م/ث
       if (now - w.mv < 55) return; const dt = Math.min(1, (now - (w.mv || now)) / 1000) || .1; w.mv = now;
       let x = +m.x, z = +m.z; if (!isFinite(x) || !isFinite(z)) return;
+      if (w.zone === 'realms') { const q = R4.move(w, m, dt); if (!q) return; w.x = q[0]; w.y = q[1]; w.z = q[2]; if (q[3]) send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z }); w.ry = +m.ry || 0; w.a = RL.code(w, +m.a); w.dirty = true; return; }
       if (w.zone === 'realm') { const q = RL.move(w, m, dt); if (!q) return; w.x = q[0]; w.y = q[1]; w.z = q[2]; if (q[3]) send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z }); w.ry = +m.ry || 0; w.a = RL.code(w, +m.a); w.dirty = true; RL.track(ws, w); return; }
       const d = Math.hypot(x - w.x, z - w.z), max = (w.zone === 'm:camel' ? 12.5 : 9) * dt + .6; // الجمل أسرع if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; }
       if (w.zone === 'plaza') { const r = Math.hypot(x, z); if (r > PLAZA_R) { x *= PLAZA_R / r; z *= PLAZA_R / r; } }
@@ -131,6 +135,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
     if (m.t === 'wlike') return homeLike(ws, w).catch(() => {});
     if (m.t === 'wleave') return leave(ws);
     if (m.t === 'wgm') return MG.msg(ws, w, m);
+    if (m.t === 'w4') return R4.msg(ws, w, m);
     if (/^w(q|gate|tour|sync|blk|rep)$/.test(m.t)) return RL.msg(ws, w, m);
     if (m.t === 'we') { if (m.op === 'st' && w.zone !== 'realm') return TL.push(ws, w); if (w.zone !== 'realm' && !/^p/.test(m.op || '')) return; return TL.msg(ws, w, m) || AC.msg(ws, w, m); }
     if (m.t === 'wport') { // بوابة لعبة بالساحة: اللي واقفين عندها يدخلون غرفة وحدة سوا
