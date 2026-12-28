@@ -571,6 +571,8 @@
     ["لفّة حول المدينة","A loop around the city"],
     ["جسور جديدة تربط الأحياء ببعض، فما ترجع للميدان كل مرة.","New bridges join the districts, so you no longer go back to the square every time."],
     ["ادخل المدينة","Enter the city"],
+    ["خريطة مرسومة","An illustrated map"],
+    ["المدينة والعوالم مرسومة بمبانيها، والمس أي مكان يوديك له. الأماكن المقفولة تحت الغيوم لين تفتحها.","The city and realms drawn with their buildings. Tap any place to go there. Locked places stay under clouds until you open them."],
     ["افتح الباس","Open the pass"],
     ["شغّل التريلر","Play the trailer"],
     ["سكّر الستارة","Close the curtain"],
