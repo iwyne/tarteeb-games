@@ -7,13 +7,13 @@ module.exports = ({ send, PTS, Z, cast, RL }) => {
   const near = (w, x, z, r, h) => Math.hypot(w.x - x, w.z - z) < r && Math.abs((w.y || 0) - h) < 4.6;
   const QS = require('./quests4')({ send, PTS, RL, st, view, near });
   // مكان الظهور عند بوابة المدينة بالساحة، والوجه لنص الساحة
-  function spawn() { const m = [...(Z.get('realms') || new Map()).values()], c = [12.6, 12.6]; let b = null; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = .6 + (i % 3) * 1.1, x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r, d = Math.min(99, ...m.map(w => Math.hypot(w.x - x, w.z - z))); if (!b || d > b[4] + .5) b = [x, W4.I.plaza.h, z, Math.atan2(-x, -z), d]; } return b; }
+  function spawn() { const m = [...(Z.get('realms') || new Map()).values()], c = [13.2, 13.2]; let b = null; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, r = .6 + (i % 3) * 1.1, x = c[0] + Math.cos(a) * r, z = c[1] + Math.sin(a) * r, d = Math.min(99, ...m.map(w => Math.hypot(w.x - x, w.z - z))); if (!b || d > b[4] + .5) b = [x, W4.I.plaza.h, z, Math.atan2(-x, -z), d]; } return b; }
   function move(w, m, dt) {
     let x = +m.x, z = +m.z, y = +m.y; if (![x, y, z].every(isFinite)) return null; const d = Math.hypot(x - w.x, z - w.z), max = L.speed * 1.25 * dt + .7; let bad = false; if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; bad = d > max + 3; }
     const r = Math.hypot(x, z); if (r > L.bound) { x *= L.bound / r; z *= L.bound / r; } y = Math.max(L.water - 2, Math.min(40, Math.min(y, (w.y || 0) + 9 * dt + 1))); return [x, y, z, bad];
   }
   // مدخل كل عالم: أول الجزيرة من جهة الجسر
-  function door(id) { if (id === 'plaza') { const s = spawn(); return [s[0], s[1], s[2], s[3]]; } const i = W4.I[id], j = (Math.random() - .5) * 2.4, p = W4.at(id, j, i.r - 5); return [p[0], i.h, p[1], W4.face(id) + Math.PI]; }
+  function door(id) { if (id === 'plaza') { const s = spawn(); return [s[0], s[1], s[2], s[3]]; } const i = W4.I[id], j = (Math.random() - .5) * 2.4, p = W4.at(id, j, W4.door(id)); return [p[0], i.h, p[1], W4.face(id) + Math.PI]; }
   const put = (ws, w, p) => { w.x = p[0]; w.y = p[1]; w.z = p[2]; w.dirty = true; w.dl = null; send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z, ry: p[3] }); };
   // اكتشاف واحد: مكافأته، ولو كمّل الخمسة يفتح اللي يخص العالم
   function found(ws, w, u, f, extra) {

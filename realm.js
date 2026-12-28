@@ -1,6 +1,6 @@
 // ===== المدينة الجديدة (السيرفر): الكتالوج والشراء، الأنشطة، اللغز، الدعوات، البيوت =====
 // كل شي له قيمة ينحسب هنا: السعر، والملكية، والمكافآت، والمكان اللي أنت واقف فيه. المتصفح يعرض بس.
-const L = require('./public/realm/layout.json'), W4 = require('./public/realm/w4.js');
+const L = require('./public/realm/layout.json'), W4 = require('./public/realm/w4.js'), PL = require('./public/realm/plan.js').make(L);
 
 // الكتالوج: id, الاسم, القسم, السعر, الندرة (0 عادي، 1 نادر، 2 فخم، 3 أسطوري), الوصف
 const ITEMS = [
@@ -57,7 +57,7 @@ const pick3 = (seed, K) => { let h = 7; for (const c of seed) h = (h * 31 + c.ch
 const weekOf = d => pick3('w' + d, Object.keys(WEEK));
 const day = (t = Date.now()) => new Date(t + 3 * 3600e3).toISOString().slice(0, 10);
 function questsOf(d) { let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) >>> 0; const K = ['walk', 'sit', 'dance', 'wave', 'visit', 'tower', 'puzzle'], o = []; while (o.length < 3) { const i = h % K.length; o.push(K.splice(i, 1)[0]); h = (Math.imul(h, 1103515245) + 12345) >>> 0; h ^= h >>> 9; h >>>= 0; } return o; }
-const isle = (x, z) => { for (const i of L.isles) if (Math.hypot(x - i.x, z - i.z) < i.r) return i; return null; };
+const isle = PL.isleAt;
 
 module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, chat = null, extra = () => null }) => {
   const owns = (u, id) => { const it = IM[id]; if (it && !it.p) return true; if (!u) return false; if (id.startsWith('pet:') && (u.pets || []).includes(PETNAME[id.slice(4)])) return true; return (u.wi || []).includes(id); };
@@ -82,12 +82,12 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
   // مكان الظهور: أقل زحمة، وما أحد يطلع فوق أحد
   function spawn(from) {
     const A = L.isles, c = String(from || '').startsWith('h:') ? A.find(i => i.id === 'homes') : A.find(i => i.id === 'arrive'), m = [...(Z.get('realm') || new Map()).values()]; let best = null;
-    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, r = 3 + (i % 3) * 1.3, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r + (c.id === 'arrive' ? 2 : 0), d = Math.min(99, ...m.map(w => Math.hypot(w.x - x, w.z - z))); if (!best || d > best[3] + .5) best = [x, c.h, z, d]; } return best;
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, r = 3 + (i % 3) * 1.3, x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r + (c.id === 'arrive' ? -1 : 0), d = Math.min(99, ...m.map(w => Math.hypot(w.x - x, w.z - z))); if (!best || d > best[3] + .5) best = [x, c.h, z, d]; } return best;
   }
   // الحركة: السرعة والحدود (السيرفر ما يصدق أي مكان)
   function move(w, m, dt) {
     let x = +m.x, z = +m.z, y = +m.y; if (![x, y, z].every(isFinite)) return null; const d = Math.hypot(x - w.x, z - w.z), kart = !!w.kart, max = (kart ? 18.5 : L.speed) * 1.25 * dt + .7; let bad = false; if (d > max) { x = w.x + (x - w.x) / d * max; z = w.z + (z - w.z) / d * max; bad = d > max + 3; }
-    if (!bad && (m.a === 1 || m.a === 2 || m.a === 3)) w.wd = (w.wd || 0) + Math.min(d, max); const X = extra(); if (X && w.act) { const c = X.AC.clampAct(w, x, z); if (c) { bad = bad || Math.hypot(c[0] - x, c[1] - z) > 1.2; x = c[0]; z = c[1]; } } { const i = L.isles.find(q => q.lock && Math.hypot(x - q.x, z - q.z) < q.r); if (i && X && X.TL.locked(w.k && PTS.user(w.k), i.id)) return [w.x, w.y, w.z, true]; } const r = Math.hypot(x, z); if (r > L.bound) { x *= L.bound / r; z *= L.bound / r; } const up = 9 * dt + 1; y = Math.max(L.water - 2, Math.min(40, Math.min(y, (w.y || 0) + up))); return [x, y, z, bad];
+    if (!bad && (m.a === 1 || m.a === 2 || m.a === 3)) w.wd = (w.wd || 0) + Math.min(d, max); const X = extra(); if (X && w.act) { const c = X.AC.clampAct(w, x, z); if (c) { bad = bad || Math.hypot(c[0] - x, c[1] - z) > 1.2; x = c[0]; z = c[1]; } } { const i = L.isles.find(q => q.lock && PL.inside(q.id, x, z)); if (i && X && X.TL.locked(w.k && PTS.user(w.k), i.id)) return [w.x, w.y, w.z, true]; } const r = Math.hypot(x, z); if (r > L.bound) { x *= L.bound / r; z *= L.bound / r; } const up = 9 * dt + 1; y = Math.max(L.water - 2, Math.min(40, Math.min(y, (w.y || 0) + up))); return [x, y, z, bad];
   }
   // رقم الحركة: المملوكة لازم تكون عنده (أو جنب أحد يسويها، لو هي جماعية)
   function code(w, a) { if (!Number.isInteger(a) || a < 0 || a > 46 || (a > 13 && a < 22)) return 0; const u = w.k && PTS.user(w.k); if ((a > 10 && a < 14) || a === 31 || a === 32) { if (owns(u, 'em:' + a)) return a; if (a > 30) for (const o of (Z.get('realm') || new Map()).values()) if (o !== w && o.a === a && Math.hypot(o.x - w.x, o.z - w.z) < 9) return a; return 0; } return a; }
@@ -111,7 +111,7 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
     if (m.t === 'wq') {
       if (m.op === 'view') return send(ws, { t: 'wq', k: 'view', q: view(u), bal: u ? u.bal || 0 : 0 });
       if (w.zone !== 'realm' && !['pn', 'pet', 'pc', 'pp'].includes(m.op)) return;
-      if (m.op === 'go') { const i = L.isles.find(q => q.id === m.i); if (!i || i.hidden || w.act || now - (w.goT || 0) < 2500) return; const X = extra(); if (X && X.TL.locked(u, i.id)) return send(ws, { t: 'werr', x: 'الطريق له لسا مقفل، كمّل قصة المدينة' }); w.goT = now; if (i.e) { const p = X.TL.S.at(i.id, (Math.random() - .5) * 2.4, i.id === 'core' ? 16.4 : i.r - 4.6); w.x = p[0]; w.z = p[1]; w.y = i.h; w.dirty = true; return send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z, ry: X.TL.S.face(i.id) + Math.PI }); } const a = Math.atan2(-i.z, -i.x) + (Math.random() - .5) * .16, r = i.r - 6.4, y = i.h; w.x = i.id === 'heart' ? 0 + (Math.random() - .5) * 4 : i.x + Math.cos(a) * r; w.z = i.id === 'heart' ? 17 : i.z + Math.sin(a) * r; w.y = y; w.dirty = true; return send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z, ry: Math.atan2(i.x - w.x, i.z - w.z) }); }
+      if (m.op === 'go') { const i = L.isles.find(q => q.id === m.i); if (!i || i.hidden || w.act || now - (w.goT || 0) < 2500) return; const X = extra(); if (X && X.TL.locked(u, i.id)) return send(ws, { t: 'werr', x: 'الطريق له لسا مقفل، كمّل قصة المدينة' }); w.goT = now; const g = i.go || [0, PL.edge(i.id, Math.PI / 2 - PL.face(i.id)) - 5], p = PL.at(i.id, g[0] + (Math.random() - .5) * 2.4, g[1]); w.x = p[0]; w.z = p[1]; w.y = i.h; w.dirty = true; return send(ws, { t: 'wpos', x: w.x, y: w.y, z: w.z, ry: PL.face(i.id) + Math.PI }); }
       if (m.op === 'relic') { const i = m.i | 0, R = L.relics[i]; if (!R || Math.hypot(w.x - R[0], w.z - R[1]) > 3.4 || Math.abs(w.y - R[2]) > 3) return; if (!u) return send(ws, { t: 'werr', x: 'العب جولة أول عشان تنحفظ لك' }); const q = Q(u); if (q.r.includes(i)) return; q.r.push(i); let got = RELIC; const all = q.r.length === L.relics.length; if (all) got += RELIC_ALL; pay(u, got); hit(ws, w, 'relic', 0); PTS.saveUser(w.k); return send(ws, { t: 'wq', k: 'relic', i, got, all, q: view(u), bal: u.bal }); }
       if (m.op === 'find') { const f = L.finds.find(q => q.id === m.i); if (!f || Math.hypot(w.x - f.x, w.z - f.z) > 5.5 || Math.abs(w.y - f.h) > 3) return; if (!u) return send(ws, { t: 'werr', x: 'العب جولة أول عشان تنحفظ لك' }); const q = Q(u); if (q.f.includes(f.id)) return; q.f.push(f.id); pay(u, FIND); send(ws, { t: 'wq', k: 'find', i: f.id, n: f.n, got: FIND, q: view(u), bal: u.bal }); return hit(ws, w, 'find'); }
       if (m.op === 'bell') { const f = L.finds[0]; if (Math.hypot(w.x - f.x, w.z - f.z) > 5 || now - bellT < 3500) return; bellT = now; return cast('realm', { t: 'wfx', k: 'bell' }); }

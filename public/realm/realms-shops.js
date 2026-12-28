@@ -1,6 +1,7 @@
 // ===== محلات العوالم: أربع عمارات مختلفة، وكل محل من جوا مجهز: كاونتر، ومكان لكل قطعة تنباع فيه =====
 import * as T from '../vendor/three.module.min.js';
 import { nz } from './arch4.js';
+import './plan.js';
 import './w4.js';
 const W4 = globalThis.REALMS4, TAU = Math.PI * 2, PI = Math.PI;
 export function shop(c, s) {

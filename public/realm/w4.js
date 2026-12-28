@@ -4,30 +4,35 @@
 (function (root, make) { const m = make(); if (typeof module === 'object' && module.exports) module.exports = m; else root.REALMS4 = m; })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   const L = {
     v: 1, water: -3, bound: 262, speed: 7.2,
+    // كل عالم: جسر، ثم شارع محلات، ثم ساحة، ثم المعلم الكبير بآخر المحور. lobes توسّع الأرض (س، ع، نص القطر) بنفس الارتفاع
     isles: [
-      { id: 'plaza', n: 'ساحة الجسور', en: 'Bridges Plaza', x: 0, z: 0, r: 30, h: 2 },
-      { id: 'royal', n: 'عالم التاج', en: 'Crown Realm', x: 0, z: -130, r: 58, h: 6 },
-      { id: 'dawn', n: 'عالم الفجر', en: 'Dawn Realm', x: 130, z: 0, r: 56, h: 3 },
-      { id: 'shadow', n: 'عالم الظل', en: 'Shadow Realm', x: 0, z: 128, r: 52, h: 4 },
-      { id: 'dusk', n: 'عالم الشفق', en: 'Dusk Realm', x: -126, z: 0, r: 46, h: 5 }
+      { id: 'plaza', n: 'ساحة الجسور', en: 'Bridges Plaza', x: 0, z: 0, r: 30, h: 2, wob: .3, lobes: [[19, 19, 15], [-19, 19, 15], [19, -19, 15], [-19, -19, 15]] },
+      { id: 'royal', n: 'عالم التاج', en: 'Crown Realm', x: 0, z: -156, r: 58, h: 6, lobes: [[0, 56, 30], [48, 12, 19], [-48, 12, 19]] },
+      { id: 'dawn', n: 'عالم الفجر', en: 'Dawn Realm', x: 137, z: 0, r: 52, h: 3, wob: 1.3, lobes: [[0, 40, 27], [-42, -8, 21], [28, -34, 25], [-24, -34, 22]] },
+      { id: 'shadow', n: 'عالم الظل', en: 'Shadow Realm', x: 0, z: 132, r: 52, h: 4, wob: 1, lobes: [[0, 40, 22]] },
+      { id: 'dusk', n: 'عالم الشفق', en: 'Dusk Realm', x: -133, z: 0, r: 46, h: 5, wob: 1, lobes: [[0, 37, 26]] }
     ],
-    // أجزاء زيادة لكل جزيرة: [العالم، س، ع، نص القطر، ارتفاع زيادة]
-    lobes: [['shadow', 38, 24, 19, 0], ['shadow', -40, 20, 17, 0], ['dawn', 52, 22, 17, -1.8], ['dusk', -46, -14, 16, 7], ['dusk', 46, -12, 17, 3], ['dusk', 0, -64, 11, 9]],
-    bridges: [['plaza', 'royal', 9, 2.2], ['plaza', 'dawn', 8, 1.4], ['plaza', 'shadow', 7.4, 1.8], ['plaza', 'dusk', 7.4, 3]],
+    // أجزاء لها ارتفاعها: [العالم، س، ع، نص القطر، ارتفاع زيادة]
+    lobes: [['shadow', 37, 28, 25, 0], ['shadow', -42, 20, 19, 0], ['dawn', 52, 22, 18, -1.8], ['dusk', -46, -14, 16, 7], ['dusk', 46, -12, 17, 3], ['dusk', 0, -64, 11, 9]],
+    bridges: [['plaza', 'royal', 12, 2.2], ['plaza', 'dawn', 10, 1.4], ['plaza', 'shadow', 10, 1.8], ['plaza', 'dusk', 10, 3]],
     tower: { x: 9999, z: 9999, r0: 1, k: 0, w: 1, turn: 8, top: 1, a0: 0 }, relics: [], finds: [], order: []
   };
   const I = Object.fromEntries(L.isles.map(i => [i.id, i])), FR = {}; for (const k in I) FR[k] = k === 'plaza' ? 0 : Math.atan2(-I[k].x, -I[k].z);
   const at = (id, x, z) => { const i = I[id], c = Math.cos(FR[id]), s = Math.sin(FR[id]); return [i.x + x * c + z * s, i.z - x * s + z * c]; };
   const local = (id, x, z) => { const i = I[id], c = Math.cos(FR[id]), s = Math.sin(FR[id]), a = x - i.x, b = z - i.z; return [a * c - b * s, a * s + b * c]; };
-  const realmAt = (x, z) => { let b = null, bd = 9; for (const i of L.isles) { const d = Math.hypot(x - i.x, z - i.z) - i.r; if (d < bd) { bd = d; b = i.id; } } for (const [id, lx, lz, r] of L.lobes) { const p = at(id, lx, lz), d = Math.hypot(x - p[0], z - p[1]) - r; if (d < bd) { bd = d; b = id; } } return b; };
+const PL = (typeof module === 'object' && module.exports ? require('./plan.js') : globalThis.REALMPLAN).make({ isles: L.isles.map(i => ({ ...i, f: FR[i.id] })), bridges: L.bridges.map(([a, b, w]) => [a, b, w]) });
+  const edge = (id, x, z) => PL.edge(id, Math.atan2(z - I[id].z, x - I[id].x)); // حافة الأرض باتجاه هالنقطة
+  const realmAt = (x, z) => { let b = null, bd = 9; for (const i of L.isles) { const d = Math.hypot(x - i.x, z - i.z) - edge(i.id, x, z); if (d < bd) { bd = d; b = i.id; } } for (const [id, lx, lz, r] of L.lobes) { const p = at(id, lx, lz), d = Math.hypot(x - p[0], z - p[1]) - r; if (d < bd) { bd = d; b = id; } } return b; };
+  // وين ينزل اللاعب بكل عالم: أول الشارع، والمعلم الكبير قدامه
+  const door = id => PL.edge(id, Math.PI / 2 - FR[id]) - 7;
 
   // ---------- المحلات: 4 بكل عالم. k النوع: wear لبس، acc إكسسوار، furn أثاث، coll مقتنيات ----------
   // [العالم، س، ع، اتجاه الواجهة، النوع، الاسم، البائع]
   const SHOPS = [
-    ['royal', -27, 40, 2.19, 'wear', 'خزانة القصر', 'Palace Wardrobe', 'rym'], ['royal', 27, 40, -2.19, 'acc', 'بيت التيجان', 'House of Crowns', 'fahd'], ['royal', -40, 14, 1.75, 'furn', 'صالون الرخام', 'Marble Salon', 'nayef'], ['royal', 40, 14, -1.75, 'coll', 'خزنة النفايس', 'Treasure Cabinet', 'hind'],
-    ['shadow', -22, 38, 2.62, 'wear', 'خيط أحمر', 'The Red Thread', 'shahad'], ['shadow', 50.5, 24, -1.57, 'acc', 'قرون وهلال', 'Horns & Crescents', 'majd'], ['shadow', 39, 37, 3.2, 'furn', 'أثاث نص الليل', 'Midnight Furniture', 'dhari'], ['shadow', 35.6, 11, 0.12, 'coll', 'دكان الشرار', 'The Spark Stall', 'lama'],
-    ['dawn', -21, 40, 2.66, 'wear', 'لبس الطريق', 'Road Outfitters', 'sarah'], ['dawn', 21, 40, -2.66, 'acc', 'عدة الرحّال', "Wanderer's Kit", 'bandar'], ['dawn', -40, 14, 1.75, 'furn', 'منجرة الشروق', 'Sunrise Joinery', 'yousef'], ['dawn', 28, -14, -1.1, 'coll', 'صندوق البحّار', "Sailor's Chest", 'nasser'],
-    ['dusk', -18, 30, 2.5, 'wear', 'نسيج النجوم', 'Starweave', 'reem'], ['dusk', 18, 30, -2.5, 'acc', 'حلقات المدار', 'Orbit Rings', 'ziyad'], ['dusk', -33, 8, 1.8, 'furn', 'أثاث الأحلام', 'Dream Furniture', 'amal'], ['dusk', 33, 8, -1.8, 'coll', 'قوارير الضوء', 'Bottled Light', 'faris4']
+    ['royal', -18, 71, 1.57, 'wear', 'خزانة القصر', 'Palace Wardrobe', 'rym'], ['royal', 18, 71, -1.57, 'acc', 'بيت التيجان', 'House of Crowns', 'fahd'], ['royal', -18, 55, 1.57, 'furn', 'صالون الرخام', 'Marble Salon', 'nayef'], ['royal', 18, 55, -1.57, 'coll', 'خزنة النفايس', 'Treasure Cabinet', 'hind'],
+    ['shadow', 24, 40.6, 3.14, 'wear', 'خيط أحمر', 'The Red Thread', 'shahad'], ['shadow', 48.5, 17.6, 0, 'acc', 'قرون وهلال', 'Horns & Crescents', 'majd'], ['shadow', 42, 40.4, 3.14, 'furn', 'أثاث نص الليل', 'Midnight Furniture', 'dhari'], ['shadow', 33.4, 16.4, 0, 'coll', 'دكان الشرار', 'The Spark Stall', 'lama'],
+    ['dawn', -14.4, 52, 1.57, 'wear', 'لبس الطريق', 'Road Outfitters', 'sarah'], ['dawn', 14.4, 52, -1.57, 'acc', 'عدة الرحّال', "Wanderer's Kit", 'bandar'], ['dawn', -14.4, 37, 1.57, 'furn', 'منجرة الشروق', 'Sunrise Joinery', 'yousef'], ['dawn', 14.4, 37, -1.57, 'coll', 'صندوق البحّار', "Sailor's Chest", 'nasser'],
+    ['dusk', -14.6, 49, 1.57, 'wear', 'نسيج النجوم', 'Starweave', 'reem'], ['dusk', 14.6, 49, -1.57, 'acc', 'حلقات المدار', 'Orbit Rings', 'ziyad'], ['dusk', -14.6, 34, 1.57, 'furn', 'أثاث الأحلام', 'Dream Furniture', 'amal'], ['dusk', 14.6, 34, -1.57, 'coll', 'قوارير الضوء', 'Bottled Light', 'faris4']
   ].map(([r, x, z, ry, k, n, en, who], i) => { const c = Math.cos(ry), s = Math.sin(ry), f = d => at(r, x + s * d, z + c * d), p = f(-.6), w = f(3.7); return { i, id: r + '_' + k, r, x, z, ry, k, n, en, who, sx: p[0], sz: p[1], wx: w[0], wz: w[1], h: I[r].h }; });
 
   // ---------- البضاعة ----------
@@ -97,7 +102,7 @@
   };
   // ---------- طريق كل بطل: يتحقق منه السيرفر (quests4.js)، وما فيه أي رصيد ----------
   // أليورا: حجر بنص كل جسر، ثم التاج، ثم أختام القاعة. آزر: أعمدة، برج، درع، ثم السيف. نيرون: الحلقات، سبع شظايا، ثم نجوم الشرفة
-  const GEMS = L.bridges.map(([a, b, , arc], i) => { const A = I[a], B = I[b], d = Math.hypot(B.x - A.x, B.z - A.z), ux = (B.x - A.x) / d, uz = (B.z - A.z) / d, m = (A.r + d - B.r) / 2; return { i, r: b, x: A.x + ux * m, z: A.z + uz * m, h: (A.h + B.h) / 2 + arc }; });
+  const GEMS = L.bridges.map(([a, b, , arc], i) => { const A = I[a], B = I[b], q = PL.bridges[i], m = (q.s0 + q.s1) / 2, ux = q.c, uz = q.s; return { i, r: b, x: A.x + ux * m, z: A.z + uz * m, h: (A.h + B.h) / 2 + arc }; });
   const P4 = (r, a) => a.map(([x, z, up], i) => { const p = at(r, x, z); return { i, lx: x, lz: z, up, x: p[0], z: p[1], h: I[r].h + up }; });
   const SEALS = P4('royal', [[-6.2, -26.4, 9], [6.2, -26.4, 9], [6.2, -33.6, 9], [-6.2, -33.6, 9]]), CROWN = P4('royal', [[0, -31, 9]])[0];
   const CLIMB = { base: P4('dawn', [[-22, -25, 0]])[0], top: P4('dawn', [[-22, -30, 20]])[0], ms: 45000 }, SHIELD = P4('dawn', [[-12.5, 3, 0]])[0], BLADE = P4('dawn', [[8, -36, 3]])[0];
@@ -114,5 +119,5 @@
     reem: ['ليلى', 'ناسجة النجوم', 'maha', { 3: '#3a3a8a', 4: '#bfe8e4', 2: '#2a2440', 5: '#9fd8e0' }, 'هالقماش ينشاف أحلى بعد الغروب. وهنا دايم بعد الغروب.'], ziyad: ['زياد', 'صانع الحلقات', 'fares', { 3: '#cfd6f0', 4: '#2c2f6e', 5: '#8fd8d0', 7: '#5a4aa0' }, 'تلف لحالها. لا توقفها، تزعل.'], amal: ['أمل', 'نجارة الأحلام', 'hessa', { 3: '#8a7ad0', 4: '#2f5a70', 5: '#e6e0ff' }, 'حلمت بكرسي، وصحيت وسويته. وباقي حلمين.'], faris4: ['سيف', 'معبّي الضوء', 'rashid', { 3: '#2a4a70', 4: '#4a3a8a', 5: '#8fd8d0', 7: '#5fd0c0' }, 'هذي من غروب أمس. طازة.']
   };
   const near = (w, x, z, r, h) => Math.hypot(w.x - x, w.z - z) < r && Math.abs((w.y || 0) - h) < 4.6;
-  return { L, I, at, local, face: k => FR[k], realmAt, SHOPS, GOODS, GM: Object.fromEntries(GOODS.map(g => [g.id, g])), FINDS, FM, PAY, SET, DRILL, POSTS, DORD, DIAL, HERO, KEEP, GEMS, SEALS, CROWN, CLIMB, SHIELD, BLADE, SHARDS, STAR, POW, CD, steps, near, REALMS: ['royal', 'shadow', 'dawn', 'dusk'] };
+  return { L, I, P: PL, edge, door, at, local, face: k => FR[k], realmAt, SHOPS, GOODS, GM: Object.fromEntries(GOODS.map(g => [g.id, g])), FINDS, FM, PAY, SET, DRILL, POSTS, DORD, DIAL, HERO, KEEP, GEMS, SEALS, CROWN, CLIMB, SHIELD, BLADE, SHARDS, STAR, POW, CD, steps, near, REALMS: ['royal', 'shadow', 'dawn', 'dusk'] };
 });

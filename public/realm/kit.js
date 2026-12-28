@@ -79,8 +79,8 @@ export class Kit {
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, ay, az] = pts[i], [bx, by, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), ry = Math.atan2(bx - ax, bz - az), sl = Math.atan2(by - ay, L), mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz) / 2, LL = Math.hypot(L, by - ay);
       this.box('marble', .3, .14, LL + .1, mx, my + .92, mz, { ry, rx: -sl }); this.box('stone', .34, .2, LL + .06, mx, my, mz, { ry, rx: -sl });
-      this.cyl('marble', .16, .2, 1.08, ax, ay, az, { seg: 8 }); this.ball('brass', .13, ax, ay + 1.18, az, { seg: 8 });
-      const n = Math.max(1, Math.round(L / .62)); for (let k = 1; k < n; k++) { const t = k / n; this.add(this.g('bal', () => new T.LatheGeometry([[.05, 0], [.1, .22], [.045, .46], [.07, .72]].map(p => new T.Vector2(...p)), 5)), 'marble', ax + (bx - ax) * t, ay + (by - ay) * t + .2, az + (bz - az) * t); }
+      this.cyl('marble', .16, .2, 1.08, ax, ay, az, { seg: 8 }); this.ball('brass', .13, ax, ay + 1.18, az, { seg: 6 });
+      const n = Math.max(1, Math.round(L / .74)); for (let k = 1; k < n; k++) { const t = k / n; this.add(this.g('bal', () => new T.LatheGeometry([[.05, 0], [.1, .22], [.045, .46], [.07, .72]].map(p => new T.Vector2(...p)), 5)), 'marble', ax + (bx - ax) * t, ay + (by - ay) * t + .2, az + (bz - az) * t); }
     } return this;
   }
   lantern(x, y, z, s = 1, chain = 0) { // فانوس معلق

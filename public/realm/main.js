@@ -2,6 +2,7 @@
 import * as T from '../vendor/three.module.min.js';
 import * as AV from './hero.js';
 import { mats, waterMesh, U } from './mats.js';
+import { PLAN } from './shore.js';
 import { buildCity, Ground } from './city.js';
 import { buildEast } from './east.js';
 import { live } from './east-live.js';
@@ -63,7 +64,7 @@ export function face(g) { // وجه لوح اللعبة
 const out = () => R.zone === 'realm' || R.zone === 'realms'; // برا البيوت: المدينة والعوالم الأربعة
 const FC = {}; R.face = g => FC[g] || (FC[g] = face(g));
 R.games = () => typeof GNAME !== 'undefined' ? Object.keys(GNAME) : [];
-function world(scene, L, isles) { const sky = new Sky(scene, R.ren, { mob: R.mob, M: R.M, inside: !out() }), water = waterMesh(isles, L.water, R.q > 0); scene.add(water); return { scene, sky, water, tick: [] }; }
+function world(scene, L, isles, plan) { const sky = new Sky(scene, R.ren, { mob: R.mob, M: R.M, inside: !out() }), water = waterMesh(isles, L.water, R.q > 0, plan || PLAN.make(L)); scene.add(water); return { scene, sky, water, tick: [] }; }
 function makeCity() {
   if (R.city) return R.city; const sc = new T.Scene(), C = buildCity(sc, R.M, R.L, { games: R.games(), face: R.face, U }); const w = R.city = world(sc, R.L, R.L.isles); Object.assign(w, { C, lamps: C.K.lamps, ground: new Ground(C.K, R.L, C.pond), tick: C.tick, circles: C.K.circles }); sc.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.dyn && o.name.includes('|')) o.updateMatrixWorld(); });
   // الجواهر المخفية
@@ -101,7 +102,7 @@ async function state(m) {
   if (m.zone === 'realm') { fronts(); if (!prev || prev === 'x') cinema(); tev('city_ok'); } R.ui.load(null);
 }
 // دخلة المدينة: مرة طويلة لأول زيارة، وبعدها ثانيتين، وأي لمسة تتخطاها
-function cinema() { const first = !LS.get('tarteeb-realm-seen'); LS.set('tarteeb-realm-seen', 1); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { if (first) coach(R); return; } const me = R.me_().g.position; const A = first ? [[46, 34, 96], [-30, 26, 40], [-14, 9, 4], [5, 5, 40]] : [[10, 12, 84], [4, 6, 76]], B = first ? [[0, 6, -20], [0, 12, -60], [0, 14, -76], [0, 8, -40]] : [[0, 9, -20], [0, 5, 20]]; R.cine = { t: 0, d: first ? 9 : 2.2, p: new T.CatmullRomCurve3(A.map(a => new T.Vector3(...a))), l: new T.CatmullRomCurve3(B.map(a => new T.Vector3(...a))), first }; R.ui.root.classList.add('cine'); R.ui.title(first ? 'مدينة ترتيب' : ''); }
+function cinema() { const first = !LS.get('tarteeb-realm-seen'); LS.set('tarteeb-realm-seen', 1); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { if (first) coach(R); return; } const me = R.me_().g.position; const A = first ? [[74, 46, 122], [-34, 34, 74], [-10, 12, 34], [2, 5.4, 82]] : [[9, 13, 100], [3, 6.4, 87]], B = first ? [[20, 4, 0], [0, 12, -50], [0, 16, -92], [0, 9, -40]] : [[0, 10, -30], [0, 7, 10]]; R.cine = { t: 0, d: first ? 9 : 2.2, p: new T.CatmullRomCurve3(A.map(a => new T.Vector3(...a))), l: new T.CatmullRomCurve3(B.map(a => new T.Vector3(...a))), first }; R.ui.root.classList.add('cine'); R.ui.title(first ? 'مدينة ترتيب' : ''); }
 function endCine() { if (!R.cine) return; const f = R.cine.first; R.cine = null; R.blend = { t: 0, p: R.cam.position.clone(), q: R.cam.quaternion.clone() }; R.ui.root.classList.remove('cine'); R.ui.title(''); if (f && !coach(R)) R.ui.guide(); }
 R.endCine = endCine;
 async function fronts() { const C = R.city.C, d = await R.post('/api/world/fronts', {}); if (R.zone !== 'realm') return; (R.frontO || []).forEach(o => { o.removeFromParent(); o.material.map.dispose(); o.material.dispose(); o.geometry.dispose(); }); R.frontO = []; R.fronts = d.list || []; C.houses.forEach((h, i) => { const f = R.fronts[i]; const m = new T.Mesh(new T.PlaneGeometry(1.9, .42), new T.MeshBasicMaterial({ map: R.sign(f ? 'بيت ' + f.n : 'بيت فاضي', f ? '#f0d6a4' : '#8fa0bd') })); m.position.set(h.sx + Math.sin(h.ry) * .1, h.sy, h.sz + Math.cos(h.ry) * .1); m.rotation.y = h.ry; R.city.scene.add(m); R.frontO.push(m); }); souq(); }
@@ -112,7 +113,7 @@ R.souqLoad = souq;
 // ---------- أشياء تتفاعل معها ----------
 function spots() {
   const S = R.spots = []; if (R.zone !== 'realm') return S.push(...(R.world.spots || [])); const C = R.city.C, L = R.L, add = (id, x, y, z, r, n, b, f) => S.push({ id, x, y, z, r, n, b, f });
-  add('gate', L.gate.x, 1.6, L.gate.z + 2.6, 6.2, 'البوابة الكبيرة', 'اختر لعبة', () => R.ui.open('gate')); add('studio', C.podium.x, C.podium.y, C.podium.z, 3.4, 'منصة المشغل', 'غيّر شكلك', () => R.ui.open('studio')); add('fount', 0, 0, 0, 7, 'بركة الحظ', 'هدية اليوم', daily);
+  add('gate', L.gate.x, L.tower.b, L.gate.z + 2.6, 6.2, 'البوابة الكبيرة', 'اختر لعبة', () => R.ui.open('gate')); add('studio', C.podium.x, C.podium.y, C.podium.z, 3.4, 'منصة المشغل', 'غيّر شكلك', () => R.ui.open('studio')); add('fount', 0, R.city.C.I.heart.h, 0, 7, 'بركة الحظ', 'هدية اليوم', daily);
   for (const s of C.stores) add('st' + s.id, s.x, s.y, s.z, 3, { wear: 'متجر الأجنحة والأردية', gear: 'متجر الهالات', home: 'متجر البيوت', life: 'متجر الرفقاء والحركات' }[s.id], 'تسوّق', () => R.ui.open('market', s.id)); for (const s of C.shops) add('sh' + s.i, s.x, s.y, s.z, 1.7, () => { const o = R.souq && R.souq.shops[s.i]; return o ? o.title || 'دكان ' + o.n : 'دكان للبيع'; }, () => R.souq && R.souq.shops[s.i] ? 'شوفه' : 'اشترِه', () => R.ui.open('stall', s.i));
   C.houses.forEach((h, i) => add('ho' + i, h.x, h.y, h.z, 1.9, () => R.fronts && R.fronts[i] ? 'بيت ' + R.fronts[i].n : 'بيت فاضي', () => R.fronts && R.fronts[i] ? 'زره' : '', () => { const f = R.fronts && R.fronts[i]; if (f) R.go('h:' + f.pid); })); add('mine', C.myHome.x, C.myHome.y, C.myHome.z, 2.6, 'بيتك', 'ادخل', () => R.goHome());
   { const g = R.city.gate4; add('gate4', g.x, g.y, g.z, 2.4, 'بوابة العوالم الأربعة', 'ادخل', () => R.go('realms')); }
@@ -151,7 +152,7 @@ function step(dt) {
 }
 function land(p, y) { const k = Math.min(1, -R.vy / 14); if (k < .2) return; R.dip = Math.max(R.dip || 0, k * .34); R.sound.step(p, true, true); if (R.world.play) R.world.play.life.puff(p.x, y, p.z, .6 + k * 1.4); }
 // نوع الأرض تحتك (لصوت الخطوة والغبار)
-R.surface = p => { if (R.zone === 'realms') return R.w4.surface(p); if (R.zone !== 'realm') return ['wood', 'stone', 'stone', 'grass'][(R.home && R.home.st && R.home.st.f) || 0] || 'wood'; for (const i of R.L.isles) { const d = Math.hypot(p.x - i.x, p.z - i.z); if (d > i.r + .3) continue; if (i.id === 'homes') return d > 11.5 ? 'grass' : 'stone'; if (i.id === 'garden') return d > 11.5 || d < 8.8 ? 'grass' : 'stone'; if (i.id === 'secret') return d > 3.4 ? 'grass' : 'stone'; return 'stone'; } const a = R.L.isles.find(i => i.id === 'arrive'), q = R.L.pier, n = Math.atan2(p.z - a.z, p.x - a.x); return Math.abs(wrap(n - q.a)) < .2 && Math.hypot(p.x - a.x, p.z - a.z) < a.r + q.len + 2 ? 'wood' : 'stone'; };
+R.surface = p => { if (R.zone === 'realms') return R.w4.surface(p); if (R.zone !== 'realm') return ['wood', 'stone', 'stone', 'grass'][(R.home && R.home.st && R.home.st.f) || 0] || 'wood'; for (const i of R.L.isles) { const PN = R.city.C.P; if (!PN.inside(i.id, p.x, p.z, .3)) continue; const d = Math.hypot(p.x - i.x, p.z - i.z); if (i.id === 'homes' || i.id === 'garden' || i.id === 'haven') return R.city.C.S.free(i.id, ...PN.local(i.id, p.x, p.z), .4) && d > (i.id === 'homes' ? 9.4 : 10.4) ? 'grass' : 'stone'; if (i.id === 'secret') return d > 3.4 ? 'grass' : 'stone'; return 'stone'; } const a = R.L.isles.find(i => i.id === 'arrive'), q = R.L.pier, n = Math.atan2(p.z - a.z, p.x - a.x); return Math.abs(wrap(n - q.a)) < .2 && Math.hypot(p.x - a.x, p.z - a.z) < q.r + q.len + 2 ? 'wood' : 'stone'; };
 function move(me, a) { const n = performance.now(), p = me.g.position, s = `${p.x.toFixed(2)},${p.z.toFixed(2)},${me.y.toFixed(2)},${a},${me.g.rotation.y.toFixed(1)}`; if (n - (R.mT || 0) > 95 && s !== R.mS) { R.mT = n; R.mS = s; send({ t: 'wmv', x: p.x, z: p.z, y: me.y, ry: me.g.rotation.y, a }); } }
 // أثر الخطوة (gear4.js): خيط نقاط واحد لكل مكان
 R.trailAt = (k, x, y, z, run) => { if (R.q > 1 && k === 5) return; const w = R.world; (w.trails || (w.trails = new Trails(w.scene))).drop(k, x, y, z, run); };
@@ -194,7 +195,7 @@ function tap(e) { // لمست لاعب؟ أو الأرض وأنت بنظر ال�
 }
 // لو انقطع النت ورجع (اتصال جديد) ندخل المكان من جديد
 function nearest() { const me = R.me_(); if (!me) return; { const s = typeof ws !== 'undefined' && ws; if (s && s.readyState === 1 && s !== R.sock) { const old = R.sock; R.sock = s; if (old) { R.ui.say('رجع النت، ندخلك من جديد'); return R.go(R.zone); } } } const p = me.g.position; let b = null; if (!R.sit && !R.freeze) for (const s of R.spots) { if (Math.abs(s.y - me.y) > 1.6 || (s.on && !s.on())) continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d > s.r) continue; const sc = d / s.r + (s.low ? .35 : 0) - (s.hi && s.hi() ? .7 : 0); if (!b || sc < b.sc) b = { s, sc }; } const n = b && b.s; if (n !== R.near || R.sit !== R.sitWas) { R.near = n; R.sitWas = R.sit; R.ui.prompt(); } else if ((n && n.dyn) || (R.sit && R.sit.n)) R.ui.prompt(true);
-  if (R.zone === 'realm' && R.q_) { R.L.relics.forEach((r, i) => { const o = R.city.relics[i]; if (o.visible && Math.hypot(r[0] - p.x, r[1] - p.z) < 1.7 && Math.abs(r[2] - me.y) < 2 && performance.now() - (o.userData.t || 0) > 1500) { o.userData.t = performance.now(); send({ t: 'wq', op: 'relic', i }); } }); const i = R.L.isles.find(q => Math.hypot(p.x - q.x, p.z - q.z) < q.r); if (i && i.id !== R.isle) { const f = R.isle; R.isle = i.id; if (f != null || !R.cine) R.ui.place(i.n); R.ui.zone(); } }
+  if (R.zone === 'realm' && R.q_) { R.L.relics.forEach((r, i) => { const o = R.city.relics[i]; if (o.visible && Math.hypot(r[0] - p.x, r[1] - p.z) < 1.7 && Math.abs(r[2] - me.y) < 2 && performance.now() - (o.userData.t || 0) > 1500) { o.userData.t = performance.now(); send({ t: 'wq', op: 'relic', i }); } }); const i = R.city.C.P.isleAt(p.x, p.z); if (i && i.id !== R.isle) { const f = R.isle; R.isle = i.id; if (f != null || !R.cine) R.ui.place(i.n); R.ui.zone(); } }
   const po = R.zone === 'realm' && R.city.C.portal.material.uniforms.uK; if (po) R.gk = R.near && R.near.id === 'gate' ? 1 : .3; }
 
 // ---------- الشبكة ----------

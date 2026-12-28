@@ -5,6 +5,7 @@ import * as PET from './pets.js';
 import { eclipse } from './realms-heroes.js';
 import { power, crown, sword } from './hero-fx.js';
 import { sig } from './realms-fx.js';
+import './plan.js';
 import './w4.js';
 const W4 = globalThis.REALMS4;
 let ENV = null, STAGE = null;
