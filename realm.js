@@ -1,6 +1,6 @@
 // ===== المدينة الجديدة (السيرفر): الكتالوج والشراء، الأنشطة، اللغز، الدعوات، البيوت =====
 // كل شي له قيمة ينحسب هنا: السعر، والملكية، والمكافآت، والمكان اللي أنت واقف فيه. المتصفح يعرض بس.
-const L = require('./public/realm/layout.json'), W4 = require('./public/realm/w4.js'), PL = require('./public/realm/plan.js').make(L);
+const L = require('./public/realm/layout.json'), W4 = require('./public/realm/w4.js'), PL = require('./public/realm/plan.js').make(L), TDAY = require('./public/realm/today.js');
 
 // الكتالوج: id, الاسم, القسم, السعر, الندرة (0 عادي، 1 نادر، 2 فخم، 3 أسطوري), الوصف
 const ITEMS = [
@@ -61,9 +61,9 @@ const isle = PL.isleAt;
 
 module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, chat = null, extra = () => null }) => {
   const owns = (u, id) => { const it = IM[id]; if (it && !it.p) return true; if (!u) return false; if (id.startsWith('pet:') && (u.pets || []).includes(PETNAME[id.slice(4)])) return true; return (u.wi || []).includes(id); };
-  const Q = u => { const q = u.wq || (u.wq = { r: [] }), d = day(), k = week(); if (q.d !== d) { q.d = d; q.p = {}; q.v = []; q.ok = []; q.pz = 0; } if (q.w !== k) { q.w = k; q.wp = {}; q.wok = []; } q.f = q.f || []; q.s = q.s || {}; q.a = q.a || {}; if ((q.s.relic || 0) < q.r.length) q.s.relic = q.r.length; return q; };
+  const Q = u => { const q = u.wq || (u.wq = { r: [] }), d = day(), k = week(); if (q.d !== d) { q.d = d; q.p = {}; q.v = []; q.ok = []; q.pz = 0; q.td = []; q.rt = 0; } if (q.w !== k) { q.w = k; q.wp = {}; q.wok = []; } q.f = q.f || []; q.s = q.s || {}; q.a = q.a || {}; if ((q.s.relic || 0) < q.r.length) q.s.relic = q.r.length; return q; };
   const pay = (u, n) => { u.bal = (u.bal || 0) + n; };
-  const view = u => { const q = u ? Q(u) : { r: [], p: {}, ok: [], wp: {}, wok: [], f: [], s: {}, a: {} }, row = (T, ok, p) => k => ({ k, n: T[k][0], need: T[k][1], p: Math.min(T[k][1], Math.floor(p[k] || 0)), ok: ok.includes(k) }); return { relics: q.r, relicN: L.relics.length, relicPay: RELIC, relicAll: RELIC_ALL, daily: questsOf(day()).map(row(QUESTS, q.ok, q.p)), dailyPay: DAILY, dailyAll: DAILY_ALL, week: weekOf(week()).map(row(WEEK, q.wok, q.wp)), weekPay: WPAY, weekAll: WALL, finds: q.f, findPay: FIND, ach: ACH.map(a => ({ ...a, v: Math.floor(q.s[a.k] || 0), g: q.a[a.k] || 0 })), achPay: APAY, box: !!u && u.dly === q.d }; };
+  const view = u => { const q = u ? Q(u) : { r: [], p: {}, ok: [], wp: {}, wok: [], f: [], s: {}, a: {} }, row = (T, ok, p) => k => ({ k, n: T[k][0], need: T[k][1], p: Math.min(T[k][1], Math.floor(p[k] || 0)), ok: ok.includes(k) }); return { relics: q.r, relicN: L.relics.length, relicPay: RELIC, relicAll: RELIC_ALL, daily: questsOf(day()).map(row(QUESTS, q.ok, q.p)), dailyPay: DAILY, dailyAll: DAILY_ALL, week: weekOf(week()).map(row(WEEK, q.wok, q.wp)), weekPay: WPAY, weekAll: WALL, finds: q.f, findPay: FIND, ach: ACH.map(a => ({ ...a, v: Math.floor(q.s[a.k] || 0), g: q.a[a.k] || 0 })), achPay: APAY, box: !!u && u.dly === q.d, td: { d: day(), ok: q.td || [], rt: q.rt || 0 } }; };
   // حدث واحد يحرّك كل شي: مهمة اليوم، ومهمة الأسبوع، والإنجاز. وكل مكافأة تنصرف مرة وحدة
   function hit(ws, w, k, n = 1) {
     const u = w.k && PTS.user(w.k); if (!u || (PTS.live && !PTS.live())) return; const q = Q(u), out = [], one = (T, list, p, ok, pay1, payAll, tag) => {
@@ -74,6 +74,11 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
     const d = out.find(o => o.g === 'day'), msg = { t: 'wq', k: 'day', q: view(u), n: d ? d.n : '', got: d ? d.got : 0, all: !!(d && d.all), ev: out, bal: u.bal || 0 }; if (got && PTS.hold) PTS.hold(w.k, () => send(ws, msg)); else send(ws, msg); // المكافأة تنقال بعد ما تنحفظ
   }
   const bump = hit;
+  // اليوم بالأحياء (public/realm/today.js): كل شي مرة وحدة باليوم، والسيرفر هو اللي يقرر وش وصلت له
+  const GOODS = ITEMS.filter(i => i.w && i.p).map(i => i.id), today = () => TDAY.of(day(), GOODS);
+  function done(ws, w, k, kind) { const u = w.k && PTS.user(w.k); if (!u || (PTS.live && !PTS.live())) return false; const q = Q(u); q.td = q.td || []; if (q.td.includes(k)) return false; q.td.push(k); const got = TDAY.PAY[kind]; pay(u, got); PTS.saveUser(w.k); const go = () => send(ws, { t: 'wq', k: 'td', i: k, got, q: view(u), bal: u.bal || 0 }); if (PTS.hold) PTS.hold(w.k, go); else go(); return true; }
+  // من الصيد والسباق (acts.js)
+  const did = (ws, w, k, v) => { const T = today(); if (k === 'fish' && v === T.fish) done(ws, w, 'harbor', 'fish'); if (k === 'race' && v > 0 && v <= T.race) done(ws, w, 'runs', 'race'); };
   function shop(u, k, id) {
     if (!u) return { err: 'العب جولة أول عشان يصير لك حساب' }; const it = IM[id]; if (!it) return { err: 'ما لقيناه' }; if (id === 'he:7') return { err: 'قرمز ما تنباع. لقّ اكتشافات عالم الظل الخمسة وتنفتح لك' }; if (id.startsWith('he:')) return { err: 'أبطال العوالم ما ينباعون. كل واحد له طريق بعالمه وينفتح ببلاش' }; if (it.ex) return { err: 'هذا ما ينباع، تكسبه من قصة المدينة' }; if (owns(u, id)) return { err: 'عندك هذا' }; if (id.startsWith('of:7-') && !owns(u, 'he:7')) return { err: 'افتح قرمز أول: لقّ اكتشافات عالم الظل الخمسة' };
     if ((u.bal || 0) < it.p) return { err: 'رصيدك ما يكفي' };
@@ -119,6 +124,10 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
       if (m.op === 'pet' && m.id != null && +m.id !== w.id) { const f = find(w.zone, +m.id); if (!f || now - (w.ptT || 0) < 1500 || !(f[1].look && f[1].look.pet) || Math.hypot(f[1].x - w.x, f[1].z - w.z) > 9 || blocked(f[1], w.pid)) return; w.ptT = now; return cast(w.zone, { t: 'wfx', k: 'pet', id: f[1].id }); }
       if (m.op === 'pet' || m.op === 'pc' || m.op === 'pp') { if (now - (w.ptT || 0) < 1500 || !(w.look && w.look.pet)) return; w.ptT = now; return cast(w.zone, { t: 'wfx', k: m.op, id: w.id }); }
       if (m.op === 'pn') { if (!u || now - (w.pnT || 0) < 3000) return; const k = +m.p | 0; if (!IM['pet:' + k] || !owns(u, 'pet:' + k)) return; w.pnT = now; let x = String(m.n || '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); if (x && chat) { const c = chat(w, x); if (c.err || c.x !== x) return send(ws, { t: 'werr', x: 'جرّب اسم ثاني' }); } u.pn = u.pn || {}; if (x) u.pn[k] = x; else delete u.pn[k]; PTS.saveUser(w.k); w.pn = u.pn[w.look.pet] || null; cast(w.zone, { t: 'wfx', k: 'pn', id: w.id, n: w.pn }); return send(ws, { t: 'wq', k: 'pn', pn: u.pn }); }
+      // رفيقك الأول من راشد: قطة أو خروف، مرة وحدة للحساب، وللي ما عنده أي رفيق
+      if (m.op === 'first') { const k = +m.p | 0, no = x => send(ws, { t: 'wq', k: 'first', err: x }); if (!PETNAME[k] || ![1, 4].includes(k) || now - (w.fpT || 0) < 800) return; w.fpT = now; if (!u) return no('العب جولة وحدة أول، ورفيقك محجوز لك'); if (PTS.live && !PTS.live()) return no('الحفظ واقف الحين، جرّب بعد شوي'); if (u.fp || (u.pets || []).length || (u.wi || []).some(i => i.startsWith('pet:'))) return no('عندك رفيق من قبل'); u.fp = 1; (u.pets = u.pets || []).push(PETNAME[k]); PTS.saveUser(w.k); const ok = () => send(ws, { t: 'wq', k: 'first', p: k }); return void (PTS.hold ? PTS.hold(w.k, ok) : ok()); }
+      if (m.op === 'td') { const k = String(m.k || ''), T = today(), p = T.seek[k]; if (!Object.prototype.hasOwnProperty.call(TDAY.SEEK, k) || Math.hypot(w.x - p[0], w.z - p[1]) > 3.2 || Math.abs(w.y - p[2]) > 3) return; if (!u) return send(ws, { t: 'werr', x: 'العب جولة أول عشان تنحفظ لك' }); return void done(ws, w, k, 'seek'); }
+      if (m.op === 'rid') { const i = isle(w.x, w.z); if (!i || i.id !== 'hakaya') return; if (!u) return send(ws, { t: 'werr', x: 'العب جولة أول عشان تنحفظ لك' }); const q = Q(u), R = TDAY.RID[today().rid]; if (q.rt || (q.td || []).includes('hakaya')) return; q.rt = 1; if ((m.v | 0) === R[2]) { q.rt = 2; done(ws, w, 'hakaya', 'riddle'); } else PTS.saveUser(w.k); return send(ws, { t: 'wq', k: 'rid', ok: q.rt === 2, a: R[2], q: view(u) }); }
       if (m.op === 'lamp') { const i = m.i | 0, P = L.order[i]; if (!P || now - (w.lpT || 0) < 250 || Math.hypot(w.x - P[0], w.z - P[1]) > 3.2) return; w.lpT = now; w.seq = w.seq || []; if (w.seq.includes(i)) return; const right = PUZ[w.seq.length] === i; if (!right) { w.seq = []; return send(ws, { t: 'wq', k: 'lamp', bad: 1, seq: [] }); } w.seq.push(i); const done = w.seq.length === PUZ.length; let got = 0; if (done && u) { const q = Q(u); if (!q.pz) { q.pz = 1; got = ORDER_WIN; pay(u, got); PTS.saveUser(w.k); } } send(ws, { t: 'wq', k: 'lamp', seq: w.seq, done, got, bal: u ? u.bal || 0 : 0 }); if (done) { w.seq = []; bump(ws, w, 'puzzle'); } return; }
       return;
     }
@@ -136,7 +145,7 @@ module.exports = ({ send, PTS, Z, mkRoom, friendsOf, report, cast = () => {}, ch
   const iv = setInterval(() => { for (const [s, w] of Z.get('realm') || []) { if (w.a >= 4 && w.a <= 7) track(s, w); else { const X = extra(), u = X && w.k && PTS.user(w.k); if (u && u.tq) X.TL.arrive(s, w); } } }, 1000); if (iv.unref) iv.unref();
   const mine = u => ({ own: u ? ITEMS.filter(i => owns(u, i.id)).map(i => i.id) : ITEMS.filter(i => !i.p).map(i => i.id), blk: u ? u.wb || [] : [], pn: u ? u.pn || {} : {} });
   const canVisit = async (h, owner, k, pid) => { if (!h || !h.pv || pid === owner) return true; if (h.pv === 2) return false; const ok = PTS.byPid(owner); const S = ok && friendsOf ? await friendsOf(ok).catch(() => null) : null; return !!(S && [...S].includes(pid)); };
-  return { code, L, ITEMS, IM, owns, shop, view, spawn, move, track, msg, mine, canVisit, bump, blocked, isle, questsOf, weekOf, week, PUZ, ACH };
+  return { code, L, ITEMS, IM, owns, shop, view, spawn, move, track, msg, mine, canVisit, bump, did, today, blocked, isle, questsOf, weekOf, week, PUZ, ACH };
 };
 module.exports.ITEMS = ITEMS;
 module.exports.OLDP = () => process.env.OLD_PETS === '1'; // يرجّع مجسمات الرفقاء القديمة لو احتجنا، بدون أي تعديل بالبيانات

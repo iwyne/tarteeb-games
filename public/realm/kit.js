@@ -24,14 +24,14 @@ export class Kit {
       }
     }
     g.setAttribute('color', new T.BufferAttribute(C, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2));
-    const key = this.group + '|' + mat; if (!this.m.has(key)) this.m.set(key, []); this.m.get(key).push(g); return this;
+    if (!geo.boundingSphere) geo.computeBoundingSphere(); const dt = o.det != null ? o.det : geo.boundingSphere.radius * Math.max(o.sx || o.s || 1, o.sy || o.s || 1, o.sz || o.s || 1) < .5; const key = this.group + '|' + mat + (dt ? '|d' : ''); if (!this.m.has(key)) this.m.set(key, []); this.m.get(key).push(g); return this;
   }
   flush() {
     for (const [key, L] of this.m) {
-      const [gr, mat] = key.split('|'); let n = 0; for (const g of L) n += g.attributes.position.count;
+      const [gr, mat, det] = key.split('|'); let n = 0; for (const g of L) n += g.attributes.position.count;
       const A = { position: 3, normal: 3, uv: 2, color: 3 }, geo = new T.BufferGeometry();
       for (const a in A) { const d = new Float32Array(n * A[a]); let o = 0; for (const g of L) { d.set(g.attributes[a].array, o); o += g.attributes[a].array.length; } geo.setAttribute(a, new T.BufferAttribute(d, A[a])); }
-      L.forEach(g => g.dispose()); geo.computeBoundingSphere(); const me = new T.Mesh(geo, this.M[mat]); me.name = key; me.castShadow = !/glow|lamp|grass|pave|star|turf|earth/.test(mat); me.receiveShadow = true; me.matrixAutoUpdate = false; this.sc.add(me); this.meshes.push(me);
+      L.forEach(g => g.dispose()); geo.computeBoundingSphere(); const me = new T.Mesh(geo, this.M[mat]); me.name = gr + '|' + mat; if (det) me.userData.det = 1; me.castShadow = !/glow|lamp|grass|pave|star|turf|earth/.test(mat); me.receiveShadow = true; me.matrixAutoUpdate = false; this.sc.add(me); this.meshes.push(me);
     }
     this.m.clear();
   }
@@ -41,7 +41,7 @@ export class Kit {
   cyl(mat, r0, r1, h, x, y, z, o = {}) { const s = o.seg || 14; return this.add(this.g(`c${(r0 / r1).toFixed(2)},${s}`, () => new T.CylinderGeometry(r0 / r1, 1, 1, s)), mat, x, y + h / 2, z, { ...o, sx: r1, sy: h, sz: r1 }); }
   ball(mat, r, x, y, z, o = {}) { return this.add(this.g('s' + (o.seg || 12), () => new T.SphereGeometry(1, o.seg || 12, Math.round((o.seg || 12) * .7))), mat, x, y, z, { ...o, s: r }); }
   lathe(mat, pts, x, y, z, o = {}) { return this.add(new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), o.seg || 24), mat, x, y, z, o); }
-  torus(mat, R, r, x, y, z, o = {}) { return this.add(new T.TorusGeometry(R, r, o.ts || 8, o.seg || 40, o.arc || TAU), mat, x, y, z, o); }
+  torus(mat, R, r, x, y, z, o = {}) { if (r < .08 && o.det == null) o = { ...o, det: true }; return this.add(new T.TorusGeometry(R, r, o.ts || 8, o.seg || 40, o.arc || TAU), mat, x, y, z, o); }
   // تصادم
   circle(x, z, r, top = 99) { const [a, b] = this.w(x, z); this.circles.push({ x: a, z: b, r, top: this.fy + top, y0: this.fy - 1 }); return this; }
   wall(x, z, w, d, top = 99, ry = 0) { const [a, b] = this.w(x, z); this.obbs.push({ x: a, z: b, hw: w / 2, hd: d / 2, ry: this.fr + ry, c: Math.cos(this.fr + ry), s: Math.sin(this.fr + ry), top: this.fy + top, y0: this.fy - 1 }); return this; }
@@ -65,7 +65,7 @@ export class Kit {
   arch(mat, w, h, W, H, d, x, y, z, ry = 0, trim = true) {
     this.add(this.archGeo(w, h, W, H, d), mat, x, y, z, { ry });
     if (trim) { const g = this.g(`t${w},${h}`, () => { const sp = h - w * .72, a = w / 2, p = new T.CurvePath(); p.add(new T.LineCurve3(new T.Vector3(a, 0, 0), new T.Vector3(a, sp, 0))); p.add(new T.CubicBezierCurve3(new T.Vector3(a, sp, 0), new T.Vector3(a * 1.13, sp + w * .16, 0), new T.Vector3(a * 1.02, sp + w * .4, 0), new T.Vector3(0, h, 0))); p.add(new T.CubicBezierCurve3(new T.Vector3(0, h, 0), new T.Vector3(-a * 1.02, sp + w * .4, 0), new T.Vector3(-a * 1.13, sp + w * .16, 0), new T.Vector3(-a, sp, 0))); p.add(new T.LineCurve3(new T.Vector3(-a, sp, 0), new T.Vector3(-a, 0, 0))); return new T.TubeGeometry(p, 30, Math.min(.09, w * .03), 5); });
-      for (const s of [-1, 1]) this.add(g, 'brass', x + Math.sin(ry) * s * d / 2, y, z + Math.cos(ry) * s * d / 2, { ry }); }
+      for (const s of [-1, 1]) this.add(g, 'brass', x + Math.sin(ry) * s * d / 2, y, z + Math.cos(ry) * s * d / 2, { ry, det: true }); }
     return this;
   }
   dome(r, x, y, z, o = {}) {

@@ -5,7 +5,7 @@ const NAME = { hide: 'غميضة', race: 'مسار الريح', dodge: 'كورة
 const LOBBY = 12000, WIN = 12, JOINED = 5, TAU = Math.PI * 2;
 const BOTN = ['سعد', 'نايف', 'لولوة', 'شهد', 'جراح', 'مشاعل'];
 
-module.exports = ({ send, PTS, Z, cast, TL, mkRoom, blocked }) => {
+module.exports = ({ send, PTS, Z, cast, TL, mkRoom, blocked, did, today }) => {
   const S = TL.S, A = {}, FISH = new Map(), FT = new Map(), RPS = new Map(), PT = new Map(), INV = new Map();
   const realm = () => Z.get('realm') || new Map(), now = () => Date.now(), rnd = (a, b) => a + Math.random() * (b - a);
   const rec = id => { for (const [s, w] of realm()) if (w.id === id) return [s, w]; return null; };
@@ -32,7 +32,7 @@ module.exports = ({ send, PTS, Z, cast, TL, mkRoom, blocked }) => {
   function end1(g, win, why, x = {}) { // win: أرقام الفايزين مرتبين
     if (g.ph !== 'play') return; const L = []; for (const [ws, w] of mem(g)) { const p = win.indexOf(w.id), c = TL.earn(w, p >= 0 ? (g.k === 'race' || g.k === 'kart' ? Math.max(JOINED, WIN - p * 3) : WIN) : JOINED); L.push({ id: w.id, n: w.n, p, c, ...(g.d.t && g.d.t[w.id] ? { ms: g.d.t[w.id] } : {}) }); }
     g.ph = 'end'; g.at = now() + 7000; g.res = { why, list: L.concat(x.bots || []).sort((a, b) => (a.p < 0) - (b.p < 0) || a.p - b.p), ok: x.ok == null ? win.length > 0 : x.ok }; bc(g);
-    for (const [ws, w] of mem(g)) { if (x.ok === false && (g.k === 'boss' || g.k === 'coop')) continue; if ((g.k === 'race' || g.k === 'kart') && win.indexOf(w.id) < 0) continue; TL.ev(ws, w, g.k); }
+    for (const [ws, w] of mem(g)) { if (x.ok === false && (g.k === 'boss' || g.k === 'coop')) continue; if ((g.k === 'race' || g.k === 'kart') && win.indexOf(w.id) < 0) continue; if (g.k === 'race' && g.d.t && did) did(ws, w, 'race', g.d.t[w.id]); TL.ev(ws, w, g.k); }
     for (const [ws, w] of mem(g)) TL.push(ws, w); // الرصيد والرقم الجديد يوصلون على طول
   }
 
@@ -102,10 +102,10 @@ module.exports = ({ send, PTS, Z, cast, TL, mkRoom, blocked }) => {
   function cast_(ws, w, i) { const p = S.FISHP[i]; if (!p || FISH.has(ws)) return; const c = S.at(p[0], p[1], p[2]); if (Math.hypot(w.x - c[0], w.z - c[1]) > 2.6) return; for (const q of FISH.values()) if (q.i === i) return send(ws, { t: 'werr', x: 'المكان مشغول، جرّب الرصيف الثاني' }); const f = { w, i, ph: 'wait', at: now() + rnd(2200, 6200) }; FISH.set(ws, f); send(ws, { t: 'we', k: 'fish', ph: 'wait', i }); }
   function pull(ws, w) {
     const f = FISH.get(ws); if (!f) return; const t = now(); if (f.ph === 'wait') return endFish(ws, 'early'); if (t > f.till + 180) return; f.ok++; if (f.ok < f.of) { f.ph = 'rest'; f.at = t + rnd(700, 1700); return send(ws, { t: 'we', k: 'fish', ph: 'rest', ok: f.ok, of: f.of }); }
-    const x = f.f, kg = Math.round((x.kg[0] + (x.kg[1] - x.kg[0]) * Math.pow(Math.random(), 1.7)) * 10) / 10, u = TL.user(w); let best = false, c = 0, isNew = false; if (u) { const s = TL.st(u); isNew = !s.fs[x.id]; best = kg > (s.fs[x.id] || 0); if (best) s.fs[x.id] = kg; c = TL.earn(w, x.c >= 14 ? Math.min(12, Math.round(x.c / 3)) : x.c ? 3 : 0); PTS.saveUser(w.k); } FISH.delete(ws); send(ws, { t: 'we', k: 'fish', ph: 'got', id: x.id, n: x.n, kg, r: x.r, c, best, isNew }); TL.push(ws, w); near({ k: 'kart', ids: [] }, { t: 'we', k: 'caught', id: w.id, f: x.id, kg }); if (x.id !== 'boot') TL.ev(ws, w, 'fish'); if (x.id === 'hamour' && kg >= 3) TL.ev(ws, w, 'hamour3');
+    const x = f.f, kg = Math.round((x.kg[0] + (x.kg[1] - x.kg[0]) * Math.pow(Math.random(), 1.7)) * 10) / 10, u = TL.user(w); let best = false, c = 0, isNew = false; if (u) { const s = TL.st(u); isNew = !s.fs[x.id]; best = kg > (s.fs[x.id] || 0); if (best) s.fs[x.id] = kg; c = TL.earn(w, x.c >= 14 ? Math.min(12, Math.round(x.c / 3)) : x.c ? 3 : 0); PTS.saveUser(w.k); } FISH.delete(ws); send(ws, { t: 'we', k: 'fish', ph: 'got', id: x.id, n: x.n, kg, r: x.r, c, best, isNew }); if (did) did(ws, w, 'fish', x.id); TL.push(ws, w); near({ k: 'kart', ids: [] }, { t: 'we', k: 'caught', id: w.id, f: x.id, kg }); if (x.id !== 'boot') TL.ev(ws, w, 'fish'); if (x.id === 'hamour' && kg >= 3) TL.ev(ws, w, 'hamour3');
   }
   const endFish = (ws, why) => { if (FISH.delete(ws)) send(ws, { t: 'we', k: 'fish', ph: 'lost', why }); };
-  function pickFish(w) { const u = TL.user(w), h = u && TL.st(u).d.includes('c5'), q = u && TL.st(u).a.s_younes ? 2.2 : 1, L = S.FISH.filter(f => f.id !== 'heart' || h).map(f => [f, f.w * (f.id === 'hamour' ? q : 1)]); let s = Math.random() * L.reduce((a, b) => a + b[1], 0); for (const [f, k] of L) if ((s -= k) < 0) return f; return L[0][0]; }
+  function pickFish(w) { const u = TL.user(w), h = u && TL.st(u).d.includes('c5'), q = u && TL.st(u).a.s_younes ? 2.2 : 1, td = today ? today().fish : '', L = S.FISH.filter(f => f.id !== 'heart' || h).map(f => [f, f.w * (f.id === 'hamour' ? q : 1) * (f.id === td ? 1.8 : 1)]); let s = Math.random() * L.reduce((a, b) => a + b[1], 0); for (const [f, k] of L) if ((s -= k) < 0) return f; return L[0][0]; }
   function fishTick(t) { for (const [ws, f] of FISH) { if (ws.w !== f.w || ws.readyState !== 1) { FISH.delete(ws); continue; } const p = S.FISHP[f.i], c = S.at(p[0], p[1], p[2]); if (Math.hypot(f.w.x - c[0], f.w.z - c[1]) > 3.4) { endFish(ws, 'far'); continue; } if (t < f.at) continue; if (f.ph === 'wait') { f.f = pickFish(f.w); f.of = 2 + f.f.r; f.ok = 0; f.ph = 'bite'; f.till = t + 1500; send(ws, { t: 'we', k: 'fish', ph: 'bite', ms: 1500, ok: 0, of: f.of }); } else if (f.ph === 'rest') { f.ph = 'bite'; const ms = 1250 - f.f.r * 130; f.till = t + ms; send(ws, { t: 'we', k: 'fish', ph: 'bite', ms, ok: f.ok, of: f.of }); } else if (t > f.till + 260) endFish(ws, 'late'); } }
 
   // ---------- الجلب مع الرفقاء: توقيت ----------

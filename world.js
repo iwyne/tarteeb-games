@@ -61,7 +61,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
   let nextId = 1; const ROLD = require('./realm').OLD, RL = require('./realm')({ send, PTS, Z, mkRoom, friendsOf, report, chat, cast: (z, o) => cast(z, o), extra: () => X });
   // الضفة الجديدة: القصة والمهام (tale.js) والأنشطة والربع (acts.js)
   const TL = require('./tale')({ send, PTS, Z, cast: (z, o) => cast(z, o), owns: RL.owns }); TL.WATER = -2.6; TL.chat = chat;
-  const AC = require('./acts')({ send, PTS, Z, cast: (z, o) => cast(z, o), TL, mkRoom, blocked: RL.blocked }), X = { TL, AC };
+  const AC = require('./acts')({ send, PTS, Z, cast: (z, o) => cast(z, o), TL, mkRoom, blocked: RL.blocked, did: RL.did, today: RL.today }), X = { TL, AC };
   const R4 = require('./realms')({ send, PTS, Z, cast: (z, o) => cast(z, o), RL }); // العوالم الأربعة
   let SOUQ = {}; ST.get('souq').then(v => { if (v) SOUQ = v; }).catch(() => {}); // i → {pid, n, title, t}
   const DECO = () => process.env.WORLD_DECO || decoNow();
@@ -108,7 +108,7 @@ module.exports = ({ send, PTS, ST, dCheck, cleanName, artsOf = () => [], all = (
       if (pid && pid !== home) RL.bump(ws, w, 'visit');
     }
     const mg = MG && MG.isGame(zone) ? MG.state(zone) : null;
-    send(ws, { t: 'wst', now: Date.now(), you: w.id, zone, deco: DECO(), ps, home: H, bal: u ? u.bal || 0 : 0, pid, mg, ball: MG ? MG.ball(zone) : null });
+    send(ws, { t: 'wst', now: Date.now(), you: w.id, zone, deco: DECO(), ps, home: H, bal: u ? u.bal || 0 : 0, pid, mg, ball: MG ? MG.ball(zone) : null, rec: zone === 'realm' && u ? Object.fromEntries(Object.entries(u.g || {}).map(([g, s]) => [g, [s.p || 0, s.w || 0]])) : undefined });
     cast(zone, { t: 'wadd', p: pubRec(w) }, ws);
     if (mg) cast(zone, MG.state(zone));
   }

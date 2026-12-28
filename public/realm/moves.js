@@ -1,6 +1,9 @@
 // ===== الحركات: مشي وجري جاهزين، والباقي وضعيات نكتبها بزوايا على محاور الجسم =====
 import * as T from '../vendor/three.module.min.js';
 export const CODES = ['Idle', 'Walk', 'Jog', 'Run', 'Dance', 'Wave', 'Sit', 'Chair', 'Air', 'Clap', 'Bow', 'Cheer', 'Spin', 'Float', , , , , , , , , 'HighFive', 'Talk', 'Point', 'Read', 'Hammer', 'Fish', 'Cast', 'Throw', 'Hit', 'Step', 'Ardha', 'Shake', 'Work', 'Feed', 'Drive', 'Look', 'Crank', 'Pick', 'Inspect', 'Listen', 'Nod', 'No', 'Shrug', 'Fold', 'Use']; // 20 و21 لقطات الأبطال، و22 وفوق حركات الضفة الجديدة
+const f32 = a => (a instanceof Float32Array ? a.slice() : Float32Array.from(a));
+export const pack = c => ({ n: c.name, d: c.duration, u: c.userData ? Object.fromEntries(Object.entries(c.userData).filter(e => typeof e[1] !== 'object' && typeof e[1] !== 'function')) : null, t: c.tracks.map(t => [t.name, t.name.endsWith('.quaternion') ? 1 : 0, f32(t.times), f32(t.values)]) });
+export const unpack = c => { const k = new T.AnimationClip(c.n, c.d, c.t.map(([n, q, a, b]) => new (q ? T.QuaternionKeyframeTrack : T.VectorKeyframeTrack)(n, a, b))); if (c.u) k.userData = c.u; return k; };
 const TAU = Math.PI * 2, Q = () => new T.Quaternion(), V = (...a) => new T.Vector3(...a);
 // مكتبة الحركات البشرية (moves.bin): مسجلة على نفس هيكلنا، وكل بطل ياخذ منها مشيته ووقفته
 export function readMoves(buf) {
@@ -8,11 +11,14 @@ export function readMoves(buf) {
   for (const c in h.c) { const e = h.c[c], ts = Array.from({ length: e.n }, (_, i) => i / (e.n - 1) * e.d), tr = []; h.b.forEach((b, i) => { const m = e.r[i], v = new Float32Array(m * 4); for (let j = 0; j < m * 4; j++) v[j] = D[o++] / 32767; tr.push(new T.QuaternionKeyframeTrack(b + '.quaternion', m === 1 ? [0] : ts, v)); }); const p = new Float32Array(e.n * 3); for (let j = 0; j < e.n * 3; j++) p[j] = D[o++] / 16000; tr.push(new T.VectorKeyframeTrack('pelvis.position', ts, p)); out[c] = new T.AnimationClip(c, e.d, tr); }
   return out;
 }
-export function clipsFor(SK, anims, LIB = {}) {
-  const out = {}, get = (id, g) => out[id] || (out[id] = one(SK[id], anims, g, id[0] === 'k' ? +id[1] + 1 : 0, LIB)); // هيكل كل بطل يتجهز أول ما يطلع
-  return { all: out, pick(a, L) { const C = get(L.he ? 'k' + (L.he - 1) : String(L.g), L.g); const h = L.he; if (typeof a === 'string') return C[a] || (LIB[a] ? C.raw(a) : C.Idle0); if (a === 0 && !L.npc) return C['Idle' + (L.id || 0)] || C.Idle0; if (a === 20) return C['Sel' + (h || 1)] || C.Wave; if (a === 21) return C['Sig' + (h || 1)] || C.Idle0; if (h && a === 1) return C['Walk' + h]; if (h && a === 3) return C['Run' + h]; if (a === 8) return C.AirUp || C.Air; if (a === 0 && L.npc) return [C.Idle0, C.IdleB, C.IdleC][(L.npc.charCodeAt(0) + L.npc.length) % 3]; if (a === 1) return L.g ? C.WalkF : C.Walk; if (a === 5 && L.ok === 8) return C.Salute; return C[CODES[a]] || C.Idle0; } };
+export function clipsFor(SK, anims, LIB = {}, buf = null) {
+  const hid = id => id[0] === 'k' ? +id[1] + 1 : 0, gen = (id, g) => one(SK[id], anims, g, hid(id), LIB), out = {}, get = (id, g) => out[id] || (out[id] = gen(id, g)), idOf = L => L.he ? 'k' + (L.he - 1) : String(L.g), W8 = {};
+  // الخيط الثاني يجهّز هيكل كل بطل أول ما يطلع. لو المتصفح ما يدعمه نحسبها هنا
+  let wk = null; if (buf && typeof Worker === 'function') try { wk = new Worker(new URL('./moves-w.js', import.meta.url), { type: 'module' }); const die = () => { if (!wk) return; wk.terminate(); wk = null; for (const k in W8) W8[k].r(); }; wk.onerror = die; wk.onmessage = e => { const m = e.data, w = W8[m.id]; if (!w) return; if (!m.err && !out[m.id]) { const C = {}, K = m.L.map(unpack); for (const n in m.names) C[n] = K[m.names[n]]; Object.defineProperty(C, 'raw', { value: n => C[n] || (C[n] = gen(m.id, w.g).raw(n)) }); out[m.id] = C; } w.r(); }; const b = buf.slice(0); wk.postMessage({ buf: b, anims: anims.map(pack) }, [b]); } catch { wk = null; }
+  const ready = L => { const id = idOf(L); if (out[id] || !wk || !SK[id]) return Promise.resolve(); if (!W8[id]) { const w = W8[id] = { g: L.g }; w.p = new Promise(r => { w.r = r; setTimeout(r, 9000); }); wk.postMessage({ id, S: SK[id].map(j => ({ n: j.n, p: j.p, t: j.t, r: j.r, s: j.s })), g: L.g, hid: hid(id) }); } return W8[id].p; };
+  return { all: out, ready, pick(a, L) { const C = get(idOf(L), L.g); const h = L.he; if (typeof a === 'string') return C[a] || (LIB[a] ? C.raw(a) : C.Idle0); if (a === 0 && !L.npc) return C['Idle' + (L.id || 0)] || C.Idle0; if (a === 20) return C['Sel' + (h || 1)] || C.Wave; if (a === 21) return C['Sig' + (h || 1)] || C.Idle0; if (h && a === 1) return C['Walk' + h]; if (h && a === 3) return C['Run' + h]; if (a === 8) return C.AirUp || C.Air; if (a === 0 && L.npc) return [C.Idle0, C.IdleB, C.IdleC][(L.npc.charCodeAt(0) + L.npc.length) % 3]; if (a === 1) return L.g ? C.WalkF : C.Walk; if (a === 5 && L.ok === 8) return C.Salute; return C[CODES[a]] || C.Idle0; } };
 }
-function one(S, anims, g, hid, LIB) {
+export function one(S, anims, g, hid, LIB) {
   const by = {}; S.forEach((j, i) => { by[j.n] = j; j.i = i; j.par = j.p >= 0 ? S[j.p].n : null; }); const A = {}; for (const c of anims) A[c.name] = c; const C = {}, O = S.map(j => j.n);
   const src = anims.find(c => c.name === 'Idle_Loop'), pt = src.tracks.find(t => t.name === 'pelvis.position'), prest = V(...by.pelvis.t), hip0 = prest.length();
   const ret = (c, name, o = {}) => { // نفس الدوران، ومكان الحوض على قياس الجسم

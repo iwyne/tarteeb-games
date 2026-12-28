@@ -54,21 +54,58 @@
     N('dalal', 'دلال', 'زايرة تدور المحلات', 'gallery', { sp: 1.2, path: [['gallery', 3.6, 9.6, 20, 'look'], ['hakaya', 15.4, -2.4, 14, 'look'], ['fashion', 5.6, 5.4, 26, 'look'], ['hakaya', 11.2, 9.2, 40, 'talk']] })
   ];
   const NM = Object.fromEntries(NPC.map(n => [n.id, n]));
+  // ---------- يوم كل واحد ----------
+  // [الساعة، محطات بنفس شكل path]. يوم المدينة 40 دقيقة، والساعة منه 100 ثانية. أصحاب المحلات يبقون بمحلاتهم عشان تلقاهم
+  const DAY = 2400e3, H1 = 100;
+  const PLANS = {
+    // يصيد من الفجر، يبيع الظهر، يقعد بالمقهى العصر، ويرجع لسنارته بالليل
+    younes: [[4, NM.younes.path], [11, [['harbor', -3.4, -7.4, 150, 'talk', 0], ['harbor', .6, -18.6, 0, 'look'], ['harbor', 6.8, 5.4, 40, 'look']]], [15.5, [['hakaya', 15.2, 10, 120, 'talk', -2.36], ['hakaya', 11.2, 9.2, 60, 'look']]], [20, [['harbor', 1.6, -29.8, 400, 'fish', Math.PI], ['harbor', .6, -18.6, 0, 'look'], ['harbor', 6.8, 5.4, 20, 'look'], ['harbor', .6, -18.6, 0, 'look']]]],
+    // يدور على البوابة والنقابة بالنهار، العصر يمر السوق، وبالليل واقف على بوابته
+    rashid: [[5.5, NM.rashid.path], [14.5, [['market', 0, 4.6, 70, 'look', Math.PI], ['market', -4.4, -1.2, 60, 'talk']]], [18.5, [['hakaya', 2.6, 20.4, 220, 'idle', 0], ['hakaya', -12.6, 1.6, 30, 'look']]]],
+    // توصيل للمرفأ الصبح وللسوق العصر، وبعدها المقهى
+    turki: [[5, NM.turki.path], [13.5, [['market', 4.6, 2.2, 40, 'work'], ['market', -3.6, 3.8, 36, 'work'], ['market', 1.2, -4.8, 30, 'look']]], [18.5, [['hakaya', 8.2, 8, 160, 'talk'], ['hakaya', 12.6, -3, 40, 'look']]], [23, [['harbor', -4.6, -13.8, 200, 'look']]]],
+    // ترسم الشروق بالمرفأ، والسوق العصر، والقمر فوق الشجرة
+    maha: [[4.5, [['harbor', 6.8, 5.4, 260, 'work', 1.6], ['harbor', 3, 10.6, 24, 'look']]], [9.5, NM.maha.path], [14, [['market', -4.8, .6, 170, 'work', 1.57], ['market', 0, -4.4, 24, 'look']]], [19, [['hakaya', -3.4, 5.8, 200, 'work', 2.4], ['hakaya', -12.6, 1.6, 20, 'look']]]],
+    // تلف المحلات كلها، والعصر بالسوق طبعا
+    dalal: [[8, NM.dalal.path], [13.8, [['market', 3.8, -3.4, 60, 'look'], ['market', 4.4, 3.4, 50, 'talk'], ['market', -2.2, -4.4, 46, 'look']]], [19, [['hakaya', 11.2, 9.2, 200, 'talk'], ['hakaya', 15.4, -2.4, 30, 'look']]]],
+    // يمشي الصبح، وكرسيه بالمقهى الباقي من اليوم
+    abusaud: [[6, [['hakaya', 3.6, 6, 40, 'look'], ['hakaya', -12.6, 1.6, 60, 'look'], ['hakaya', 0, -19, 50, 'look', Math.PI]]], [9.5, NM.abusaud.path]],
+    // حكايته الكبيرة بالليل، وبدر وجود يقعدون يسمعون
+    fares: [[7, NM.fares.path], [19.5, [['hakaya', -13.6, 13.6, 500, 'talk', 2.36]]]],
+    badr: [[7, NM.badr.path], [14.2, [['market', 2.4, 4.4, 8, 'cheer'], ['market', -4.6, 2.4, 6, 'spin'], ['market', -1.6, -4.6, 7, 'wave'], ['market', 4.6, -1.4, 6, 'dance']]], [18, NM.badr.path], [20.5, [['hakaya', -11, 10.6, 600, 'clap', -.75]]]],
+    jood: [[7.2, NM.jood.path], [14.6, [['market', -2.6, 4.6, 9, 'clap'], ['market', 4.8, .8, 6, 'cheer'], ['market', .8, -4.6, 8, 'dance']]], [18.2, NM.jood.path], [20.6, [['hakaya', -10, 12.6, 600, 'clap', -1.1]]]],
+    // ما ينشاف بالنهار إلا بعيد، وبالليل يقرب
+    stranger: [[5, [['guild', 14.4, -5, 200, 'idle', -1.9], ['fashion', 13.8, 6.2, 120, 'idle', -2.2]]], [19, [['hakaya', -21.4, -6.2, 260, 'idle', 1.2], ['hakaya', 0, -19, 60, 'idle', Math.PI]]]]
+  };
+  const hour = now => ((now % DAY) + DAY) % DAY / DAY * 24;
+  // وين الناس متجمعين الحين (للخريطة وللافتات)
+  const crowd = now => { const h = hour(now), o = {}; for (const n of NPC) { const p = PLANS[n.id]; if (!p) continue; let b = p[p.length - 1]; for (const q of p) if (h >= q[0]) b = q; const i = b[1][0][0]; o[i] = (o[i] || 0) + 1; } return o; };
   // الممرات: نقاط بكل جزيرة ووين توصل. البقية خط مستقيم داخل الجزيرة حول العوائق الكبيرة
+  const WEST = { homes: 1, heart: 1, market: 1 }; // طريق أهل المدينة للسوق
   const HUBR = 8.6; // دايرة تلف حول شجرة الحكايات
   const door = (a, b) => P.door(a, b); // نقطتين على طرفي الجسر بين جزيرتين
-  const OB = { hakaya: [[0, 0, 5.4], [0, 0, 5.4]], haven: [[-2.6, -5.4, 4.6]], arena: [[0, -1, 11.4]], runs: [], core: [[0, -1.2, 5]] };
+  const OB = { heart: [[0, 0, 6.4]], harbor: [[0, 1, 2.6]], gallery: [[8.6, 6.4, .9]], hakaya: [[0, 0, 5.4], [0, 0, 5.4]], haven: [[-2.6, -5.4, 4.6]], arena: [[0, -1, 11.4]], runs: [], core: [[0, -1.2, 5]] };
   function inner(id, a, b) { // داخل الجزيرة: لو الخط يقطع عائق دائري نلف حوله
     const O = OB[id]; if (!O || !O.length) return [b]; const [ox, oz, r0] = O[0], c = at(id, ox, oz), r = r0 + 1.5, dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((c[0] - a[0]) * dx + (c[1] - a[1]) * dz) / L2)), px = a[0] + dx * t, pz = a[1] + dz * t; if (Math.hypot(px - c[0], pz - c[1]) >= r - .1 || t === 0 || t === 1) return [b];
     const a0 = Math.atan2(a[1] - c[1], a[0] - c[0]), a1 = Math.atan2(b[1] - c[1], b[0] - c[0]), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), n = Math.max(2, Math.ceil(Math.abs(da) / .5)), o = []; for (let i = 1; i < n; i++) { const q = a0 + da * i / n; o.push([c[0] + Math.cos(q) * r, c[1] + Math.sin(q) * r]); } o.push(b); return o;
   }
   const linked = (a, b) => { const B = P.link(a, b); return !!B && !B.lock; };
-  function hops(a, b) { const Q = [[a]], S = new Set([a]); while (Q.length) { const p = Q.shift(), e = p[p.length - 1]; if (e === b) return p; for (const k in I) if (I[k].e && !S.has(k) && linked(e, k)) { S.add(k); Q.push([...p, k]); } } return [a, b]; }
+  function hops(a, b) { const Q = [[a]], S = new Set([a]); while (Q.length) { const p = Q.shift(), e = p[p.length - 1]; if (e === b) return p; for (const k in I) if ((I[k].e || WEST[k]) && !S.has(k) && linked(e, k)) { S.add(k); Q.push([...p, k]); } } return [a, b]; }
   let TR = {};
+  const stops = path => path.map(p => ({ i: p[0], p: at(p[0], p[1], p[2]), w: p[3], a: p[4], f: p[5] == null ? null : p[5] + P.face(p[0]) }));
+  function leg(d, s, n) { // المشي من محطة لمحطة: قطع مستقيمة على الممرات والجسور
+    const S = []; let t = 0, cur = s.p, isl = s.i; const pts = [], H = hops(s.i, n.i); for (let h = 0; h + 1 < H.length; h++) { const [x, y] = door(H[h], H[h + 1]); if (!OB[H[h]]) pts.push([P.anchor(H[h]), H[h]]); inner(H[h], OB[H[h]] ? cur : P.anchor(H[h]), x).forEach(q => pts.push([q, H[h]])); pts.push([y, H[h + 1]]); cur = y; isl = H[h + 1]; } if (H.length > 1 && !OB[isl]) { cur = P.anchor(isl); pts.push([cur, isl]); } inner(isl, cur, n.p).forEach(q => pts.push([q, isl])); let c = s.p; for (const [q, il] of pts) { const L = Math.hypot(q[0] - c[0], q[1] - c[1]); if (L < .05) continue; S.push({ t, d: L / d.sp, a: d.sp > 2 ? 'run' : 'walk', from: c, to: q, f: Math.atan2(q[0] - c[0], q[1] - c[1]), i: il }); t += L / d.sp; c = q; } return { S, t };
+  }
   function track(id) { // المسار كامل: قطع مشي ووقفات، ومعه مدته
-    if (TR[id]) return TR[id]; const d = NM[id], S = [], st = d.path.map(p => ({ i: p[0], p: at(p[0], p[1], p[2]), w: p[3], a: p[4], f: p[5] == null ? null : p[5] + P.face(p[0]) })); let t = 0;
-    st.forEach((s, k) => { S.push({ t, d: s.w, a: s.a, p: s.p, f: s.f, i: s.i }); t += s.w; const n = st[(k + 1) % st.length]; let cur = s.p, isl = s.i; const pts = [], H = hops(s.i, n.i); for (let h = 0; h + 1 < H.length; h++) { const [x, y] = door(H[h], H[h + 1]); if (!OB[H[h]]) pts.push([P.anchor(H[h]), H[h]]); inner(H[h], OB[H[h]] ? cur : P.anchor(H[h]), x).forEach(q => pts.push([q, H[h]])); pts.push([y, H[h + 1]]); cur = y; isl = H[h + 1]; } if (H.length > 1 && !OB[isl]) { cur = P.anchor(isl); pts.push([cur, isl]); } inner(isl, cur, n.p).forEach(q => pts.push([q, isl])); let c = s.p; for (const [q, il] of pts) { const L = Math.hypot(q[0] - c[0], q[1] - c[1]); if (L < .05) continue; S.push({ t, d: L / d.sp, a: d.sp > 2 ? 'run' : 'walk', from: c, to: q, f: Math.atan2(q[0] - c[0], q[1] - c[1]), i: il }); t += L / d.sp; c = q; } });
+    if (TR[id]) return TR[id]; if (PLANS[id]) return (TR[id] = dayTrack(id)); const d = NM[id], S = [], st = stops(d.path); let t = 0;
+    st.forEach((s, k) => { S.push({ t, d: s.w, a: s.a, p: s.p, f: s.f, i: s.i }); t += s.w; const g = leg(d, s, st[(k + 1) % st.length]); for (const q of g.S) S.push({ ...q, t: t + q.t }); t += g.t; });
     return (TR[id] = { S, T: t, off: [...id].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) % 1000 / 1000 * t });
+  }
+  // يوم كامل بالضبط: كل فترة تلف على محطاتها، وتخلص عند أول محطة، ومنها يمشي للفترة اللي بعدها
+  function dayTrack(id) {
+    const d = NM[id], B = PLANS[id], S = [], DL = DAY / 1000, t0 = B[0][0] * H1, blk = B.map((b, k) => ({ a: b[0] * H1 - t0, b: (k + 1 < B.length ? B[k + 1][0] * H1 : t0 + DL) - t0, st: stops(b[1]) })); let from = blk[blk.length - 1].st[0], t = 0;
+    for (const b of blk) { const add = (s, n) => { const g = leg(d, s, n); for (const q of g.S) S.push({ ...q, t: t + q.t }); t += g.t; }, stay = (s, w) => { if (w > .01) { S.push({ t, d: w, a: s.a, p: s.p, f: s.f, i: s.i }); t += w; } }; add(from, b.st[0]); const lp = b.st.map((s, k) => leg(d, s, b.st[(k + 1) % b.st.length]).t), T = b.st.reduce((a, s, k) => a + s.w + (b.st.length > 1 ? lp[k] : 0), 0); while (b.st.length > 1 && b.b - t > T) b.st.forEach((s, k) => { stay(s, s.w); add(s, b.st[(k + 1) % b.st.length]); }); stay(b.st[0], b.b - t); from = b.st[0]; }
+    return { S, T: DL, off: -t0 };
   }
   // التأخير عن الجدول: يزيد وهو يتكلم، ويرجع يلحق بربع سرعة زيادة
   const lagAt = (h, now) => !h ? 0 : h.h ? h.l + (now - h.t) : Math.max(0, h.l - (now - h.t) * .25);
@@ -96,6 +133,6 @@
   const HIDE = [[-10.6, -24.2], [10.6, -24.2], [24.2, -10.4], [-24.2, -10.4], [25, 7.2], [-24.6, 10.8], [-22.2, 5.2], [20.4, 18.2], [-16.6, 21], [-6.6, -16.2], [7, -16.4], [-22.2, 16.6]];
   // ظلال جزيرة القلب: تدور حول القلب، ومكانها محسوب من الوقت عند الكل
   const shade = (i, now) => { const R = 7.4 + (i % 3) * 2.7, s = (i % 2 ? -1 : 1) * (.42 - (i % 3) * .06), a = i * 2.1 + now / 1000 * s, q = at('core', Math.cos(a) * R, -1.2 + Math.sin(a) * R * .92); return [q[0], q[1], a]; };
-  const api = { kline, kpos, kartBot, KBOT, KLAPS, CP, COURT, HIDE, shade, init, at, place, near, PL, NPC, NM, FISHP, TABLES, FISH, KART, RUN, runPad, pose, track, holdOn, holdOff, lagAt, face: k => P.face(k), get plan() { return P; }, isle: k => I[k], get ready() { return READY; } };
+  const api = { PLANS, hour, crowd, DAY, kline, kpos, kartBot, KBOT, KLAPS, CP, COURT, HIDE, shade, init, at, place, near, PL, NPC, NM, FISHP, TABLES, FISH, KART, RUN, runPad, pose, track, holdOn, holdOff, lagAt, face: k => P.face(k), get plan() { return P; }, isle: k => I[k], get ready() { return READY; } };
   return api;
 });

@@ -15,6 +15,10 @@ import { buildHome } from './home.js';
 import { play } from './play.js';
 import { tier } from './log.js';
 import { coach } from './coach.js';
+import { dayview } from './dayview.js';
+import { guide, later, gotPet } from './guide.js';
+import { budget } from './budget.js';
+import { pace } from './pace.js';
 import { Trails } from './gear4.js';
 import { gate4 } from './realms-gate.js';
 const tev = (k, m) => { if (window.tev) window.tev(k, m); };
@@ -30,15 +34,21 @@ R.gname = g => (typeof GNAME !== 'undefined' && GNAME[g]) || g;
 R.gcol = g => (typeof LBCOL !== 'undefined' && LBCOL[g]) || '#1f7f85';
 
 // ---------- الجودة ----------
-const QK = 'tarteeb-rq'; R.qMode = LS.get(QK, 'auto'); R.q = R.qMode === 'auto' ? (R.mob || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 1 : 0) : R.qMode;
+const QK = 'tarteeb-rq', QA = LS.get('tarteeb-rqa'); R.qMode = LS.get(QK, 'auto'); R.q = R.qMode === 'auto' ? (R.mob || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4 ? 1 : 0) : R.qMode; if (R.qMode === 'auto' && QA && Date.now() - QA.t < 3 * 864e5) R.q = Math.max(R.q, QA.q); // اللي عرفناه عن جهازه آخر مرة
 R.setQ = v => { R.qMode = v; if (v !== 'auto') R.q = v; LS.set(QK, v); applyQ(); };
 function applyQ() {
-  const r = R.ren, q = R.q; if (!r) return; r.setPixelRatio(Math.min(devicePixelRatio || 1, [R.mob ? 1.6 : 1.6, R.mob ? 1.25 : 1.2, .85][q])); size(); r.shadowMap.enabled = q < 2; r.shadowMap.autoUpdate = q === 0; r.shadowMap.needsUpdate = true; AV.setQuality(q); PET.setQuality(q);
-  for (const w of [R.city, R.homeW, R.w4]) if (w) { const s = w.sky.sun, n = q === 0 && !R.mob ? 2048 : 1024; if (s.shadow.mapSize.x !== n) { s.shadow.mapSize.set(n, n); if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; } } s.castShadow = q < 2; if (w.lamps) w.sky.lamps(w.lamps, [R.mob ? 3 : 5, 2, 0][q]); w.scene.traverse(o => { if (o.isInstancedMesh && o.name.startsWith('leaf')) { o.userData.n = o.userData.n || o.count; o.count = Math.round(o.userData.n * [1, .8, .5][q]); } if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
+  const r = R.ren, q = R.q; if (!r) return; R.soft = 0; ratio(); size(); r.shadowMap.enabled = q < 2; r.shadowMap.autoUpdate = q < 2; r.shadowMap.needsUpdate = true; AV.setQuality(q); PET.setQuality(q);
+  for (const w of [R.city, R.homeW, R.w4]) if (w) { const s = w.sky.sun, n = q === 0 && !R.mob ? 2048 : 1024; if (s.shadow.mapSize.x !== n) { s.shadow.mapSize.set(n, n); if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; } } s.castShadow = q < 2; s.shadow.intensity = 1; w.sky.area(q ? 38 : 46); if (w.lamps) w.sky.lamps(w.lamps, [R.mob ? 3 : 5, 2, 0][q]); w.scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
 }
 function size() { const w = innerWidth, h = innerHeight; R.ren.setSize(w, h); R.cam.aspect = w / h; R.fov = w < h ? 70 : 58; R.cam.fov = R.fov; R.cam.updateProjectionMatrix(); }
+const ratio = () => R.ren.setPixelRatio(Math.min(devicePixelRatio || 1, [1.6, R.mob ? 1.25 : 1.2, .85][R.soft ? R.q0 : R.q]) * R.pace.scale);
+R.pace = pace(R); R.pace.setCap && (R.pace.S.cap = LS.get('tarteeb-rcap', 0)); R.budget = budget(R);
+R.rescale = () => { R.rs = 1; }; // تنطبق ببداية الفريم الجاي عشان الشاشة ما ترمش
+R.setCap = c => { LS.set('tarteeb-rcap', c); R.pace.setCap(c); };
+// تخفيف وأنت تلعب: بدون تغيير بالخامات ولا بعدد الأنوار، لأن هذا يوقف الشاشة ثواني. التخفيف الكامل يصير بالدخلة الجاية
+R.softer = () => { if (R.qMode !== 'auto' || R.q > 1) return false; if (!R.soft) { R.soft = 1; R.q0 = R.q; } R.q++; LS.set('tarteeb-rqa', { q: R.q, t: Date.now() }); AV.setQuality(R.q); PET.setQuality(R.q); const r = R.ren, w = R.world; if (R.q === 2) { r.shadowMap.autoUpdate = false; if (w) { w.sky.sun.shadow.intensity = 0; w.sky.soft = 1; } } return true; };
 let fw = { n: 0, t: 0, bad: 0 };
-function watch() { const n = performance.now(); fw.n++; if (n - fw.t < 2500) return; const f = fw.n * 1000 / (n - fw.t); fw.n = 0; fw.t = n; R.stat.fps = Math.round(f); R.stat.calls = R.ren.info.render.calls; if (R.qMode !== 'auto' || document.hidden || R.cine) return; if (R.q === 2 && f < 20) tev('slow'); if (f < 26) { if (++fw.bad > 1 && R.q < 2) { fw.bad = 0; R.q++; applyQ(); R.ui.say('خففنا الرسم عشان المدينة تمشي أسرع'); } } else fw.bad = 0; }
+function watch(n) { R.pace.drew(n, !!(R.cine || R.alt || R.ui.loading() || document.hidden)); fw.n++; if (n - fw.t < 1000) return; R.stat.fps = Math.round(fw.n * 1000 / (n - fw.t)); fw.n = 0; fw.t = n; R.stat.calls = R.ren.info.render.calls; if (R.q === 2 && R.stat.fps < 20 && !document.hidden && !R.cine) { if (++fw.bad === 4) tev('slow'); } else fw.bad = 0; }
 
 // ---------- انعكاس المباني على الموية (الجودة العالية بس) ----------
 const RF = { rt: null, cam: new T.PerspectiveCamera(), pl: new T.Plane(), v4: new T.Vector4(), q: new T.Vector4() };
@@ -73,7 +83,7 @@ function makeCity() {
 }
 // الضفة الجديدة تنبني على دفعات بعد ما تفتح المدينة، فالدخلة الأولى ما تطول
 function east(w) {
-  const E = w.east = buildEast(w.scene, R.M, R.L, { sign: R.sign, U }, w.C); w.eastP = E.run().then(() => { w.ground.add(E.K); w.lamps = [...w.lamps, ...E.K.lamps]; const s = w.sky; for (const k of ['pool', 'halo']) if (s[k]) { s[k].removeFromParent(); s[k].geometry.dispose(); s[k] = null; } s.lamps(w.lamps, [R.mob ? 3 : 5, 2, 0][R.q]); w.live = live(R, w, E); if (R.zone === 'realm') w.live.enter(); if (R.sound.srcs) R.sound.srcs = null; if (R.zone === 'realm') spots(); return E; }).catch(e => { console.error('east', e); tev('city_fail'); });
+  const E = w.east = buildEast(w.scene, R.M, R.L, { sign: R.sign, U }, w.C); w.eastP = E.run().then(() => { w.ground.add(E.K); w.lamps = [...w.lamps, ...E.K.lamps]; const s = w.sky; for (const k of ['pool', 'halo']) if (s[k]) { s[k].removeFromParent(); s[k].geometry.dispose(); s[k] = null; } s.lamps(w.lamps, [R.mob ? 3 : 5, 2, 0][R.q]); w.live = live(R, w, E); w.day = dayview(R, w); w.tick.push((t, dt) => w.day.tick(t, dt)); if (R.zone === 'realm') w.live.enter(); if (R.sound.srcs) R.sound.srcs = null; if (R.zone === 'realm') spots(); R.budget.rescan(); return compile(w).then(() => E); }).catch(e => { console.error('east', e); tev('city_fail'); });
 }
 
 // ---------- اللاعبين ----------
@@ -92,18 +102,24 @@ R.go = zone => {
 };
 // الساحة القديمة وألعاب الحركة تشتغل بمحركها، ولما تطلع ترجع للمدينة
 function old(zone) { close(); window.realmBack = () => { window.realmBack = null; setTimeout(() => window.openWorld(), 60); }; import('../world.js').then(M => M.open(zone)); }
+// نجهّز خامات الليل والنهار مع بعض: عدد الأنوار يتغير بينهم، وبدون هذا المدينة توقف لحظة وقت المغرب
+async function compile(w) { const L = w.sky.pts, was = L.map(p => p.visible), go = v => { L.forEach(p => { p.visible = v; }); const q = R.ren.compileAsync(w.scene, R.cam).catch(() => {}); L.forEach((p, i) => { p.visible = was[i]; }); return q; }; if (L.length) await go(!was[0]); await go(was[0]); }
+// وش لعبت وفزت من آخر مرة دخلت المدينة (لتعليقات أهلها)
+function recent(g) { const old = LS.get('tarteeb-wrec', null); R.rec = null; if (old) for (const k in g) { const a = old[k] || [0, 0], w = g[k][1] - a[1], n = g[k][0] - a[0]; if (w > 0 && !(R.rec && R.rec.w)) R.rec = { g: k, w: 1 }; else if (n > 0 && !R.rec) R.rec = { g: k, w: 0 }; } LS.set('tarteeb-wrec', g); }
 async function state(m) {
   if (m.now) R.off = m.now - Date.now(); if (R.scoping) R.scoping(); R.vx = R.vz = 0; R.dip = 0;
-  clearTimeout(R.jt); for (const id of [...R.P.keys()]) delP(id); const prev = R.zone; if (prev === 'realms' && R.w4) R.w4.leave(); R.zone = m.zone; R.L0 = R.L0 || R.L; R.L = m.zone === 'realms' ? R.L4 : R.L0; R.isle = null; R.me = m.you; R.sock = typeof ws !== 'undefined' ? ws : null; R.pid = m.pid || R.pid; R.bal = m.bal; R.home = m.home; R.sit = null; R.emote = 0; R.vy = 0; R.near = null; R.camHook = null; R.freeze = false; R.deco = m.deco;
+  clearTimeout(R.jt); for (const id of [...R.P.keys()]) delP(id); const prev = R.zone; if (prev === 'realms' && R.w4) R.w4.leave(); R.zone = m.zone; R.L0 = R.L0 || R.L; R.L = m.zone === 'realms' ? R.L4 : R.L0; R.isle = null; R.me = m.you; R.sock = typeof ws !== 'undefined' ? ws : null; R.pid = m.pid || R.pid; R.bal = m.bal; if (m.rec) recent(m.rec); R.home = m.home; R.sit = null; R.emote = 0; R.vy = 0; R.near = null; R.camHook = null; R.freeze = false; R.deco = m.deco;
   try { if (R.city && R.city.live && prev === 'realm') R.city.live.leave(); if (m.zone === 'realm') { R.world = makeCity(); if (R.city.live) setTimeout(() => R.city.live.enter(), 0); } else if (m.zone === 'realms') R.world = R.w4 || (R.w4 = R.mk4(R, world)); else { if (R.homeW) R.homeW.dispose(); const sc = new T.Scene(); const w = world(sc, R.L, [{ x: 0, z: 1, r: 13 }]); R.homeW = R.world = Object.assign(w, buildHome(R, sc, w)); } } catch (e) { console.error('realm', e); tev('city_fail'); return R.ui.load('ما قدرنا نبني المكان', 'جرّب مرة ثانية، ولو تكررت بلّغنا من المساعدة.', true); }
   applyQ(); m.ps.forEach(addP); const me = R.me_(); me.y = me.g.position.y; R.safe = [me.g.position.x, me.y, me.g.position.z]; R.yaw = me.g.rotation.y; R.pitch = .16; R.dist = R.want; R.ui.bal(); R.ui.zone(); R.sound.zone(m.zone); if (R.ui.onZone) R.ui.onZone(m);
   if (m.zone === 'realms') { await R.w4.ready; if (R.zone !== 'realms') return; applyQ(); R.w4.enter(); }
-  spots(); send({ t: 'wq', op: 'view' }); await R.ren.compileAsync(R.world.scene, R.cam).catch(() => {}); if (!R.open) return;
+  spots(); send({ t: 'wq', op: 'view' }); await compile(R.world); if (!R.open) return;
   if (m.zone === 'realm') { fronts(); if (!prev || prev === 'x') cinema(); tev('city_ok'); } R.ui.load(null);
 }
 // دخلة المدينة: مرة طويلة لأول زيارة، وبعدها ثانيتين، وأي لمسة تتخطاها
-function cinema() { const first = !LS.get('tarteeb-realm-seen'); LS.set('tarteeb-realm-seen', 1); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { if (first) coach(R); return; } const me = R.me_().g.position; const A = first ? [[74, 46, 122], [-34, 34, 74], [-10, 12, 34], [2, 5.4, 82]] : [[9, 13, 100], [3, 6.4, 87]], B = first ? [[20, 4, 0], [0, 12, -50], [0, 16, -92], [0, 9, -40]] : [[0, 10, -30], [0, 7, 10]]; R.cine = { t: 0, d: first ? 9 : 2.2, p: new T.CatmullRomCurve3(A.map(a => new T.Vector3(...a))), l: new T.CatmullRomCurve3(B.map(a => new T.Vector3(...a))), first }; R.ui.root.classList.add('cine'); R.ui.title(first ? 'مدينة ترتيب' : ''); }
-function endCine() { if (!R.cine) return; const f = R.cine.first; R.cine = null; R.blend = { t: 0, p: R.cam.position.clone(), q: R.cam.quaternion.clone() }; R.ui.root.classList.remove('cine'); R.ui.title(''); if (f && !coach(R)) R.ui.guide(); }
+function cinema() { const first = !LS.get('tarteeb-realm-seen'); LS.set('tarteeb-realm-seen', 1); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { tour(first); return; } const me = R.me_().g.position; const A = first ? [[74, 46, 122], [-34, 34, 74], [-10, 12, 34], [2, 5.4, 82]] : [[9, 13, 100], [3, 6.4, 87]], B = first ? [[20, 4, 0], [0, 12, -50], [0, 16, -92], [0, 9, -40]] : [[0, 10, -30], [0, 7, 10]]; R.cine = { t: 0, d: first ? 9 : 2.2, p: new T.CatmullRomCurve3(A.map(a => new T.Vector3(...a))), l: new T.CatmullRomCurve3(B.map(a => new T.Vector3(...a))), first }; R.ui.root.classList.add('cine'); R.ui.title(first ? 'مدينة ترتيب' : ''); }
+function endCine() { if (!R.cine) return; const f = R.cine.first; R.cine = null; R.blend = { t: 0, p: R.cam.position.clone(), q: R.cam.quaternion.clone() }; R.ui.root.classList.remove('cine'); R.ui.title(''); tour(f); }
+// أول دخلة: راشد يمشي معك. ولو طلعت بنصها يكمل معك المرة الجاية
+function tour(first) { try { if ((first || LS.get('tarteeb-tour', 0) > 0) && guide(R)) return; } catch (e) { console.error('guide', e); if (first && coach(R)) return; } if (first) R.ui.guide(); else later(R); }
 R.endCine = endCine;
 async function fronts() { const C = R.city.C, d = await R.post('/api/world/fronts', {}); if (R.zone !== 'realm') return; (R.frontO || []).forEach(o => { o.removeFromParent(); o.material.map.dispose(); o.material.dispose(); o.geometry.dispose(); }); R.frontO = []; R.fronts = d.list || []; C.houses.forEach((h, i) => { const f = R.fronts[i]; const m = new T.Mesh(new T.PlaneGeometry(1.9, .42), new T.MeshBasicMaterial({ map: R.sign(f ? 'بيت ' + f.n : 'بيت فاضي', f ? '#f0d6a4' : '#8fa0bd') })); m.position.set(h.sx + Math.sin(h.ry) * .1, h.sy, h.sz + Math.cos(h.ry) * .1); m.rotation.y = h.ry; R.city.scene.add(m); R.frontO.push(m); }); souq(); }
 R.sign = (t, col = '#f0d6a4', w = 512, h = 112) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#12233f'; x.fillRect(0, 0, w, h); x.strokeStyle = '#c79a55'; x.lineWidth = 6; x.strokeRect(5, 5, w - 10, h - 10); x.fillStyle = col; let fs = h * .56; do { x.font = `400 ${fs}px Lalezar, Tajawal, sans-serif`; fs -= 3; } while (x.measureText(t).width > w - 40 && fs > 14); x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.fillText(t, w / 2, h / 2 + 4); const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4; return tx; };
@@ -117,7 +133,7 @@ function spots() {
   for (const s of C.stores) add('st' + s.id, s.x, s.y, s.z, 3, { wear: 'متجر الأجنحة والأردية', gear: 'متجر الهالات', home: 'متجر البيوت', life: 'متجر الرفقاء والحركات' }[s.id], 'تسوّق', () => R.ui.open('market', s.id)); for (const s of C.shops) add('sh' + s.i, s.x, s.y, s.z, 1.7, () => { const o = R.souq && R.souq.shops[s.i]; return o ? o.title || 'دكان ' + o.n : 'دكان للبيع'; }, () => R.souq && R.souq.shops[s.i] ? 'شوفه' : 'اشترِه', () => R.ui.open('stall', s.i));
   C.houses.forEach((h, i) => add('ho' + i, h.x, h.y, h.z, 1.9, () => R.fronts && R.fronts[i] ? 'بيت ' + R.fronts[i].n : 'بيت فاضي', () => R.fronts && R.fronts[i] ? 'زره' : '', () => { const f = R.fronts && R.fronts[i]; if (f) R.go('h:' + f.pid); })); add('mine', C.myHome.x, C.myHome.y, C.myHome.z, 2.6, 'بيتك', 'ادخل', () => R.goHome());
   { const g = R.city.gate4; add('gate4', g.x, g.y, g.z, 2.4, 'بوابة العوالم الأربعة', 'ادخل', () => R.go('realms')); }
-  add('old', C.old.x, C.old.y, C.old.z, 2.6, 'القوس المنسي', 'ارجع للساحة القديمة', () => R.go('plaza')); C.order.forEach(o => add('lm' + o.i, o.x, o.h, o.z, 2, 'رتّب القناديل من الصغير للكبير', 'ولّعه', () => send({ t: 'wq', op: 'lamp', i: o.i }))); R.city.play.spots(S); if (R.city.live) R.city.live.spots(S); C.K.seats.forEach((s, i) => S.push({ id: 'se' + i, x: s.x, y: s.y - .5, z: s.z, r: s.swing ? 1.5 : 1.15, n: '', b: 'اقعد', seat: s, f: () => sitOn(s), low: 1 }));
+  add('old', C.old.x, C.old.y, C.old.z, 2.6, 'القوس المنسي', 'ارجع للساحة القديمة', () => R.go('plaza')); C.order.forEach(o => add('lm' + o.i, o.x, o.h, o.z, 2, 'رتّب القناديل من الصغير للكبير', 'ولّعه', () => send({ t: 'wq', op: 'lamp', i: o.i }))); R.city.play.spots(S); if (R.city.live) R.city.live.spots(S); if (R.city.day) R.city.day.spots(S); C.K.seats.forEach((s, i) => S.push({ id: 'se' + i, x: s.x, y: s.y - .5, z: s.z, r: s.swing ? 1.5 : 1.15, n: '', b: 'اقعد', seat: s, f: () => sitOn(s), low: 1 }));
 }
 // التنقل السريع: الشاشة تغمق، السيرفر ينقلك، وتفتح
 R.realms = id => { if (R.zone === 'realms') return id && R.travel(id); R.r4to = id; R.go('realms'); };
@@ -127,7 +143,7 @@ async function daily() { const r = await R.post('/api/world/daily', {}); if (r.e
 function sitOn(s) { if (!s.boat) for (const o of R.P.values()) if (o.id !== R.me && Math.hypot(o.g.position.x - s.x, o.g.position.z - s.z) < .5) return R.ui.say('المكان مشغول'); const me = R.me_(); R.sit = s; R.emote = 0; me.g.position.set(s.x, s.y - .44, s.z); me.y = s.y - .44; me.g.rotation.y = s.ry; me.g.rotation.z = 0; R.vx = R.vz = 0; if (s.mv) ride(me, s); R.sound.fx('foley-wood-touch', .3); }
 // مقعد يتحرك (مركب أو مرجيحة)
 function ride(me, s) { const q = s.mv(); me.g.position.set(q[0], q[1] - (s.boat ? 0 : .44), q[2]); me.y = me.g.position.y; if (q[3] != null) me.g.rotation.y = q[3]; }
-R.step = step; R.near_ = nearest; R.sitHere = sitOn; R.requal = applyQ;
+R.respot = spots; R.step = step; R.near_ = nearest; R.sitHere = sitOn; R.requal = applyQ;
 function stand() { const me = R.me_(), s = R.sit; if (!s) return; R.sit = null; const x = s.x + Math.sin(s.ry) * .75, z = s.z + Math.cos(s.ry) * .75, g = R.world.ground.at(x, z, s.y + .4); me.y = g == null ? s.y - .5 : g; me.g.position.set(g == null ? s.x : x, me.y, g == null ? s.z : z); }
 
 // ---------- الحركة ----------
@@ -195,7 +211,7 @@ function tap(e) { // لمست لاعب؟ أو الأرض وأنت بنظر ال�
 }
 // لو انقطع النت ورجع (اتصال جديد) ندخل المكان من جديد
 function nearest() { const me = R.me_(); if (!me) return; { const s = typeof ws !== 'undefined' && ws; if (s && s.readyState === 1 && s !== R.sock) { const old = R.sock; R.sock = s; if (old) { R.ui.say('رجع النت، ندخلك من جديد'); return R.go(R.zone); } } } const p = me.g.position; let b = null; if (!R.sit && !R.freeze) for (const s of R.spots) { if (Math.abs(s.y - me.y) > 1.6 || (s.on && !s.on())) continue; const d = Math.hypot(s.x - p.x, s.z - p.z); if (d > s.r) continue; const sc = d / s.r + (s.low ? .35 : 0) - (s.hi && s.hi() ? .7 : 0); if (!b || sc < b.sc) b = { s, sc }; } const n = b && b.s; if (n !== R.near || R.sit !== R.sitWas) { R.near = n; R.sitWas = R.sit; R.ui.prompt(); } else if ((n && n.dyn) || (R.sit && R.sit.n)) R.ui.prompt(true);
-  if (R.zone === 'realm' && R.q_) { R.L.relics.forEach((r, i) => { const o = R.city.relics[i]; if (o.visible && Math.hypot(r[0] - p.x, r[1] - p.z) < 1.7 && Math.abs(r[2] - me.y) < 2 && performance.now() - (o.userData.t || 0) > 1500) { o.userData.t = performance.now(); send({ t: 'wq', op: 'relic', i }); } }); const i = R.city.C.P.isleAt(p.x, p.z); if (i && i.id !== R.isle) { const f = R.isle; R.isle = i.id; if (f != null || !R.cine) R.ui.place(i.n); R.ui.zone(); } }
+  if (R.zone === 'realm' && R.q_) { R.L.relics.forEach((r, i) => { const o = R.city.relics[i]; if (o.visible && Math.hypot(r[0] - p.x, r[1] - p.z) < 1.7 && Math.abs(r[2] - me.y) < 2 && performance.now() - (o.userData.t || 0) > 1500) { o.userData.t = performance.now(); send({ t: 'wq', op: 'relic', i }); } }); const i = R.city.C.P.isleAt(p.x, p.z); if (i && i.id !== R.isle) { const f = R.isle; R.isle = i.id; if (f != null || !R.cine) R.ui.place(i.n, R.city.day && R.city.day.hint(i.id)); R.ui.zone(); } }
   const po = R.zone === 'realm' && R.city.C.portal.material.uniforms.uK; if (po) R.gk = R.near && R.near.id === 'gate' ? 1 : .3; }
 
 // ---------- الشبكة ----------
@@ -219,26 +235,28 @@ function net(m) {
   if (R.ui.net(m)) return; if (R.world && R.world.net) R.world.net(m);
 }
 function quest(m) {
+  if (m.k === 'first') return gotPet(R, m); if (m.k === 'rid') { R.q_ = m.q; return R.city && R.city.day && R.city.day.rid(m); }
   if (m.q) { R.q_ = m.q; if (R.city) R.city.relics.forEach((o, i) => { o.visible = !m.q.relics.includes(i); }); } if (m.bal != null) { R.bal = m.bal; R.ui.bal(); }
   if (m.k === 'relic') { R.ui.reward(m.all ? 'جمعت كل الجواهر' : `جوهرة ${m.q.relics.length} من ${m.q.relicN}`, m.got); R.sound.fx('notification-success-sparkle', .5); }
   if (m.ev && m.ev.length) { m.ev.forEach(e => R.ui.reward(e.g === 'ach' ? `إنجاز: ${e.n}، ${tier(e.tier)}` : e.all ? (e.g === 'week' ? 'خلّصت مهام الأسبوع' : 'خلّصت مهام اليوم') : e.n, e.got, e.g)); R.sound.fx('notification-success-flourish', .45); }
   if (m.k === 'find') { const f = R.L.finds.find(q => q.id === m.i); R.ui.story(f, m.got); R.sound.fx('notification-success-sparkle', .5); }
   if (m.k === 'pn' && R.cat) { R.cat.pn = m.pn; R.ui.say('انحفظ الاسم'); if (R.ui.cur === 'comp') R.ui.open('comp'); else if (R.ui.cur === 'petview') { const q = document.querySelector('#rl .pvw'); if (q && q.redraw) q.redraw(); } }
   if (m.k === 'lamp') { R.city.C.order.forEach(o => { o.m.material.emissiveIntensity = m.done || m.seq.includes(o.i) ? 1.6 : 0; }); if (m.bad) { R.ui.say('مو هذا الترتيب، من الأول'); R.sound.fx('notification-error-soft', .4); } else if (m.done) { R.ui.reward('رتّبت القناديل', m.got); R.sound.fx('shimmer-long-bright', .5); setTimeout(() => R.city.C.order.forEach(o => { o.m.material.emissiveIntensity = 0; }), 6000); } else R.sound.fx('foley-glass-touch', .5, 1 + m.seq.length * .12); }
+  if (m.k === 'td' && R.city && R.city.day) R.city.day.got(m);
   R.ui.quests();
 }
 
 // ---------- الدورة ----------
 let last = 0, nt = 0, fr = 0;
 function loop(n) {
-  if (!R.open) return; R.raf = requestAnimationFrame(loop); const dt = Math.min(.05, (n - last) / 1000 || .016), t = n / 1000; last = n; const w = R.world; if (!w || !R.me_() || document.hidden) return; fr++; if (R.alt) { remote(0); R.alt.update(dt, t); R.ren.render(R.alt.scene, R.alt.cam); R.sound.tick(dt); return watch(); }
-  const py = w.play; if (py) py.pre(dt, t); if (w.live) w.live.pre(dt); step(dt); remote(dt); if (w.trails) w.trails.tick(dt, R.ren.domElement.height * .5 / Math.tan(R.cam.fov * Math.PI / 360)); PET.tick(dt, R.ren.domElement.height * .5 / Math.tan(R.cam.fov * Math.PI / 360)); camera(dt, t); for (const f of w.tick) f(t, dt); if (w.live) w.live.tick(t, dt); if ((nt -= dt) < 0) { nt = .12; nearest(); R.ui.slow(); } if (R.coach && !R.cine) R.coach.tick(dt); if (R.zone === 'realm') { const u = w.C.portal.material.uniforms.uK; u.value += ((R.gk || .3) - u.value) * Math.min(1, dt * 2.4); }
-  w.sky.update(dt, t, R.cine ? R.cam.position.clone().setY(2).lerp(new T.Vector3(0, 2, 0), .5) : R.me_().g.position); if (py) py.post(dt, t); const u = w.water.material.uniforms; u.uFogC.value.copy(w.scene.fog.color); u.uFog.value.set(w.scene.fog.near, w.scene.fog.far); if (R.q === 1 && fr % 3 === 0) R.ren.shadowMap.needsUpdate = true; reflect(w); R.ren.render(w.scene, R.cam); R.ui.tags(dt); R.sound.tick(dt); watch();
+  if (!R.open) return; R.raf = requestAnimationFrame(loop); if (R.pace.skip(n)) return; if (R.rs) { R.rs = 0; ratio(); } const dt = Math.min(.05, (n - last) / 1000 || .016), t = n / 1000; last = n; const w = R.world; if (!w || !R.me_() || document.hidden) return; fr++; if (R.alt) { remote(0); R.alt.update(dt, t); R.ren.render(R.alt.scene, R.alt.cam); R.sound.tick(dt); return watch(n); }
+  const py = w.play; if (py) py.pre(dt, t); if (w.live) w.live.pre(dt); step(dt); remote(dt); if (w.trails) w.trails.tick(dt, R.ren.domElement.height * .5 / Math.tan(R.cam.fov * Math.PI / 360)); PET.tick(dt, R.ren.domElement.height * .5 / Math.tan(R.cam.fov * Math.PI / 360)); camera(dt, t); for (const f of w.tick) f(t, dt); if (w.live) w.live.tick(t, dt); if ((nt -= dt) < 0) { nt = .12; nearest(); R.ui.slow(); } if (R.coach && !R.cine) R.coach.tick(dt); if (R.zone === 'realm' && w.bye) w.bye(dt); if (R.zone === 'realm') { const u = w.C.portal.material.uniforms.uK; u.value += ((R.gk || .3) - u.value) * Math.min(1, dt * 2.4); }
+  w.sky.update(dt, t, R.cine ? R.cam.position.clone().setY(2).lerp(new T.Vector3(0, 2, 0), .5) : R.me_().g.position); if (py) py.post(dt, t); const u = w.water.material.uniforms; u.uFogC.value.copy(w.scene.fog.color); u.uFog.value.set(w.scene.fog.near, w.scene.fog.far); R.budget.pre(dt); reflect(w); R.ren.render(w.scene, R.cam); R.budget.post(); R.ui.tags(dt); R.sound.tick(dt); watch(n);
 }
 export async function open(zone = 'realm') {
   if (R.open) return; R.ui = R.ui || makeUI(R); R.sound = R.sound || new Sound(R); R.open = true; R.zone = ''; R.ui.show(); tev('city'); const slow = LS.get('tarteeb-realm-seen') ? '' : ' أول مرة تاخذ ثواني'; R.ui.load('مدينة ترتيب', 'نجهّز الجزر…' + slow); document.body.classList.add('wopen');
   try { init(); R.L = R.L || await fetch('/realm/layout.json').then(r => r.json()); const cat = await R.post('/api/world/realm', {}); window.OLD_ROSTER = !!cat.old; window.OLD_PETS = !!cat.oldp; if (cat.items) { R.cat = cat; R.own = new Set(cat.own || []); R.items = new Set(); (cat.items || []).forEach(() => {}); R.blk = cat.blk || []; } R.meta = R.meta || await fetch('/api/world/meta').then(r => r.json()); await (document.fonts ? Promise.race([Promise.all(['400 40px Lalezar', '700 16px Tajawal'].map(f => document.fonts.load(f, 'ترتيب'))), new Promise(r => setTimeout(r, 2500))]) : 0); await new Promise(r => setTimeout(r, 30)); R.M = R.M || mats(R.mob); if (R.open) R.ui.load('مدينة ترتيب', 'نجهّز الأبطال…' + slow); await AV.load(); AV.setCam(R.cam); PET.setCam(R.cam); PET.setQuality(R.q); AV.setExt(ACC.ext); } catch (e) { console.error('realm', e); tev('city_fail'); const gl = /webgl/i.test(e && e.message || ''); return R.ui.load('ما قدرنا نفتح المدينة', gl ? 'متصفحك موقّف الرسم ثلاثي الأبعاد. جرّب متصفح ثاني، وباقي الألعاب تشتغل عندك عادي.' : !navigator.onLine ? 'أنت بدون نت الحين.' : 'النت ضعيف أو الموقع يتحدث. جرّب بعد شوي.', true); }
-  if (!R.open) return; R.fp = !!LS.get('tarteeb-rfp', false); R.ui.cam(); R.want = 6.4; window.worldNet = net; window.worldBin = bin; cancelAnimationFrame(R.raf); last = performance.now(); fw.t = last; fw.n = 0; R.raf = requestAnimationFrame(loop); R.go(zone === 'plaza' ? 'realm' : zone);
+  if (!R.open) return; R.fp = !!LS.get('tarteeb-rfp', false); R.ui.cam(); R.want = 6.4; window.worldNet = net; window.worldBin = bin; cancelAnimationFrame(R.raf); last = performance.now(); fw.t = last; fw.n = 0; R.pace.reset(); R.raf = requestAnimationFrame(loop); R.go(zone === 'plaza' ? 'realm' : zone);
 }
 export function close() {
   if (!R.open) return; if (R.city && R.city.live) R.city.live.leave(); if (R.zone === 'realms' && R.w4) R.w4.leave(); R.L = R.L0 || R.L; R.open = false; cancelAnimationFrame(R.raf); clearTimeout(R.jt); if (R.editing) R.editing.end(); if (R.scoping) R.scoping(); R.ui.close(); R.ui.hide(); R.sound.stop(); document.body.classList.remove('wopen'); if (document.pointerLockElement) document.exitPointerLock(); try { send({ t: 'wleave' }); } catch {} for (const id of [...R.P.keys()]) delP(id); if (R.homeW) { R.homeW.dispose(); R.homeW = null; } R.keys = {}; R.cine = null; R.zone = ''; R.isle = null;

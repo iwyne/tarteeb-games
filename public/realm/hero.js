@@ -3,6 +3,7 @@ import * as T from '../vendor/three.module.min.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import * as W from '../wavatar.js';
+import { parse, merge } from './ch.js';
 import { clipsFor, CODES, readMoves } from './moves.js';
 export const { SKIN, EYEC, HAIRC, OCOL, O2, SHOEC, HDC, OPTS, LIM, DEF, NEED, HOW, clean, fromName, TRIM, LIPS, HEROES, heroOf } = W;
 let NM = null; export const npcMeta = () => NM; // أهل المدينة: ملف مدموج لكل واحد (n_<id>.bin) وألوانه بـ npc.json
@@ -13,22 +14,15 @@ export const setCam = c => { CAM = c; }; export const setQuality = q => { QL = q
 
 // ---------- قراءة ملف القطعة ----------
 const FILES = new Map();
-function parse(buf) {
-  const hl = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), o = 4 + hl;
-  for (const k in H.parts) {
-    const e = H.parts[k], n = e.n, q = new Uint16Array(buf, o + e.p, n * 3), P = new Float32Array(n * 3), s = e.sz / 65535; for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) P[i * 3 + j] = e.lo[j] + q[i + n * j] * s;
-    const pl = (C, off, m) => { const a = new C(buf, o + off, n * m), b = new C(n * m); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) b[i * m + j] = a[i + n * j]; return b; };
-    const X = {}; for (const x in e.x) { const [sc, c, io, vo] = e.x[x], d = new Uint16Array(buf, o + io, c), v = new Int8Array(buf, o + vo, c * 3), I = new Uint32Array(c), D = new Float32Array(c * 3); let a = 0; for (let i = 0; i < c; i++) { a += d[i]; I[i] = a; for (let j = 0; j < 3; j++) D[i * 3 + j] = v[i + c * j] / 127 * sc; } X[x] = { I, D }; }
-    H.parts[k] = { n, P, Q: e.q != null ? pl(Uint16Array, e.q, 2) : null, N: pl(Int8Array, e.N, 3), C: pl(Uint8Array, e.c, 3), M: pl(Uint8Array, e.m, 6), U: pl(Uint8Array, e.u, 2), J: pl(Uint8Array, e.ji, 4), W: pl(Uint8Array, e.jw, 4), I: e.i.map(([off, c]) => { const d = e.w || n < 32000 ? new Int16Array(buf, o + off, c) : new Int32Array(buf, o + off, c), r = new Uint32Array(c); let a = 0; for (let i = 0; i < c; i++) { a += d[i]; if (e.w) a &= 65535; r[i] = a; } return r; }), X };
-  }
-  return H;
-}
-export const file = f => { let p = FILES.get(f); if (p) { FILES.delete(f); FILES.set(f, p); return p; } p = fetch(DIR + f + '.bin?v=' + VER).then(r => { if (!r.ok) throw new Error('ch ' + f); return r.arrayBuffer(); }).then(b => (p.h = parse(b))); p.catch(() => FILES.delete(f)); FILES.set(f, p); if (FILES.size > 90) FILES.delete(FILES.keys().next().value); return p; };
+// خيط ثاني يقرا الملفات ويدمجها، والرسم ما يحس. لو ما اشتغل نسويها هنا
+let CW = null, CN = 0; const CQ = new Map(); try { if (typeof Worker === 'function') { CW = new Worker(new URL('./ch-w.js', import.meta.url), { type: 'module' }); CW.onmessage = e => { const f = CQ.get(e.data.id); CQ.delete(e.data.id); if (f) f(e.data.r); }; CW.onerror = () => { CW = null; for (const f of CQ.values()) f(null); CQ.clear(); }; } } catch { CW = null; }
+const ask = m => (CW ? new Promise(r => { const id = ++CN; CQ.set(id, r); CW.postMessage({ id, dir: new URL(DIR, location.href).href, v: VER, ...m }); }) : Promise.resolve(null));
+export const file = f => { let p = FILES.get(f); if (p) { FILES.delete(f); FILES.set(f, p); return p; } p = ask({ op: 'file', f }).then(h => h ? (p.h = h) : fetch(DIR + f + '.bin?v=' + VER).then(r => { if (!r.ok) throw new Error('ch ' + f); return r.arrayBuffer(); }).then(b => (p.h = parse(b)))); p.catch(() => FILES.delete(f)); FILES.set(f, p); if (FILES.size > 90) FILES.delete(FILES.keys().next().value); return p; };
 const VER = 4;
 export function load() {
   return READY || (READY = (async () => {
     const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); const [m, km, a, nm, mv] = await Promise.all([OLD() ? fetch(DIR + 'meta.json?v=' + VER).then(r => r.json()) : {}, fetch(DIR + 'heroes.json?v=' + VER).then(r => r.json()), L.loadAsync('/haunt/anims.glb'), fetch(DIR + 'npc.json?v=' + VER).then(r => r.json()).catch(() => ({})), fetch(DIR.replace('ch/', '') + 'moves.bin?v=' + VER).then(r => r.arrayBuffer())]); NM = nm;
-    META = m; KM = km; if (OLD()) for (const g of [0, 1]) bones(g, (await file('body' + g)).sk); CLIPS = clipsFor(SK, a.animations, readMoves(mv)); return true;
+    META = m; KM = km; if (OLD()) for (const g of [0, 1]) bones(g, (await file('body' + g)).sk); CLIPS = clipsFor(SK, a.animations, readMoves(mv), mv); return true;
   })().catch(e => { READY = null; throw e; }));
 }
 
@@ -53,40 +47,26 @@ function palette(L) {
   return [[255, 255, 255], s, hex(HAIRC[L.hc]), hex((L.ok === 3 || L.ok === 8) && L.oc === 0 ? '#1d1c22' : OCOL[L.oc]), hex(L.ok === 9 ? '#1b1830' : L.ok === 8 && L.o2 === 0 ? '#3f4630' : O2[L.o2]), hex(TRIM[L.tc]), hex(SHOEC[L.sc]), hex(L.hd === 0 ? '#b5121f' : L.hd === 1 ? '#f7f5ef' : L.hd === 10 && !L.hdc ? '#c86f3a' : HDC[L.hdc]), hex(HDC[L.bgc]), hex(EYEC[L.ec]), lp ? mx(s, lp, .62) : s];
 }
 // قالب الطاقية: ينزل الشعر تحت الكاب
-const hatLine = az => 21 - 16 * (1 - Math.cos(az)) / 2 - 4 * Math.sin(az) ** 2;
-function squash(g, x, y, z, out) { const S = META[g].scalp, dx = x - S.c[0], dy = y - S.c[1], dz = z - S.c[2], r = Math.hypot(dx, dy, dz), el = Math.asin(dy / r) * 57.2958, az = Math.atan2(dx, dz); let k = (el - hatLine(az) + 6) / 9; if (k <= 0) return; k = Math.min(1, k); const a = Math.min(71.99, (az * 57.2958 + 180) / 5), e = Math.max(0, Math.min(29.99, (el + 60) / 5)), R = S.R[Math.round(e)][Math.round(a)] + .006, nr = Math.min(r, R + (1 - k) * .03); const f = nr / r; out[0] = S.c[0] + dx * f; out[1] = S.c[1] + dy * f; out[2] = S.c[2] + dz * f; }
 
-const NIGHT = { 3: [21, 18, 34], 4: [36, 30, 58], 5: [84, 224, 210], 6: [14, 12, 24], 7: [47, 184, 172], 8: [26, 22, 44] }; // عباية الغريب
 // ---------- الهندسة المدموجة ----------
 const GEO = new Map(), GK = ['g', 'fc', 'br', 'ok', 'lw', 'sh', 'hd', 'hr', 'bd', 'gl', 'bg', 'bk', 'sk', 'ec', 'hc', 'oc', 'o2', 'sc', 'hdc', 'bgc', 'tc', 'lp'];
 async function geoFor(L, lod) {
-  const key = lod + '|' + (L.npc ? 'n' + L.npc + (L.pal ? JSON.stringify(L.pal) : '') : L.he ? ['k', L.he, L.of, L.bk === 1 || L.bk === 4 || L.bk === 5 ? L.bk : L.bk ? 9 : 0].join() : GK.map(k => L[k]).join(',')); let e = GEO.get(key); if (e) { e.ref++; return e; }
-  const pl = plan(L), S = await Promise.all(pl.list.map(async ([f, k, o]) => [(await file(f)).parts[k], o, k])).then(q => q.filter(x => x[0])); if (L.he) bones(skid(L), (await file(skid(L) + 'h')).sk); else if (L.npc) bones(skid(L), (await file('n_' + L.npc)).sk);
-  e = GEO.get(key); if (e) { e.ref++; return e; }
-  const pal = palette(L), fc = L.fc && !L.he ? 'f' + L.fc : null, use = [], tmp = [0, 0, 0]; let nv = 0, ni = 0;
-  for (const [p, o] of S) { // نختار مستوى التفاصيل ونرمي النقاط اللي ما تنستخدم
-    let I = p.I[lod]; if (o && o.above) { const J = []; for (let i = 0; i < I.length; i += 3) if (p.P[I[i] * 3 + 1] > o.above || p.P[I[i + 1] * 3 + 1] > o.above || p.P[I[i + 2] * 3 + 1] > o.above) J.push(I[i], I[i + 1], I[i + 2]); I = J; } if (o && o.below) { const J = []; for (let i = 0; i < I.length; i += 3) if (p.P[I[i] * 3 + 1] < o.below) J.push(I[i], I[i + 1], I[i + 2]); I = J; }
-    let mp = null, or = null, n = p.n; if (lod || I.length !== p.I[lod].length) { mp = new Int32Array(p.n).fill(-1); or = []; for (let i = 0; i < I.length; i++) if (mp[I[i]] < 0) { mp[I[i]] = or.length; or.push(I[i]); } n = or.length; } use.push([p, o, I, mp, or, n, nv]); nv += n; ni += I.length;
-  }
-  const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), A = new Uint8Array(nv * 4), B = new Uint8Array(nv * 4), J = new Uint8Array(nv * 4), K = new Uint8Array(nv * 4), UQ = L.he || L.npc ? new Uint16Array(nv * 2) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let ii = 0; const face = []; const mul = L.he === 8 ? .87 : 1, lft = L.he === 10 ? [13, 10, 24] : [0, 0, 0]; // قماش أليورا الأبيض ما يحترق بالضو، وأسود نيرون ما يضيع بالليل
-  use.forEach(([p, o, Ix, mp, or, n, b], pi) => {
-    const D = fc && p.X[fc], src = D ? p.P.slice() : p.P; if (D) for (let i = 0; i < D.I.length; i++) for (let j = 0; j < 3; j++) src[D.I[i] * 3 + j] += D.D[i * 3 + j];
-    for (let v = 0; v < n; v++) {
-      const s = or ? or[v] : v, d = b + v; let x = src[s * 3], y = src[s * 3 + 1], z = src[s * 3 + 2]; if (o && o.hat) { tmp[0] = x; tmp[1] = y; tmp[2] = z; squash(L.g, x, y, z, tmp); [x, y, z] = tmp; } P[d * 3] = x; P[d * 3 + 1] = y; P[d * 3 + 2] = z;
-      N[d * 4] = p.N[s * 3]; N[d * 4 + 1] = p.N[s * 3 + 1]; N[d * 4 + 2] = p.N[s * 3 + 2]; const sl = p.M[s * 6], cl = o && o.night ? NIGHT[sl] || pal[sl] : pal[sl]; for (let j = 0; j < 3; j++) C[d * 4 + j] = Math.min(255, cl[j] * p.C[s * 3 + j] * 1.5 / 255 * mul + lft[j]); C[d * 4 + 3] = p.M[s * 6 + 5];
-      A[d * 4] = o && o.white && p.M[s * 6 + 1] === 15 ? 2 : p.M[s * 6 + 1]; A[d * 4 + 1] = p.M[s * 6 + 2]; A[d * 4 + 2] = p.M[s * 6 + 3]; A[d * 4 + 3] = p.M[s * 6 + 4]; B[d * 4] = p.U[s * 2]; B[d * 4 + 1] = p.U[s * 2 + 1]; B[d * 4 + 2] = sl; B[d * 4 + 3] = x > 0 ? 1 : 0; for (let j = 0; j < 4; j++) { J[d * 4 + j] = p.J[s * 4 + j]; K[d * 4 + j] = p.W[s * 4 + j]; } if (UQ && p.Q) { UQ[d * 2] = p.Q[s * 2]; UQ[d * 2 + 1] = p.Q[s * 2 + 1]; }
-    }
-    for (let i = 0; i < Ix.length; i++) I[ii++] = b + (mp ? mp[Ix[i]] : Ix[i]);
-    if (!lod && !mp && (p.X.blink || p.X.smile)) face.push([b, p.X]);
-  });
-  const g = new T.BufferGeometry(), at = (n, a, s, no) => g.setAttribute(n, new T.BufferAttribute(a, s, no)); at('position', P, 3); at('normal', N, 4, true); at('color', C, 4, true); at('aM', A, 4); at('aS', B, 4); at('skinIndex', J, 4); at('skinWeight', K, 4, true); if (UQ) at('aQ', UQ, 2, true); g.setIndex(new T.BufferAttribute(I, 1)); g.boundingSphere = new T.Sphere(V3(0, .95, 0), 1.5);
-  let fn = 0; for (const [b, X] of face) for (const k in X) if (k.length > 2) for (const i of X[k].I) fn = Math.max(fn, b + i + 1); e = { g, key, ref: 1, face, fn, base: fn ? P.slice(0, fn * 3) : null, lift: pl.lift, tris: ni / 3 }; GEO.set(key, e); return e;
+  const key = lod + '|' + (L.npc ? 'n' + L.npc + (L.pal ? JSON.stringify(L.pal) : '') : L.he ? ['k', L.he, L.of, L.bk === 1 || L.bk === 4 || L.bk === 5 ? L.bk : L.bk ? 9 : 0].join() : GK.map(k => L[k]).join(',')); let e = GEO.get(key); if (e) { e.ref++; IDLE.delete(e); return e; }
+  const pl = plan(L), sf = L.he ? skid(L) + 'h' : L.npc ? 'n_' + L.npc : null, o = { lod, pal: palette(L), fc: L.fc && !L.he ? 'f' + L.fc : null, he: L.he, npc: L.npc, scalp: META[L.g] && META[L.g].scalp }; let q = !OLD() ? await ask({ op: 'geo', list: pl.list, sf, o }) : null;
+  if (!q) { const S = (await Promise.all(pl.list.map(async ([f, k, x]) => [(await file(f)).parts[k], x]))).filter(x => x[0]); if (sf) bones(skid(L), (await file(sf)).sk); await slot(); q = merge(S, o); } else { if (q.sk) bones(skid(L), q.sk); await slot(); }
+  e = GEO.get(key); if (e) { e.ref++; IDLE.delete(e); return e; }
+  const g = new T.BufferGeometry(), at = (n, a, s, no) => g.setAttribute(n, new T.BufferAttribute(a, s, no)); at('position', q.P, 3); at('normal', q.N, 4, true); at('color', q.C, 4, true); at('aM', q.A, 4); at('aS', q.B, 4); at('skinIndex', q.J, 4); at('skinWeight', q.K, 4, true); if (q.UQ) at('aQ', q.UQ, 2, true); g.setIndex(new T.BufferAttribute(q.I, 1)); g.boundingSphere = new T.Sphere(V3(0, .95, 0), 1.5);
+  e = { g, key, ref: 1, face: q.face, fn: q.fn, base: q.base, lift: pl.lift, tris: q.tris }; GEO.set(key, e); return e;
 }
 export function petGeo(p, lod) { // هندسة الرفيق من ملفه
   const n = p.n, C = new Uint8Array(n * 4), A = new Uint8Array(n * 4), B = new Uint8Array(n * 4), N = new Int8Array(n * 4), g = new T.BufferGeometry(); for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) { C[i * 4 + j] = Math.min(255, p.C[i * 3 + j] * 1.5); N[i * 4 + j] = p.N[i * 3 + j]; } const m = i * 6; C[i * 4 + 3] = p.M[m + 5]; A[i * 4] = p.M[m + 1]; A[i * 4 + 1] = p.M[m + 2]; A[i * 4 + 2] = p.M[m + 3]; A[i * 4 + 3] = p.M[m + 4]; B[i * 4] = p.U[i * 2]; B[i * 4 + 1] = p.U[i * 2 + 1]; B[i * 4 + 3] = p.P[i * 3] > 0 ? 1 : 0; }
   const at = (k, a, s, no) => g.setAttribute(k, new T.BufferAttribute(a, s, no)); at('position', p.P, 3); at('normal', N, 4, true); at('color', C, 4, true); at('aM', A, 4); at('aS', B, 4); at('skinIndex', p.J, 4); at('skinWeight', p.W, 4, true); return p.I.map(I => { const q = new T.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new T.BufferAttribute(n > 65535 ? I : new Uint16Array(I), 1)); q.boundingSphere = new T.Sphere(new T.Vector3(0, .35, 0), 1.2); return q; });
 }
-function drop(e) { if (!e || --e.ref > 0) return; e.g.dispose(); GEO.delete(e.key); }
+// اللي محد يستخدمه الحين نخليه شوي: اللي يقرب ويبعد ما يعيد البناء كل مرة
+const IDLE = new Set(), MOBG = typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches; const big = e => e.g.attributes.position.count * 36;
+function drop(e) { if (!e || --e.ref > 0) return; e.own = null; IDLE.delete(e); IDLE.add(e); let n = 0; for (const q of IDLE) n += big(q); for (const q of IDLE) { if (n <= (MOBG ? 14e6 : 60e6)) break; n -= big(q); IDLE.delete(q); q.g.dispose(); GEO.delete(q.key); } }
+// دور للبناء: شخصية وحدة بكل فريمين، والأول ينتظر بس لو فيه أحد قبله
+let turnQ = Promise.resolve(), turnT = 0; const slot = () => (turnQ = turnQ.then(() => { const w = turnT + 34 - performance.now(); turnT = performance.now() + Math.max(0, w); return w > 0 ? new Promise(r => setTimeout(r, w)) : 0; }));
 
 // ---------- الخامة ----------
 const TIME = { value: 0 }; let TSTAMP = 0;
@@ -178,7 +158,7 @@ export function build(L0) {
   function play(a) {
     const nm = CLIPS.pick(a, L), key = nm.name; st.next = nm.userData && nm.userData.next; st.airT = 0; st.fall = 0; let c = st.acts[key]; if (!c) { c = st.acts[key] = st.mx.clipAction(nm); if (nm.userData && nm.userData.once) { c.setLoop(T.LoopOnce); c.clampWhenFinished = true; } } if (st.act === c) return; c.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play(); if (a > 0 && a < 4 && st.act && st.act.ph) { const o = st.act.getClip(); c.time = st.act.time / o.duration * c.getClip().duration; } c.ph = a > 0 && a < 4; if (st.act) { const f = a === 8 ? .09 : a === 'Land' ? .07 : typeof a === 'string' ? .32 : st.act.ph && !c.ph ? .30 : c.ph && !st.act.ph ? .20 : .26; st.act.crossFadeTo(c, f, false); } st.act = c; st.ref = nm.userData ? nm.userData.sp : 0;
   }
-  async function want(n) { if (st.busy || st.dead) return; st.busy = true; try { const e = await geoFor(L, n); if (st.dead) { drop(e); return; } const old = st.e; st.e = e; st.lod = n; if (!st.mesh) make(e); else { st.mesh.geometry = e.g; } drop(old); rg.position.y = e.lift * sc; } catch (x) { console.warn('hero', x.message); st.fail = (st.fail || 0) + 1; } finally { st.busy = false; } }
+  async function want(n) { if (st.busy || st.dead) return; st.busy = true; try { const e = await geoFor(L, n); if (!st.mesh) await CLIPS.ready(L); if (st.dead) { drop(e); return; } const old = st.e; st.e = e; st.lod = n; if (!st.mesh) make(e); else { st.mesh.geometry = e.g; } drop(old); rg.position.y = e.lift * sc; } catch (x) { console.warn('hero', x.message); st.fail = (st.fail || 0) + 1; } finally { st.busy = false; } }
   function make(e) {
     S = skeleton(skid(L)); by = ch.by = S.by; rg.add(S.root); const m = st.mesh = new T.SkinnedMesh(e.g, material()); m.castShadow = m.receiveShadow = true; if (L.he || L.npc) faceOn(m.material.userData.u.uFace, L, L.npc ? faceTex('n_' + L.npc, 2) : faceTex(L.he - 1, ch.hq)); if (ch.fill) m.material.userData.u.uHi.value = ch.fill; m.bind(S.sk, new T.Matrix4()); m.boundingSphere = new T.Sphere(V3(0, .95, 0), 1.6); rg.add(m); ch.head = by.Head; st.mx = new T.AnimationMixer(rg); if (EXT) st.ext = EXT(by, rg, L, ch); play(st.a); st.mx.update(Math.random() * 2); pose(0);
   }
@@ -220,5 +200,5 @@ export function build(L0) {
   ch.ready = load().then(() => { if (!st.mesh) return want(st.force != null ? st.force : CAM && CAM.position.distanceTo(root.getWorldPosition(tv)) > LODS[1] ? 2 : 0); }).catch(e => console.warn('hero', e.message)); return ch;
 }
 const EYE = [1.657, 1.717, 1.703, 1.716, 1.564, 1.773, 1.655, 1.662, 1.728, 1.730]; export const eyeH = L => L.he ? EYE[L.he - 1] * (L.g ? 1.03 : 1.04) + .025 : [1.6, 1.74, 1.88][L.ht == null ? 1 : L.ht]; // ارتفاع العين لكل بطل
-export const preload = async L => { await load(); const l = clean(L); if (!OLD()) l.he = heroOf(l); await Promise.all(plan(l).list.map(([f]) => file(f))); };
+export const preload = async L => { await load(); const l = clean(L); if (!OLD()) l.he = heroOf(l); const F = plan(l).list.map(q => q[0]); if (OLD() || !await ask({ op: 'warm', F })) await Promise.all(F.map(file)); };
 export const stats = () => { let t = 0, v = 0; for (const e of GEO.values()) { t += e.tris * e.ref; v += e.g.attributes.position.count; } return { geos: GEO.size, tris: t, verts: v, files: FILES.size }; };
