@@ -574,6 +574,8 @@
     ["معينات ملونة مثل ثوبه","Coloured diamonds like his costume"],
     ["أخضر بكسلات من بعد الاختراق","Pixel green, after the hack"],
     ["مسرح وثوب مع بعض","Stage and costume together"],
+    ["أرلكينو حي","Living Harlequin"],
+    ["دمية بخيوط تتصرف كأنها حية: اسحب أطرافه، سولف معه، وتحدّه. من الرئيسية أو من المزيد.","A string puppet that acts alive: drag his limbs, chat with him, challenge him. From home or More."],
     ["مدينة ترتيب من جديد","Tarteeb City, rebuilt"],
     ["خريطة ثانية بالكامل: ميدان بالنص، وسبع طرق كل وحدة توصلك لمكان تشوفه من أولها.","A whole new map: one square in the middle, and seven roads that each lead to a place you can see from the start."],
     ["كل جسر يقول وين يودي","Every bridge tells you where it goes"],

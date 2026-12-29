@@ -62,8 +62,22 @@
   }
 
   // homeskin.js يناديها عشان يبني الرئيسية
-  window.s2HomeHTML = () => `<div class="s2-hero" aria-hidden="true"><h1>ترتيب</h1></div><div class="s2-body"><div data-slot="panel"></div><button type="button" class="s2-go" data-act="games">كل الألعاب</button></div>`;
+  window.s2HomeHTML = () => `<div class="s2-hero" aria-hidden="true"><h1>ترتيب</h1></div><div class="s2-body"><div data-slot="panel"></div><button type="button" class="s2-go" data-act="games">كل الألعاب</button><button type="button" class="s2-go s2-live" onclick="arlOpen()">أرلكينو حي</button></div>`;
   window.s2HomeMount = (root, t) => art(root.querySelector('.s2-hero'), t);
+
+  // ===== أرلكينو حي: صفحة فوق الموقع، ما تطلعك منه =====
+  window.arlOpen = () => {
+    if ($('#arlOv')) return;
+    const f = document.createElement('iframe'); f.id = 'arlOv'; f.src = 'arl/index.html'; f.title = 'أرلكينو حي';
+    document.body.appendChild(f);
+  };
+  addEventListener('message', e => { const f = $('#arlOv'); if (f && e.origin === location.origin && e.data === 'arl-close') f.remove(); });
+  function tile() {
+    const g = $('.dk-sheet .dk-grid'); if (!g || $('#arlTile')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'arlTile'; b.className = 'dk-tile';
+    b.innerHTML = '<svg class="dk-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l6 9-6 9-6-9z"/></svg><span>أرلكينو حي</span>';
+    b.onclick = () => window.arlOpen(); g.appendChild(b);
+  }
 
   // ===== اختيار الثيم =====
   const NAMES = [['s2a', 'المسرح', 'ستارة وأضواء وإعلانات معلقة'], ['s2b', 'الثوب', 'معينات ملونة مثل ثوبه'], ['s2c', 'الشاشة', 'أخضر بكسلات من بعد الاختراق'], ['s2d', 'الخلطة', 'مسرح وثوب مع بعض']];
@@ -79,7 +93,7 @@
   // ===== أول دخول بعد بداية الموسم: الثيم يتغيّر، وتطلع الخلطة، وبعدها باس الغوص =====
   const shown = e => e && !e.hidden && !e.classList.contains('out') && getComputedStyle(e).display !== 'none';
   const busy = () => window.__hk || (typeof S !== 'undefined' && S && S.code) || !shown($('#home')) || shown($('#splash')) || shown($('#wel'))
-    || document.querySelector('.overlay:not([hidden]),#trOv,#dvOv,iframe[src^="hk/"]');
+    || document.querySelector('.overlay:not([hidden]),#trOv,#dvOv,#arlOv,iframe[src^="hk/"]');
   let waiting = 0;
   window.s2Intro = () => {
     if (!window.S2ON || waiting || LS.get('tarteeb-s2intro')) return;
@@ -100,12 +114,12 @@
   }
   const later = () => { clearTimeout(qt); qt = setTimeout(quilt, 120); };
 
-  const season = () => { if (window.S2ON) { R.classList.add('s2on'); window.s2Intro(); } };
+  const season = () => { if (window.S2ON) { R.classList.add('s2on'); tile(); window.s2Intro(); } };
   addEventListener('s2on', season);
   addEventListener('resize', later);
   document.addEventListener('DOMContentLoaded', () => {
     if (IDS.includes(th())) R.classList.add('s2on');
-    season(); later();
+    season(); later(); setTimeout(() => window.S2ON && tile(), 1500);
     const g = $('#allGames'); if (g) new MutationObserver(later).observe(g, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style'] });
     new MutationObserver(later).observe(R, { attributes: true, attributeFilter: ['data-theme'] });
   });
