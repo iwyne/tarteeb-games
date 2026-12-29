@@ -2,7 +2,7 @@
 // اللوحة الحقيقية (.panel: الاسم، ديسكورد، سوّ غرفة، العب الحين، الكود) تنتقل لداخل الثيم وترجع لمكانها لما تغيّر الثيم،
 // عشان كل الأزرار تبقى نفسها وتشتغل. وأول مرة يطلع للاعب يختار ستايله (الأصلي / المجلس / مباشر).
 (() => {
-  const FULL = ['sahra', 'majlis', 'live'];
+  const FULL = ['sahra', 'majlis', 'live', 's2a', 's2b', 's2c', 's2d'];
   const $ = s => document.querySelector(s);
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const gn = g => (typeof GNAME !== 'undefined' && GNAME[g]) || g;
@@ -25,10 +25,11 @@
     unmount();
     const home = $('#home'), top = $('.home-top'), panel = top && top.querySelector('.panel'); if (!home || !panel) return;
     const root = document.createElement('div'); root.id = 'skinRoot'; root.className = 'skin-' + t;
-    root.innerHTML = t === 'sahra' ? sahraHTML() : t === 'majlis' ? majlisHTML() : liveHTML();
+    const s2 = t.startsWith('s2') && window.s2HomeHTML; if (t.startsWith('s2') && !s2) return;
+    root.innerHTML = s2 ? s2HomeHTML(t) : t === 'sahra' ? sahraHTML() : t === 'majlis' ? majlisHTML() : liveHTML();
     home.insertBefore(root, home.firstChild);
     root.querySelector('[data-slot=panel]').appendChild(panel);
-    document.body.classList.add('skin-on'); mounted = t;
+    document.body.classList.add('skin-on'); mounted = t; if (s2) s2HomeMount(root, t);
     root.querySelectorAll('[data-act=create]').forEach(b => b.onclick = create);
     root.querySelectorAll('[data-act=rnd]').forEach(b => b.onclick = () => { const r = $('#rndGame'); if (r) r.click(); });
     root.querySelectorAll('[data-act=games]').forEach(b => b.onclick = () => { const g = $('#allGames'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
@@ -91,6 +92,7 @@
   function draw() {
     const root = $('#skinRoot'); if (!root) return;
     const list = root.querySelector('[data-list]');
+    if (!list) return;
     if (mounted === 'sahra') {
       root.querySelector('[data-rooms]').hidden = !rooms.length;
       list.innerHTML = rooms.slice(0, 6).map((r, i) => `<button type="button" class="sh-room c${i % 4}" data-code="${E(r.code)}"><b>${E(gn(r.game))}</b><small>عند ${E(r.host)}</small><em>${r.n} من ${r.max}</em></button>`).join('');
@@ -118,7 +120,7 @@
 
   // ===== أول مرة: اختار ستايلك =====
   function askStyle(n = 0) {
-    if (LS.get('tarteeb-skinask')) return;
+    if (LS.get('tarteeb-skinask') || window.S2ON) return;
     const h = $('#home'), sp = $('#splash');
     const busy = !h || h.hidden || (sp && !sp.hidden && !sp.classList.contains('out') && getComputedStyle(sp).display !== 'none') || document.querySelector('.overlay:not([hidden])');
     if (busy) { if (n < 300) setTimeout(() => askStyle(n + 1), 1500); return; }

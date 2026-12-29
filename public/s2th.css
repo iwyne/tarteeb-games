@@ -1,0 +1,109 @@
+/* ثيمات أرلكينو (الموسم الثاني) */
+@font-face{font-family:'S2px';font-display:swap;src:url(fonts/handjet-ar2.woff2) format('woff2');unicode-range:U+0600-06FF,U+200C-200F,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:'S2px';font-display:swap;src:url(fonts/handjet-latin2.woff2) format('woff2')}
+:root:not(.s2on) .sw[data-t^=s2]{display:none}
+
+:root[data-theme=s2a],:root[data-theme=s2d]{--ink:#f7ecd2;--paper:#1a0d10;--surf:#34151b;--surf2:#2a1117;--hi:#5a3a10;--dot:rgba(234,169,43,.1);--sh:5px 5px 0 #0b0406;--acc:#eaa92b;--yellow:#eaa92b;--on-y:#1a0d10;--red:#c3272b}
+:root[data-theme=s2b]{--ink:#17110d;--paper:#fbf1da;--surf:#fffaf0;--surf2:#f6e7c4;--hi:#ffe08a;--dot:rgba(23,17,13,.07);--sh:5px 5px 0 #17110d;--acc:#d8332f;--yellow:#f0a51e;--on-y:#17110d;--red:#d8332f}
+:root[data-theme=s2c]{--ink:#e9f7c8;--paper:#0c0f07;--surf:#171d0b;--surf2:#121708;--hi:#27330d;--dot:rgba(200,255,62,.07);--sh:4px 4px 0 #000;--acc:#c8ff3e;--yellow:#c8ff3e;--on-y:#0c0f07;--red:#ff4b3a}
+
+/* زوايا بكسل مربعة */
+[data-theme^=s2] :is(.btn,.panel input,.dk-tile,#dock,.dk-sheet,.overlay .box,.gvbtn,.s2-go){border-radius:0}
+[data-theme^=s2] .top .logo span{color:var(--yellow)}
+[data-theme=s2c] #allGames h3,[data-theme=s2c] .sect{font-family:'S2px',Lalezar,sans-serif}
+
+/* ===== الرئيسية ===== */
+#skinRoot[class^=skin-s2]{display:flex;flex-direction:column;align-items:center;gap:0;padding-bottom:18px}
+.s2-hero{position:relative;width:min(100%,520px);aspect-ratio:13/12;margin:0 auto}
+.s2-hero canvas,.s2-prev canvas{position:absolute;image-rendering:pixelated}
+.s2-hero .s2-bg,.s2-prev .s2-bg{inset:0;width:100%;height:100%}
+.s2-hero .s2-fg{left:20%;bottom:0;width:60%}
+.s2-hero h1{position:absolute;z-index:2;inset-inline:0;top:9%;margin:0;text-align:center;font:400 clamp(3.4rem,17vw,5.6rem)/1 Lalezar,sans-serif;color:#f7ecd2;text-shadow:0 6px 0 #0007}
+.skin-s2b .s2-hero h1{top:auto;bottom:0;inset-inline:6%;background:#17110d;color:#fbf1da;padding:4px 0 8px;text-shadow:none}
+.skin-s2b .s2-hero .s2-fg{bottom:18%;left:23%;width:54%}
+.skin-s2c .s2-hero h1{color:#c8ff3e;top:3%;font-family:'S2px',Lalezar,sans-serif;font-weight:800}
+.s2-body{width:min(100%,520px);display:flex;flex-direction:column;gap:12px;position:relative;z-index:3}
+.s2-body .panel{margin:0;transform:none;border-radius:0;border:4px solid var(--acc);box-shadow:8px 8px 0 #0006;background:var(--surf)}
+.skin-s2b .s2-body .panel{border-color:#17110d;box-shadow:8px 8px 0 #d8332f}
+.s2-go{border:0;padding:13px;cursor:pointer;background:var(--yellow);color:var(--on-y);font:400 1.6rem Lalezar,sans-serif;box-shadow:0 6px 0 #0006}
+
+/* ===== الألعاب: المسرح = إعلانات معلقة ===== */
+[data-theme=s2a] #allGames{gap:26px 14px;padding-top:14px}
+[data-theme=s2a] #allGames .game[data-game]{--dm:#c3272b;background:#f7ecd2;color:#1a0d10;border:0;border-top:12px solid var(--dm);border-radius:0;box-shadow:6px 8px 0 #0008;overflow:visible;transform-origin:50% -26px;transform:rotate(-1.2deg)}
+[data-theme=s2a] #allGames .game[data-game]:nth-child(2n){--dm:#1f6f57;transform:rotate(1.2deg)}
+[data-theme=s2a] #allGames .game[data-game]:nth-child(3n){--dm:#e0a12c}
+[data-theme=s2a] #allGames .game[data-game]:nth-child(5n){--dm:#2f58c9}
+[data-theme=s2a] #allGames .game[data-game]::before{content:'';position:absolute;left:50%;top:-36px;width:3px;height:26px;background:#eaa92b;box-shadow:0 0 0 1px #0006}
+[data-theme=s2a] #allGames .game[data-game]:is(.sel,:hover){animation:s2sway 1.8s ease-in-out infinite}
+@keyframes s2sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+[data-theme=s2a] #allGames .game .tag{background:#1a0d10;color:#f7ecd2}
+
+/* ===== الثوب والخلطة = لحاف معينات ===== */
+:is([data-theme=s2b],[data-theme=s2d]) #allGames{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding-bottom:70px;direction:rtl}
+@media (min-width:700px){:is([data-theme=s2b],[data-theme=s2d]) #allGames{grid-template-columns:repeat(6,minmax(0,1fr))}}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game]{--dm:#d8332f;grid-column:auto;grid-row:auto;aspect-ratio:1;min-height:0;min-width:0;height:auto;padding:0 12%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;border:0;border-radius:0;outline:0;box-shadow:none;transform:none;background:var(--dm);color:#fffaf0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game].s2off{transform:translateY(50%)}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game]:nth-child(5n+2){--dm:#1f7f5c}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game]:nth-child(5n+3){--dm:#2b4fb8}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game]:nth-child(5n+4){--dm:#f0a51e;color:#17110d}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game]:nth-child(5n){--dm:#17110d}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game]::before{content:'';position:absolute;inset:3px;border:2px solid #fffaf066;clip-path:none;transform:rotate(45deg) scale(.707);pointer-events:none}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game].sel{filter:brightness(1.25)}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game].sel::after{display:none}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game] :is(.logo,.fan){position:static;width:44%;height:auto;aspect-ratio:1;flex:none;margin:0;inset:auto}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game] .fan{display:flex;justify-content:center;align-items:center;transform:scale(.62)}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game] h3{font:400 clamp(.85rem,3.7vw,1.3rem)/1.05 Lalezar,sans-serif;margin:0;color:inherit;opacity:1}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game] :is(.tag,.new,em){display:none}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game] .gfav{top:12%;bottom:auto;left:50%;right:auto;translate:-50% 0;scale:.7}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game:not([data-game]){grid-column:1/-1}
+
+/* ===== الشاشة = صفوف نيون ===== */
+[data-theme=s2c] #allGames{grid-template-columns:minmax(0,1fr);gap:0;max-width:640px;margin-inline:auto}
+[data-theme=s2c] #allGames .game[data-game]{grid-column:auto;min-height:0;height:auto;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;padding:10px 8px;border:0;border-bottom:3px solid #27330d;border-radius:0;background:transparent;color:#e9f7c8;box-shadow:none;transform:none;outline:0}
+[data-theme=s2c] #allGames .game[data-game]:is(.sel,:hover){background:#c8ff3e;color:#0c0f07}
+[data-theme=s2c] #allGames .game[data-game]::after{display:none}
+[data-theme=s2c] #allGames .game[data-game] :is(.logo,.fan){position:static;width:46px;height:46px;flex:none;margin:0;inset:auto}
+[data-theme=s2c] #allGames .game[data-game] .fan{display:flex;align-items:center;justify-content:center;transform:scale(.45)}
+[data-theme=s2c] #allGames .game[data-game] h3{flex:1;font-size:1.5rem;line-height:1.1;margin:0;color:inherit;opacity:1}
+[data-theme=s2c] #allGames .game[data-game] .tag{margin:0;background:none;border:0;color:inherit;font-size:.9rem;padding:0}
+[data-theme=s2c] #allGames .game[data-game] .gfav{position:static;opacity:1;scale:.8;flex:none}
+
+/* ===== الشريط والمنيو ===== */
+[data-theme^=s2] #dock{background:var(--paper);border:0;border-top:5px solid var(--acc);box-shadow:0 8px 24px #0006;backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-theme^=s2] .dk-sheet{border:4px solid var(--acc)}
+[data-theme=s2a] .dk-sheet .dk-tile,[data-theme=s2d] .dk-sheet .dk-tile{background:#f7ecd2;color:#1a0d10;border:0;border-inline:8px solid #c3272b}
+[data-theme=s2a] .dk-sheet .dk-tile:nth-child(2n),[data-theme=s2d] .dk-sheet .dk-tile:nth-child(2n){border-color:#1f6f57}
+[data-theme=s2b] .dk-sheet .dk-tile{position:relative;border:2px solid #17110d;background:#d8332f;color:#fffaf0}
+[data-theme=s2b] .dk-sheet .dk-tile:nth-child(4n+2){background:#1f7f5c}
+[data-theme=s2b] .dk-sheet .dk-tile:nth-child(4n+3){background:#2b4fb8}
+[data-theme=s2b] .dk-sheet .dk-tile:nth-child(4n){background:#f0a51e;color:#17110d}
+[data-theme=s2c] .dk-sheet .dk-tile{background:#0c0f07;color:#e9f7c8;border:0;border-bottom:3px solid #27330d}
+[data-theme=s2c] .dk-sheet .dk-tile:is(:hover,:focus-visible){background:#c8ff3e;color:#0c0f07}
+
+/* ===== نافذة الاختيار ===== */
+.s2pick{z-index:40}
+.s2pick .box{width:min(440px,calc(100vw - 20px));max-height:92vh;overflow:auto;text-align:center}
+.s2-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.s2-opts button{display:flex;flex-direction:column;gap:2px;padding:6px 6px 8px;border:3px solid transparent;background:var(--surf2);color:var(--ink);cursor:pointer;font-family:Tajawal,sans-serif}
+.s2-opts button[aria-pressed=true]{border-color:var(--yellow)}
+.s2-prev{position:relative;display:block;width:100%;aspect-ratio:13/15;overflow:hidden}
+.s2-prev .s2-fg{left:13%;bottom:0;width:74%}
+.s2-opts b{font:400 1.3rem Lalezar,sans-serif}
+.s2-ok{width:100%;border:0;padding:11px;background:var(--yellow);color:var(--on-y);font:400 1.5rem Lalezar,sans-serif;cursor:pointer}
+
+/* مروحة أونو داخل المعين والصف */
+:is([data-theme=s2b],[data-theme=s2c],[data-theme=s2d]) #allGames .game[data-game] .fan{position:relative;display:block;width:50px;height:50px;aspect-ratio:auto;transform:none;overflow:visible}
+:is([data-theme=s2b],[data-theme=s2c],[data-theme=s2d]) #allGames .game[data-game] .fan i{top:8px;left:12px;width:24px;height:36px;font-size:.8rem;border-width:2px;border-radius:4px}
+:is([data-theme=s2b],[data-theme=s2c],[data-theme=s2d]) #allGames .game[data-game] .fan .y{transform:translateX(-11px) rotate(-14deg)}
+:is([data-theme=s2b],[data-theme=s2c],[data-theme=s2d]) #allGames .game[data-game] .fan .b{transform:none}
+:is([data-theme=s2b],[data-theme=s2c],[data-theme=s2d]) #allGames .game[data-game] .fan .g{transform:translateX(11px) rotate(14deg)}
+:is([data-theme=s2b],[data-theme=s2d]) #allGames .game[data-game] .newtag{display:none}
+[data-theme=s2c] #allGames .game[data-game] .newtag{position:static;margin:0;flex:none;animation:none;transform:none}
+[data-theme=s2c] #allGames .game[data-game] .tag{white-space:nowrap;align-self:center}
+
+/* الكمبيوتر: المسرح على جنب واللوحة على جنب */
+@media (min-width:900px){
+  #skinRoot[class^=skin-s2]{flex-direction:row;align-items:center;justify-content:center;gap:36px;min-height:calc(100vh - 140px);padding-bottom:110px}
+  #skinRoot[class^=skin-s2] .s2-hero{margin:0;width:min(520px,calc((100vh - 220px) * 1.08))}
+  #skinRoot[class^=skin-s2] .s2-body{margin:0;width:420px}
+}

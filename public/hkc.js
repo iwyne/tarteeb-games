@@ -35,7 +35,8 @@
         const end = () => {
           if (!trial && tr) send({ t: 'hk', k: 'rdy', id });
           toast(trial ? 'انتهى التجريبي' : room() ? 'كل شي رجع مثل ما كان. باس الغوص انفتح، تلقاه بملفك' : 'كل شي رجع مثل ما كان');
-          if ((trial || window.S2ON) && !room()) { window.NWAT = Date.now() + 15e3; setTimeout(() => loadGame('_dv').then(() => diveOpen(trial ? { try: 1 } : {})).catch(() => {}), 500); }
+          if (trial) { if (!room()) { window.NWAT = Date.now() + 15e3; setTimeout(() => loadGame('_dv').then(() => diveOpen({ try: 1 })).catch(() => {}), 500); } }
+          else if (window.s2Intro) s2Intro(); // الثيم الجديد ثم الباس، ولو بغرفة ينتظر لين يطلع
         };
         if (!trial) { store.set('tarteeb-hk', id); send({ t: 'hk', k: 'fin', id, w: tr ? 1 : 0 }); }
         if (tr) trlOpen({ mute, back: end }); close(); if (t) document.title = t; if (!tr) end(); // التشغيل لازم داخل الضغطة نفسها عشان يطلع الصوت بالآيفون
